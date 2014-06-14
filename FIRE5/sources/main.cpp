@@ -28,7 +28,7 @@ int main(int argc, char *argv[])
 
 
 {
-cout<<"FIRE 4, release candidate 17"<<endl;
+cout<<"FIRE 5 dev"<<endl;
 
 //common::c_time.store(0);
 //common::thread_time.store(0);

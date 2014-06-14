@@ -7,13 +7,13 @@ LFLAGS = -Wl,-rpath -Wl,/usr/local/lib -lkyotocabinet -lsnappy -lz -lstdc++ -lrt
 OBJ = main.o point.o equation.o functions.o gateToFermat.o common.o parser.o
 
 
-test: $(OBJ)
-	${CC} $(OBJ)  ${LFLAGS}  -o $@
+default: $(OBJ)
+	${CC} $(OBJ)  ${LFLAGS}  -o FIRE5
 
 .cpp.o:
 	${CC} ${CFLAGS} ${INCDIR} -c $<
 
-cleantest:
+clean:
 	rm -f ./*.o test
 
 point.o: point.cpp
