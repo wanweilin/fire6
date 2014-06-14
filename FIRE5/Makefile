@@ -18,3 +18,4 @@ cleanbin:
 .PHONY: cleanbak
 cleanbak:
 	rm -f sources/*~
+	rm -f *~
