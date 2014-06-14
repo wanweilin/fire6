@@ -1,0 +1,387 @@
+#include "common.h"
+
+
+int common::virtual_sector=0;
+bool common::autoopen=true;
+int common::autoopen_counter=100;
+string common::path;
+int common::buckets[MAX_SECTORS+1];
+int64_t common::buckets_full[MAX_SECTORS+1];
+int64_t common::entries[MAX_SECTORS+1];
+
+bool common::only_masters=false;
+map<unsigned short,vector<bool> > common::ehandle_has;
+
+int64_t common::total_realsize=0;
+int common::abs_min_sector=2;
+int common::abs_max_sector=3;
+int common::max_sector=3;
+
+int common::max_level=0;
+int common::abs_max_level=0;
+int common::abs_min_level=100;
+KCDB *common::points[MAX_SECTORS+1];
+bool common::points_open[MAX_SECTORS+1];
+int64_t common::db_size1[MAX_SECTORS+1];
+int64_t common::db_size2[MAX_SECTORS+1];
+int64_t common::db_size3[MAX_SECTORS+1];
+
+uint64_t common::c_time;
+uint64_t common::thread_time;
+int common::current_level=0;
+
+    unsigned long common::points_total=0;
+    unsigned long common::points_cur=0;
+    unsigned long common::points_max=0;
+    unsigned long common::virt_total=0;
+    unsigned long common::virt_cur=0;
+    unsigned long common::virt_max=0;
+    unsigned long common::eqs_total=0;
+    unsigned long common::eqs_cur=0;
+    unsigned long common::eqs_max=0;
+    int common::msiz=26;
+
+unsigned short common::global_pn=0;
+int common::threads_number=0;
+int common::f_number=0;
+
+map<unsigned short,vector<pair<string,vector<vector<t_index> > > >  > common::ibps;
+map<pair<unsigned short,vector<t_index> >,vector<pair<pair<pair<string,vector<vector<t_index> > > ,vector<vector<t_index> > >,pair<vector<t_index>,vector<vector<t_index> > > > > > common::sbases;
+map<pair<unsigned short,vector<t_index> >,vector<vector<t_index> > > common::orderings;
+map<pair<unsigned short,unsigned short>,vector<vector<t_index> > > common::iorderings;
+map<pair<unsigned short,vector<t_index> >,unsigned short> common::sector_numbers;
+map<unsigned short,vector<vector<vector<t_index> > > > common::symmetries;
+set<pair<pair<unsigned short,vector<t_index> >,pair<int,int> > > common::used_ibps;
+map<unsigned short,vector<vector<t_index> > > common::sectors;
+set<pair<unsigned short,vector<t_index> > > common::lsectors;
+
+map<pair<unsigned short,unsigned short>,vector<pair<vector<pair<vector<t_index>,pair<short,bool> > >,vector<pair<string,vector<pair<vector<t_index>, short> > > > > > > common::lbases;
+//           pn             sector    condition+result        coefficients  free term   eq                 coeff     indices:   coefficients and free term
+map<pair<unsigned short,unsigned short>,pair<vector<t_index>,vector<pair<vector<pair<string,vector<t_index> > >,t_index> > > > common::dbases;
+//           pn             sector           permutation    product     sum         coefficient   indices       powers
+
+
+
+vector<t_index> sector(const vector<t_index>& v){
+    vector<t_index> result;
+    for (vector<t_index>::const_iterator i=v.begin();i!=v.end();i++) if (*i > 0) result.push_back(1); else result.push_back(-1);
+    return(result);
+}
+
+vector<t_index> corner(const vector<t_index>& v){
+    vector<t_index> result;
+    for (vector<t_index>::const_iterator i=v.begin();i!=v.end();i++) if (*i > 0) result.push_back(1); else result.push_back(0);
+    return(result);
+}
+
+vector<t_index> degree(const vector<t_index>& v){
+    vector<t_index> result;
+    for (vector<t_index>::const_iterator i=v.begin();i!=v.end();i++) if ((*i) > 0) result.push_back((*i)-1); else result.push_back(-(*i));
+    return(result);
+}
+
+vector<t_index> sector_degree(const vector<t_index>& v,const vector<t_index>& v0,const vector<t_index>& s){
+    vector<t_index> result;
+    for (unsigned int i=0;i<v.size();++i) result.push_back((max((t_index)((v[i]-v0[i])*s[i]),(t_index)0)*s[i])+min((t_index)(s[i]+1),(t_index)1));
+    return(degree(result));
+}
+
+bool over(const vector<t_index>& l,const vector<t_index>& r) {
+    for(unsigned int i=0;i!=l.size();++i) if (l[i]<r[i]) return false;
+    return true;
+}
+
+vector<unsigned int> level(const vector<t_index>& v){
+    vector<unsigned int> result;
+    unsigned int p=0;
+    unsigned int m=0;
+    for (vector<t_index>::const_iterator i=v.begin();i!=v.end();i++) if ((*i) > 0) p+=((*i)-1); else m+=(-*i);
+    result.push_back(p);
+    result.push_back(m);
+    return(result);
+}
+
+
+void print_vector(const vector<unsigned int>& v) {
+ vector<unsigned int>::const_iterator it = v.begin();
+              cout<<"{" <<(int)(*it);
+              for (it++;it != v.end();it++) cout << "," << (int)(*it);
+             cout << "}";
+
+}
+
+
+void print_vector(const vector<t_index>& v) {
+ vector<t_index>::const_iterator it = v.begin();
+              cout<<"{" <<(int)(*it);
+              for (it++;it != v.end();it++) cout << "," << (int)(*it);
+             cout << "}";
+
+}
+
+void print_2vector(const vector<vector<t_index> >& v) {
+ vector<vector<t_index> >::const_iterator it = v.begin();
+              cout<<"{";print_vector(*it);
+              for (it++;it != v.end();it++) {cout << ","<<endl; print_vector(*it);};
+             cout << "}";
+
+}
+
+
+void Orbit(const vector<t_index>& v,vector<vector<t_index> >& orbit,vector<vector<vector<t_index> > >& sym) {
+    //vector<t_index> v=v2;
+for(vector<vector<vector<t_index> > >::iterator itr=sym.begin();itr!=sym.end();++itr) {
+                //cout<<(*itr).size();
+                if ((*itr).size()==4) {
+                    vector<t_index>& restrictions=(*itr)[2];
+                    for (int i=0;i!=v.size();++i) {
+//                        if(restrictions[i]!=0) {
+                            if ((restrictions[i]==1) && (v[i]<=0)) continue;
+                            if ((restrictions[i]==-1) && (v[i]>0)) continue;
+  //                      }
+                    }
+                }
+                vector<t_index>& permutation=(*itr)[0];
+                vector<t_index> result;
+                for (int i=0;i!=v.size();++i) {result.push_back(v[permutation[i]-1]);}
+                bool to_add=true;
+                for (int i=(*((*itr).rbegin()))[0];i!=result.size();++i) if(result[i]>0)  to_add=false;
+
+                if (to_add) orbit.push_back(result);
+                //print_vector(result);
+            }
+}
+
+
+
+vector<vector<t_index> >& ordering(vector<t_index>& vv) {
+    map<pair<unsigned short,vector<t_index> >,vector<vector<t_index> > >::iterator iter=common::orderings.find(pair<unsigned short,vector<t_index> >(common::global_pn,vv));
+    return(iter->second);
+}
+
+unsigned short sector_number(const vector<t_index>& v) {
+    map<pair<unsigned short,vector<t_index> >,unsigned short>::iterator iter=common::sector_numbers.find(pair<unsigned short,vector<t_index> >(common::global_pn,v));
+    if (iter==common::sector_numbers.end()) return 1;
+    return(iter->second);
+}
+
+
+vector<vector<t_index> > make_ordering(vector<t_index>& sector) {
+    vector<vector<t_index> > result;
+    result.reserve(sector.size());
+    vector<t_index> neg;
+    vector<t_index> one_vector;
+    vector<t_index> zero_vector;
+    zero_vector.reserve(sector.size());
+
+    bool all_plus=true;
+    bool all_minus=true;
+    for(vector<t_index>::iterator it=sector.begin();it!=sector.end();++it) {
+        if (*it!=1) all_plus=false;
+        if (*it!=-1) all_minus=false;
+    }
+
+
+    unsigned int l_pos;
+    unsigned int l_neg;
+
+    for (unsigned int i=0;i<sector.size();++i) {
+        one_vector.push_back(1);
+        zero_vector.push_back(0);
+        if (sector[i]==1) {
+            l_pos=i;
+            neg.push_back(0);
+        }
+        else {
+            l_neg=i;
+            neg.push_back(1);
+        }
+    }
+
+
+    if ((all_plus) || all_minus) {
+        result.push_back(one_vector);
+        for (unsigned int i=0;i+1<sector.size();++i) {
+            vector<t_index> v;
+            for (unsigned int j=0;j<sector.size();++j) {
+                if (i==j) v.push_back(1); else v.push_back(0);
+            }
+            result.push_back(v);
+        }
+        return result;
+    }
+
+
+    result.push_back(one_vector);
+    result.push_back(neg);
+
+    for (int i=0;i<sector.size()-1;++i) {
+        if(sector[i]==1) {
+            if (i!=l_pos) {
+                vector<t_index> v=zero_vector;
+                v[i]=1;
+                result.push_back(v);
+            }
+        } else {
+            if (i!=l_neg) {
+                neg[i]=0;
+                result.push_back(neg);
+            }
+
+        }
+    }
+    return(result);
+}
+
+
+vector<vector<t_index> >  all_sectors(unsigned int d,int positive,int positive_start)  {
+
+
+    vector<t_index> vv3;
+    for (unsigned int i=0;i!=d;++i) vv3.push_back(-1);
+    vector<vector<t_index> > vv;
+    vv.push_back(vv3);
+    unsigned int s=vv[0].size();
+    for (unsigned int i=positive_start-1;i<positive;++i) {
+        vector<vector<t_index> > ww=vv;
+        vv.reserve(2*vv.size());
+        for (vector<vector<t_index> >::iterator j=ww.begin();j!=ww.end();j++) {
+            vector<t_index> current=*j;
+            current[i]=1;
+            vv.push_back(current);
+        };
+    };
+    //cout<<vv.size()<<endl;
+    return(vv);
+};
+
+vector<t_index> make_vector(t_index const* c) {
+    vector<t_index> res;
+    for(int i=0;((i!=MAX_IND) && (c[i]!=127));++i) res.push_back(c[i]);
+    return res;
+}
+
+void make_array(vector<t_index>& v,t_index* c) {
+    for(int i=0;i!=v.size();++i) c[i]=v[i];
+    c[v.size()]=127;
+}
+
+
+void clear_database(int number) {
+    if (number!=0) {
+        remove((common::path+int2string(number)+".kch").c_str());
+    } else {
+        remove((common::path+int2string(number)+".kct").c_str());
+    }
+
+}
+
+
+void open_database(KCDB** db,int msiz,int number) {
+    if (common::points_open[number]) {
+        cout<<"Attempt to open already open database:"<<number<<endl;
+        throw 1;
+    }
+
+    common::buckets_full[number]=pow(2,common::buckets[number]);
+
+//cout<<"Setting "<<common::buckets_full[number]<<" for "<<number<<endl;
+        common::points_open[number]=true;
+        *db=kcdbnew();
+        kyotocabinet::PolyDB* pdb = (kyotocabinet::PolyDB*)*db;
+
+        if (number!=0) {
+            kyotocabinet::HashDB* ldb=new kyotocabinet::HashDB();
+            ldb->tune_buckets((long long int)pow(2,common::buckets[number]));
+            ldb->tune_defrag(1);
+            ldb->tune_fbp(10);
+            ldb->tune_alignment(8);
+            ldb->tune_map((long long int)pow(2,msiz));
+            ldb->tune_options(kyotocabinet::HashDB::TLINEAR | kyotocabinet::HashDB::TCOMPRESS);
+            ldb->tune_compressor(new SnappyCompressor());
+            if (!ldb->open((common::path+int2string(number)+".kch").c_str(),KCOWRITER | KCOCREATE)) {
+                cerr<<"Error opening database, exiting"<<endl;
+                throw 1;
+            }
+            pdb->type_=kyotocabinet::BasicDB::TYPEHASH;
+            pdb->db_=(kyotocabinet::BasicDB*)ldb;
+        }
+     else {
+            kyotocabinet::TreeDB* ldb=new kyotocabinet::TreeDB();
+
+            ldb->tune_options(kyotocabinet::HashDB::TLINEAR);
+            //ldb->tune_compressor(new SnappyCompressor());
+            ldb->tune_buckets((long long int)pow(2,common::buckets[number]));
+            ldb->tune_defrag(1);
+            ldb->tune_fbp(10);
+            ldb->tune_alignment(8);
+            ldb->tune_page(8192);
+            ldb->tune_page_cache(32LL<<20);
+
+            if (!ldb->open((common::path+int2string(number)+".kct").c_str(),KCOWRITER | KCOCREATE )) {
+                cerr<<"Error opening database, exiting"<<endl;
+                throw 1;
+            }
+            pdb->type_=kyotocabinet::BasicDB::TYPETREE;
+            pdb->db_=(kyotocabinet::BasicDB*)ldb;
+        }
+
+    common::entries[number]=kcdbcount(*db);
+}
+
+
+void file_not_needed(string path) {
+    int fd;
+    fd = open(path.c_str(), O_RDONLY);
+    if (fd==-1) {
+        cout<<"File open error";
+        throw 1;
+    }
+    fdatasync(fd);
+    posix_fadvise64(fd, 0,0,POSIX_FADV_DONTNEED);
+    close(fd);
+}
+
+void reopen_database(KCDB** db,int msiz,int number) {
+
+    cout<<"Reopening database "<<number<<" with bucket="<<common::buckets[number]<<endl;
+    string path=common::path+int2string(number)+".tmp";
+    kcdbdumpsnap(*db,path.c_str());
+    close_database(db,number);
+    clear_database(number);
+    open_database(db,msiz,number);
+    kcdbloadsnap(*db,path.c_str());
+    common::entries[number]=kcdbcount(*db);
+    file_not_needed(path);
+}
+
+void close_database(KCDB** db,int number) {
+    if (!common::points_open[number]) {
+        cout<<"Attempt to close already closed database:"<<number<<endl;
+        throw 1;
+    }
+    common::points_open[number]=false;
+    kcdbclose(*db);
+    kcdbdel(*db);
+
+    string path=common::path+int2string(number);
+    if (number==0) path=path+".kct"; else path=path+".kch";
+    file_not_needed(path);
+}
+
+
+bool in_lsectors(unsigned short test_sector) {
+    return (common::lsectors.find(pair<unsigned short,vector<t_index> >(common::global_pn,common::sectors.find(common::global_pn)->second[test_sector]))!=common::lsectors.end());
+}
+
+int positive_index(vector<t_index> v) {int res=0;for (int i=0;i!=v.size();++i) if(v[i]==1) res++;return res;}
+
+
+string int2string(int i) {
+    stringstream ss (stringstream::out);
+    if (i<1000) ss<<0;
+    if (i<100) ss<<0;
+    if (i<10) ss<<0;
+    ss<<i;
+    return ss.str();
+}
