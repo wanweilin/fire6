@@ -19,3 +19,4 @@ cleanbin:
 cleanbak:
 	rm -f sources/*~
 	rm -f *~
+	rm -rf temp/*
