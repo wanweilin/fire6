@@ -1,7 +1,7 @@
 
 CC= g++
 cc= gcc
-CFLAGS = -O3 
+CFLAGS = -O3 -I../usr/include
 LFLAGS = -L../usr/lib/ -L../usr/lib64/ -Wl,-Bstatic  -lkyotocabinet -lsnappy -Wl,-Bdynamic -lz -lstdc++ -lrt -lpthread -lm -lc 
 
 OBJ = main.o point.o equation.o functions.o gateToFermat.o common.o parser.o
