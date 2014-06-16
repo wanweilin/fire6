@@ -1,7 +1,7 @@
 
 CC= g++
 cc= gcc
-CFLAGS = -O3 -g
+CFLAGS = -O3 
 LFLAGS = -Wl,-rpath -Wl,/usr/local/lib -lkyotocabinet -lsnappy -lz -lstdc++ -lrt -lpthread -lm -lc 
 
 OBJ = main.o point.o equation.o functions.o gateToFermat.o common.o parser.o
