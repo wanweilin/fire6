@@ -165,6 +165,9 @@ static pid_t  openprogram(FILE **to, FILE **from)
 {
 int fdin[2], fdout[2];
 pid_t childpid;
+
+//printf("%s\n",g_thepath);
+
     if (pipe(fdin)<0) {
         perror("pipe");
         return(0);

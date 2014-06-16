@@ -1362,8 +1362,14 @@ file = fopen(filename,"r");
         if (str.substr(0,7)=="#fermat") {
             int pos=7;
             while(str[pos]==' ') pos++;
-            fermat=str.substr(pos);
+            fermat=str.substr(pos);	    
             fermat[fermat.find('\n')]='\0';
+            if (fermat[0]!='/') {
+	      char* current = get_current_dir_name();
+	      //fermat = "/home/sander/fire/FIRE5/"+fermat;
+	      fermat = (string)current+"/"+fermat;
+	      free(current);
+	    }
         } else
         if (str.substr(0,8)=="#threads") {
             int pos=8;
