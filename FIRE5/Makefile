@@ -4,7 +4,7 @@ default:
 	$(MAKE) -C ./sources
 
 .PHONY: cleanall
-cleanall: clean cleanbin cleanbak
+cleanall: clean cleanbin cleanbak cleandep cleantemp
 	
 
 .PHONY: clean
@@ -20,4 +20,22 @@ cleanbak:
 	rm -f sources/*~
 	rm -f sources/*backup
 	rm -f *~
+
+.PHONY: cleantemp
+cleantemp:
 	rm -rf temp/*
+
+dep: depend
+
+depend:
+	cd extra/kyotocabinet-1.2.76/ && ./configure --prefix=`pwd`/../../usr/ 
+	$(MAKE) -C ./extra/kyotocabinet-1.2.76
+	$(MAKE) -C ./extra/kyotocabinet-1.2.76 install
+
+cleandep:
+	cd extra/kyotocabinet-1.2.76/ && make distclean
+	rm -rf usr/include/*
+	rm -rf usr/lib/*
+	rm -rf usr/share/*
+	rm -rf usr/lib64/*
+	rm -rf usr/bin/*
