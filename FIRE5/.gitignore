@@ -1,3 +1,5 @@
 *.o
 *~
 sources/FIRE5
+temp/*
+!temp/.*
