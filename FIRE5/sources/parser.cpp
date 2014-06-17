@@ -1351,7 +1351,7 @@ FILE* file;
 file = fopen(filename,"r");
     string fermat;
     string variables;
-    string database;
+    string database="db";
     common::threads_number=0;
     bool started=false;
     if( file == 0 ) {cerr<<"No "<<filename<<", exiting!"<<endl; return 1;}
