@@ -23,12 +23,29 @@ void p_get_temp(point* p,string &s,vector<point*> &v) {
     }
 }
 
+string common::FIRE_folder;
 
 int main(int argc, char *argv[])
 
 
 {
 cout<<"FIRE 5 dev"<<endl;
+
+char* current = get_current_dir_name();
+string scurrent = (string)current;
+free(current);
+string srun=(string)argv[0];
+srun = srun.substr(0,srun.length()-5);
+
+if (srun[0]=='/') {  // running with full path
+    common::FIRE_folder=srun;
+}  else  { //relative path, using current dir
+    common::FIRE_folder=scurrent+"/"+srun;
+}
+
+//cout<<srun<<endl<<scurrent<<endl;;
+
+//common::FIRE_folder
 
 //common::c_time.store(0);
 //common::thread_time.store(0);

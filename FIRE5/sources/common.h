@@ -124,7 +124,7 @@ static int64_t buckets_full[MAX_SECTORS+1];
 static int64_t entries[MAX_SECTORS+1];
 
 
-
+static string FIRE_folder;
 //static map<char,KCDB *> points;
 static int msiz;
 

@@ -1357,6 +1357,14 @@ file = fopen(filename,"r");
     if( file == 0 ) {cerr<<"No "<<filename<<", exiting!"<<endl; return 1;}
     char load_string[1000] = "none";
     int bucket_value=20;
+    
+    //default value
+   /*  char* current = get_current_dir_name();
+     fermat = (string)current+"/extra/ferl64/feris64";
+     free(current);
+    cout<<fermat<<endl;*/
+   fermat=common::FIRE_folder+"extra/ferl64/feris64";
+   
     while (fgets( load_string, 1000 , file )) {
         string str=load_string;
         if (str.substr(0,7)=="#fermat") {
@@ -1364,12 +1372,6 @@ file = fopen(filename,"r");
             while(str[pos]==' ') pos++;
             fermat=str.substr(pos);	    
             fermat[fermat.find('\n')]='\0';
-            if (fermat[0]!='/') {
-	      char* current = get_current_dir_name();
-	      //fermat = "/home/sander/fire/FIRE5/"+fermat;
-	      fermat = (string)current+"/"+fermat;
-	      free(current);
-	    }
         } else
         if (str.substr(0,8)=="#threads") {
             int pos=8;
