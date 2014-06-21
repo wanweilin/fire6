@@ -2,6 +2,7 @@
 
 default:
 	$(MAKE) -C ./sources
+	$(MAKE) -C ./KLink
 
 .PHONY: cleanall
 cleanall: clean cleanbin cleanbak cleandep cleantemp
@@ -10,15 +11,22 @@ cleanall: clean cleanbin cleanbak cleandep cleantemp
 .PHONY: clean
 clean:
 	rm -f sources/*.o
+	rm -f ./KLink/*.o
+	rm -f ./KLink/MathSide.c
 
 .PHONY: cleanbin
 cleanbin:
 	rm -f sources/FIRE5
+	rm -f ./KLink/KLink
 
 .PHONY: cleanbak
 cleanbak:
 	rm -f sources/*~
 	rm -f sources/*backup
+	rm -f sources/*bak
+	rm -f KLink/*~
+	rm -f KLink/*backup
+	rm -f KLink/*bak
 	rm -f *~
 
 .PHONY: cleantemp

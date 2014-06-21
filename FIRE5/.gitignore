@@ -9,6 +9,8 @@ usr/lib/*
 usr/share/*
 usr/lib64/*
 usr/bin/*
+KLink/KLink
+KLink/MathSide.c
 extra/kyotocabinet-1.2.76/Makefile
 extra/kyotocabinet-1.2.76/config.log
 extra/kyotocabinet-1.2.76/config.status
