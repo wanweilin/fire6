@@ -15,8 +15,14 @@ Off[General::spell1];
 Off[General::spell];
 (*I hate those spell warnings*)
 
+
+If[Not[ValueQ[FIESTAPath]],
+    FIREPath=".";
+];
+
+
 BucketSize=21;
-(*Works only with the new QLink version (November 2008)*)
+
 MemoryLimit=Infinity;
 (*the limit, when the database usage should be increased, in mb*)
 MemoryInfo=100; (*measured in mb*)
@@ -36,13 +42,21 @@ If[Not[TrueQ[$VersionNumber>=6.0]],
   MyClearCache[] := ClearSystemCache[];
 ];
 
+If[Not[ValueQ[ReductionOutput]],
+  ReductionOutput=False;
+];
 
+If[Not[ValueQ[RelationOutput]],
+  RelationOutput=False;
+];  
+ 
+If[Not[ValueQ[DatabaseDebug]], 
+  DatabaseDebug=False;
+];
 
-MyPrint:=If[ReductionOutput,Print[##]]&
-ReductionOutput=False;
-RelationOutput=False;
-DatabaseDebug=False;
-SubstitutionDebug=False;
+If[Not[ValueQ[SubstitutionDebug]],
+  SubstitutionDebug=False;
+];
 (*more spammy if any of those is True*)
 
 
@@ -85,11 +99,11 @@ If[Not[ValueQ[UsingFermat]],
 ];
 (*use the Fermat program for external evaluation instead of doing Together*)
 If[Not[ValueQ[FLinkPath]],
-    FLinkPath="/users/guest/asmirnov/FLink/FLink64";
+    FLinkPath=FIREPath<>"/FLink/FLink";
 ];
 (*path to FLink*)
 If[Not[ValueQ[FermatPath]],
-    FermatPath="/users/guest/asmirnov/fermat/ferl";
+    FLinkPath=FIREPath<>"/extra/ferl64/feris64";
 ];
 (*path to Fermat*)
 
@@ -99,12 +113,22 @@ If[Not[ValueQ[DatabaseUsage]],
 
 (*0 - none, 1 - coeffs, 2 - long numbers, 3 - short numbers, 4 - tables*)
 If[Not[ValueQ[QLinkPath]],
-    QLinkPath="/users/guest/asmirnov/QLink/QLink64";
+    QLinkPath=FIREPath<>"/KLink/KLink";
 ];
 (*path to QLink program that accesses QDBM*)
 If[Not[ValueQ[DataPath]],
-    DataPath="/formswap/asmirnov/temp";
+    DataPath=FIREPath<>"temp/db";
 ];
+
+
+
+
+
+
+
+MyPrint:=If[ReductionOutput,Print[##]]&
+
+
 DataPathC:=DataPath<>"C/";
 DataPathIN:=DataPath<>"IN/";
 DataPathII:=DataPath<>"II/";
