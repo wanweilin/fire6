@@ -1,0 +1,41 @@
+#################
+# Name of Mathematica executable
+MATHEXE=/Applications/Mathematica.app/Contents/MacOS/MathKernel
+#################
+SHELL=/bin/bash
+VERSION := $(shell echo -e $$ Version | tr -d " " | $(MATHEXE) -noprompt | tr -d "\"\n" )
+MLINKBASE := /Applications/Mathematica.app
+MLINKDEVKIT := $(MLINKBASE)/SystemFiles/Links/MathLink/DeveloperKit
+CADDSDIR := $(MLINKDEVKIT)/CompilerAdditions
+EXTRA_CFLAGS= -O3 -Wno-unused-result
+INCDIR = ${CADDSDIR}
+LIBDIR = ${CADDSDIR}
+MPREP = ${CADDSDIR}/mprep
+
+	BIT := 64
+#	libs_for_mathlink = -lMLi3 -lm -lpthread -lstdc++ 
+	static_libs_for_mathlink = -Wl, -Bstatic -lMLi3 -lstdc++ -framework Foundation
+	dynamic_libs_for_mathlink = -Wl, -Bdynamic -lm 
+
+.SILENT:
+
+FLink${BIT} : FLink.o gateToMath.o  gateToFermat.o
+	echo -e "Mathematica ${VERSION} used to compile FLink${BIT}"; \
+	${CC} -I${INCDIR} FLink.o gateToMath.o gateToFermat.o -L${LIBDIR} -lpthread $(static_libs_for_mathlink) $(dynamic_libs_for_mathlink) -o $@
+
+
+.c.o :
+	${CC} -c ${EXTRA_CFLAGS} -I${INCDIR} $<
+
+gateToMath.c : gateToMath.tm
+	${MPREP} $? -o $@
+
+FLink.o : FLink.c
+gateToMath.o : gateToMath.c
+gateToFermat.o :  gateToFermat.c
+
+clean:
+	rm -f gateToFermat.o gateToMath.o gateToMath.c FLink.o
+
+cleanall: clean
+	rm FLink${BIT}
