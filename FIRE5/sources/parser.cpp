@@ -1363,7 +1363,7 @@ file = fopen(filename,"r");
      fermat = (string)current+"/extra/ferl64/feris64";
      free(current);
     cout<<fermat<<endl;*/
-   fermat=common::FIRE_folder+"extra/ferl64/feris64";
+   fermat=common::FIRE_folder+"../extra/ferl64/feris64";
    
     while (fgets( load_string, 1000 , file )) {
         string str=load_string;
@@ -1420,6 +1420,7 @@ file = fopen(filename,"r");
                 if(bucket_value<=0) {cerr<<"No proper #bucket setting, exiting"<<endl;return 1;}
                 if(common::threads_number<=0) {cerr<<"No proper #threads setting, exiting"<<endl;return 1;}
                 //if (ini_calc(threads,fermat.c_str(),variables.c_str(),'|')!=0) {cerr<<"Error starting fermat, exiting"<<endl;return 1;}
+                //cout<<fermat.c_str()<<endl;
                 if (iniCalc(fermat.c_str(),variables.c_str(),common::f_number)!=0) {cerr<<"Error starting fermat, exiting"<<endl;return 1;}
 
 
