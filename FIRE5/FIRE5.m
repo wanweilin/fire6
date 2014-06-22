@@ -99,7 +99,7 @@ If[Not[ValueQ[UsingFermat]],
 ];
 (*use the Fermat program for external evaluation instead of doing Together*)
 If[Not[ValueQ[FLinkPath]],
-    FLinkPath=FIREPath<>"/FLink/FLink";
+    FLinkPath=FIREPath<>"/bin/FLink";
 ];
 (*path to FLink*)
 If[Not[ValueQ[FermatPath]],
@@ -113,7 +113,7 @@ If[Not[ValueQ[DatabaseUsage]],
 
 (*0 - none, 1 - coeffs, 2 - long numbers, 3 - short numbers, 4 - tables*)
 If[Not[ValueQ[QLinkPath]],
-    QLinkPath=FIREPath<>"/KLink/KLink";
+    QLinkPath=FIREPath<>"/bin/KLink";
 ];
 (*path to QLink program that accesses QDBM*)
 If[Not[ValueQ[DataPath]],
