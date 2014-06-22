@@ -16,7 +16,7 @@ Off[General::spell];
 (*I hate those spell warnings*)
 
 
-If[Not[ValueQ[FIESTAPath]],
+If[Not[ValueQ[FIREPath]],
     FIREPath=".";
 ];
 
@@ -103,7 +103,7 @@ If[Not[ValueQ[FLinkPath]],
 ];
 (*path to FLink*)
 If[Not[ValueQ[FermatPath]],
-    FLinkPath=FIREPath<>"/extra/ferl64/feris64";
+    FermatPath=FIREPath<>"/extra/ferl64/feris64";
 ];
 (*path to Fermat*)
 

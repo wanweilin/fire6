@@ -10,10 +10,10 @@
 NotebookFileLineBreakTest
 NotebookFileLineBreakTest
 NotebookDataPosition[       157,          7]
-NotebookDataLength[      6235,        198]
-NotebookOptionsPosition[      5553,        171]
-NotebookOutlinePosition[      5890,        186]
-CellTagsIndexPosition[      5847,        183]
+NotebookDataLength[    188550,       5270]
+NotebookOptionsPosition[    167515,       4727]
+NotebookOutlinePosition[    167852,       4742]
+CellTagsIndexPosition[    167809,       4739]
 WindowFrame->Normal*)
 
 (* Beginning of Notebook Content *)
@@ -22,11 +22,13 @@ Notebook[{
 Cell[CellGroupData[{
 Cell[BoxData[{
  RowBox[{
-  RowBox[{"SetDirectory", "[", 
-   RowBox[{"NotebookDirectory", "[", "]"}], "]"}], 
+  RowBox[{"FIREPath", "=", 
+   RowBox[{
+    RowBox[{"NotebookDirectory", "[", "]"}], "<>", "\"\<../\>\""}]}], 
   ";"}], "\[IndentingNewLine]", 
  RowBox[{
-  RowBox[{"Get", "[", "\"\<../FIRE5.m\>\"", "]"}], ";"}], "\n", 
+  RowBox[{"Get", "[", 
+   RowBox[{"FIREPath", "<>", "\"\<FIRE5.m\>\""}], "]"}], ";"}], "\n", 
  RowBox[{
   RowBox[{"Internal", "=", " ", 
    RowBox[{"{", "k", "}"}]}], ";"}], "\n", 
@@ -104,73 +106,4627 @@ Cell[BoxData[{
   RowBox[{"SaveStart", "[", "\"\<box\>\"", "]"}], ";"}]}], "Input",
  CellChangeTimes->{{3.611894473040928*^9, 3.611894476333672*^9}, {
   3.6118945656169233`*^9, 3.611894704597663*^9}, {3.611894809167439*^9, 
-  3.6118948555784187`*^9}}],
+  3.6118948555784187`*^9}, {3.612449895670985*^9, 3.612449943283634*^9}}],
 
 Cell[CellGroupData[{
 
 Cell[BoxData["\<\"FIRE, version 5.dev\"\>"], "Print",
- CellChangeTimes->{{3.611894683376347*^9, 3.611894705675131*^9}, {
-  3.611894842490653*^9, 3.611894861997806*^9}}],
+ CellChangeTimes->{3.6124499439933767`*^9, 3.6124501517399683`*^9}],
 
 Cell[BoxData[
  InterpretationBox[
   RowBox[{"\<\"UsingIBP: \"\>", "\[InvisibleSpace]", "True"}],
   SequenceForm["UsingIBP: ", True],
   Editable->False]], "Print",
- CellChangeTimes->{{3.611894683376347*^9, 3.611894705675131*^9}, {
-  3.611894842490653*^9, 3.611894861998674*^9}}],
+ CellChangeTimes->{3.6124499439933767`*^9, 3.612450151741455*^9}],
 
 Cell[BoxData[
  InterpretationBox[
   RowBox[{"\<\"DatabaseUsage: \"\>", "\[InvisibleSpace]", "0"}],
   SequenceForm["DatabaseUsage: ", 0],
   Editable->False]], "Print",
- CellChangeTimes->{{3.611894683376347*^9, 3.611894705675131*^9}, {
-  3.611894842490653*^9, 3.6118948619993877`*^9}}],
+ CellChangeTimes->{3.6124499439933767`*^9, 3.612450151743724*^9}],
 
 Cell[BoxData[
  InterpretationBox[
   RowBox[{"\<\"UsingFermat: \"\>", "\[InvisibleSpace]", "False"}],
   SequenceForm["UsingFermat: ", False],
   Editable->False]], "Print",
- CellChangeTimes->{{3.611894683376347*^9, 3.611894705675131*^9}, {
-  3.611894842490653*^9, 3.6118948620000896`*^9}}],
+ CellChangeTimes->{3.6124499439933767`*^9, 3.612450151744761*^9}],
 
 Cell[BoxData[
  InterpretationBox[
   RowBox[{"\<\"LeeIdeas: \"\>", "\[InvisibleSpace]", "True"}],
   SequenceForm["LeeIdeas: ", True],
   Editable->False]], "Print",
- CellChangeTimes->{{3.611894683376347*^9, 3.611894705675131*^9}, {
-  3.611894842490653*^9, 3.611894862000798*^9}}],
+ CellChangeTimes->{3.6124499439933767`*^9, 3.612450151745727*^9}],
 
 Cell[BoxData["\<\"Prepared\"\>"], "Print",
- CellChangeTimes->{{3.611894683376347*^9, 3.611894705675131*^9}, {
-  3.611894842490653*^9, 3.611894862017364*^9}}],
+ CellChangeTimes->{3.6124499439933767`*^9, 3.612450151766671*^9}],
 
 Cell[BoxData[
  InterpretationBox[
   RowBox[{"\<\"Dimension set to \"\>", "\[InvisibleSpace]", "4"}],
   SequenceForm["Dimension set to ", 4],
   Editable->False]], "Print",
- CellChangeTimes->{{3.611894683376347*^9, 3.611894705675131*^9}, {
-  3.611894842490653*^9, 3.6118948620333843`*^9}}],
+ CellChangeTimes->{3.6124499439933767`*^9, 3.6124501517845984`*^9}],
 
 Cell[BoxData["\<\"No symmetries\"\>"], "Print",
- CellChangeTimes->{{3.611894683376347*^9, 3.611894705675131*^9}, {
-  3.611894842490653*^9, 3.611894862034539*^9}}],
+ CellChangeTimes->{3.6124499439933767`*^9, 3.612450151785955*^9}],
 
 Cell[BoxData["\<\"Saving initial data\"\>"], "Print",
- CellChangeTimes->{{3.611894683376347*^9, 3.611894705675131*^9}, {
-  3.611894842490653*^9, 3.611894862117626*^9}}]
+ CellChangeTimes->{3.6124499439933767`*^9, 3.612450151821911*^9}]
 }, Open  ]]
 }, Open  ]],
 
 Cell[BoxData["Quit"], "Input",
- CellChangeTimes->{{3.6118948264653883`*^9, 3.6118948269964848`*^9}}]
+ CellChangeTimes->{{3.6118948264653883`*^9, 3.6118948269964848`*^9}}],
+
+Cell[CellGroupData[{
+
+Cell[BoxData[{
+ RowBox[{
+  RowBox[{"FIREPath", "=", 
+   RowBox[{
+    RowBox[{"NotebookDirectory", "[", "]"}], "<>", "\"\<../\>\""}]}], 
+  ";"}], "\[IndentingNewLine]", 
+ RowBox[{
+  RowBox[{"Get", "[", 
+   RowBox[{"FIREPath", "<>", "\"\<FIRE5.m\>\""}], "]"}], 
+  ";"}], "\[IndentingNewLine]", 
+ RowBox[{
+  RowBox[{"LoadStart", "[", 
+   RowBox[{
+    RowBox[{"FIREPath", "<>", "\"\<examples/box\>\""}], ",", "2"}], "]"}], 
+  ";"}], "\[IndentingNewLine]", 
+ RowBox[{"Burn", "[", "]"}]}], "Input",
+ CellChangeTimes->{{3.6124499648683157`*^9, 3.6124499922811003`*^9}, {
+  3.612450041349945*^9, 3.612450043517248*^9}}],
+
+Cell[CellGroupData[{
+
+Cell[BoxData["\<\"FIRE, version 5.dev\"\>"], "Print",
+ CellChangeTimes->{{3.612449984281781*^9, 3.612450001956519*^9}, 
+   3.612450156239242*^9, 3.612451287378257*^9, 3.612451360098072*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"UsingIBP: \"\>", "\[InvisibleSpace]", "True"}],
+  SequenceForm["UsingIBP: ", True],
+  Editable->False]], "Print",
+ CellChangeTimes->{{3.612449984281781*^9, 3.612450001956519*^9}, 
+   3.612450156239242*^9, 3.612451287378257*^9, 3.612451360116287*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"DatabaseUsage: \"\>", "\[InvisibleSpace]", "0"}],
+  SequenceForm["DatabaseUsage: ", 0],
+  Editable->False]], "Print",
+ CellChangeTimes->{{3.612449984281781*^9, 3.612450001956519*^9}, 
+   3.612450156239242*^9, 3.612451287378257*^9, 3.612451360117567*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"UsingFermat: \"\>", "\[InvisibleSpace]", "False"}],
+  SequenceForm["UsingFermat: ", False],
+  Editable->False]], "Print",
+ CellChangeTimes->{{3.612449984281781*^9, 3.612450001956519*^9}, 
+   3.612450156239242*^9, 3.612451287378257*^9, 3.612451360118677*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"LeeIdeas: \"\>", "\[InvisibleSpace]", "True"}],
+  SequenceForm["LeeIdeas: ", True],
+  Editable->False]], "Print",
+ CellChangeTimes->{{3.612449984281781*^9, 3.612450001956519*^9}, 
+   3.612450156239242*^9, 3.612451287378257*^9, 3.612451360119904*^9}],
+
+Cell[BoxData["\<\"Initial data loaded\"\>"], "Print",
+ CellChangeTimes->{{3.612449984281781*^9, 3.612450001956519*^9}, 
+   3.612450156239242*^9, 3.612451287378257*^9, 3.612451360121048*^9}]
+}, Open  ]],
+
+Cell[BoxData["True"], "Output",
+ CellChangeTimes->{{3.612449984460003*^9, 3.612450002054185*^9}, 
+   3.6124501563484573`*^9, 3.612451287441019*^9, 3.612451360137274*^9}]
+}, Open  ]],
+
+Cell[CellGroupData[{
+
+Cell[BoxData[
+ RowBox[{"F", "[", 
+  RowBox[{"2", ",", 
+   RowBox[{"{", 
+    RowBox[{"2", ",", "2", ",", "2", ",", "2"}], "}"}]}], "]"}]], "Input",
+ CellChangeTimes->{{3.612450163375908*^9, 3.612450167311295*^9}}],
+
+Cell[CellGroupData[{
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"EVALUATING \"\>", "\[InvisibleSpace]", 
+   RowBox[{"{", 
+    RowBox[{"2", ",", 
+     RowBox[{"{", 
+      RowBox[{"2", ",", "2", ",", "2", ",", "2"}], "}"}]}], "}"}]}],
+  SequenceForm["EVALUATING ", {2, {2, 2, 2, 2}}],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.6124501679022207`*^9, 3.612451360600994*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"Working in sector \"\>", "\[InvisibleSpace]", "1", 
+   "\[InvisibleSpace]", "\<\"/\"\>", "\[InvisibleSpace]", "11", 
+   "\[InvisibleSpace]", "\<\": \"\>", 
+   "\[InvisibleSpace]", "\<\"{2,{1,1,1,1}}\"\>"}],
+  SequenceForm["Working in sector ", 1, "/", 11, ": ", "{2,{1,1,1,1}}"],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.6124501679022207`*^9, 3.612451360602412*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"LAPORTA STARTED: \"\>", "\[InvisibleSpace]", "1", 
+   "\[InvisibleSpace]", "\<\" integrals for evaluation\"\>"}],
+  SequenceForm["LAPORTA STARTED: ", 1, " integrals for evaluation"],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.6124501679022207`*^9, 3.612451360603322*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"Maximal levels: \"\>", "\[InvisibleSpace]", 
+   RowBox[{"{", 
+    RowBox[{"{", 
+     RowBox[{"4", ",", "0"}], "}"}], "}"}]}],
+  SequenceForm["Maximal levels: ", {{4, 0}}],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.6124501679022207`*^9, 3.612451360604135*^9}],
+
+Cell[BoxData[
+ RowBox[{"{", 
+  RowBox[{"1", ",", "1"}], "}"}]], "Print",
+ CellChangeTimes->{3.6124501679022207`*^9, 3.612451360604827*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"Preparing points, symmetries and \"\>", "\[InvisibleSpace]", 
+   "16", "\[InvisibleSpace]", "\<\" IBP's: \"\>", "\[InvisibleSpace]", 
+   "0.016324`4.664371579597204", "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  "Preparing points, symmetries and ", 16, " IBP's: ", 
+   0.016324`4.664371579597204, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.6124501679022207`*^9, 3.612451360605509*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{
+  "14", "\[InvisibleSpace]", "\<\" new relations produced: \"\>", 
+   "\[InvisibleSpace]", "0.068033`5.284264615635716", 
+   "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  14, " new relations produced: ", 0.068033`5.284264615635716, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.6124501679022207`*^9, 3.612451360671495*^9}],
+
+Cell[BoxData[
+ RowBox[{"{", 
+  RowBox[{"2", ",", "1"}], "}"}]], "Print",
+ CellChangeTimes->{3.6124501679022207`*^9, 3.612451360694384*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"Preparing points, symmetries and \"\>", "\[InvisibleSpace]", 
+   "25", "\[InvisibleSpace]", "\<\" IBP's: \"\>", "\[InvisibleSpace]", 
+   "0.022355`4.800919667700021", "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  "Preparing points, symmetries and ", 25, " IBP's: ", 
+   0.022355`4.800919667700021, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.6124501679022207`*^9, 3.612451360696238*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{
+  "20", "\[InvisibleSpace]", "\<\" new relations produced: \"\>", 
+   "\[InvisibleSpace]", "0.101075`5.456188743501685", 
+   "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  20, " new relations produced: ", 0.101075`5.456188743501685, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.6124501679022207`*^9, 3.612451360795313*^9}],
+
+Cell[BoxData[
+ RowBox[{"{", 
+  RowBox[{"3", ",", "1"}], "}"}]], "Print",
+ CellChangeTimes->{3.6124501679022207`*^9, 3.612451360796483*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"Preparing points, symmetries and \"\>", "\[InvisibleSpace]", 
+   "44", "\[InvisibleSpace]", "\<\" IBP's: \"\>", "\[InvisibleSpace]", 
+   "0.040398`5.057904858347562", "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  "Preparing points, symmetries and ", 44, " IBP's: ", 
+   0.040398`5.057904858347562, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.6124501679022207`*^9, 3.612451360836087*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"IRREDUCIBLE INTEGRAL: \"\>", "\[InvisibleSpace]", 
+   RowBox[{"{", 
+    RowBox[{"2", ",", 
+     RowBox[{"{", 
+      RowBox[{"1", ",", "1", ",", "1", ",", "1"}], "}"}]}], "}"}]}],
+  SequenceForm["IRREDUCIBLE INTEGRAL: ", {2, {1, 1, 1, 1}}],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.6124501679022207`*^9, 3.612451360910975*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{
+  "15", "\[InvisibleSpace]", "\<\" new relations produced: \"\>", 
+   "\[InvisibleSpace]", "0.074949`5.3263108361855505", 
+   "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  15, " new relations produced: ", 0.074949`5.3263108361855505, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.6124501679022207`*^9, 3.612451360912187*^9}],
+
+Cell[BoxData["\<\"Sector complete\"\>"], "Print",
+ CellChangeTimes->{3.6124501679022207`*^9, 3.612451360938335*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"Working in sector \"\>", "\[InvisibleSpace]", "2", 
+   "\[InvisibleSpace]", "\<\"/\"\>", "\[InvisibleSpace]", "11", 
+   "\[InvisibleSpace]", "\<\": \"\>", 
+   "\[InvisibleSpace]", "\<\"{2,{1,1,1,-1}}\"\>"}],
+  SequenceForm["Working in sector ", 2, "/", 11, ": ", "{2,{1,1,1,-1}}"],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.6124501679022207`*^9, 3.612451360939547*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"LAPORTA STARTED: \"\>", "\[InvisibleSpace]", "13", 
+   "\[InvisibleSpace]", "\<\" integrals for evaluation\"\>"}],
+  SequenceForm["LAPORTA STARTED: ", 13, " integrals for evaluation"],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.6124501679022207`*^9, 3.612451360940651*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"Maximal levels: \"\>", "\[InvisibleSpace]", 
+   RowBox[{"{", 
+    RowBox[{"{", 
+     RowBox[{"3", ",", "0"}], "}"}], "}"}]}],
+  SequenceForm["Maximal levels: ", {{3, 0}}],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.6124501679022207`*^9, 3.612451360941658*^9}],
+
+Cell[BoxData[
+ RowBox[{"{", 
+  RowBox[{"1", ",", "1"}], "}"}]], "Print",
+ CellChangeTimes->{3.6124501679022207`*^9, 3.612451360942603*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"Preparing points, symmetries and \"\>", "\[InvisibleSpace]", 
+   "27", "\[InvisibleSpace]", "\<\" IBP's: \"\>", "\[InvisibleSpace]", 
+   "0.021899`4.791969277085059", "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  "Preparing points, symmetries and ", 27, " IBP's: ", 
+   0.021899`4.791969277085059, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.6124501679022207`*^9, 3.612451360969515*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{
+  "23", "\[InvisibleSpace]", "\<\" new relations produced: \"\>", 
+   "\[InvisibleSpace]", "0.097488`5.440496154276367", 
+   "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  23, " new relations produced: ", 0.097488`5.440496154276367, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.6124501679022207`*^9, 3.6124513610506973`*^9}],
+
+Cell[BoxData[
+ RowBox[{"{", 
+  RowBox[{"2", ",", "1"}], "}"}]], "Print",
+ CellChangeTimes->{3.6124501679022207`*^9, 3.612451361051917*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"Preparing points, symmetries and \"\>", "\[InvisibleSpace]", 
+   "33", "\[InvisibleSpace]", "\<\" IBP's: \"\>", "\[InvisibleSpace]", 
+   "0.025762`4.862524569390542", "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  "Preparing points, symmetries and ", 33, " IBP's: ", 
+   0.025762`4.862524569390542, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.6124501679022207`*^9, 3.612451361082453*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{
+  "8", "\[InvisibleSpace]", "\<\" new relations produced: \"\>", 
+   "\[InvisibleSpace]", "0.027018`4.883198190842552", 
+   "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  8, " new relations produced: ", 0.027018`4.883198190842552, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.6124501679022207`*^9, 3.6124513611134777`*^9}],
+
+Cell[BoxData["\<\"Sector complete\"\>"], "Print",
+ CellChangeTimes->{3.6124501679022207`*^9, 3.612451361114934*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"Working in sector \"\>", "\[InvisibleSpace]", "3", 
+   "\[InvisibleSpace]", "\<\"/\"\>", "\[InvisibleSpace]", "11", 
+   "\[InvisibleSpace]", "\<\": \"\>", 
+   "\[InvisibleSpace]", "\<\"{2,{-1,1,1,1}}\"\>"}],
+  SequenceForm["Working in sector ", 3, "/", 11, ": ", "{2,{-1,1,1,1}}"],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.6124501679022207`*^9, 3.612451361116104*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"LAPORTA STARTED: \"\>", "\[InvisibleSpace]", "8", 
+   "\[InvisibleSpace]", "\<\" integrals for evaluation\"\>"}],
+  SequenceForm["LAPORTA STARTED: ", 8, " integrals for evaluation"],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.6124501679022207`*^9, 3.612451361117194*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"Maximal levels: \"\>", "\[InvisibleSpace]", 
+   RowBox[{"{", 
+    RowBox[{"{", 
+     RowBox[{"2", ",", "0"}], "}"}], "}"}]}],
+  SequenceForm["Maximal levels: ", {{2, 0}}],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.6124501679022207`*^9, 3.6124513611182632`*^9}],
+
+Cell[BoxData[
+ RowBox[{"{", 
+  RowBox[{"1", ",", "1"}], "}"}]], "Print",
+ CellChangeTimes->{3.6124501679022207`*^9, 3.6124513611192217`*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"Preparing points, symmetries and \"\>", "\[InvisibleSpace]", 
+   "28", "\[InvisibleSpace]", "\<\" IBP's: \"\>", "\[InvisibleSpace]", 
+   "0.021533`4.784649533894562", "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  "Preparing points, symmetries and ", 28, " IBP's: ", 
+   0.021533`4.784649533894562, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.6124501679022207`*^9, 3.612451361147525*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{
+  "23", "\[InvisibleSpace]", "\<\" new relations produced: \"\>", 
+   "\[InvisibleSpace]", "0.096348`5.435387697459123", 
+   "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  23, " new relations produced: ", 0.096348`5.435387697459123, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.6124501679022207`*^9, 3.612451361235281*^9}],
+
+Cell[BoxData[
+ RowBox[{"{", 
+  RowBox[{"2", ",", "1"}], "}"}]], "Print",
+ CellChangeTimes->{3.6124501679022207`*^9, 3.612451361265892*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"Preparing points, symmetries and \"\>", "\[InvisibleSpace]", 
+   "36", "\[InvisibleSpace]", "\<\" IBP's: \"\>", "\[InvisibleSpace]", 
+   "0.02535`4.85552295716533", "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  "Preparing points, symmetries and ", 36, " IBP's: ", 
+   0.02535`4.85552295716533, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.6124501679022207`*^9, 3.612451361267231*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{
+  "18", "\[InvisibleSpace]", "\<\" new relations produced: \"\>", 
+   "\[InvisibleSpace]", "0.069841`5.2956554425693865", 
+   "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  18, " new relations produced: ", 0.069841`5.2956554425693865, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.6124501679022207`*^9, 3.6124513613309507`*^9}],
+
+Cell[BoxData["\<\"Sector complete\"\>"], "Print",
+ CellChangeTimes->{3.6124501679022207`*^9, 3.612451361359603*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"Working in sector \"\>", "\[InvisibleSpace]", "4", 
+   "\[InvisibleSpace]", "\<\"/\"\>", "\[InvisibleSpace]", "11", 
+   "\[InvisibleSpace]", "\<\": \"\>", 
+   "\[InvisibleSpace]", "\<\"{2,{1,-1,1,1}}\"\>"}],
+  SequenceForm["Working in sector ", 4, "/", 11, ": ", "{2,{1,-1,1,1}}"],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.6124501679022207`*^9, 3.612451361360938*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"LAPORTA STARTED: \"\>", "\[InvisibleSpace]", "13", 
+   "\[InvisibleSpace]", "\<\" integrals for evaluation\"\>"}],
+  SequenceForm["LAPORTA STARTED: ", 13, " integrals for evaluation"],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.6124501679022207`*^9, 3.61245136136208*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"Maximal levels: \"\>", "\[InvisibleSpace]", 
+   RowBox[{"{", 
+    RowBox[{"{", 
+     RowBox[{"3", ",", "0"}], "}"}], "}"}]}],
+  SequenceForm["Maximal levels: ", {{3, 0}}],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.6124501679022207`*^9, 3.612451361363299*^9}],
+
+Cell[BoxData[
+ RowBox[{"{", 
+  RowBox[{"1", ",", "1"}], "}"}]], "Print",
+ CellChangeTimes->{3.6124501679022207`*^9, 3.612451361365226*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"Preparing points, symmetries and \"\>", "\[InvisibleSpace]", 
+   "27", "\[InvisibleSpace]", "\<\" IBP's: \"\>", "\[InvisibleSpace]", 
+   "0.021546`4.78491164900569", "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  "Preparing points, symmetries and ", 27, " IBP's: ", 
+   0.021546`4.78491164900569, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.6124501679022207`*^9, 3.612451361395039*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{
+  "23", "\[InvisibleSpace]", "\<\" new relations produced: \"\>", 
+   "\[InvisibleSpace]", "0.096367`5.435473332673642", 
+   "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  23, " new relations produced: ", 0.096367`5.435473332673642, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.6124501679022207`*^9, 3.61245136146517*^9}],
+
+Cell[BoxData[
+ RowBox[{"{", 
+  RowBox[{"2", ",", "1"}], "}"}]], "Print",
+ CellChangeTimes->{3.6124501679022207`*^9, 3.612451361466399*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"Preparing points, symmetries and \"\>", "\[InvisibleSpace]", 
+   "34", "\[InvisibleSpace]", "\<\" IBP's: \"\>", "\[InvisibleSpace]", 
+   "0.025148`4.852048445174123", "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  "Preparing points, symmetries and ", 34, " IBP's: ", 
+   0.025148`4.852048445174123, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.6124501679022207`*^9, 3.612451361494211*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{
+  "20", "\[InvisibleSpace]", "\<\" new relations produced: \"\>", 
+   "\[InvisibleSpace]", "0.073655`5.318747227345413", 
+   "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  20, " new relations produced: ", 0.073655`5.318747227345413, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.6124501679022207`*^9, 3.612451361564474*^9}],
+
+Cell[BoxData["\<\"Sector complete\"\>"], "Print",
+ CellChangeTimes->{3.6124501679022207`*^9, 3.612451361592867*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"Working in sector \"\>", "\[InvisibleSpace]", "5", 
+   "\[InvisibleSpace]", "\<\"/\"\>", "\[InvisibleSpace]", "11", 
+   "\[InvisibleSpace]", "\<\": \"\>", 
+   "\[InvisibleSpace]", "\<\"{2,{1,1,-1,1}}\"\>"}],
+  SequenceForm["Working in sector ", 5, "/", 11, ": ", "{2,{1,1,-1,1}}"],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.6124501679022207`*^9, 3.6124513615941477`*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"LAPORTA STARTED: \"\>", "\[InvisibleSpace]", "13", 
+   "\[InvisibleSpace]", "\<\" integrals for evaluation\"\>"}],
+  SequenceForm["LAPORTA STARTED: ", 13, " integrals for evaluation"],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.6124501679022207`*^9, 3.612451361595291*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"Maximal levels: \"\>", "\[InvisibleSpace]", 
+   RowBox[{"{", 
+    RowBox[{"{", 
+     RowBox[{"3", ",", "0"}], "}"}], "}"}]}],
+  SequenceForm["Maximal levels: ", {{3, 0}}],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.6124501679022207`*^9, 3.612451361596418*^9}],
+
+Cell[BoxData[
+ RowBox[{"{", 
+  RowBox[{"1", ",", "1"}], "}"}]], "Print",
+ CellChangeTimes->{3.6124501679022207`*^9, 3.612451361597436*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"Preparing points, symmetries and \"\>", "\[InvisibleSpace]", 
+   "28", "\[InvisibleSpace]", "\<\" IBP's: \"\>", "\[InvisibleSpace]", 
+   "0.022576`4.805191989906246", "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  "Preparing points, symmetries and ", 28, " IBP's: ", 
+   0.022576`4.805191989906246, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.6124501679022207`*^9, 3.6124513616281347`*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{
+  "23", "\[InvisibleSpace]", "\<\" new relations produced: \"\>", 
+   "\[InvisibleSpace]", "0.089352`5.402649271425969", 
+   "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  23, " new relations produced: ", 0.089352`5.402649271425969, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.6124501679022207`*^9, 3.612451361695182*^9}],
+
+Cell[BoxData[
+ RowBox[{"{", 
+  RowBox[{"2", ",", "1"}], "}"}]], "Print",
+ CellChangeTimes->{3.6124501679022207`*^9, 3.61245136169641*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"Preparing points, symmetries and \"\>", "\[InvisibleSpace]", 
+   "36", "\[InvisibleSpace]", "\<\" IBP's: \"\>", "\[InvisibleSpace]", 
+   "0.02679`4.879517707104181", "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  "Preparing points, symmetries and ", 36, " IBP's: ", 
+   0.02679`4.879517707104181, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.6124501679022207`*^9, 3.612451361727437*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{
+  "26", "\[InvisibleSpace]", "\<\" new relations produced: \"\>", 
+   "\[InvisibleSpace]", "0.126765`5.554544354257088", 
+   "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  26, " new relations produced: ", 0.126765`5.554544354257088, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.6124501679022207`*^9, 3.612451361849152*^9}],
+
+Cell[BoxData[
+ RowBox[{"{", 
+  RowBox[{"3", ",", "1"}], "}"}]], "Print",
+ CellChangeTimes->{3.6124501679022207`*^9, 3.612451361878831*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"Preparing points, symmetries and \"\>", "\[InvisibleSpace]", 
+   "56", "\[InvisibleSpace]", "\<\" IBP's: \"\>", "\[InvisibleSpace]", 
+   "0.042172`5.0765691913419255", "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  "Preparing points, symmetries and ", 56, " IBP's: ", 
+   0.042172`5.0765691913419255, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.6124501679022207`*^9, 3.612451361907448*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{
+  "1", "\[InvisibleSpace]", "\<\" new relations produced: \"\>", 
+   "\[InvisibleSpace]", "0.006729`4.279495521798601", 
+   "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  1, " new relations produced: ", 0.006729`4.279495521798601, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.6124501679022207`*^9, 3.612451361908741*^9}],
+
+Cell[BoxData["\<\"Sector complete\"\>"], "Print",
+ CellChangeTimes->{3.6124501679022207`*^9, 3.612451361909828*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"Working in sector \"\>", "\[InvisibleSpace]", "6", 
+   "\[InvisibleSpace]", "\<\"/\"\>", "\[InvisibleSpace]", "11", 
+   "\[InvisibleSpace]", "\<\": \"\>", 
+   "\[InvisibleSpace]", "\<\"{2,{-1,1,1,-1}}\"\>"}],
+  SequenceForm["Working in sector ", 6, "/", 11, ": ", "{2,{-1,1,1,-1}}"],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.6124501679022207`*^9, 3.612451361911004*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"LAPORTA STARTED: \"\>", "\[InvisibleSpace]", "14", 
+   "\[InvisibleSpace]", "\<\" integrals for evaluation\"\>"}],
+  SequenceForm["LAPORTA STARTED: ", 14, " integrals for evaluation"],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.6124501679022207`*^9, 3.612451361912128*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"Maximal levels: \"\>", "\[InvisibleSpace]", 
+   RowBox[{"{", 
+    RowBox[{"{", 
+     RowBox[{"3", ",", "1"}], "}"}], "}"}]}],
+  SequenceForm["Maximal levels: ", {{3, 1}}],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.6124501679022207`*^9, 3.612451361942387*^9}],
+
+Cell[BoxData[
+ RowBox[{"{", 
+  RowBox[{"1", ",", "1"}], "}"}]], "Print",
+ CellChangeTimes->{3.6124501679022207`*^9, 3.612451361943574*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"Preparing points, symmetries and \"\>", "\[InvisibleSpace]", 
+   "31", "\[InvisibleSpace]", "\<\" IBP's: \"\>", "\[InvisibleSpace]", 
+   "0.023529`4.823148463225726", "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  "Preparing points, symmetries and ", 31, " IBP's: ", 
+   0.023529`4.823148463225726, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.6124501679022207`*^9, 3.612451361944874*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{
+  "23", "\[InvisibleSpace]", "\<\" new relations produced: \"\>", 
+   "\[InvisibleSpace]", "0.088908`5.40048583432601", 
+   "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  23, " new relations produced: ", 0.088908`5.40048583432601, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.6124501679022207`*^9, 3.612451362027667*^9}],
+
+Cell[BoxData[
+ RowBox[{"{", 
+  RowBox[{"1", ",", "2"}], "}"}]], "Print",
+ CellChangeTimes->{3.6124501679022207`*^9, 3.612451362028902*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"Preparing points, symmetries and \"\>", "\[InvisibleSpace]", 
+   "28", "\[InvisibleSpace]", "\<\" IBP's: \"\>", "\[InvisibleSpace]", 
+   "0.0203`4.759041031409186", "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  "Preparing points, symmetries and ", 28, " IBP's: ", 
+   0.0203`4.759041031409186, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.6124501679022207`*^9, 3.612451362057329*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{
+  "20", "\[InvisibleSpace]", "\<\" new relations produced: \"\>", 
+   "\[InvisibleSpace]", "0.105348`5.474171288568628", 
+   "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  20, " new relations produced: ", 0.105348`5.474171288568628, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.6124501679022207`*^9, 3.612451362153392*^9}],
+
+Cell[BoxData[
+ RowBox[{"{", 
+  RowBox[{"2", ",", "1"}], "}"}]], "Print",
+ CellChangeTimes->{3.6124501679022207`*^9, 3.612451362184334*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"Preparing points, symmetries and \"\>", "\[InvisibleSpace]", 
+   "26", "\[InvisibleSpace]", "\<\" IBP's: \"\>", "\[InvisibleSpace]", 
+   "0.024106`4.833670145721297", "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  "Preparing points, symmetries and ", 26, " IBP's: ", 
+   0.024106`4.833670145721297, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.6124501679022207`*^9, 3.61245136218572*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{
+  "20", "\[InvisibleSpace]", "\<\" new relations produced: \"\>", 
+   "\[InvisibleSpace]", "0.085988`5.385982841281261", 
+   "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  20, " new relations produced: ", 0.085988`5.385982841281261, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.6124501679022207`*^9, 3.6124513622640553`*^9}],
+
+Cell[BoxData[
+ RowBox[{"{", 
+  RowBox[{"2", ",", "2"}], "}"}]], "Print",
+ CellChangeTimes->{3.6124501679022207`*^9, 3.6124513622659597`*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"Preparing points, symmetries and \"\>", "\[InvisibleSpace]", 
+   "20", "\[InvisibleSpace]", "\<\" IBP's: \"\>", "\[InvisibleSpace]", 
+   "0.015768`4.649321604767362", "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  "Preparing points, symmetries and ", 20, " IBP's: ", 
+   0.015768`4.649321604767362, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.6124501679022207`*^9, 3.612451362293927*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{
+  "15", "\[InvisibleSpace]", "\<\" new relations produced: \"\>", 
+   "\[InvisibleSpace]", "0.095206`5.430209312518897", 
+   "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  15, " new relations produced: ", 0.095206`5.430209312518897, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.6124501679022207`*^9, 3.612451362375204*^9}],
+
+Cell[BoxData[
+ RowBox[{"{", 
+  RowBox[{"3", ",", "1"}], "}"}]], "Print",
+ CellChangeTimes->{3.6124501679022207`*^9, 3.612451362376504*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"Preparing points, symmetries and \"\>", "\[InvisibleSpace]", 
+   "33", "\[InvisibleSpace]", "\<\" IBP's: \"\>", "\[InvisibleSpace]", 
+   "0.027634`4.892988746751029", "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  "Preparing points, symmetries and ", 33, " IBP's: ", 
+   0.027634`4.892988746751029, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.6124501679022207`*^9, 3.612451362404187*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{
+  "14", "\[InvisibleSpace]", "\<\" new relations produced: \"\>", 
+   "\[InvisibleSpace]", "0.05601`5.199810566164715", 
+   "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  14, " new relations produced: ", 0.05601`5.199810566164715, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.6124501679022207`*^9, 3.6124513624595757`*^9}],
+
+Cell[BoxData["\<\"Sector complete\"\>"], "Print",
+ CellChangeTimes->{3.6124501679022207`*^9, 3.6124513624891663`*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"Working in sector \"\>", "\[InvisibleSpace]", "7", 
+   "\[InvisibleSpace]", "\<\"/\"\>", "\[InvisibleSpace]", "11", 
+   "\[InvisibleSpace]", "\<\": \"\>", 
+   "\[InvisibleSpace]", "\<\"{2,{1,-1,1,-1}}\"\>"}],
+  SequenceForm["Working in sector ", 7, "/", 11, ": ", "{2,{1,-1,1,-1}}"],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.6124501679022207`*^9, 3.6124513624904947`*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"LAPORTA STARTED: \"\>", "\[InvisibleSpace]", "13", 
+   "\[InvisibleSpace]", "\<\" integrals for evaluation\"\>"}],
+  SequenceForm["LAPORTA STARTED: ", 13, " integrals for evaluation"],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.6124501679022207`*^9, 3.61245136249168*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"Maximal levels: \"\>", "\[InvisibleSpace]", 
+   RowBox[{"{", 
+    RowBox[{"{", 
+     RowBox[{"3", ",", "1"}], "}"}], "}"}]}],
+  SequenceForm["Maximal levels: ", {{3, 1}}],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.6124501679022207`*^9, 3.612451362492847*^9}],
+
+Cell[BoxData[
+ RowBox[{"{", 
+  RowBox[{"1", ",", "1"}], "}"}]], "Print",
+ CellChangeTimes->{3.6124501679022207`*^9, 3.612451362493883*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"Preparing points, symmetries and \"\>", "\[InvisibleSpace]", 
+   "31", "\[InvisibleSpace]", "\<\" IBP's: \"\>", "\[InvisibleSpace]", 
+   "0.022626`4.806152776285237", "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  "Preparing points, symmetries and ", 31, " IBP's: ", 
+   0.022626`4.806152776285237, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.6124501679022207`*^9, 3.612451362525158*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{
+  "26", "\[InvisibleSpace]", "\<\" new relations produced: \"\>", 
+   "\[InvisibleSpace]", "0.096196`5.434702007175736", 
+   "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  26, " new relations produced: ", 0.096196`5.434702007175736, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.6124501679022207`*^9, 3.6124513625966578`*^9}],
+
+Cell[BoxData[
+ RowBox[{"{", 
+  RowBox[{"1", ",", "2"}], "}"}]], "Print",
+ CellChangeTimes->{3.6124501679022207`*^9, 3.612451362597921*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"Preparing points, symmetries and \"\>", "\[InvisibleSpace]", 
+   "28", "\[InvisibleSpace]", "\<\" IBP's: \"\>", "\[InvisibleSpace]", 
+   "0.022837`4.810184045389439", "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  "Preparing points, symmetries and ", 28, " IBP's: ", 
+   0.022837`4.810184045389439, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.6124501679022207`*^9, 3.6124513626283293`*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{
+  "21", "\[InvisibleSpace]", "\<\" new relations produced: \"\>", 
+   "\[InvisibleSpace]", "0.119484`5.528854746671862", 
+   "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  21, " new relations produced: ", 0.119484`5.528854746671862, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.6124501679022207`*^9, 3.612451362739406*^9}],
+
+Cell[BoxData[
+ RowBox[{"{", 
+  RowBox[{"2", ",", "1"}], "}"}]], "Print",
+ CellChangeTimes->{3.6124501679022207`*^9, 3.612451362769219*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"Preparing points, symmetries and \"\>", "\[InvisibleSpace]", 
+   "26", "\[InvisibleSpace]", "\<\" IBP's: \"\>", "\[InvisibleSpace]", 
+   "0.020641`4.7662757273407586", "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  "Preparing points, symmetries and ", 26, " IBP's: ", 
+   0.020641`4.7662757273407586, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.6124501679022207`*^9, 3.6124513627706747`*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"IRREDUCIBLE INTEGRAL: \"\>", "\[InvisibleSpace]", 
+   RowBox[{"{", 
+    RowBox[{"2", ",", 
+     RowBox[{"{", 
+      RowBox[{"1", ",", "0", ",", "1", ",", "0"}], "}"}]}], "}"}]}],
+  SequenceForm["IRREDUCIBLE INTEGRAL: ", {2, {1, 0, 1, 0}}],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.6124501679022207`*^9, 3.612451362799405*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{
+  "6", "\[InvisibleSpace]", "\<\" new relations produced: \"\>", 
+   "\[InvisibleSpace]", "0.018133`4.710014655046667", 
+   "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  6, " new relations produced: ", 0.018133`4.710014655046667, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.6124501679022207`*^9, 3.612451362800737*^9}],
+
+Cell[BoxData["\<\"Sector complete\"\>"], "Print",
+ CellChangeTimes->{3.6124501679022207`*^9, 3.6124513628018312`*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"Working in sector \"\>", "\[InvisibleSpace]", "8", 
+   "\[InvisibleSpace]", "\<\"/\"\>", "\[InvisibleSpace]", "11", 
+   "\[InvisibleSpace]", "\<\": \"\>", 
+   "\[InvisibleSpace]", "\<\"{2,{-1,-1,1,1}}\"\>"}],
+  SequenceForm["Working in sector ", 8, "/", 11, ": ", "{2,{-1,-1,1,1}}"],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.6124501679022207`*^9, 3.612451362803022*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"LAPORTA STARTED: \"\>", "\[InvisibleSpace]", "22", 
+   "\[InvisibleSpace]", "\<\" integrals for evaluation\"\>"}],
+  SequenceForm["LAPORTA STARTED: ", 22, " integrals for evaluation"],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.6124501679022207`*^9, 3.6124513628041563`*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"Maximal levels: \"\>", "\[InvisibleSpace]", 
+   RowBox[{"{", 
+    RowBox[{"{", 
+     RowBox[{"3", ",", "1"}], "}"}], "}"}]}],
+  SequenceForm["Maximal levels: ", {{3, 1}}],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.6124501679022207`*^9, 3.612451362805263*^9}],
+
+Cell[BoxData[
+ RowBox[{"{", 
+  RowBox[{"1", ",", "1"}], "}"}]], "Print",
+ CellChangeTimes->{3.6124501679022207`*^9, 3.612451362807029*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"Preparing points, symmetries and \"\>", "\[InvisibleSpace]", 
+   "32", "\[InvisibleSpace]", "\<\" IBP's: \"\>", "\[InvisibleSpace]", 
+   "0.023553`4.82359122557518", "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  "Preparing points, symmetries and ", 32, " IBP's: ", 
+   0.023553`4.82359122557518, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.6124501679022207`*^9, 3.6124513628375397`*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{
+  "23", "\[InvisibleSpace]", "\<\" new relations produced: \"\>", 
+   "\[InvisibleSpace]", "0.099574`5.449690947074327", 
+   "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  23, " new relations produced: ", 0.099574`5.449690947074327, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.6124501679022207`*^9, 3.6124513629176702`*^9}],
+
+Cell[BoxData[
+ RowBox[{"{", 
+  RowBox[{"1", ",", "2"}], "}"}]], "Print",
+ CellChangeTimes->{3.6124501679022207`*^9, 3.6124513629189587`*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"Preparing points, symmetries and \"\>", "\[InvisibleSpace]", 
+   "29", "\[InvisibleSpace]", "\<\" IBP's: \"\>", "\[InvisibleSpace]", 
+   "0.02038`4.760749173166382", "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  "Preparing points, symmetries and ", 29, " IBP's: ", 
+   0.02038`4.760749173166382, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.6124501679022207`*^9, 3.61245136294727*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{
+  "20", "\[InvisibleSpace]", "\<\" new relations produced: \"\>", 
+   "\[InvisibleSpace]", "0.118812`5.5264053000552185", 
+   "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  20, " new relations produced: ", 0.118812`5.5264053000552185, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.6124501679022207`*^9, 3.6124513630573187`*^9}],
+
+Cell[BoxData[
+ RowBox[{"{", 
+  RowBox[{"2", ",", "1"}], "}"}]], "Print",
+ CellChangeTimes->{3.6124501679022207`*^9, 3.6124513630887012`*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"Preparing points, symmetries and \"\>", "\[InvisibleSpace]", 
+   "28", "\[InvisibleSpace]", "\<\" IBP's: \"\>", "\[InvisibleSpace]", 
+   "0.020282`4.758655771876047", "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  "Preparing points, symmetries and ", 28, " IBP's: ", 
+   0.020282`4.758655771876047, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.6124501679022207`*^9, 3.6124513630901117`*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{
+  "20", "\[InvisibleSpace]", "\<\" new relations produced: \"\>", 
+   "\[InvisibleSpace]", "0.099113`5.447675615266672", 
+   "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  20, " new relations produced: ", 0.099113`5.447675615266672, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.6124501679022207`*^9, 3.612451363177164*^9}],
+
+Cell[BoxData[
+ RowBox[{"{", 
+  RowBox[{"2", ",", "2"}], "}"}]], "Print",
+ CellChangeTimes->{3.6124501679022207`*^9, 3.612451363178445*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"Preparing points, symmetries and \"\>", "\[InvisibleSpace]", 
+   "22", "\[InvisibleSpace]", "\<\" IBP's: \"\>", "\[InvisibleSpace]", 
+   "0.01607`4.657560870259317", "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  "Preparing points, symmetries and ", 22, " IBP's: ", 
+   0.01607`4.657560870259317, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.6124501679022207`*^9, 3.612451363208335*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{
+  "15", "\[InvisibleSpace]", "\<\" new relations produced: \"\>", 
+   "\[InvisibleSpace]", "0.109685`5.491692233079357", 
+   "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  15, " new relations produced: ", 0.109685`5.491692233079357, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.6124501679022207`*^9, 3.6124513633033953`*^9}],
+
+Cell[BoxData[
+ RowBox[{"{", 
+  RowBox[{"3", ",", "1"}], "}"}]], "Print",
+ CellChangeTimes->{3.6124501679022207`*^9, 3.612451363304688*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"Preparing points, symmetries and \"\>", "\[InvisibleSpace]", 
+   "36", "\[InvisibleSpace]", "\<\" IBP's: \"\>", "\[InvisibleSpace]", 
+   "0.028109`4.900390389007116", "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  "Preparing points, symmetries and ", 36, " IBP's: ", 
+   0.028109`4.900390389007116, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.6124501679022207`*^9, 3.6124513633350267`*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{
+  "16", "\[InvisibleSpace]", "\<\" new relations produced: \"\>", 
+   "\[InvisibleSpace]", "0.064206`5.259120607937633", 
+   "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  16, " new relations produced: ", 0.064206`5.259120607937633, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.6124501679022207`*^9, 3.612451363396159*^9}],
+
+Cell[BoxData["\<\"Sector complete\"\>"], "Print",
+ CellChangeTimes->{3.6124501679022207`*^9, 3.612451363426029*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"Working in sector \"\>", "\[InvisibleSpace]", "9", 
+   "\[InvisibleSpace]", "\<\"/\"\>", "\[InvisibleSpace]", "11", 
+   "\[InvisibleSpace]", "\<\": \"\>", 
+   "\[InvisibleSpace]", "\<\"{2,{1,1,-1,-1}}\"\>"}],
+  SequenceForm["Working in sector ", 9, "/", 11, ": ", "{2,{1,1,-1,-1}}"],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.6124501679022207`*^9, 3.612451363427414*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"LAPORTA STARTED: \"\>", "\[InvisibleSpace]", "11", 
+   "\[InvisibleSpace]", "\<\" integrals for evaluation\"\>"}],
+  SequenceForm["LAPORTA STARTED: ", 11, " integrals for evaluation"],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.6124501679022207`*^9, 3.612451363428658*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"Maximal levels: \"\>", "\[InvisibleSpace]", 
+   RowBox[{"{", 
+    RowBox[{
+     RowBox[{"{", 
+      RowBox[{"2", ",", "1"}], "}"}], ",", 
+     RowBox[{"{", 
+      RowBox[{"3", ",", "0"}], "}"}]}], "}"}]}],
+  SequenceForm["Maximal levels: ", {{2, 1}, {3, 0}}],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.6124501679022207`*^9, 3.61245136342988*^9}],
+
+Cell[BoxData[
+ RowBox[{"{", 
+  RowBox[{"1", ",", "1"}], "}"}]], "Print",
+ CellChangeTimes->{3.6124501679022207`*^9, 3.612451363430973*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"Preparing points, symmetries and \"\>", "\[InvisibleSpace]", 
+   "30", "\[InvisibleSpace]", "\<\" IBP's: \"\>", "\[InvisibleSpace]", 
+   "0.021961`4.793197105439507", "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  "Preparing points, symmetries and ", 30, " IBP's: ", 
+   0.021961`4.793197105439507, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.6124501679022207`*^9, 3.6124513634602537`*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{
+  "23", "\[InvisibleSpace]", "\<\" new relations produced: \"\>", 
+   "\[InvisibleSpace]", "0.085295`5.382468567030975", 
+   "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  23, " new relations produced: ", 0.085295`5.382468567030975, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.6124501679022207`*^9, 3.61245136351989*^9}],
+
+Cell[BoxData[
+ RowBox[{"{", 
+  RowBox[{"1", ",", "2"}], "}"}]], "Print",
+ CellChangeTimes->{3.6124501679022207`*^9, 3.612451363521182*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"Preparing points, symmetries and \"\>", "\[InvisibleSpace]", 
+   "28", "\[InvisibleSpace]", "\<\" IBP's: \"\>", "\[InvisibleSpace]", 
+   "0.02041`4.761387998212044", "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  "Preparing points, symmetries and ", 28, " IBP's: ", 
+   0.02041`4.761387998212044, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.6124501679022207`*^9, 3.612451363549468*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{
+  "20", "\[InvisibleSpace]", "\<\" new relations produced: \"\>", 
+   "\[InvisibleSpace]", "0.097028`5.4384420730276215", 
+   "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  20, " new relations produced: ", 0.097028`5.4384420730276215, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.6124501679022207`*^9, 3.6124513636378*^9}],
+
+Cell[BoxData[
+ RowBox[{"{", 
+  RowBox[{"2", ",", "1"}], "}"}]], "Print",
+ CellChangeTimes->{3.6124501679022207`*^9, 3.612451363666088*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"Preparing points, symmetries and \"\>", "\[InvisibleSpace]", 
+   "24", "\[InvisibleSpace]", "\<\" IBP's: \"\>", "\[InvisibleSpace]", 
+   "0.019527`4.742180519757516", "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  "Preparing points, symmetries and ", 24, " IBP's: ", 
+   0.019527`4.742180519757516, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.6124501679022207`*^9, 3.612451363667523*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{
+  "20", "\[InvisibleSpace]", "\<\" new relations produced: \"\>", 
+   "\[InvisibleSpace]", "0.085241`5.382193529469324", 
+   "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  20, " new relations produced: ", 0.085241`5.382193529469324, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.6124501679022207`*^9, 3.61245136374299*^9}],
+
+Cell[BoxData[
+ RowBox[{"{", 
+  RowBox[{"2", ",", "2"}], "}"}]], "Print",
+ CellChangeTimes->{3.6124501679022207`*^9, 3.6124513637443027`*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"Preparing points, symmetries and \"\>", "\[InvisibleSpace]", 
+   "20", "\[InvisibleSpace]", "\<\" IBP's: \"\>", "\[InvisibleSpace]", 
+   "0.017433`4.692917123654406", "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  "Preparing points, symmetries and ", 20, " IBP's: ", 
+   0.017433`4.692917123654406, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.6124501679022207`*^9, 3.612451363772553*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{
+  "15", "\[InvisibleSpace]", "\<\" new relations produced: \"\>", 
+   "\[InvisibleSpace]", "0.096914`5.437931512379189", 
+   "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  15, " new relations produced: ", 0.096914`5.437931512379189, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.6124501679022207`*^9, 3.612451363857874*^9}],
+
+Cell[BoxData[
+ RowBox[{"{", 
+  RowBox[{"3", ",", "1"}], "}"}]], "Print",
+ CellChangeTimes->{3.6124501679022207`*^9, 3.612451363859173*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"Preparing points, symmetries and \"\>", "\[InvisibleSpace]", 
+   "30", "\[InvisibleSpace]", "\<\" IBP's: \"\>", "\[InvisibleSpace]", 
+   "0.028747`4.910137522471989", "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  "Preparing points, symmetries and ", 30, " IBP's: ", 
+   0.028747`4.910137522471989, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.6124501679022207`*^9, 3.612451363887265*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{
+  "4", "\[InvisibleSpace]", "\<\" new relations produced: \"\>", 
+   "\[InvisibleSpace]", "0.009036`4.407521215744301", 
+   "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  4, " new relations produced: ", 0.009036`4.407521215744301, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.6124501679022207`*^9, 3.612451363916717*^9}],
+
+Cell[BoxData["\<\"Sector complete\"\>"], "Print",
+ CellChangeTimes->{3.6124501679022207`*^9, 3.612451363918044*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"Working in sector \"\>", "\[InvisibleSpace]", "10", 
+   "\[InvisibleSpace]", "\<\"/\"\>", "\[InvisibleSpace]", "11", 
+   "\[InvisibleSpace]", "\<\": \"\>", 
+   "\[InvisibleSpace]", "\<\"{2,{-1,1,-1,1}}\"\>"}],
+  SequenceForm["Working in sector ", 10, "/", 11, ": ", "{2,{-1,1,-1,1}}"],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.6124501679022207`*^9, 3.612451363919341*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"LAPORTA STARTED: \"\>", "\[InvisibleSpace]", "9", 
+   "\[InvisibleSpace]", "\<\" integrals for evaluation\"\>"}],
+  SequenceForm["LAPORTA STARTED: ", 9, " integrals for evaluation"],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.6124501679022207`*^9, 3.6124513639205523`*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"Maximal levels: \"\>", "\[InvisibleSpace]", 
+   RowBox[{"{", 
+    RowBox[{"{", 
+     RowBox[{"2", ",", "1"}], "}"}], "}"}]}],
+  SequenceForm["Maximal levels: ", {{2, 1}}],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.6124501679022207`*^9, 3.612451363921719*^9}],
+
+Cell[BoxData[
+ RowBox[{"{", 
+  RowBox[{"1", ",", "1"}], "}"}]], "Print",
+ CellChangeTimes->{3.6124501679022207`*^9, 3.612451363922779*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"Preparing points, symmetries and \"\>", "\[InvisibleSpace]", 
+   "32", "\[InvisibleSpace]", "\<\" IBP's: \"\>", "\[InvisibleSpace]", 
+   "0.026153`4.869066507300272", "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  "Preparing points, symmetries and ", 32, " IBP's: ", 
+   0.026153`4.869066507300272, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.6124501679022207`*^9, 3.612451363951993*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{
+  "26", "\[InvisibleSpace]", "\<\" new relations produced: \"\>", 
+   "\[InvisibleSpace]", "0.1174`5.521213090407567", 
+   "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  26, " new relations produced: ", 0.1174`5.521213090407567, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.6124501679022207`*^9, 3.612451364052086*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"IRREDUCIBLE INTEGRAL: \"\>", "\[InvisibleSpace]", 
+   RowBox[{"{", 
+    RowBox[{"2", ",", 
+     RowBox[{"{", 
+      RowBox[{"0", ",", "1", ",", "0", ",", "1"}], "}"}]}], "}"}]}],
+  SequenceForm["IRREDUCIBLE INTEGRAL: ", {2, {0, 1, 0, 1}}],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.6124501679022207`*^9, 3.6124513640534763`*^9}],
+
+Cell[BoxData["\<\"Sector complete\"\>"], "Print",
+ CellChangeTimes->{3.6124501679022207`*^9, 3.612451364081769*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"Working in sector \"\>", "\[InvisibleSpace]", "11", 
+   "\[InvisibleSpace]", "\<\"/\"\>", "\[InvisibleSpace]", "11", 
+   "\[InvisibleSpace]", "\<\": \"\>", 
+   "\[InvisibleSpace]", "\<\"{2,{1,-1,-1,1}}\"\>"}],
+  SequenceForm["Working in sector ", 11, "/", 11, ": ", "{2,{1,-1,-1,1}}"],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.6124501679022207`*^9, 3.612451364083139*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"LAPORTA STARTED: \"\>", "\[InvisibleSpace]", "20", 
+   "\[InvisibleSpace]", "\<\" integrals for evaluation\"\>"}],
+  SequenceForm["LAPORTA STARTED: ", 20, " integrals for evaluation"],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.6124501679022207`*^9, 3.612451364084436*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"Maximal levels: \"\>", "\[InvisibleSpace]", 
+   RowBox[{"{", 
+    RowBox[{"{", 
+     RowBox[{"3", ",", "1"}], "}"}], "}"}]}],
+  SequenceForm["Maximal levels: ", {{3, 1}}],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.6124501679022207`*^9, 3.612451364085636*^9}],
+
+Cell[BoxData[
+ RowBox[{"{", 
+  RowBox[{"1", ",", "1"}], "}"}]], "Print",
+ CellChangeTimes->{3.6124501679022207`*^9, 3.612451364086729*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"Preparing points, symmetries and \"\>", "\[InvisibleSpace]", 
+   "32", "\[InvisibleSpace]", "\<\" IBP's: \"\>", "\[InvisibleSpace]", 
+   "0.022791`4.809308374619921", "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  "Preparing points, symmetries and ", 32, " IBP's: ", 
+   0.022791`4.809308374619921, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.6124501679022207`*^9, 3.6124513641159067`*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{
+  "23", "\[InvisibleSpace]", "\<\" new relations produced: \"\>", 
+   "\[InvisibleSpace]", "0.094431`5.42665958227334", 
+   "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  23, " new relations produced: ", 0.094431`5.42665958227334, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.6124501679022207`*^9, 3.612451364188493*^9}],
+
+Cell[BoxData[
+ RowBox[{"{", 
+  RowBox[{"1", ",", "2"}], "}"}]], "Print",
+ CellChangeTimes->{3.6124501679022207`*^9, 3.6124513642167377`*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"Preparing points, symmetries and \"\>", "\[InvisibleSpace]", 
+   "29", "\[InvisibleSpace]", "\<\" IBP's: \"\>", "\[InvisibleSpace]", 
+   "0.022044`4.794835395849406", "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  "Preparing points, symmetries and ", 29, " IBP's: ", 
+   0.022044`4.794835395849406, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.6124501679022207`*^9, 3.612451364218258*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{
+  "20", "\[InvisibleSpace]", "\<\" new relations produced: \"\>", 
+   "\[InvisibleSpace]", "0.104244`5.469596061056585", 
+   "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  20, " new relations produced: ", 0.104244`5.469596061056585, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.6124501679022207`*^9, 3.6124513643152847`*^9}],
+
+Cell[BoxData[
+ RowBox[{"{", 
+  RowBox[{"2", ",", "1"}], "}"}]], "Print",
+ CellChangeTimes->{3.6124501679022207`*^9, 3.6124513643166428`*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"Preparing points, symmetries and \"\>", "\[InvisibleSpace]", 
+   "28", "\[InvisibleSpace]", "\<\" IBP's: \"\>", "\[InvisibleSpace]", 
+   "0.019672`4.7453935092266315", "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  "Preparing points, symmetries and ", 28, " IBP's: ", 
+   0.019672`4.7453935092266315, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.6124501679022207`*^9, 3.612451364344884*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{
+  "20", "\[InvisibleSpace]", "\<\" new relations produced: \"\>", 
+   "\[InvisibleSpace]", "0.097642`5.441181659981271", 
+   "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  20, " new relations produced: ", 0.097642`5.441181659981271, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.6124501679022207`*^9, 3.612451364433062*^9}],
+
+Cell[BoxData[
+ RowBox[{"{", 
+  RowBox[{"2", ",", "2"}], "}"}]], "Print",
+ CellChangeTimes->{3.6124501679022207`*^9, 3.612451364434383*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"Preparing points, symmetries and \"\>", "\[InvisibleSpace]", 
+   "22", "\[InvisibleSpace]", "\<\" IBP's: \"\>", "\[InvisibleSpace]", 
+   "0.016195`4.660925945842169", "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  "Preparing points, symmetries and ", 22, " IBP's: ", 
+   0.016195`4.660925945842169, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.6124501679022207`*^9, 3.612451364462513*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{
+  "15", "\[InvisibleSpace]", "\<\" new relations produced: \"\>", 
+   "\[InvisibleSpace]", "0.108995`5.488951569214435", 
+   "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  15, " new relations produced: ", 0.108995`5.488951569214435, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.6124501679022207`*^9, 3.612451364558674*^9}],
+
+Cell[BoxData[
+ RowBox[{"{", 
+  RowBox[{"3", ",", "1"}], "}"}]], "Print",
+ CellChangeTimes->{3.6124501679022207`*^9, 3.612451364560032*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"Preparing points, symmetries and \"\>", "\[InvisibleSpace]", 
+   "36", "\[InvisibleSpace]", "\<\" IBP's: \"\>", "\[InvisibleSpace]", 
+   "0.030092`4.929996046643125", "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  "Preparing points, symmetries and ", 36, " IBP's: ", 
+   0.030092`4.929996046643125, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.6124501679022207`*^9, 3.612451364589061*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{
+  "5", "\[InvisibleSpace]", "\<\" new relations produced: \"\>", 
+   "\[InvisibleSpace]", "0.011514`4.512771218615088", 
+   "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  5, " new relations produced: ", 0.011514`4.512771218615088, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.6124501679022207`*^9, 3.612451364617408*^9}],
+
+Cell[BoxData["\<\"Sector complete\"\>"], "Print",
+ CellChangeTimes->{3.6124501679022207`*^9, 3.612451364618676*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"SORTING THE LIST OF \"\>", "\[InvisibleSpace]", "469", 
+   "\[InvisibleSpace]", "\<\" INTEGRALS: \"\>", "\[InvisibleSpace]", 
+   "0.026521`4.87513488903165", "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  "SORTING THE LIST OF ", 469, " INTEGRALS: ", 0.026521`4.87513488903165, 
+   " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.6124501679022207`*^9, 3.612451364646852*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"Substituting \"\>", "\[InvisibleSpace]", "469", 
+   "\[InvisibleSpace]", "\<\" values: \"\>", "\[InvisibleSpace]", 
+   "0.210947`5.7757183469033215", "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  "Substituting ", 469, " values: ", 0.210947`5.7757183469033215, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.6124501679022207`*^9, 3.61245136484997*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"Total time: \"\>", "\[InvisibleSpace]", 
+   "4.275495`7.082531396378538", "\[InvisibleSpace]", "\<\" seconds\"\>"}],
+  SequenceForm["Total time: ", 4.275495`7.082531396378538, " seconds"],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.6124501679022207`*^9, 3.612451364940461*^9}]
+}, Open  ]],
+
+Cell[BoxData[
+ RowBox[{
+  RowBox[{"-", 
+   FractionBox[
+    RowBox[{"4", " ", 
+     RowBox[{"(", 
+      RowBox[{
+       RowBox[{"-", "7"}], "+", "d"}], ")"}], " ", 
+     RowBox[{"(", 
+      RowBox[{
+       RowBox[{"-", "5"}], "+", "d"}], ")"}], " ", 
+     RowBox[{"(", 
+      RowBox[{
+       RowBox[{"-", "3"}], "+", "d"}], ")"}], " ", 
+     RowBox[{"(", 
+      RowBox[{
+       RowBox[{"-", "824"}], "+", 
+       RowBox[{"264", " ", "d"}], "-", 
+       RowBox[{"28", " ", 
+        SuperscriptBox["d", "2"]}], "+", 
+       SuperscriptBox["d", "3"]}], ")"}], " ", 
+     RowBox[{"G", "[", 
+      RowBox[{"2", ",", 
+       RowBox[{"{", 
+        RowBox[{"0", ",", "1", ",", "0", ",", "1"}], "}"}]}], "]"}]}], 
+    RowBox[{
+     RowBox[{"(", 
+      RowBox[{
+       RowBox[{"-", "8"}], "+", "d"}], ")"}], " ", 
+     RowBox[{"(", 
+      RowBox[{
+       RowBox[{"-", "6"}], "+", "d"}], ")"}]}]]}], "-", 
+  FractionBox[
+   RowBox[{"4", " ", 
+    RowBox[{"(", 
+     RowBox[{
+      RowBox[{"-", "7"}], "+", "d"}], ")"}], " ", 
+    RowBox[{"(", 
+     RowBox[{
+      RowBox[{"-", "5"}], "+", "d"}], ")"}], " ", 
+    RowBox[{"(", 
+     RowBox[{
+      RowBox[{"-", "3"}], "+", "d"}], ")"}], " ", 
+    RowBox[{"(", 
+     RowBox[{
+      RowBox[{"-", "824"}], "+", 
+      RowBox[{"264", " ", "d"}], "-", 
+      RowBox[{"28", " ", 
+       SuperscriptBox["d", "2"]}], "+", 
+      SuperscriptBox["d", "3"]}], ")"}], " ", 
+    RowBox[{"G", "[", 
+     RowBox[{"2", ",", 
+      RowBox[{"{", 
+       RowBox[{"1", ",", "0", ",", "1", ",", "0"}], "}"}]}], "]"}]}], 
+   RowBox[{
+    RowBox[{"(", 
+     RowBox[{
+      RowBox[{"-", "8"}], "+", "d"}], ")"}], " ", 
+    RowBox[{"(", 
+     RowBox[{
+      RowBox[{"-", "6"}], "+", "d"}], ")"}]}]], "+", 
+  RowBox[{
+   RowBox[{"(", 
+    RowBox[{
+     RowBox[{"-", "7"}], "+", "d"}], ")"}], " ", 
+   RowBox[{"(", 
+    RowBox[{
+     RowBox[{"-", "5"}], "+", "d"}], ")"}], " ", 
+   RowBox[{"(", 
+    RowBox[{"128", "-", 
+     RowBox[{"22", " ", "d"}], "+", 
+     SuperscriptBox["d", "2"]}], ")"}], " ", 
+   RowBox[{"G", "[", 
+    RowBox[{"2", ",", 
+     RowBox[{"{", 
+      RowBox[{"1", ",", "1", ",", "1", ",", "1"}], "}"}]}], 
+    "]"}]}]}]], "Output",
+ CellChangeTimes->{3.612450172560753*^9, 3.6124513649476833`*^9}]
+}, Closed]],
+
+Cell[BoxData[
+ RowBox[{
+  RowBox[{"ClearTables", "[", "]"}], ";"}]], "Input",
+ CellChangeTimes->{{3.612450186218914*^9, 3.612450190273978*^9}, 
+   3.612451483470302*^9}],
+
+Cell[BoxData[
+ RowBox[{
+  RowBox[{"UsingFermat", "=", "True"}], ";"}]], "Input",
+ CellChangeTimes->{{3.6124502251045637`*^9, 3.6124502309056177`*^9}, 
+   3.612451480826482*^9}],
+
+Cell[CellGroupData[{
+
+Cell[BoxData[
+ RowBox[{"F", "[", 
+  RowBox[{"2", ",", 
+   RowBox[{"{", 
+    RowBox[{"2", ",", "2", ",", "2", ",", "2"}], "}"}]}], "]"}]], "Input"],
+
+Cell[CellGroupData[{
+
+Cell[BoxData["\<\"FLink created! You can read information on FInit, FEval, \
+FAddVars and FClose\"\>"], "Print",
+ CellChangeTimes->{3.612451367530707*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"EVALUATING \"\>", "\[InvisibleSpace]", 
+   RowBox[{"{", 
+    RowBox[{"2", ",", 
+     RowBox[{"{", 
+      RowBox[{"2", ",", "2", ",", "2", ",", "2"}], "}"}]}], "}"}]}],
+  SequenceForm["EVALUATING ", {2, {2, 2, 2, 2}}],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.612451367635174*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"Working in sector \"\>", "\[InvisibleSpace]", "1", 
+   "\[InvisibleSpace]", "\<\"/\"\>", "\[InvisibleSpace]", "11", 
+   "\[InvisibleSpace]", "\<\": \"\>", 
+   "\[InvisibleSpace]", "\<\"{2,{1,1,1,1}}\"\>"}],
+  SequenceForm["Working in sector ", 1, "/", 11, ": ", "{2,{1,1,1,1}}"],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.612451367637498*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"LAPORTA STARTED: \"\>", "\[InvisibleSpace]", "1", 
+   "\[InvisibleSpace]", "\<\" integrals for evaluation\"\>"}],
+  SequenceForm["LAPORTA STARTED: ", 1, " integrals for evaluation"],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.612451367638309*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"Maximal levels: \"\>", "\[InvisibleSpace]", 
+   RowBox[{"{", 
+    RowBox[{"{", 
+     RowBox[{"4", ",", "0"}], "}"}], "}"}]}],
+  SequenceForm["Maximal levels: ", {{4, 0}}],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.612451367639058*^9}],
+
+Cell[BoxData[
+ RowBox[{"{", 
+  RowBox[{"1", ",", "1"}], "}"}]], "Print",
+ CellChangeTimes->{3.6124513676397533`*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"Preparing points, symmetries and \"\>", "\[InvisibleSpace]", 
+   "16", "\[InvisibleSpace]", "\<\" IBP's: \"\>", "\[InvisibleSpace]", 
+   "0.016043`4.656830576996498", "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  "Preparing points, symmetries and ", 16, " IBP's: ", 
+   0.016043`4.656830576996498, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.612451367674324*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{
+  "14", "\[InvisibleSpace]", "\<\" new relations produced: \"\>", 
+   "\[InvisibleSpace]", "0.105178`5.473469901775828", 
+   "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  14, " new relations produced: ", 0.105178`5.473469901775828, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.612451367759691*^9}],
+
+Cell[BoxData[
+ RowBox[{"{", 
+  RowBox[{"2", ",", "1"}], "}"}]], "Print",
+ CellChangeTimes->{3.6124513677611637`*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"Preparing points, symmetries and \"\>", "\[InvisibleSpace]", 
+   "25", "\[InvisibleSpace]", "\<\" IBP's: \"\>", "\[InvisibleSpace]", 
+   "0.025238`4.853599929512649", "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  "Preparing points, symmetries and ", 25, " IBP's: ", 
+   0.025238`4.853599929512649, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.6124513677890463`*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{
+  "20", "\[InvisibleSpace]", "\<\" new relations produced: \"\>", 
+   "\[InvisibleSpace]", "0.111897`5.500363436584546", 
+   "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  20, " new relations produced: ", 0.111897`5.500363436584546, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.612451367897141*^9}],
+
+Cell[BoxData[
+ RowBox[{"{", 
+  RowBox[{"3", ",", "1"}], "}"}]], "Print",
+ CellChangeTimes->{3.6124513678981113`*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"Preparing points, symmetries and \"\>", "\[InvisibleSpace]", 
+   "44", "\[InvisibleSpace]", "\<\" IBP's: \"\>", "\[InvisibleSpace]", 
+   "0.042018`5.074980370227609", "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  "Preparing points, symmetries and ", 44, " IBP's: ", 
+   0.042018`5.074980370227609, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.612451367939435*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"IRREDUCIBLE INTEGRAL: \"\>", "\[InvisibleSpace]", 
+   RowBox[{"{", 
+    RowBox[{"2", ",", 
+     RowBox[{"{", 
+      RowBox[{"1", ",", "1", ",", "1", ",", "1"}], "}"}]}], "}"}]}],
+  SequenceForm["IRREDUCIBLE INTEGRAL: ", {2, {1, 1, 1, 1}}],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.6124513680200853`*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{
+  "15", "\[InvisibleSpace]", "\<\" new relations produced: \"\>", 
+   "\[InvisibleSpace]", "0.080623`5.358003947809221", 
+   "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  15, " new relations produced: ", 0.080623`5.358003947809221, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.612451368021038*^9}],
+
+Cell[BoxData["\<\"Sector complete\"\>"], "Print",
+ CellChangeTimes->{3.612451368028428*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"Working in sector \"\>", "\[InvisibleSpace]", "2", 
+   "\[InvisibleSpace]", "\<\"/\"\>", "\[InvisibleSpace]", "11", 
+   "\[InvisibleSpace]", "\<\": \"\>", 
+   "\[InvisibleSpace]", "\<\"{2,{1,1,1,-1}}\"\>"}],
+  SequenceForm["Working in sector ", 2, "/", 11, ": ", "{2,{1,1,1,-1}}"],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.612451368029439*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"LAPORTA STARTED: \"\>", "\[InvisibleSpace]", "13", 
+   "\[InvisibleSpace]", "\<\" integrals for evaluation\"\>"}],
+  SequenceForm["LAPORTA STARTED: ", 13, " integrals for evaluation"],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.612451368030178*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"Maximal levels: \"\>", "\[InvisibleSpace]", 
+   RowBox[{"{", 
+    RowBox[{"{", 
+     RowBox[{"3", ",", "0"}], "}"}], "}"}]}],
+  SequenceForm["Maximal levels: ", {{3, 0}}],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.612451368036018*^9}],
+
+Cell[BoxData[
+ RowBox[{"{", 
+  RowBox[{"1", ",", "1"}], "}"}]], "Print",
+ CellChangeTimes->{3.612451368036871*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"Preparing points, symmetries and \"\>", "\[InvisibleSpace]", 
+   "27", "\[InvisibleSpace]", "\<\" IBP's: \"\>", "\[InvisibleSpace]", 
+   "0.022001`4.7939874145278125", "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  "Preparing points, symmetries and ", 27, " IBP's: ", 
+   0.022001`4.7939874145278125, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.6124513680535088`*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{
+  "23", "\[InvisibleSpace]", "\<\" new relations produced: \"\>", 
+   "\[InvisibleSpace]", "0.123355`5.542701751119055", 
+   "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  23, " new relations produced: ", 0.123355`5.542701751119055, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.612451368177026*^9}],
+
+Cell[BoxData[
+ RowBox[{"{", 
+  RowBox[{"2", ",", "1"}], "}"}]], "Print",
+ CellChangeTimes->{3.612451368177953*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"Preparing points, symmetries and \"\>", "\[InvisibleSpace]", 
+   "33", "\[InvisibleSpace]", "\<\" IBP's: \"\>", "\[InvisibleSpace]", 
+   "0.025581`4.859462511198934", "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  "Preparing points, symmetries and ", 33, " IBP's: ", 
+   0.025581`4.859462511198934, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.612451368202921*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{
+  "8", "\[InvisibleSpace]", "\<\" new relations produced: \"\>", 
+   "\[InvisibleSpace]", "0.031032`4.943354760087976", 
+   "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  8, " new relations produced: ", 0.031032`4.943354760087976, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.6124513682341557`*^9}],
+
+Cell[BoxData["\<\"Sector complete\"\>"], "Print",
+ CellChangeTimes->{3.6124513682390623`*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"Working in sector \"\>", "\[InvisibleSpace]", "3", 
+   "\[InvisibleSpace]", "\<\"/\"\>", "\[InvisibleSpace]", "11", 
+   "\[InvisibleSpace]", "\<\": \"\>", 
+   "\[InvisibleSpace]", "\<\"{2,{-1,1,1,1}}\"\>"}],
+  SequenceForm["Working in sector ", 3, "/", 11, ": ", "{2,{-1,1,1,1}}"],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.6124513682398767`*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"LAPORTA STARTED: \"\>", "\[InvisibleSpace]", "8", 
+   "\[InvisibleSpace]", "\<\" integrals for evaluation\"\>"}],
+  SequenceForm["LAPORTA STARTED: ", 8, " integrals for evaluation"],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.612451368240685*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"Maximal levels: \"\>", "\[InvisibleSpace]", 
+   RowBox[{"{", 
+    RowBox[{"{", 
+     RowBox[{"2", ",", "0"}], "}"}], "}"}]}],
+  SequenceForm["Maximal levels: ", {{2, 0}}],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.6124513682414017`*^9}],
+
+Cell[BoxData[
+ RowBox[{"{", 
+  RowBox[{"1", ",", "1"}], "}"}]], "Print",
+ CellChangeTimes->{3.6124513682420473`*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"Preparing points, symmetries and \"\>", "\[InvisibleSpace]", 
+   "28", "\[InvisibleSpace]", "\<\" IBP's: \"\>", "\[InvisibleSpace]", 
+   "0.023686`4.826036718439789", "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  "Preparing points, symmetries and ", 28, " IBP's: ", 
+   0.023686`4.826036718439789, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.612451368264016*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{
+  "23", "\[InvisibleSpace]", "\<\" new relations produced: \"\>", 
+   "\[InvisibleSpace]", "0.172489`5.688306397881352", 
+   "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  23, " new relations produced: ", 0.172489`5.688306397881352, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.612451368441403*^9}],
+
+Cell[BoxData[
+ RowBox[{"{", 
+  RowBox[{"2", ",", "1"}], "}"}]], "Print",
+ CellChangeTimes->{3.612451368465536*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"Preparing points, symmetries and \"\>", "\[InvisibleSpace]", 
+   "36", "\[InvisibleSpace]", "\<\" IBP's: \"\>", "\[InvisibleSpace]", 
+   "0.027959`4.898066627585052", "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  "Preparing points, symmetries and ", 36, " IBP's: ", 
+   0.027959`4.898066627585052, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.612451368466374*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{
+  "18", "\[InvisibleSpace]", "\<\" new relations produced: \"\>", 
+   "\[InvisibleSpace]", "0.113822`5.507771205952014", 
+   "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  18, " new relations produced: ", 0.113822`5.507771205952014, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.61245136857882*^9}],
+
+Cell[BoxData["\<\"Sector complete\"\>"], "Print",
+ CellChangeTimes->{3.6124513685858717`*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"Working in sector \"\>", "\[InvisibleSpace]", "4", 
+   "\[InvisibleSpace]", "\<\"/\"\>", "\[InvisibleSpace]", "11", 
+   "\[InvisibleSpace]", "\<\": \"\>", 
+   "\[InvisibleSpace]", "\<\"{2,{1,-1,1,1}}\"\>"}],
+  SequenceForm["Working in sector ", 4, "/", 11, ": ", "{2,{1,-1,1,1}}"],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.612451368586753*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"LAPORTA STARTED: \"\>", "\[InvisibleSpace]", "13", 
+   "\[InvisibleSpace]", "\<\" integrals for evaluation\"\>"}],
+  SequenceForm["LAPORTA STARTED: ", 13, " integrals for evaluation"],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.61245136858757*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"Maximal levels: \"\>", "\[InvisibleSpace]", 
+   RowBox[{"{", 
+    RowBox[{"{", 
+     RowBox[{"3", ",", "0"}], "}"}], "}"}]}],
+  SequenceForm["Maximal levels: ", {{3, 0}}],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.6124513685883217`*^9}],
+
+Cell[BoxData[
+ RowBox[{"{", 
+  RowBox[{"1", ",", "1"}], "}"}]], "Print",
+ CellChangeTimes->{3.61245136858897*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"Preparing points, symmetries and \"\>", "\[InvisibleSpace]", 
+   "27", "\[InvisibleSpace]", "\<\" IBP's: \"\>", "\[InvisibleSpace]", 
+   "0.021751`4.789024221890005", "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  "Preparing points, symmetries and ", 27, " IBP's: ", 
+   0.021751`4.789024221890005, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.612451368611471*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{
+  "23", "\[InvisibleSpace]", "\<\" new relations produced: \"\>", 
+   "\[InvisibleSpace]", "0.154156`5.6395054263287285", 
+   "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  23, " new relations produced: ", 0.154156`5.6395054263287285, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.612451368763702*^9}],
+
+Cell[BoxData[
+ RowBox[{"{", 
+  RowBox[{"2", ",", "1"}], "}"}]], "Print",
+ CellChangeTimes->{3.612451368770855*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"Preparing points, symmetries and \"\>", "\[InvisibleSpace]", 
+   "34", "\[InvisibleSpace]", "\<\" IBP's: \"\>", "\[InvisibleSpace]", 
+   "0.025373`4.855916812961255", "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  "Preparing points, symmetries and ", 34, " IBP's: ", 
+   0.025373`4.855916812961255, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.612451368789342*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{
+  "20", "\[InvisibleSpace]", "\<\" new relations produced: \"\>", 
+   "\[InvisibleSpace]", "0.116883`5.519296343468117", 
+   "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  20, " new relations produced: ", 0.116883`5.519296343468117, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.61245136890654*^9}],
+
+Cell[BoxData["\<\"Sector complete\"\>"], "Print",
+ CellChangeTimes->{3.612451368914328*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"Working in sector \"\>", "\[InvisibleSpace]", "5", 
+   "\[InvisibleSpace]", "\<\"/\"\>", "\[InvisibleSpace]", "11", 
+   "\[InvisibleSpace]", "\<\": \"\>", 
+   "\[InvisibleSpace]", "\<\"{2,{1,1,-1,1}}\"\>"}],
+  SequenceForm["Working in sector ", 5, "/", 11, ": ", "{2,{1,1,-1,1}}"],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.6124513689153013`*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"LAPORTA STARTED: \"\>", "\[InvisibleSpace]", "13", 
+   "\[InvisibleSpace]", "\<\" integrals for evaluation\"\>"}],
+  SequenceForm["LAPORTA STARTED: ", 13, " integrals for evaluation"],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.612451368916102*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"Maximal levels: \"\>", "\[InvisibleSpace]", 
+   RowBox[{"{", 
+    RowBox[{"{", 
+     RowBox[{"3", ",", "0"}], "}"}], "}"}]}],
+  SequenceForm["Maximal levels: ", {{3, 0}}],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.612451368918425*^9}],
+
+Cell[BoxData[
+ RowBox[{"{", 
+  RowBox[{"1", ",", "1"}], "}"}]], "Print",
+ CellChangeTimes->{3.612451368919292*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"Preparing points, symmetries and \"\>", "\[InvisibleSpace]", 
+   "28", "\[InvisibleSpace]", "\<\" IBP's: \"\>", "\[InvisibleSpace]", 
+   "0.022628`4.806191163564344", "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  "Preparing points, symmetries and ", 28, " IBP's: ", 
+   0.022628`4.806191163564344, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.612451368941382*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{
+  "23", "\[InvisibleSpace]", "\<\" new relations produced: \"\>", 
+   "\[InvisibleSpace]", "0.170071`5.6821752588210295", 
+   "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  23, " new relations produced: ", 0.170071`5.6821752588210295, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.6124513691116543`*^9}],
+
+Cell[BoxData[
+ RowBox[{"{", 
+  RowBox[{"2", ",", "1"}], "}"}]], "Print",
+ CellChangeTimes->{3.612451369116981*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"Preparing points, symmetries and \"\>", "\[InvisibleSpace]", 
+   "36", "\[InvisibleSpace]", "\<\" IBP's: \"\>", "\[InvisibleSpace]", 
+   "0.027749`4.894792330421075", "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  "Preparing points, symmetries and ", 36, " IBP's: ", 
+   0.027749`4.894792330421075, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.612451369139804*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{
+  "26", "\[InvisibleSpace]", "\<\" new relations produced: \"\>", 
+   "\[InvisibleSpace]", "0.247792`5.845632274503171", 
+   "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  26, " new relations produced: ", 0.247792`5.845632274503171, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.612451369387924*^9}],
+
+Cell[BoxData[
+ RowBox[{"{", 
+  RowBox[{"3", ",", "1"}], "}"}]], "Print",
+ CellChangeTimes->{3.6124513693959913`*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"Preparing points, symmetries and \"\>", "\[InvisibleSpace]", 
+   "56", "\[InvisibleSpace]", "\<\" IBP's: \"\>", "\[InvisibleSpace]", 
+   "0.049946`5.150045706328484", "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  "Preparing points, symmetries and ", 56, " IBP's: ", 
+   0.049946`5.150045706328484, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.61245136944645*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{
+  "1", "\[InvisibleSpace]", "\<\" new relations produced: \"\>", 
+   "\[InvisibleSpace]", "0.007349`4.317773240875621", 
+   "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  1, " new relations produced: ", 0.007349`4.317773240875621, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.612451369447392*^9}],
+
+Cell[BoxData["\<\"Sector complete\"\>"], "Print",
+ CellChangeTimes->{3.612451369461759*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"Working in sector \"\>", "\[InvisibleSpace]", "6", 
+   "\[InvisibleSpace]", "\<\"/\"\>", "\[InvisibleSpace]", "11", 
+   "\[InvisibleSpace]", "\<\": \"\>", 
+   "\[InvisibleSpace]", "\<\"{2,{-1,1,1,-1}}\"\>"}],
+  SequenceForm["Working in sector ", 6, "/", 11, ": ", "{2,{-1,1,1,-1}}"],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.612451369462658*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"LAPORTA STARTED: \"\>", "\[InvisibleSpace]", "14", 
+   "\[InvisibleSpace]", "\<\" integrals for evaluation\"\>"}],
+  SequenceForm["LAPORTA STARTED: ", 14, " integrals for evaluation"],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.61245136946343*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"Maximal levels: \"\>", "\[InvisibleSpace]", 
+   RowBox[{"{", 
+    RowBox[{"{", 
+     RowBox[{"3", ",", "1"}], "}"}], "}"}]}],
+  SequenceForm["Maximal levels: ", {{3, 1}}],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.6124513694641523`*^9}],
+
+Cell[BoxData[
+ RowBox[{"{", 
+  RowBox[{"1", ",", "1"}], "}"}]], "Print",
+ CellChangeTimes->{3.6124513694648046`*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"Preparing points, symmetries and \"\>", "\[InvisibleSpace]", 
+   "31", "\[InvisibleSpace]", "\<\" IBP's: \"\>", "\[InvisibleSpace]", 
+   "0.025744`4.862221020250928", "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  "Preparing points, symmetries and ", 31, " IBP's: ", 
+   0.025744`4.862221020250928, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.6124513694797783`*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{
+  "23", "\[InvisibleSpace]", "\<\" new relations produced: \"\>", 
+   "\[InvisibleSpace]", "0.137175`5.588819962364092", 
+   "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  23, " new relations produced: ", 0.137175`5.588819962364092, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.6124513696170797`*^9}],
+
+Cell[BoxData[
+ RowBox[{"{", 
+  RowBox[{"1", ",", "2"}], "}"}]], "Print",
+ CellChangeTimes->{3.6124513696180677`*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"Preparing points, symmetries and \"\>", "\[InvisibleSpace]", 
+   "28", "\[InvisibleSpace]", "\<\" IBP's: \"\>", "\[InvisibleSpace]", 
+   "0.020308`4.75921214822854", "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  "Preparing points, symmetries and ", 28, " IBP's: ", 
+   0.020308`4.75921214822854, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.612451369637662*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{
+  "20", "\[InvisibleSpace]", "\<\" new relations produced: \"\>", 
+   "\[InvisibleSpace]", "0.235894`5.824261888175421", 
+   "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  20, " new relations produced: ", 0.235894`5.824261888175421, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.6124513698744698`*^9}],
+
+Cell[BoxData[
+ RowBox[{"{", 
+  RowBox[{"2", ",", "1"}], "}"}]], "Print",
+ CellChangeTimes->{3.6124513698927097`*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"Preparing points, symmetries and \"\>", "\[InvisibleSpace]", 
+   "26", "\[InvisibleSpace]", "\<\" IBP's: \"\>", "\[InvisibleSpace]", 
+   "0.033859`4.981219120898685", "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  "Preparing points, symmetries and ", 26, " IBP's: ", 
+   0.033859`4.981219120898685, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.612451369908698*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{
+  "20", "\[InvisibleSpace]", "\<\" new relations produced: \"\>", 
+   "\[InvisibleSpace]", "0.230309`5.813855903123101", 
+   "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  20, " new relations produced: ", 0.230309`5.813855903123101, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.612451370140263*^9}],
+
+Cell[BoxData[
+ RowBox[{"{", 
+  RowBox[{"2", ",", "2"}], "}"}]], "Print",
+ CellChangeTimes->{3.612451370151943*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"Preparing points, symmetries and \"\>", "\[InvisibleSpace]", 
+   "20", "\[InvisibleSpace]", "\<\" IBP's: \"\>", "\[InvisibleSpace]", 
+   "0.02364`4.82519246570519", "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  "Preparing points, symmetries and ", 20, " IBP's: ", 
+   0.02364`4.82519246570519, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.612451370163986*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{
+  "15", "\[InvisibleSpace]", "\<\" new relations produced: \"\>", 
+   "\[InvisibleSpace]", "0.162867`5.663378090267674", 
+   "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  15, " new relations produced: ", 0.162867`5.663378090267674, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.612451370327118*^9}],
+
+Cell[BoxData[
+ RowBox[{"{", 
+  RowBox[{"3", ",", "1"}], "}"}]], "Print",
+ CellChangeTimes->{3.612451370328268*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"Preparing points, symmetries and \"\>", "\[InvisibleSpace]", 
+   "33", "\[InvisibleSpace]", "\<\" IBP's: \"\>", "\[InvisibleSpace]", 
+   "0.027841`4.896229823812452", "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  "Preparing points, symmetries and ", 33, " IBP's: ", 
+   0.027841`4.896229823812452, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.612451370355228*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{
+  "14", "\[InvisibleSpace]", "\<\" new relations produced: \"\>", 
+   "\[InvisibleSpace]", "0.137198`5.588892773997211", 
+   "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  14, " new relations produced: ", 0.137198`5.588892773997211, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.612451370492584*^9}],
+
+Cell[BoxData["\<\"Sector complete\"\>"], "Print",
+ CellChangeTimes->{3.612451370499984*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"Working in sector \"\>", "\[InvisibleSpace]", "7", 
+   "\[InvisibleSpace]", "\<\"/\"\>", "\[InvisibleSpace]", "11", 
+   "\[InvisibleSpace]", "\<\": \"\>", 
+   "\[InvisibleSpace]", "\<\"{2,{1,-1,1,-1}}\"\>"}],
+  SequenceForm["Working in sector ", 7, "/", 11, ": ", "{2,{1,-1,1,-1}}"],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.612451370500908*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"LAPORTA STARTED: \"\>", "\[InvisibleSpace]", "13", 
+   "\[InvisibleSpace]", "\<\" integrals for evaluation\"\>"}],
+  SequenceForm["LAPORTA STARTED: ", 13, " integrals for evaluation"],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.612451370501683*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"Maximal levels: \"\>", "\[InvisibleSpace]", 
+   RowBox[{"{", 
+    RowBox[{"{", 
+     RowBox[{"3", ",", "1"}], "}"}], "}"}]}],
+  SequenceForm["Maximal levels: ", {{3, 1}}],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.6124513705040197`*^9}],
+
+Cell[BoxData[
+ RowBox[{"{", 
+  RowBox[{"1", ",", "1"}], "}"}]], "Print",
+ CellChangeTimes->{3.612451370504867*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"Preparing points, symmetries and \"\>", "\[InvisibleSpace]", 
+   "31", "\[InvisibleSpace]", "\<\" IBP's: \"\>", "\[InvisibleSpace]", 
+   "0.024063`4.832894764555715", "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  "Preparing points, symmetries and ", 31, " IBP's: ", 
+   0.024063`4.832894764555715, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.6124513705275908`*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{
+  "26", "\[InvisibleSpace]", "\<\" new relations produced: \"\>", 
+   "\[InvisibleSpace]", "0.153971`5.638983923904037", 
+   "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  26, " new relations produced: ", 0.153971`5.638983923904037, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.612451370681691*^9}],
+
+Cell[BoxData[
+ RowBox[{"{", 
+  RowBox[{"1", ",", "2"}], "}"}]], "Print",
+ CellChangeTimes->{3.6124513706826763`*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"Preparing points, symmetries and \"\>", "\[InvisibleSpace]", 
+   "28", "\[InvisibleSpace]", "\<\" IBP's: \"\>", "\[InvisibleSpace]", 
+   "0.023629`4.82499033579395", "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  "Preparing points, symmetries and ", 28, " IBP's: ", 
+   0.023629`4.82499033579395, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.612451370705638*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{
+  "21", "\[InvisibleSpace]", "\<\" new relations produced: \"\>", 
+   "\[InvisibleSpace]", "0.184839`5.718338603766487", 
+   "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  21, " new relations produced: ", 0.184839`5.718338603766487, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.6124513708906918`*^9}],
+
+Cell[BoxData[
+ RowBox[{"{", 
+  RowBox[{"2", ",", "1"}], "}"}]], "Print",
+ CellChangeTimes->{3.612451370900313*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"Preparing points, symmetries and \"\>", "\[InvisibleSpace]", 
+   "26", "\[InvisibleSpace]", "\<\" IBP's: \"\>", "\[InvisibleSpace]", 
+   "0.02405`4.832660074205822", "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  "Preparing points, symmetries and ", 26, " IBP's: ", 
+   0.02405`4.832660074205822, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.612451370915056*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"IRREDUCIBLE INTEGRAL: \"\>", "\[InvisibleSpace]", 
+   RowBox[{"{", 
+    RowBox[{"2", ",", 
+     RowBox[{"{", 
+      RowBox[{"1", ",", "0", ",", "1", ",", "0"}], "}"}]}], "}"}]}],
+  SequenceForm["IRREDUCIBLE INTEGRAL: ", {2, {1, 0, 1, 0}}],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.6124513709326353`*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{
+  "6", "\[InvisibleSpace]", "\<\" new relations produced: \"\>", 
+   "\[InvisibleSpace]", "0.018041`4.707805600008178", 
+   "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  6, " new relations produced: ", 0.018041`4.707805600008178, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.612451370933791*^9}],
+
+Cell[BoxData["\<\"Sector complete\"\>"], "Print",
+ CellChangeTimes->{3.612451370940646*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"Working in sector \"\>", "\[InvisibleSpace]", "8", 
+   "\[InvisibleSpace]", "\<\"/\"\>", "\[InvisibleSpace]", "11", 
+   "\[InvisibleSpace]", "\<\": \"\>", 
+   "\[InvisibleSpace]", "\<\"{2,{-1,-1,1,1}}\"\>"}],
+  SequenceForm["Working in sector ", 8, "/", 11, ": ", "{2,{-1,-1,1,1}}"],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.6124513709415283`*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"LAPORTA STARTED: \"\>", "\[InvisibleSpace]", "22", 
+   "\[InvisibleSpace]", "\<\" integrals for evaluation\"\>"}],
+  SequenceForm["LAPORTA STARTED: ", 22, " integrals for evaluation"],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.612451370942336*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"Maximal levels: \"\>", "\[InvisibleSpace]", 
+   RowBox[{"{", 
+    RowBox[{"{", 
+     RowBox[{"3", ",", "1"}], "}"}], "}"}]}],
+  SequenceForm["Maximal levels: ", {{3, 1}}],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.612451370943061*^9}],
+
+Cell[BoxData[
+ RowBox[{"{", 
+  RowBox[{"1", ",", "1"}], "}"}]], "Print",
+ CellChangeTimes->{3.61245137094379*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"Preparing points, symmetries and \"\>", "\[InvisibleSpace]", 
+   "32", "\[InvisibleSpace]", "\<\" IBP's: \"\>", "\[InvisibleSpace]", 
+   "0.023641`4.825210836487618", "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  "Preparing points, symmetries and ", 32, " IBP's: ", 
+   0.023641`4.825210836487618, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.61245137096531*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{
+  "23", "\[InvisibleSpace]", "\<\" new relations produced: \"\>", 
+   "\[InvisibleSpace]", "0.248452`5.846787490594704", 
+   "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  23, " new relations produced: ", 0.248452`5.846787490594704, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.6124513712142477`*^9}],
+
+Cell[BoxData[
+ RowBox[{"{", 
+  RowBox[{"1", ",", "2"}], "}"}]], "Print",
+ CellChangeTimes->{3.612451371226075*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"Preparing points, symmetries and \"\>", "\[InvisibleSpace]", 
+   "29", "\[InvisibleSpace]", "\<\" IBP's: \"\>", "\[InvisibleSpace]", 
+   "0.026741`4.878722637497534", "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  "Preparing points, symmetries and ", 29, " IBP's: ", 
+   0.026741`4.878722637497534, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.612451371241297*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{
+  "20", "\[InvisibleSpace]", "\<\" new relations produced: \"\>", 
+   "\[InvisibleSpace]", "0.22874`5.810887110268341", 
+   "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  20, " new relations produced: ", 0.22874`5.810887110268341, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.6124513714701967`*^9}],
+
+Cell[BoxData[
+ RowBox[{"{", 
+  RowBox[{"2", ",", "1"}], "}"}]], "Print",
+ CellChangeTimes->{3.612451371471198*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"Preparing points, symmetries and \"\>", "\[InvisibleSpace]", 
+   "28", "\[InvisibleSpace]", "\<\" IBP's: \"\>", "\[InvisibleSpace]", 
+   "0.020472`4.762705266375104", "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  "Preparing points, symmetries and ", 28, " IBP's: ", 
+   0.020472`4.762705266375104, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.612451371490979*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{
+  "20", "\[InvisibleSpace]", "\<\" new relations produced: \"\>", 
+   "\[InvisibleSpace]", "0.174216`5.692633031610879", 
+   "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  20, " new relations produced: ", 0.174216`5.692633031610879, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.612451371665441*^9}],
+
+Cell[BoxData[
+ RowBox[{"{", 
+  RowBox[{"2", ",", "2"}], "}"}]], "Print",
+ CellChangeTimes->{3.6124513716667433`*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"Preparing points, symmetries and \"\>", "\[InvisibleSpace]", 
+   "22", "\[InvisibleSpace]", "\<\" IBP's: \"\>", "\[InvisibleSpace]", 
+   "0.023973`4.831267378882169", "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  "Preparing points, symmetries and ", 22, " IBP's: ", 
+   0.023973`4.831267378882169, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.612451371689712*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{
+  "15", "\[InvisibleSpace]", "\<\" new relations produced: \"\>", 
+   "\[InvisibleSpace]", "0.274489`5.8900699385115125", 
+   "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  15, " new relations produced: ", 0.274489`5.8900699385115125, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.612451371965126*^9}],
+
+Cell[BoxData[
+ RowBox[{"{", 
+  RowBox[{"3", ",", "1"}], "}"}]], "Print",
+ CellChangeTimes->{3.6124513719724073`*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"Preparing points, symmetries and \"\>", "\[InvisibleSpace]", 
+   "36", "\[InvisibleSpace]", "\<\" IBP's: \"\>", "\[InvisibleSpace]", 
+   "0.02992`4.927506582688398", "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  "Preparing points, symmetries and ", 36, " IBP's: ", 
+   0.02992`4.927506582688398, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.612451371995295*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{
+  "16", "\[InvisibleSpace]", "\<\" new relations produced: \"\>", 
+   "\[InvisibleSpace]", "0.084457`5.37818064426962", 
+   "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  16, " new relations produced: ", 0.084457`5.37818064426962, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.612451372099691*^9}],
+
+Cell[BoxData["\<\"Sector complete\"\>"], "Print",
+ CellChangeTimes->{3.6124513721006603`*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"Working in sector \"\>", "\[InvisibleSpace]", "9", 
+   "\[InvisibleSpace]", "\<\"/\"\>", "\[InvisibleSpace]", "11", 
+   "\[InvisibleSpace]", "\<\": \"\>", 
+   "\[InvisibleSpace]", "\<\"{2,{1,1,-1,-1}}\"\>"}],
+  SequenceForm["Working in sector ", 9, "/", 11, ": ", "{2,{1,1,-1,-1}}"],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.612451372101362*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"LAPORTA STARTED: \"\>", "\[InvisibleSpace]", "11", 
+   "\[InvisibleSpace]", "\<\" integrals for evaluation\"\>"}],
+  SequenceForm["LAPORTA STARTED: ", 11, " integrals for evaluation"],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.612451372102153*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"Maximal levels: \"\>", "\[InvisibleSpace]", 
+   RowBox[{"{", 
+    RowBox[{
+     RowBox[{"{", 
+      RowBox[{"2", ",", "1"}], "}"}], ",", 
+     RowBox[{"{", 
+      RowBox[{"3", ",", "0"}], "}"}]}], "}"}]}],
+  SequenceForm["Maximal levels: ", {{2, 1}, {3, 0}}],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.612451372102908*^9}],
+
+Cell[BoxData[
+ RowBox[{"{", 
+  RowBox[{"1", ",", "1"}], "}"}]], "Print",
+ CellChangeTimes->{3.612451372103594*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"Preparing points, symmetries and \"\>", "\[InvisibleSpace]", 
+   "30", "\[InvisibleSpace]", "\<\" IBP's: \"\>", "\[InvisibleSpace]", 
+   "0.022392`4.801637878954079", "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  "Preparing points, symmetries and ", 30, " IBP's: ", 
+   0.022392`4.801637878954079, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.612451372130179*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{
+  "23", "\[InvisibleSpace]", "\<\" new relations produced: \"\>", 
+   "\[InvisibleSpace]", "0.092385`5.417146456641909", 
+   "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  23, " new relations produced: ", 0.092385`5.417146456641909, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.612451372203918*^9}],
+
+Cell[BoxData[
+ RowBox[{"{", 
+  RowBox[{"1", ",", "2"}], "}"}]], "Print",
+ CellChangeTimes->{3.61245137220508*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"Preparing points, symmetries and \"\>", "\[InvisibleSpace]", 
+   "28", "\[InvisibleSpace]", "\<\" IBP's: \"\>", "\[InvisibleSpace]", 
+   "0.020196`4.756810355519422", "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  "Preparing points, symmetries and ", 28, " IBP's: ", 
+   0.020196`4.756810355519422, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.612451372224362*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{
+  "20", "\[InvisibleSpace]", "\<\" new relations produced: \"\>", 
+   "\[InvisibleSpace]", "0.141699`5.602911778845663", 
+   "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  20, " new relations produced: ", 0.141699`5.602911778845663, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.612451372366397*^9}],
+
+Cell[BoxData[
+ RowBox[{"{", 
+  RowBox[{"2", ",", "1"}], "}"}]], "Print",
+ CellChangeTimes->{3.612451372367998*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"Preparing points, symmetries and \"\>", "\[InvisibleSpace]", 
+   "24", "\[InvisibleSpace]", "\<\" IBP's: \"\>", "\[InvisibleSpace]", 
+   "0.024974`4.849033100877406", "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  "Preparing points, symmetries and ", 24, " IBP's: ", 
+   0.024974`4.849033100877406, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.612451372391684*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{
+  "20", "\[InvisibleSpace]", "\<\" new relations produced: \"\>", 
+   "\[InvisibleSpace]", "0.127584`5.557341207478274", 
+   "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  20, " new relations produced: ", 0.127584`5.557341207478274, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.612451372519402*^9}],
+
+Cell[BoxData[
+ RowBox[{"{", 
+  RowBox[{"2", ",", "2"}], "}"}]], "Print",
+ CellChangeTimes->{3.612451372525536*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"Preparing points, symmetries and \"\>", "\[InvisibleSpace]", 
+   "20", "\[InvisibleSpace]", "\<\" IBP's: \"\>", "\[InvisibleSpace]", 
+   "0.016231`4.661890271245991", "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  "Preparing points, symmetries and ", 20, " IBP's: ", 
+   0.016231`4.661890271245991, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.612451372535947*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{
+  "15", "\[InvisibleSpace]", "\<\" new relations produced: \"\>", 
+   "\[InvisibleSpace]", "0.146209`5.616519100249378", 
+   "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  15, " new relations produced: ", 0.146209`5.616519100249378, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.612451372682296*^9}],
+
+Cell[BoxData[
+ RowBox[{"{", 
+  RowBox[{"3", ",", "1"}], "}"}]], "Print",
+ CellChangeTimes->{3.61245137268334*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"Preparing points, symmetries and \"\>", "\[InvisibleSpace]", 
+   "30", "\[InvisibleSpace]", "\<\" IBP's: \"\>", "\[InvisibleSpace]", 
+   "0.029125`4.915810927530049", "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  "Preparing points, symmetries and ", 30, " IBP's: ", 
+   0.029125`4.915810927530049, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.612451372711748*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{
+  "4", "\[InvisibleSpace]", "\<\" new relations produced: \"\>", 
+   "\[InvisibleSpace]", "0.017156`4.685961031063011", 
+   "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  4, " new relations produced: ", 0.017156`4.685961031063011, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.6124513727289867`*^9}],
+
+Cell[BoxData["\<\"Sector complete\"\>"], "Print",
+ CellChangeTimes->{3.612451372729974*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"Working in sector \"\>", "\[InvisibleSpace]", "10", 
+   "\[InvisibleSpace]", "\<\"/\"\>", "\[InvisibleSpace]", "11", 
+   "\[InvisibleSpace]", "\<\": \"\>", 
+   "\[InvisibleSpace]", "\<\"{2,{-1,1,-1,1}}\"\>"}],
+  SequenceForm["Working in sector ", 10, "/", 11, ": ", "{2,{-1,1,-1,1}}"],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.612451372730756*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"LAPORTA STARTED: \"\>", "\[InvisibleSpace]", "9", 
+   "\[InvisibleSpace]", "\<\" integrals for evaluation\"\>"}],
+  SequenceForm["LAPORTA STARTED: ", 9, " integrals for evaluation"],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.612451372731594*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"Maximal levels: \"\>", "\[InvisibleSpace]", 
+   RowBox[{"{", 
+    RowBox[{"{", 
+     RowBox[{"2", ",", "1"}], "}"}], "}"}]}],
+  SequenceForm["Maximal levels: ", {{2, 1}}],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.612451372741123*^9}],
+
+Cell[BoxData[
+ RowBox[{"{", 
+  RowBox[{"1", ",", "1"}], "}"}]], "Print",
+ CellChangeTimes->{3.612451372742072*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"Preparing points, symmetries and \"\>", "\[InvisibleSpace]", 
+   "32", "\[InvisibleSpace]", "\<\" IBP's: \"\>", "\[InvisibleSpace]", 
+   "0.023284`4.818602584108816", "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  "Preparing points, symmetries and ", 32, " IBP's: ", 
+   0.023284`4.818602584108816, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.6124513727570353`*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{
+  "26", "\[InvisibleSpace]", "\<\" new relations produced: \"\>", 
+   "\[InvisibleSpace]", "0.21922`5.792425166909618", 
+   "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  26, " new relations produced: ", 0.21922`5.792425166909618, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.612451372976461*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"IRREDUCIBLE INTEGRAL: \"\>", "\[InvisibleSpace]", 
+   RowBox[{"{", 
+    RowBox[{"2", ",", 
+     RowBox[{"{", 
+      RowBox[{"0", ",", "1", ",", "0", ",", "1"}], "}"}]}], "}"}]}],
+  SequenceForm["IRREDUCIBLE INTEGRAL: ", {2, {0, 1, 0, 1}}],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.612451372983782*^9}],
+
+Cell[BoxData["\<\"Sector complete\"\>"], "Print",
+ CellChangeTimes->{3.612451372984742*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"Working in sector \"\>", "\[InvisibleSpace]", "11", 
+   "\[InvisibleSpace]", "\<\"/\"\>", "\[InvisibleSpace]", "11", 
+   "\[InvisibleSpace]", "\<\": \"\>", 
+   "\[InvisibleSpace]", "\<\"{2,{1,-1,-1,1}}\"\>"}],
+  SequenceForm["Working in sector ", 11, "/", 11, ": ", "{2,{1,-1,-1,1}}"],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.612451372985463*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"LAPORTA STARTED: \"\>", "\[InvisibleSpace]", "20", 
+   "\[InvisibleSpace]", "\<\" integrals for evaluation\"\>"}],
+  SequenceForm["LAPORTA STARTED: ", 20, " integrals for evaluation"],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.612451372986279*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"Maximal levels: \"\>", "\[InvisibleSpace]", 
+   RowBox[{"{", 
+    RowBox[{"{", 
+     RowBox[{"3", ",", "1"}], "}"}], "}"}]}],
+  SequenceForm["Maximal levels: ", {{3, 1}}],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.612451372987029*^9}],
+
+Cell[BoxData[
+ RowBox[{"{", 
+  RowBox[{"1", ",", "1"}], "}"}]], "Print",
+ CellChangeTimes->{3.612451372987701*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"Preparing points, symmetries and \"\>", "\[InvisibleSpace]", 
+   "32", "\[InvisibleSpace]", "\<\" IBP's: \"\>", "\[InvisibleSpace]", 
+   "0.022819`4.80984160185171", "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  "Preparing points, symmetries and ", 32, " IBP's: ", 
+   0.022819`4.80984160185171, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.612451373008896*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{
+  "23", "\[InvisibleSpace]", "\<\" new relations produced: \"\>", 
+   "\[InvisibleSpace]", "0.197753`5.747668074153998", 
+   "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  23, " new relations produced: ", 0.197753`5.747668074153998, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.6124513732219954`*^9}],
+
+Cell[BoxData[
+ RowBox[{"{", 
+  RowBox[{"1", ",", "2"}], "}"}]], "Print",
+ CellChangeTimes->{3.612451373223343*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"Preparing points, symmetries and \"\>", "\[InvisibleSpace]", 
+   "29", "\[InvisibleSpace]", "\<\" IBP's: \"\>", "\[InvisibleSpace]", 
+   "0.036752`5.016825971346925", "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  "Preparing points, symmetries and ", 29, " IBP's: ", 
+   0.036752`5.016825971346925, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.612451373244547*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{
+  "20", "\[InvisibleSpace]", "\<\" new relations produced: \"\>", 
+   "\[InvisibleSpace]", "0.227326`5.808194103707408", 
+   "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  20, " new relations produced: ", 0.227326`5.808194103707408, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.612451373472077*^9}],
+
+Cell[BoxData[
+ RowBox[{"{", 
+  RowBox[{"2", ",", "1"}], "}"}]], "Print",
+ CellChangeTimes->{3.612451373473527*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"Preparing points, symmetries and \"\>", "\[InvisibleSpace]", 
+   "28", "\[InvisibleSpace]", "\<\" IBP's: \"\>", "\[InvisibleSpace]", 
+   "0.024125`4.8340123155118055", "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  "Preparing points, symmetries and ", 28, " IBP's: ", 
+   0.024125`4.8340123155118055, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.612451373496518*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{
+  "20", "\[InvisibleSpace]", "\<\" new relations produced: \"\>", 
+   "\[InvisibleSpace]", "0.200579`5.753830455273439", 
+   "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  20, " new relations produced: ", 0.200579`5.753830455273439, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.6124513736980457`*^9}],
+
+Cell[BoxData[
+ RowBox[{"{", 
+  RowBox[{"2", ",", "2"}], "}"}]], "Print",
+ CellChangeTimes->{3.61245137371334*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"Preparing points, symmetries and \"\>", "\[InvisibleSpace]", 
+   "22", "\[InvisibleSpace]", "\<\" IBP's: \"\>", "\[InvisibleSpace]", 
+   "0.025296`4.854596846084105", "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  "Preparing points, symmetries and ", 22, " IBP's: ", 
+   0.025296`4.854596846084105, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.612451373723487*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{
+  "15", "\[InvisibleSpace]", "\<\" new relations produced: \"\>", 
+   "\[InvisibleSpace]", "0.162893`5.663447415271071", 
+   "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  15, " new relations produced: ", 0.162893`5.663447415271071, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.6124513738867397`*^9}],
+
+Cell[BoxData[
+ RowBox[{"{", 
+  RowBox[{"3", ",", "1"}], "}"}]], "Print",
+ CellChangeTimes->{3.612451373888096*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"Preparing points, symmetries and \"\>", "\[InvisibleSpace]", 
+   "36", "\[InvisibleSpace]", "\<\" IBP's: \"\>", "\[InvisibleSpace]", 
+   "0.030924`4.941840658094504", "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  "Preparing points, symmetries and ", 36, " IBP's: ", 
+   0.030924`4.941840658094504, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.61245137391803*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{
+  "5", "\[InvisibleSpace]", "\<\" new relations produced: \"\>", 
+   "\[InvisibleSpace]", "0.016582`4.671181904304938", 
+   "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  5, " new relations produced: ", 0.016582`4.671181904304938, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.612451373934951*^9}],
+
+Cell[BoxData["\<\"Sector complete\"\>"], "Print",
+ CellChangeTimes->{3.612451373942173*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"SORTING THE LIST OF \"\>", "\[InvisibleSpace]", "469", 
+   "\[InvisibleSpace]", "\<\" INTEGRALS: \"\>", "\[InvisibleSpace]", 
+   "0.027289`4.887532614822188", "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  "SORTING THE LIST OF ", 469, " INTEGRALS: ", 0.027289`4.887532614822188, 
+   " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.612451373972818*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"Substituting \"\>", "\[InvisibleSpace]", "469", 
+   "\[InvisibleSpace]", "\<\" values: \"\>", "\[InvisibleSpace]", 
+   "0.261942`5.869750132646", "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  "Substituting ", 469, " values: ", 0.261942`5.869750132646, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.6124513742349157`*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"Total time: \"\>", "\[InvisibleSpace]", 
+   "6.749387`7.280809324163057", "\[InvisibleSpace]", "\<\" seconds\"\>"}],
+  SequenceForm["Total time: ", 6.749387`7.280809324163057, " seconds"],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.612451374249316*^9}]
+}, Open  ]],
+
+Cell[BoxData[
+ RowBox[{
+  RowBox[{"-", 
+   FractionBox[
+    RowBox[{"4", " ", 
+     RowBox[{"(", 
+      RowBox[{
+       RowBox[{"-", "7"}], "+", "d"}], ")"}], " ", 
+     RowBox[{"(", 
+      RowBox[{
+       RowBox[{"-", "5"}], "+", "d"}], ")"}], " ", 
+     RowBox[{"(", 
+      RowBox[{
+       RowBox[{"-", "3"}], "+", "d"}], ")"}], " ", 
+     RowBox[{"(", 
+      RowBox[{
+       RowBox[{"-", "824"}], "+", 
+       RowBox[{"264", " ", "d"}], "-", 
+       RowBox[{"28", " ", 
+        SuperscriptBox["d", "2"]}], "+", 
+       SuperscriptBox["d", "3"]}], ")"}], " ", 
+     RowBox[{"G", "[", 
+      RowBox[{"2", ",", 
+       RowBox[{"{", 
+        RowBox[{"0", ",", "1", ",", "0", ",", "1"}], "}"}]}], "]"}]}], 
+    RowBox[{
+     RowBox[{"(", 
+      RowBox[{
+       RowBox[{"-", "8"}], "+", "d"}], ")"}], " ", 
+     RowBox[{"(", 
+      RowBox[{
+       RowBox[{"-", "6"}], "+", "d"}], ")"}]}]]}], "-", 
+  FractionBox[
+   RowBox[{"4", " ", 
+    RowBox[{"(", 
+     RowBox[{
+      RowBox[{"-", "7"}], "+", "d"}], ")"}], " ", 
+    RowBox[{"(", 
+     RowBox[{
+      RowBox[{"-", "5"}], "+", "d"}], ")"}], " ", 
+    RowBox[{"(", 
+     RowBox[{
+      RowBox[{"-", "3"}], "+", "d"}], ")"}], " ", 
+    RowBox[{"(", 
+     RowBox[{
+      RowBox[{"-", "824"}], "+", 
+      RowBox[{"264", " ", "d"}], "-", 
+      RowBox[{"28", " ", 
+       SuperscriptBox["d", "2"]}], "+", 
+      SuperscriptBox["d", "3"]}], ")"}], " ", 
+    RowBox[{"G", "[", 
+     RowBox[{"2", ",", 
+      RowBox[{"{", 
+       RowBox[{"1", ",", "0", ",", "1", ",", "0"}], "}"}]}], "]"}]}], 
+   RowBox[{
+    RowBox[{"(", 
+     RowBox[{
+      RowBox[{"-", "8"}], "+", "d"}], ")"}], " ", 
+    RowBox[{"(", 
+     RowBox[{
+      RowBox[{"-", "6"}], "+", "d"}], ")"}]}]], "+", 
+  RowBox[{
+   RowBox[{"(", 
+    RowBox[{
+     RowBox[{"-", "7"}], "+", "d"}], ")"}], " ", 
+   RowBox[{"(", 
+    RowBox[{
+     RowBox[{"-", "5"}], "+", "d"}], ")"}], " ", 
+   RowBox[{"(", 
+    RowBox[{"128", "-", 
+     RowBox[{"22", " ", "d"}], "+", 
+     SuperscriptBox["d", "2"]}], ")"}], " ", 
+   RowBox[{"G", "[", 
+    RowBox[{"2", ",", 
+     RowBox[{"{", 
+      RowBox[{"1", ",", "1", ",", "1", ",", "1"}], "}"}]}], 
+    "]"}]}]}]], "Output",
+ CellChangeTimes->{3.612450251399737*^9, 3.612450282455082*^9, 
+  3.612451374250803*^9}]
+}, Closed]],
+
+Cell[BoxData[
+ RowBox[{
+  RowBox[{"ClearTables", "[", "]"}], ";"}]], "Input"],
+
+Cell[BoxData[
+ RowBox[{
+  RowBox[{"DatabaseUsage", "=", "4"}], ";"}]], "Input",
+ CellChangeTimes->{{3.612451471378099*^9, 3.612451477078833*^9}}],
+
+Cell[CellGroupData[{
+
+Cell[BoxData[
+ RowBox[{"F", "[", 
+  RowBox[{"2", ",", 
+   RowBox[{"{", 
+    RowBox[{"2", ",", "2", ",", "2", ",", "2"}], "}"}]}], "]"}]], "Input"],
+
+Cell[CellGroupData[{
+
+Cell["\<\
+KLink created (2013 version)! You can read information on QOpen, QRead, \
+QRemoveDatabase, QClose, QList, QSize, QPut, QGet, QSafeGet, QCheck and \
+QRemove\
+\>", "Print",
+ CellChangeTimes->{3.612451490639123*^9}],
+
+Cell[BoxData["\<\"You are using the new version of QLink, that's nice!\"\>"], \
+"Print",
+ CellChangeTimes->{3.612451490649042*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"Bucket size set to 2^\"\>", "\[InvisibleSpace]", "21"}],
+  SequenceForm["Bucket size set to 2^", 21],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.6124514906516733`*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"QLink will use \"\>", "\[InvisibleSpace]", "80", 
+   "\[InvisibleSpace]", "\<\" MB of RAM\"\>"}],
+  SequenceForm["QLink will use ", 80, " MB of RAM"],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.612451490653408*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"EVALUATING \"\>", "\[InvisibleSpace]", 
+   RowBox[{"{", 
+    RowBox[{"2", ",", 
+     RowBox[{"{", 
+      RowBox[{"2", ",", "2", ",", "2", ",", "2"}], "}"}]}], "}"}]}],
+  SequenceForm["EVALUATING ", {2, {2, 2, 2, 2}}],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.6124514906550293`*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"Working in sector \"\>", "\[InvisibleSpace]", "1", 
+   "\[InvisibleSpace]", "\<\"/\"\>", "\[InvisibleSpace]", "11", 
+   "\[InvisibleSpace]", "\<\": \"\>", 
+   "\[InvisibleSpace]", "\<\"{2,{1,1,1,1}}\"\>"}],
+  SequenceForm["Working in sector ", 1, "/", 11, ": ", "{2,{1,1,1,1}}"],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.612451490662353*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"LAPORTA STARTED: \"\>", "\[InvisibleSpace]", "1", 
+   "\[InvisibleSpace]", "\<\" integrals for evaluation\"\>"}],
+  SequenceForm["LAPORTA STARTED: ", 1, " integrals for evaluation"],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.612451490663979*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"Maximal levels: \"\>", "\[InvisibleSpace]", 
+   RowBox[{"{", 
+    RowBox[{"{", 
+     RowBox[{"4", ",", "0"}], "}"}], "}"}]}],
+  SequenceForm["Maximal levels: ", {{4, 0}}],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.612451490665674*^9}],
+
+Cell[BoxData[
+ RowBox[{"{", 
+  RowBox[{"1", ",", "1"}], "}"}]], "Print",
+ CellChangeTimes->{3.612451490667444*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"Preparing points, symmetries and \"\>", "\[InvisibleSpace]", 
+   "16", "\[InvisibleSpace]", "\<\" IBP's: \"\>", "\[InvisibleSpace]", 
+   "0.084756`5.379715445794767", "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  "Preparing points, symmetries and ", 16, " IBP's: ", 
+   0.084756`5.379715445794767, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.6124514907315397`*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{
+  "14", "\[InvisibleSpace]", "\<\" new relations produced: \"\>", 
+   "\[InvisibleSpace]", "0.641953`6.259048226256652", 
+   "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  14, " new relations produced: ", 0.641953`6.259048226256652, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.612451491373698*^9}],
+
+Cell[BoxData[
+ RowBox[{"{", 
+  RowBox[{"2", ",", "1"}], "}"}]], "Print",
+ CellChangeTimes->{3.612451491382114*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"Preparing points, symmetries and \"\>", "\[InvisibleSpace]", 
+   "25", "\[InvisibleSpace]", "\<\" IBP's: \"\>", "\[InvisibleSpace]", 
+   "0.116329`5.517232988275836", "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  "Preparing points, symmetries and ", 25, " IBP's: ", 
+   0.116329`5.517232988275836, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.612451491490821*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{
+  "20", "\[InvisibleSpace]", "\<\" new relations produced: \"\>", 
+   "\[InvisibleSpace]", "0.745875`6.324211044348127", 
+   "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  20, " new relations produced: ", 0.745875`6.324211044348127, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.612451492237412*^9}],
+
+Cell[BoxData[
+ RowBox[{"{", 
+  RowBox[{"3", ",", "1"}], "}"}]], "Print",
+ CellChangeTimes->{3.612451492249703*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"Preparing points, symmetries and \"\>", "\[InvisibleSpace]", 
+   "44", "\[InvisibleSpace]", "\<\" IBP's: \"\>", "\[InvisibleSpace]", 
+   "0.194369`5.740171993785289", "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  "Preparing points, symmetries and ", 44, " IBP's: ", 
+   0.194369`5.740171993785289, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.612451492433309*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"IRREDUCIBLE INTEGRAL: \"\>", "\[InvisibleSpace]", 
+   RowBox[{"{", 
+    RowBox[{"2", ",", 
+     RowBox[{"{", 
+      RowBox[{"1", ",", "1", ",", "1", ",", "1"}], "}"}]}], "}"}]}],
+  SequenceForm["IRREDUCIBLE INTEGRAL: ", {2, {1, 1, 1, 1}}],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.612451493019766*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{
+  "15", "\[InvisibleSpace]", "\<\" new relations produced: \"\>", 
+   "\[InvisibleSpace]", "0.587124`6.22027482698985", 
+   "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  15, " new relations produced: ", 0.587124`6.22027482698985, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.6124514930287867`*^9}],
+
+Cell[BoxData["\<\"Sector complete\"\>"], "Print",
+ CellChangeTimes->{3.612451493038189*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"Working in sector \"\>", "\[InvisibleSpace]", "2", 
+   "\[InvisibleSpace]", "\<\"/\"\>", "\[InvisibleSpace]", "11", 
+   "\[InvisibleSpace]", "\<\": \"\>", 
+   "\[InvisibleSpace]", "\<\"{2,{1,1,1,-1}}\"\>"}],
+  SequenceForm["Working in sector ", 2, "/", 11, ": ", "{2,{1,1,1,-1}}"],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.612451493039175*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"LAPORTA STARTED: \"\>", "\[InvisibleSpace]", "13", 
+   "\[InvisibleSpace]", "\<\" integrals for evaluation\"\>"}],
+  SequenceForm["LAPORTA STARTED: ", 13, " integrals for evaluation"],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.612451493040041*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"Maximal levels: \"\>", "\[InvisibleSpace]", 
+   RowBox[{"{", 
+    RowBox[{"{", 
+     RowBox[{"3", ",", "0"}], "}"}], "}"}]}],
+  SequenceForm["Maximal levels: ", {{3, 0}}],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.6124514930485773`*^9}],
+
+Cell[BoxData[
+ RowBox[{"{", 
+  RowBox[{"1", ",", "1"}], "}"}]], "Print",
+ CellChangeTimes->{3.612451493049613*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"Preparing points, symmetries and \"\>", "\[InvisibleSpace]", 
+   "27", "\[InvisibleSpace]", "\<\" IBP's: \"\>", "\[InvisibleSpace]", 
+   "0.119665`5.529512138642845", "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  "Preparing points, symmetries and ", 27, " IBP's: ", 
+   0.119665`5.529512138642845, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.61245149316531*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{
+  "23", "\[InvisibleSpace]", "\<\" new relations produced: \"\>", 
+   "\[InvisibleSpace]", "0.776968`6.341948125926738", 
+   "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  23, " new relations produced: ", 0.776968`6.341948125926738, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.6124514939423532`*^9}],
+
+Cell[BoxData[
+ RowBox[{"{", 
+  RowBox[{"2", ",", "1"}], "}"}]], "Print",
+ CellChangeTimes->{3.612451493962372*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"Preparing points, symmetries and \"\>", "\[InvisibleSpace]", 
+   "33", "\[InvisibleSpace]", "\<\" IBP's: \"\>", "\[InvisibleSpace]", 
+   "0.123712`5.543956821508413", "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  "Preparing points, symmetries and ", 33, " IBP's: ", 
+   0.123712`5.543956821508413, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.6124514940668287`*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{
+  "8", "\[InvisibleSpace]", "\<\" new relations produced: \"\>", 
+   "\[InvisibleSpace]", "0.145182`5.6134577683637845", 
+   "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  8, " new relations produced: ", 0.145182`5.6134577683637845, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.612451494212698*^9}],
+
+Cell[BoxData["\<\"Sector complete\"\>"], "Print",
+ CellChangeTimes->{3.612451494222554*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"Working in sector \"\>", "\[InvisibleSpace]", "3", 
+   "\[InvisibleSpace]", "\<\"/\"\>", "\[InvisibleSpace]", "11", 
+   "\[InvisibleSpace]", "\<\": \"\>", 
+   "\[InvisibleSpace]", "\<\"{2,{-1,1,1,1}}\"\>"}],
+  SequenceForm["Working in sector ", 3, "/", 11, ": ", "{2,{-1,1,1,1}}"],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.6124514942245398`*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"LAPORTA STARTED: \"\>", "\[InvisibleSpace]", "8", 
+   "\[InvisibleSpace]", "\<\" integrals for evaluation\"\>"}],
+  SequenceForm["LAPORTA STARTED: ", 8, " integrals for evaluation"],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.612451494225436*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"Maximal levels: \"\>", "\[InvisibleSpace]", 
+   RowBox[{"{", 
+    RowBox[{"{", 
+     RowBox[{"2", ",", "0"}], "}"}], "}"}]}],
+  SequenceForm["Maximal levels: ", {{2, 0}}],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.612451494233481*^9}],
+
+Cell[BoxData[
+ RowBox[{"{", 
+  RowBox[{"1", ",", "1"}], "}"}]], "Print",
+ CellChangeTimes->{3.6124514942344913`*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"Preparing points, symmetries and \"\>", "\[InvisibleSpace]", 
+   "28", "\[InvisibleSpace]", "\<\" IBP's: \"\>", "\[InvisibleSpace]", 
+   "0.09279`5.419046168218814", "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  "Preparing points, symmetries and ", 28, " IBP's: ", 
+   0.09279`5.419046168218814, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.612451494323399*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{
+  "23", "\[InvisibleSpace]", "\<\" new relations produced: \"\>", 
+   "\[InvisibleSpace]", "0.725784`6.3123523833893005", 
+   "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  23, " new relations produced: ", 0.725784`6.3123523833893005, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.612451495049633*^9}],
+
+Cell[BoxData[
+ RowBox[{"{", 
+  RowBox[{"2", ",", "1"}], "}"}]], "Print",
+ CellChangeTimes->{3.612451495058938*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"Preparing points, symmetries and \"\>", "\[InvisibleSpace]", 
+   "36", "\[InvisibleSpace]", "\<\" IBP's: \"\>", "\[InvisibleSpace]", 
+   "0.084399`5.377882294421929", "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  "Preparing points, symmetries and ", 36, " IBP's: ", 
+   0.084399`5.377882294421929, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.612451495135166*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{
+  "18", "\[InvisibleSpace]", "\<\" new relations produced: \"\>", 
+   "\[InvisibleSpace]", "0.439219`6.0942261123166", 
+   "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  18, " new relations produced: ", 0.439219`6.0942261123166, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.612451495574682*^9}],
+
+Cell[BoxData["\<\"Sector complete\"\>"], "Print",
+ CellChangeTimes->{3.612451495590637*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"Working in sector \"\>", "\[InvisibleSpace]", "4", 
+   "\[InvisibleSpace]", "\<\"/\"\>", "\[InvisibleSpace]", "11", 
+   "\[InvisibleSpace]", "\<\": \"\>", 
+   "\[InvisibleSpace]", "\<\"{2,{1,-1,1,1}}\"\>"}],
+  SequenceForm["Working in sector ", 4, "/", 11, ": ", "{2,{1,-1,1,1}}"],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.612451495592064*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"LAPORTA STARTED: \"\>", "\[InvisibleSpace]", "13", 
+   "\[InvisibleSpace]", "\<\" integrals for evaluation\"\>"}],
+  SequenceForm["LAPORTA STARTED: ", 13, " integrals for evaluation"],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.612451495593422*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"Maximal levels: \"\>", "\[InvisibleSpace]", 
+   RowBox[{"{", 
+    RowBox[{"{", 
+     RowBox[{"3", ",", "0"}], "}"}], "}"}]}],
+  SequenceForm["Maximal levels: ", {{3, 0}}],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.612451495603759*^9}],
+
+Cell[BoxData[
+ RowBox[{"{", 
+  RowBox[{"1", ",", "1"}], "}"}]], "Print",
+ CellChangeTimes->{3.612451495604884*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"Preparing points, symmetries and \"\>", "\[InvisibleSpace]", 
+   "27", "\[InvisibleSpace]", "\<\" IBP's: \"\>", "\[InvisibleSpace]", 
+   "0.082241`5.366633375933186", "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  "Preparing points, symmetries and ", 27, " IBP's: ", 
+   0.082241`5.366633375933186, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.612451495684741*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{
+  "23", "\[InvisibleSpace]", "\<\" new relations produced: \"\>", 
+   "\[InvisibleSpace]", "0.742088`6.322000402344131", 
+   "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  23, " new relations produced: ", 0.742088`6.322000402344131, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.612451496426798*^9}],
+
+Cell[BoxData[
+ RowBox[{"{", 
+  RowBox[{"2", ",", "1"}], "}"}]], "Print",
+ CellChangeTimes->{3.612451496435377*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"Preparing points, symmetries and \"\>", "\[InvisibleSpace]", 
+   "34", "\[InvisibleSpace]", "\<\" IBP's: \"\>", "\[InvisibleSpace]", 
+   "0.105122`5.473238608465684", "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  "Preparing points, symmetries and ", 34, " IBP's: ", 
+   0.105122`5.473238608465684, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.6124514965325737`*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{
+  "20", "\[InvisibleSpace]", "\<\" new relations produced: \"\>", 
+   "\[InvisibleSpace]", "0.604199`6.2327249956400514", 
+   "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  20, " new relations produced: ", 0.604199`6.2327249956400514, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.61245149713684*^9}],
+
+Cell[BoxData["\<\"Sector complete\"\>"], "Print",
+ CellChangeTimes->{3.612451497157172*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"Working in sector \"\>", "\[InvisibleSpace]", "5", 
+   "\[InvisibleSpace]", "\<\"/\"\>", "\[InvisibleSpace]", "11", 
+   "\[InvisibleSpace]", "\<\": \"\>", 
+   "\[InvisibleSpace]", "\<\"{2,{1,1,-1,1}}\"\>"}],
+  SequenceForm["Working in sector ", 5, "/", 11, ": ", "{2,{1,1,-1,1}}"],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.6124514971585817`*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"LAPORTA STARTED: \"\>", "\[InvisibleSpace]", "13", 
+   "\[InvisibleSpace]", "\<\" integrals for evaluation\"\>"}],
+  SequenceForm["LAPORTA STARTED: ", 13, " integrals for evaluation"],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.6124514971656923`*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"Maximal levels: \"\>", "\[InvisibleSpace]", 
+   RowBox[{"{", 
+    RowBox[{"{", 
+     RowBox[{"3", ",", "0"}], "}"}], "}"}]}],
+  SequenceForm["Maximal levels: ", {{3, 0}}],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.612451497172827*^9}],
+
+Cell[BoxData[
+ RowBox[{"{", 
+  RowBox[{"1", ",", "1"}], "}"}]], "Print",
+ CellChangeTimes->{3.61245149717374*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"Preparing points, symmetries and \"\>", "\[InvisibleSpace]", 
+   "28", "\[InvisibleSpace]", "\<\" IBP's: \"\>", "\[InvisibleSpace]", 
+   "0.101183`5.45665254526481", "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  "Preparing points, symmetries and ", 28, " IBP's: ", 
+   0.101183`5.45665254526481, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.6124514972726727`*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{
+  "23", "\[InvisibleSpace]", "\<\" new relations produced: \"\>", 
+   "\[InvisibleSpace]", "0.851287`6.381620994829877", 
+   "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  23, " new relations produced: ", 0.851287`6.381620994829877, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.612451498124155*^9}],
+
+Cell[BoxData[
+ RowBox[{"{", 
+  RowBox[{"2", ",", "1"}], "}"}]], "Print",
+ CellChangeTimes->{3.612451498142283*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"Preparing points, symmetries and \"\>", "\[InvisibleSpace]", 
+   "36", "\[InvisibleSpace]", "\<\" IBP's: \"\>", "\[InvisibleSpace]", 
+   "0.185452`5.719776514818087", "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  "Preparing points, symmetries and ", 36, " IBP's: ", 
+   0.185452`5.719776514818087, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.6124514983104153`*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{
+  "26", "\[InvisibleSpace]", "\<\" new relations produced: \"\>", 
+   "\[InvisibleSpace]", "0.962788`6.435075662171816", 
+   "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  26, " new relations produced: ", 0.962788`6.435075662171816, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.612451499273304*^9}],
+
+Cell[BoxData[
+ RowBox[{"{", 
+  RowBox[{"3", ",", "1"}], "}"}]], "Print",
+ CellChangeTimes->{3.612451499279578*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"Preparing points, symmetries and \"\>", "\[InvisibleSpace]", 
+   "56", "\[InvisibleSpace]", "\<\" IBP's: \"\>", "\[InvisibleSpace]", 
+   "0.181444`5.710287604996589", "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  "Preparing points, symmetries and ", 56, " IBP's: ", 
+   0.181444`5.710287604996589, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.612451499455785*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{
+  "1", "\[InvisibleSpace]", "\<\" new relations produced: \"\>", 
+   "\[InvisibleSpace]", "0.056092`5.200445918859005", 
+   "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  1, " new relations produced: ", 0.056092`5.200445918859005, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.61245149951276*^9}],
+
+Cell[BoxData["\<\"Sector complete\"\>"], "Print",
+ CellChangeTimes->{3.61245149952877*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"Working in sector \"\>", "\[InvisibleSpace]", "6", 
+   "\[InvisibleSpace]", "\<\"/\"\>", "\[InvisibleSpace]", "11", 
+   "\[InvisibleSpace]", "\<\": \"\>", 
+   "\[InvisibleSpace]", "\<\"{2,{-1,1,1,-1}}\"\>"}],
+  SequenceForm["Working in sector ", 6, "/", 11, ": ", "{2,{-1,1,1,-1}}"],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.612451499529846*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"LAPORTA STARTED: \"\>", "\[InvisibleSpace]", "14", 
+   "\[InvisibleSpace]", "\<\" integrals for evaluation\"\>"}],
+  SequenceForm["LAPORTA STARTED: ", 14, " integrals for evaluation"],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.6124514995307827`*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"Maximal levels: \"\>", "\[InvisibleSpace]", 
+   RowBox[{"{", 
+    RowBox[{"{", 
+     RowBox[{"3", ",", "1"}], "}"}], "}"}]}],
+  SequenceForm["Maximal levels: ", {{3, 1}}],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.612451499541602*^9}],
+
+Cell[BoxData[
+ RowBox[{"{", 
+  RowBox[{"1", ",", "1"}], "}"}]], "Print",
+ CellChangeTimes->{3.6124514995427427`*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"Preparing points, symmetries and \"\>", "\[InvisibleSpace]", 
+   "31", "\[InvisibleSpace]", "\<\" IBP's: \"\>", "\[InvisibleSpace]", 
+   "0.072488`5.311811110892763", "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  "Preparing points, symmetries and ", 31, " IBP's: ", 
+   0.072488`5.311811110892763, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.612451499614442*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{
+  "23", "\[InvisibleSpace]", "\<\" new relations produced: \"\>", 
+   "\[InvisibleSpace]", "0.573241`6.209882238439999", 
+   "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  23, " new relations produced: ", 0.573241`6.209882238439999, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.612451500187738*^9}],
+
+Cell[BoxData[
+ RowBox[{"{", 
+  RowBox[{"1", ",", "2"}], "}"}]], "Print",
+ CellChangeTimes->{3.612451500195985*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"Preparing points, symmetries and \"\>", "\[InvisibleSpace]", 
+   "28", "\[InvisibleSpace]", "\<\" IBP's: \"\>", "\[InvisibleSpace]", 
+   "0.128556`5.560637344456042", "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  "Preparing points, symmetries and ", 28, " IBP's: ", 
+   0.128556`5.560637344456042, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.6124515003176527`*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{
+  "20", "\[InvisibleSpace]", "\<\" new relations produced: \"\>", 
+   "\[InvisibleSpace]", "0.803167`6.356350849656074", 
+   "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  20, " new relations produced: ", 0.803167`6.356350849656074, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.612451501121482*^9}],
+
+Cell[BoxData[
+ RowBox[{"{", 
+  RowBox[{"2", ",", "1"}], "}"}]], "Print",
+ CellChangeTimes->{3.612451501143195*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"Preparing points, symmetries and \"\>", "\[InvisibleSpace]", 
+   "26", "\[InvisibleSpace]", "\<\" IBP's: \"\>", "\[InvisibleSpace]", 
+   "0.140631`5.599626058454015", "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  "Preparing points, symmetries and ", 26, " IBP's: ", 
+   0.140631`5.599626058454015, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.6124515012637777`*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{
+  "20", "\[InvisibleSpace]", "\<\" new relations produced: \"\>", 
+   "\[InvisibleSpace]", "0.897804`6.404726529484817", 
+   "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  20, " new relations produced: ", 0.897804`6.404726529484817, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.6124515021744747`*^9}],
+
+Cell[BoxData[
+ RowBox[{"{", 
+  RowBox[{"2", ",", "2"}], "}"}]], "Print",
+ CellChangeTimes->{3.61245150220897*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"Preparing points, symmetries and \"\>", "\[InvisibleSpace]", 
+   "20", "\[InvisibleSpace]", "\<\" IBP's: \"\>", "\[InvisibleSpace]", 
+   "0.055458`5.195509196916221", "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  "Preparing points, symmetries and ", 20, " IBP's: ", 
+   0.055458`5.195509196916221, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.612451502220604*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{
+  "15", "\[InvisibleSpace]", "\<\" new relations produced: \"\>", 
+   "\[InvisibleSpace]", "0.953222`6.430739050636971", 
+   "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  15, " new relations produced: ", 0.953222`6.430739050636971, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.6124515031716747`*^9}],
+
+Cell[BoxData[
+ RowBox[{"{", 
+  RowBox[{"3", ",", "1"}], "}"}]], "Print",
+ CellChangeTimes->{3.612451503180985*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"Preparing points, symmetries and \"\>", "\[InvisibleSpace]", 
+   "33", "\[InvisibleSpace]", "\<\" IBP's: \"\>", "\[InvisibleSpace]", 
+   "0.230348`5.813929439332622", "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  "Preparing points, symmetries and ", 33, " IBP's: ", 
+   0.230348`5.813929439332622, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.61245150340371*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{
+  "14", "\[InvisibleSpace]", "\<\" new relations produced: \"\>", 
+   "\[InvisibleSpace]", "0.55716`6.197524923209771", 
+   "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  14, " new relations produced: ", 0.55716`6.197524923209771, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.612451503961533*^9}],
+
+Cell[BoxData["\<\"Sector complete\"\>"], "Print",
+ CellChangeTimes->{3.612451503993381*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"Working in sector \"\>", "\[InvisibleSpace]", "7", 
+   "\[InvisibleSpace]", "\<\"/\"\>", "\[InvisibleSpace]", "11", 
+   "\[InvisibleSpace]", "\<\": \"\>", 
+   "\[InvisibleSpace]", "\<\"{2,{1,-1,1,-1}}\"\>"}],
+  SequenceForm["Working in sector ", 7, "/", 11, ": ", "{2,{1,-1,1,-1}}"],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.6124515039961348`*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"LAPORTA STARTED: \"\>", "\[InvisibleSpace]", "13", 
+   "\[InvisibleSpace]", "\<\" integrals for evaluation\"\>"}],
+  SequenceForm["LAPORTA STARTED: ", 13, " integrals for evaluation"],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.612451503998868*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"Maximal levels: \"\>", "\[InvisibleSpace]", 
+   RowBox[{"{", 
+    RowBox[{"{", 
+     RowBox[{"3", ",", "1"}], "}"}], "}"}]}],
+  SequenceForm["Maximal levels: ", {{3, 1}}],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.6124515040126*^9}],
+
+Cell[BoxData[
+ RowBox[{"{", 
+  RowBox[{"1", ",", "1"}], "}"}]], "Print",
+ CellChangeTimes->{3.6124515040137863`*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"Preparing points, symmetries and \"\>", "\[InvisibleSpace]", 
+   "31", "\[InvisibleSpace]", "\<\" IBP's: \"\>", "\[InvisibleSpace]", 
+   "0.10067`5.454445062107361", "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  "Preparing points, symmetries and ", 31, " IBP's: ", 
+   0.10067`5.454445062107361, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.612451504112708*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{
+  "26", "\[InvisibleSpace]", "\<\" new relations produced: \"\>", 
+   "\[InvisibleSpace]", "0.750905`6.327129989640585", 
+   "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  26, " new relations produced: ", 0.750905`6.327129989640585, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.6124515048645763`*^9}],
+
+Cell[BoxData[
+ RowBox[{"{", 
+  RowBox[{"1", ",", "2"}], "}"}]], "Print",
+ CellChangeTimes->{3.612451504881442*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"Preparing points, symmetries and \"\>", "\[InvisibleSpace]", 
+   "28", "\[InvisibleSpace]", "\<\" IBP's: \"\>", "\[InvisibleSpace]", 
+   "0.203802`5.760753435112906", "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  "Preparing points, symmetries and ", 28, " IBP's: ", 
+   0.203802`5.760753435112906, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.612451505070499*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{
+  "21", "\[InvisibleSpace]", "\<\" new relations produced: \"\>", 
+   "\[InvisibleSpace]", "0.908611`6.409922983745198", 
+   "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  21, " new relations produced: ", 0.908611`6.409922983745198, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.612451505978319*^9}],
+
+Cell[BoxData[
+ RowBox[{"{", 
+  RowBox[{"2", ",", "1"}], "}"}]], "Print",
+ CellChangeTimes->{3.612451505984295*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"Preparing points, symmetries and \"\>", "\[InvisibleSpace]", 
+   "26", "\[InvisibleSpace]", "\<\" IBP's: \"\>", "\[InvisibleSpace]", 
+   "0.147289`5.619715307088868", "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  "Preparing points, symmetries and ", 26, " IBP's: ", 
+   0.147289`5.619715307088868, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.612451506126829*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"IRREDUCIBLE INTEGRAL: \"\>", "\[InvisibleSpace]", 
+   RowBox[{"{", 
+    RowBox[{"2", ",", 
+     RowBox[{"{", 
+      RowBox[{"1", ",", "0", ",", "1", ",", "0"}], "}"}]}], "}"}]}],
+  SequenceForm["IRREDUCIBLE INTEGRAL: ", {2, {1, 0, 1, 0}}],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.612451506284471*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{
+  "6", "\[InvisibleSpace]", "\<\" new relations produced: \"\>", 
+   "\[InvisibleSpace]", "0.161105`5.658654012740223", 
+   "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  6, " new relations produced: ", 0.161105`5.658654012740223, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.612451506301199*^9}],
+
+Cell[BoxData["\<\"Sector complete\"\>"], "Print",
+ CellChangeTimes->{3.612451506325913*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"Working in sector \"\>", "\[InvisibleSpace]", "8", 
+   "\[InvisibleSpace]", "\<\"/\"\>", "\[InvisibleSpace]", "11", 
+   "\[InvisibleSpace]", "\<\": \"\>", 
+   "\[InvisibleSpace]", "\<\"{2,{-1,-1,1,1}}\"\>"}],
+  SequenceForm["Working in sector ", 8, "/", 11, ": ", "{2,{-1,-1,1,1}}"],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.612451506328824*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"LAPORTA STARTED: \"\>", "\[InvisibleSpace]", "22", 
+   "\[InvisibleSpace]", "\<\" integrals for evaluation\"\>"}],
+  SequenceForm["LAPORTA STARTED: ", 22, " integrals for evaluation"],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.612451506331674*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"Maximal levels: \"\>", "\[InvisibleSpace]", 
+   RowBox[{"{", 
+    RowBox[{"{", 
+     RowBox[{"3", ",", "1"}], "}"}], "}"}]}],
+  SequenceForm["Maximal levels: ", {{3, 1}}],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.612451506356359*^9}],
+
+Cell[BoxData[
+ RowBox[{"{", 
+  RowBox[{"1", ",", "1"}], "}"}]], "Print",
+ CellChangeTimes->{3.612451506361547*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"Preparing points, symmetries and \"\>", "\[InvisibleSpace]", 
+   "32", "\[InvisibleSpace]", "\<\" IBP's: \"\>", "\[InvisibleSpace]", 
+   "0.140743`5.599971797467155", "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  "Preparing points, symmetries and ", 32, " IBP's: ", 
+   0.140743`5.599971797467155, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.612451506497786*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{
+  "23", "\[InvisibleSpace]", "\<\" new relations produced: \"\>", 
+   "\[InvisibleSpace]", "0.849885`6.380905157746407", 
+   "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  23, " new relations produced: ", 0.849885`6.380905157746407, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.612451507354827*^9}],
+
+Cell[BoxData[
+ RowBox[{"{", 
+  RowBox[{"1", ",", "2"}], "}"}]], "Print",
+ CellChangeTimes->{3.6124515073644657`*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"Preparing points, symmetries and \"\>", "\[InvisibleSpace]", 
+   "29", "\[InvisibleSpace]", "\<\" IBP's: \"\>", "\[InvisibleSpace]", 
+   "0.07017`5.297696470024791", "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  "Preparing points, symmetries and ", 29, " IBP's: ", 
+   0.07017`5.297696470024791, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.6124515074184847`*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{
+  "20", "\[InvisibleSpace]", "\<\" new relations produced: \"\>", 
+   "\[InvisibleSpace]", "0.821316`6.366055276866363", 
+   "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  20, " new relations produced: ", 0.821316`6.366055276866363, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.612451508239373*^9}],
+
+Cell[BoxData[
+ RowBox[{"{", 
+  RowBox[{"2", ",", "1"}], "}"}]], "Print",
+ CellChangeTimes->{3.612451508250456*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"Preparing points, symmetries and \"\>", "\[InvisibleSpace]", 
+   "28", "\[InvisibleSpace]", "\<\" IBP's: \"\>", "\[InvisibleSpace]", 
+   "0.062106`5.244678552465096", "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  "Preparing points, symmetries and ", 28, " IBP's: ", 
+   0.062106`5.244678552465096, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.612451508301908*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{
+  "20", "\[InvisibleSpace]", "\<\" new relations produced: \"\>", 
+   "\[InvisibleSpace]", "0.707801`6.301456165380651", 
+   "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  20, " new relations produced: ", 0.707801`6.301456165380651, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.612451509011056*^9}],
+
+Cell[BoxData[
+ RowBox[{"{", 
+  RowBox[{"2", ",", "2"}], "}"}]], "Print",
+ CellChangeTimes->{3.6124515090240993`*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"Preparing points, symmetries and \"\>", "\[InvisibleSpace]", 
+   "22", "\[InvisibleSpace]", "\<\" IBP's: \"\>", "\[InvisibleSpace]", 
+   "0.062007`5.243985713474387", "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  "Preparing points, symmetries and ", 22, " IBP's: ", 
+   0.062007`5.243985713474387, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.61245150907401*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{
+  "15", "\[InvisibleSpace]", "\<\" new relations produced: \"\>", 
+   "\[InvisibleSpace]", "0.925751`6.418039183344377", 
+   "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  15, " new relations produced: ", 0.925751`6.418039183344377, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.612451509999943*^9}],
+
+Cell[BoxData[
+ RowBox[{"{", 
+  RowBox[{"3", ",", "1"}], "}"}]], "Print",
+ CellChangeTimes->{3.612451510008033*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"Preparing points, symmetries and \"\>", "\[InvisibleSpace]", 
+   "36", "\[InvisibleSpace]", "\<\" IBP's: \"\>", "\[InvisibleSpace]", 
+   "0.141117`5.601124328734859", "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  "Preparing points, symmetries and ", 36, " IBP's: ", 
+   0.141117`5.601124328734859, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.612451510142356*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{
+  "16", "\[InvisibleSpace]", "\<\" new relations produced: \"\>", 
+   "\[InvisibleSpace]", "0.516621`6.164717049221687", 
+   "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  16, " new relations produced: ", 0.516621`6.164717049221687, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.6124515106589746`*^9}],
+
+Cell[BoxData["\<\"Sector complete\"\>"], "Print",
+ CellChangeTimes->{3.612451510679843*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"Working in sector \"\>", "\[InvisibleSpace]", "9", 
+   "\[InvisibleSpace]", "\<\"/\"\>", "\[InvisibleSpace]", "11", 
+   "\[InvisibleSpace]", "\<\": \"\>", 
+   "\[InvisibleSpace]", "\<\"{2,{1,1,-1,-1}}\"\>"}],
+  SequenceForm["Working in sector ", 9, "/", 11, ": ", "{2,{1,1,-1,-1}}"],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.612451510681254*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"LAPORTA STARTED: \"\>", "\[InvisibleSpace]", "11", 
+   "\[InvisibleSpace]", "\<\" integrals for evaluation\"\>"}],
+  SequenceForm["LAPORTA STARTED: ", 11, " integrals for evaluation"],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.612451510682225*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"Maximal levels: \"\>", "\[InvisibleSpace]", 
+   RowBox[{"{", 
+    RowBox[{
+     RowBox[{"{", 
+      RowBox[{"2", ",", "1"}], "}"}], ",", 
+     RowBox[{"{", 
+      RowBox[{"3", ",", "0"}], "}"}]}], "}"}]}],
+  SequenceForm["Maximal levels: ", {{2, 1}, {3, 0}}],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.6124515106893263`*^9}],
+
+Cell[BoxData[
+ RowBox[{"{", 
+  RowBox[{"1", ",", "1"}], "}"}]], "Print",
+ CellChangeTimes->{3.6124515106903353`*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"Preparing points, symmetries and \"\>", "\[InvisibleSpace]", 
+   "30", "\[InvisibleSpace]", "\<\" IBP's: \"\>", "\[InvisibleSpace]", 
+   "0.118499`5.525259678894293", "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  "Preparing points, symmetries and ", 30, " IBP's: ", 
+   0.118499`5.525259678894293, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.612451510808251*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{
+  "23", "\[InvisibleSpace]", "\<\" new relations produced: \"\>", 
+   "\[InvisibleSpace]", "0.535363`6.180193346430014", 
+   "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  23, " new relations produced: ", 0.535363`6.180193346430014, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.612451511343368*^9}],
+
+Cell[BoxData[
+ RowBox[{"{", 
+  RowBox[{"1", ",", "2"}], "}"}]], "Print",
+ CellChangeTimes->{3.61245151134938*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"Preparing points, symmetries and \"\>", "\[InvisibleSpace]", 
+   "28", "\[InvisibleSpace]", "\<\" IBP's: \"\>", "\[InvisibleSpace]", 
+   "0.077742`5.3422007026467755", "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  "Preparing points, symmetries and ", 28, " IBP's: ", 
+   0.077742`5.3422007026467755, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.612451511421657*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{
+  "20", "\[InvisibleSpace]", "\<\" new relations produced: \"\>", 
+   "\[InvisibleSpace]", "0.907909`6.409587314728096", 
+   "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  20, " new relations produced: ", 0.907909`6.409587314728096, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.612451512330415*^9}],
+
+Cell[BoxData[
+ RowBox[{"{", 
+  RowBox[{"2", ",", "1"}], "}"}]], "Print",
+ CellChangeTimes->{3.612451512346363*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"Preparing points, symmetries and \"\>", "\[InvisibleSpace]", 
+   "24", "\[InvisibleSpace]", "\<\" IBP's: \"\>", "\[InvisibleSpace]", 
+   "0.137432`5.589632860173948", "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  "Preparing points, symmetries and ", 24, " IBP's: ", 
+   0.137432`5.589632860173948, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.6124515124693813`*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{
+  "20", "\[InvisibleSpace]", "\<\" new relations produced: \"\>", 
+   "\[InvisibleSpace]", "0.765539`6.335512314008179", 
+   "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  20, " new relations produced: ", 0.765539`6.335512314008179, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.612451513234782*^9}],
+
+Cell[BoxData[
+ RowBox[{"{", 
+  RowBox[{"2", ",", "2"}], "}"}]], "Print",
+ CellChangeTimes->{3.6124515132440243`*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"Preparing points, symmetries and \"\>", "\[InvisibleSpace]", 
+   "20", "\[InvisibleSpace]", "\<\" IBP's: \"\>", "\[InvisibleSpace]", 
+   "0.050054`5.150983782774122", "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  "Preparing points, symmetries and ", 20, " IBP's: ", 
+   0.050054`5.150983782774122, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.6124515132854548`*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{
+  "15", "\[InvisibleSpace]", "\<\" new relations produced: \"\>", 
+   "\[InvisibleSpace]", "0.870845`6.391485856155729", 
+   "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  15, " new relations produced: ", 0.870845`6.391485856155729, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.612451514156686*^9}],
+
+Cell[BoxData[
+ RowBox[{"{", 
+  RowBox[{"3", ",", "1"}], "}"}]], "Print",
+ CellChangeTimes->{3.612451514171294*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"Preparing points, symmetries and \"\>", "\[InvisibleSpace]", 
+   "30", "\[InvisibleSpace]", "\<\" IBP's: \"\>", "\[InvisibleSpace]", 
+   "0.124888`5.548065704214765", "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  "Preparing points, symmetries and ", 30, " IBP's: ", 
+   0.124888`5.548065704214765, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.6124515142823763`*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{
+  "4", "\[InvisibleSpace]", "\<\" new relations produced: \"\>", 
+   "\[InvisibleSpace]", "0.029781`4.9254842700951516", 
+   "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  4, " new relations produced: ", 0.029781`4.9254842700951516, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.612451514312521*^9}],
+
+Cell[BoxData["\<\"Sector complete\"\>"], "Print",
+ CellChangeTimes->{3.612451514319332*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"Working in sector \"\>", "\[InvisibleSpace]", "10", 
+   "\[InvisibleSpace]", "\<\"/\"\>", "\[InvisibleSpace]", "11", 
+   "\[InvisibleSpace]", "\<\": \"\>", 
+   "\[InvisibleSpace]", "\<\"{2,{-1,1,-1,1}}\"\>"}],
+  SequenceForm["Working in sector ", 10, "/", 11, ": ", "{2,{-1,1,-1,1}}"],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.61245151432052*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"LAPORTA STARTED: \"\>", "\[InvisibleSpace]", "9", 
+   "\[InvisibleSpace]", "\<\" integrals for evaluation\"\>"}],
+  SequenceForm["LAPORTA STARTED: ", 9, " integrals for evaluation"],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.612451514321418*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"Maximal levels: \"\>", "\[InvisibleSpace]", 
+   RowBox[{"{", 
+    RowBox[{"{", 
+     RowBox[{"2", ",", "1"}], "}"}], "}"}]}],
+  SequenceForm["Maximal levels: ", {{2, 1}}],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.612451514329155*^9}],
+
+Cell[BoxData[
+ RowBox[{"{", 
+  RowBox[{"1", ",", "1"}], "}"}]], "Print",
+ CellChangeTimes->{3.612451514330555*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"Preparing points, symmetries and \"\>", "\[InvisibleSpace]", 
+   "32", "\[InvisibleSpace]", "\<\" IBP's: \"\>", "\[InvisibleSpace]", 
+   "0.10601`5.476891828005802", "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  "Preparing points, symmetries and ", 32, " IBP's: ", 
+   0.10601`5.476891828005802, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.6124515144323463`*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{
+  "26", "\[InvisibleSpace]", "\<\" new relations produced: \"\>", 
+   "\[InvisibleSpace]", "0.850173`6.381052301916763", 
+   "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  26, " new relations produced: ", 0.850173`6.381052301916763, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.612451515282425*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"IRREDUCIBLE INTEGRAL: \"\>", "\[InvisibleSpace]", 
+   RowBox[{"{", 
+    RowBox[{"2", ",", 
+     RowBox[{"{", 
+      RowBox[{"0", ",", "1", ",", "0", ",", "1"}], "}"}]}], "}"}]}],
+  SequenceForm["IRREDUCIBLE INTEGRAL: ", {2, {0, 1, 0, 1}}],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.6124515152903013`*^9}],
+
+Cell[BoxData["\<\"Sector complete\"\>"], "Print",
+ CellChangeTimes->{3.612451515299593*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"Working in sector \"\>", "\[InvisibleSpace]", "11", 
+   "\[InvisibleSpace]", "\<\"/\"\>", "\[InvisibleSpace]", "11", 
+   "\[InvisibleSpace]", "\<\": \"\>", 
+   "\[InvisibleSpace]", "\<\"{2,{1,-1,-1,1}}\"\>"}],
+  SequenceForm["Working in sector ", 11, "/", 11, ": ", "{2,{1,-1,-1,1}}"],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.612451515300658*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"LAPORTA STARTED: \"\>", "\[InvisibleSpace]", "20", 
+   "\[InvisibleSpace]", "\<\" integrals for evaluation\"\>"}],
+  SequenceForm["LAPORTA STARTED: ", 20, " integrals for evaluation"],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.6124515153017197`*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"Maximal levels: \"\>", "\[InvisibleSpace]", 
+   RowBox[{"{", 
+    RowBox[{"{", 
+     RowBox[{"3", ",", "1"}], "}"}], "}"}]}],
+  SequenceForm["Maximal levels: ", {{3, 1}}],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.612451515311591*^9}],
+
+Cell[BoxData[
+ RowBox[{"{", 
+  RowBox[{"1", ",", "1"}], "}"}]], "Print",
+ CellChangeTimes->{3.612451515312601*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"Preparing points, symmetries and \"\>", "\[InvisibleSpace]", 
+   "32", "\[InvisibleSpace]", "\<\" IBP's: \"\>", "\[InvisibleSpace]", 
+   "0.07861`5.347022789771685", "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  "Preparing points, symmetries and ", 32, " IBP's: ", 
+   0.07861`5.347022789771685, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.612451515411147*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{
+  "23", "\[InvisibleSpace]", "\<\" new relations produced: \"\>", 
+   "\[InvisibleSpace]", "0.642176`6.259199064171591", 
+   "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  23, " new relations produced: ", 0.642176`6.259199064171591, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.612451516033379*^9}],
+
+Cell[BoxData[
+ RowBox[{"{", 
+  RowBox[{"1", ",", "2"}], "}"}]], "Print",
+ CellChangeTimes->{3.6124515160441008`*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"Preparing points, symmetries and \"\>", "\[InvisibleSpace]", 
+   "29", "\[InvisibleSpace]", "\<\" IBP's: \"\>", "\[InvisibleSpace]", 
+   "0.0705`5.299734110487371", "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  "Preparing points, symmetries and ", 29, " IBP's: ", 
+   0.0705`5.299734110487371, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.612451516104486*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{
+  "20", "\[InvisibleSpace]", "\<\" new relations produced: \"\>", 
+   "\[InvisibleSpace]", "0.637417`6.255968635482351", 
+   "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  20, " new relations produced: ", 0.637417`6.255968635482351, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.612451516741968*^9}],
+
+Cell[BoxData[
+ RowBox[{"{", 
+  RowBox[{"2", ",", "1"}], "}"}]], "Print",
+ CellChangeTimes->{3.6124515167487698`*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"Preparing points, symmetries and \"\>", "\[InvisibleSpace]", 
+   "28", "\[InvisibleSpace]", "\<\" IBP's: \"\>", "\[InvisibleSpace]", 
+   "0.08061`5.357933914648804", "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  "Preparing points, symmetries and ", 28, " IBP's: ", 
+   0.08061`5.357933914648804, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.612451516823176*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{
+  "20", "\[InvisibleSpace]", "\<\" new relations produced: \"\>", 
+   "\[InvisibleSpace]", "0.665943`6.274982051728055", 
+   "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  20, " new relations produced: ", 0.665943`6.274982051728055, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.612451517489437*^9}],
+
+Cell[BoxData[
+ RowBox[{"{", 
+  RowBox[{"2", ",", "2"}], "}"}]], "Print",
+ CellChangeTimes->{3.612451517504986*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"Preparing points, symmetries and \"\>", "\[InvisibleSpace]", 
+   "22", "\[InvisibleSpace]", "\<\" IBP's: \"\>", "\[InvisibleSpace]", 
+   "0.072854`5.313998394903801", "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  "Preparing points, symmetries and ", 22, " IBP's: ", 
+   0.072854`5.313998394903801, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.612451517564049*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{
+  "15", "\[InvisibleSpace]", "\<\" new relations produced: \"\>", 
+   "\[InvisibleSpace]", "1.210496`6.534508352180129", 
+   "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  15, " new relations produced: ", 1.210496`6.534508352180129, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.612451518774672*^9}],
+
+Cell[BoxData[
+ RowBox[{"{", 
+  RowBox[{"3", ",", "1"}], "}"}]], "Print",
+ CellChangeTimes->{3.612451518871147*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"Preparing points, symmetries and \"\>", "\[InvisibleSpace]", 
+   "36", "\[InvisibleSpace]", "\<\" IBP's: \"\>", "\[InvisibleSpace]", 
+   "0.287608`5.910345955552904", "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  "Preparing points, symmetries and ", 36, " IBP's: ", 
+   0.287608`5.910345955552904, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.612451519063911*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{
+  "5", "\[InvisibleSpace]", "\<\" new relations produced: \"\>", 
+   "\[InvisibleSpace]", "0.102831`5.463669052701928", 
+   "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  5, " new relations produced: ", 0.102831`5.463669052701928, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.612451519167095*^9}],
+
+Cell[BoxData["\<\"Sector complete\"\>"], "Print",
+ CellChangeTimes->{3.612451519195581*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"SORTING THE LIST OF \"\>", "\[InvisibleSpace]", "469", 
+   "\[InvisibleSpace]", "\<\" INTEGRALS: \"\>", "\[InvisibleSpace]", 
+   "1.091242`6.489466066366675", "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  "SORTING THE LIST OF ", 469, " INTEGRALS: ", 1.091242`6.489466066366675, 
+   " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.61245152034429*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"Substituting \"\>", "\[InvisibleSpace]", "469", 
+   "\[InvisibleSpace]", "\<\" values: \"\>", "\[InvisibleSpace]", 
+   "1.357383`6.584247399238098", "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  "Substituting ", 469, " values: ", 1.357383`6.584247399238098, " seconds."],
+  
+  Editable->False]], "Print",
+ CellChangeTimes->{3.612451521700939*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"Total time: \"\>", "\[InvisibleSpace]", 
+   "31.074835`7.943953824815137", "\[InvisibleSpace]", "\<\" seconds\"\>"}],
+  SequenceForm["Total time: ", 31.074835`7.943953824815137, " seconds"],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.612451521710182*^9}]
+}, Open  ]],
+
+Cell[BoxData[
+ RowBox[{
+  RowBox[{"-", 
+   FractionBox[
+    RowBox[{"4", " ", 
+     RowBox[{"(", 
+      RowBox[{
+       RowBox[{"-", "7"}], "+", "d"}], ")"}], " ", 
+     RowBox[{"(", 
+      RowBox[{
+       RowBox[{"-", "5"}], "+", "d"}], ")"}], " ", 
+     RowBox[{"(", 
+      RowBox[{
+       RowBox[{"-", "3"}], "+", "d"}], ")"}], " ", 
+     RowBox[{"(", 
+      RowBox[{
+       RowBox[{"-", "824"}], "+", 
+       RowBox[{"264", " ", "d"}], "-", 
+       RowBox[{"28", " ", 
+        SuperscriptBox["d", "2"]}], "+", 
+       SuperscriptBox["d", "3"]}], ")"}], " ", 
+     RowBox[{"G", "[", 
+      RowBox[{"2", ",", 
+       RowBox[{"{", 
+        RowBox[{"0", ",", "1", ",", "0", ",", "1"}], "}"}]}], "]"}]}], 
+    RowBox[{
+     RowBox[{"(", 
+      RowBox[{
+       RowBox[{"-", "8"}], "+", "d"}], ")"}], " ", 
+     RowBox[{"(", 
+      RowBox[{
+       RowBox[{"-", "6"}], "+", "d"}], ")"}]}]]}], "-", 
+  FractionBox[
+   RowBox[{"4", " ", 
+    RowBox[{"(", 
+     RowBox[{
+      RowBox[{"-", "7"}], "+", "d"}], ")"}], " ", 
+    RowBox[{"(", 
+     RowBox[{
+      RowBox[{"-", "5"}], "+", "d"}], ")"}], " ", 
+    RowBox[{"(", 
+     RowBox[{
+      RowBox[{"-", "3"}], "+", "d"}], ")"}], " ", 
+    RowBox[{"(", 
+     RowBox[{
+      RowBox[{"-", "824"}], "+", 
+      RowBox[{"264", " ", "d"}], "-", 
+      RowBox[{"28", " ", 
+       SuperscriptBox["d", "2"]}], "+", 
+      SuperscriptBox["d", "3"]}], ")"}], " ", 
+    RowBox[{"G", "[", 
+     RowBox[{"2", ",", 
+      RowBox[{"{", 
+       RowBox[{"1", ",", "0", ",", "1", ",", "0"}], "}"}]}], "]"}]}], 
+   RowBox[{
+    RowBox[{"(", 
+     RowBox[{
+      RowBox[{"-", "8"}], "+", "d"}], ")"}], " ", 
+    RowBox[{"(", 
+     RowBox[{
+      RowBox[{"-", "6"}], "+", "d"}], ")"}]}]], "+", 
+  RowBox[{
+   RowBox[{"(", 
+    RowBox[{
+     RowBox[{"-", "7"}], "+", "d"}], ")"}], " ", 
+   RowBox[{"(", 
+    RowBox[{
+     RowBox[{"-", "5"}], "+", "d"}], ")"}], " ", 
+   RowBox[{"(", 
+    RowBox[{"128", "-", 
+     RowBox[{"22", " ", "d"}], "+", 
+     SuperscriptBox["d", "2"]}], ")"}], " ", 
+   RowBox[{"G", "[", 
+    RowBox[{"2", ",", 
+     RowBox[{"{", 
+      RowBox[{"1", ",", "1", ",", "1", ",", "1"}], "}"}]}], 
+    "]"}]}]}]], "Output",
+ CellChangeTimes->{3.612451521711995*^9}]
+}, Closed]]
 },
 WindowSize->{740, 707},
-WindowMargins->{{Automatic, 125}, {Automatic, 56}},
+WindowMargins->{{Automatic, 124}, {Automatic, 28}},
 FrontEndVersion->"9.0 for Linux x86 (64-bit) (February 7, 2013)",
 StyleDefinitions->"Default.nb"
 ]
@@ -186,20 +4742,536 @@ CellTagsIndex->{}
 (*NotebookFileOutline
 Notebook[{
 Cell[CellGroupData[{
-Cell[579, 22, 2728, 84, 319, "Input"],
+Cell[579, 22, 2830, 86, 319, "Input"],
 Cell[CellGroupData[{
-Cell[3332, 110, 168, 2, 23, "Print"],
-Cell[3503, 114, 277, 6, 23, "Print"],
-Cell[3783, 122, 283, 6, 23, "Print"],
-Cell[4069, 130, 287, 6, 23, "Print"],
-Cell[4359, 138, 277, 6, 23, "Print"],
-Cell[4639, 146, 157, 2, 23, "Print"],
-Cell[4799, 150, 287, 6, 23, "Print"],
-Cell[5089, 158, 162, 2, 23, "Print"],
-Cell[5254, 162, 168, 2, 23, "Print"]
+Cell[3434, 112, 121, 1, 23, "Print"],
+Cell[3558, 115, 228, 5, 23, "Print"],
+Cell[3789, 122, 232, 5, 23, "Print"],
+Cell[4024, 129, 236, 5, 23, "Print"],
+Cell[4263, 136, 228, 5, 23, "Print"],
+Cell[4494, 143, 108, 1, 23, "Print"],
+Cell[4605, 146, 238, 5, 23, "Print"],
+Cell[4846, 153, 113, 1, 23, "Print"],
+Cell[4962, 156, 119, 1, 23, "Print"]
 }, Open  ]]
 }, Open  ]],
-Cell[5449, 168, 100, 1, 32, "Input"]
+Cell[5108, 161, 100, 1, 32, "Input"],
+Cell[CellGroupData[{
+Cell[5233, 166, 611, 17, 99, "Input"],
+Cell[CellGroupData[{
+Cell[5869, 187, 189, 2, 23, "Print"],
+Cell[6061, 191, 298, 6, 23, "Print"],
+Cell[6362, 199, 302, 6, 23, "Print"],
+Cell[6667, 207, 306, 6, 23, "Print"],
+Cell[6976, 215, 298, 6, 23, "Print"],
+Cell[7277, 223, 189, 2, 23, "Print"]
+}, Open  ]],
+Cell[7481, 228, 169, 2, 32, "Output"]
+}, Open  ]],
+Cell[CellGroupData[{
+Cell[7687, 235, 212, 5, 32, "Input"],
+Cell[CellGroupData[{
+Cell[7924, 244, 362, 9, 23, "Print"],
+Cell[8289, 255, 424, 8, 23, "Print"],
+Cell[8716, 265, 327, 6, 23, "Print"],
+Cell[9046, 273, 316, 8, 23, "Print"],
+Cell[9365, 283, 138, 3, 23, "Print"],
+Cell[9506, 288, 472, 9, 23, "Print"],
+Cell[9981, 299, 402, 9, 23, "Print"],
+Cell[10386, 310, 138, 3, 23, "Print"],
+Cell[10527, 315, 472, 9, 23, "Print"],
+Cell[11002, 326, 402, 9, 23, "Print"],
+Cell[11407, 337, 138, 3, 23, "Print"],
+Cell[11548, 342, 472, 9, 23, "Print"],
+Cell[12023, 353, 384, 9, 23, "Print"],
+Cell[12410, 364, 404, 9, 23, "Print"],
+Cell[12817, 375, 115, 1, 23, "Print"],
+Cell[12935, 378, 426, 8, 23, "Print"],
+Cell[13364, 388, 329, 6, 23, "Print"],
+Cell[13696, 396, 316, 8, 23, "Print"],
+Cell[14015, 406, 138, 3, 23, "Print"],
+Cell[14156, 411, 472, 9, 23, "Print"],
+Cell[14631, 422, 404, 9, 23, "Print"],
+Cell[15038, 433, 138, 3, 23, "Print"],
+Cell[15179, 438, 472, 9, 23, "Print"],
+Cell[15654, 449, 402, 9, 23, "Print"],
+Cell[16059, 460, 115, 1, 23, "Print"],
+Cell[16177, 463, 426, 8, 23, "Print"],
+Cell[16606, 473, 327, 6, 23, "Print"],
+Cell[16936, 481, 318, 8, 23, "Print"],
+Cell[17257, 491, 140, 3, 23, "Print"],
+Cell[17400, 496, 472, 9, 23, "Print"],
+Cell[17875, 507, 402, 9, 23, "Print"],
+Cell[18280, 518, 138, 3, 23, "Print"],
+Cell[18421, 523, 468, 9, 23, "Print"],
+Cell[18892, 534, 406, 9, 23, "Print"],
+Cell[19301, 545, 115, 1, 23, "Print"],
+Cell[19419, 548, 426, 8, 23, "Print"],
+Cell[19848, 558, 328, 6, 23, "Print"],
+Cell[20179, 566, 316, 8, 23, "Print"],
+Cell[20498, 576, 138, 3, 23, "Print"],
+Cell[20639, 581, 470, 9, 23, "Print"],
+Cell[21112, 592, 401, 9, 23, "Print"],
+Cell[21516, 603, 138, 3, 23, "Print"],
+Cell[21657, 608, 472, 9, 23, "Print"],
+Cell[22132, 619, 402, 9, 23, "Print"],
+Cell[22537, 630, 115, 1, 23, "Print"],
+Cell[22655, 633, 428, 8, 23, "Print"],
+Cell[23086, 643, 329, 6, 23, "Print"],
+Cell[23418, 651, 316, 8, 23, "Print"],
+Cell[23737, 661, 138, 3, 23, "Print"],
+Cell[23878, 666, 474, 9, 23, "Print"],
+Cell[24355, 677, 402, 9, 23, "Print"],
+Cell[24760, 688, 137, 3, 23, "Print"],
+Cell[24900, 693, 470, 9, 23, "Print"],
+Cell[25373, 704, 402, 9, 23, "Print"],
+Cell[25778, 715, 138, 3, 23, "Print"],
+Cell[25919, 720, 474, 9, 23, "Print"],
+Cell[26396, 731, 400, 9, 23, "Print"],
+Cell[26799, 742, 115, 1, 23, "Print"],
+Cell[26917, 745, 428, 8, 23, "Print"],
+Cell[27348, 755, 329, 6, 23, "Print"],
+Cell[27680, 763, 316, 8, 23, "Print"],
+Cell[27999, 773, 138, 3, 23, "Print"],
+Cell[28140, 778, 472, 9, 23, "Print"],
+Cell[28615, 789, 400, 9, 23, "Print"],
+Cell[29018, 800, 138, 3, 23, "Print"],
+Cell[29159, 805, 468, 9, 23, "Print"],
+Cell[29630, 816, 402, 9, 23, "Print"],
+Cell[30035, 827, 138, 3, 23, "Print"],
+Cell[30176, 832, 471, 9, 23, "Print"],
+Cell[30650, 843, 404, 9, 23, "Print"],
+Cell[31057, 854, 140, 3, 23, "Print"],
+Cell[31200, 859, 472, 9, 23, "Print"],
+Cell[31675, 870, 402, 9, 23, "Print"],
+Cell[32080, 881, 138, 3, 23, "Print"],
+Cell[32221, 886, 472, 9, 23, "Print"],
+Cell[32696, 897, 402, 9, 23, "Print"],
+Cell[33101, 908, 117, 1, 23, "Print"],
+Cell[33221, 911, 430, 8, 23, "Print"],
+Cell[33654, 921, 328, 6, 23, "Print"],
+Cell[33985, 929, 316, 8, 23, "Print"],
+Cell[34304, 939, 138, 3, 23, "Print"],
+Cell[34445, 944, 472, 9, 23, "Print"],
+Cell[34920, 955, 404, 9, 23, "Print"],
+Cell[35327, 966, 138, 3, 23, "Print"],
+Cell[35468, 971, 474, 9, 23, "Print"],
+Cell[35945, 982, 402, 9, 23, "Print"],
+Cell[36350, 993, 138, 3, 23, "Print"],
+Cell[36491, 998, 476, 9, 23, "Print"],
+Cell[36970, 1009, 384, 9, 23, "Print"],
+Cell[37357, 1020, 400, 9, 23, "Print"],
+Cell[37760, 1031, 117, 1, 23, "Print"],
+Cell[37880, 1034, 428, 8, 23, "Print"],
+Cell[38311, 1044, 331, 6, 23, "Print"],
+Cell[38645, 1052, 316, 8, 23, "Print"],
+Cell[38964, 1062, 138, 3, 23, "Print"],
+Cell[39105, 1067, 472, 9, 23, "Print"],
+Cell[39580, 1078, 404, 9, 23, "Print"],
+Cell[39987, 1089, 140, 3, 23, "Print"],
+Cell[40130, 1094, 469, 9, 23, "Print"],
+Cell[40602, 1105, 406, 9, 23, "Print"],
+Cell[41011, 1116, 140, 3, 23, "Print"],
+Cell[41154, 1121, 474, 9, 23, "Print"],
+Cell[41631, 1132, 402, 9, 23, "Print"],
+Cell[42036, 1143, 138, 3, 23, "Print"],
+Cell[42177, 1148, 470, 9, 23, "Print"],
+Cell[42650, 1159, 404, 9, 23, "Print"],
+Cell[43057, 1170, 138, 3, 23, "Print"],
+Cell[43198, 1175, 474, 9, 23, "Print"],
+Cell[43675, 1186, 402, 9, 23, "Print"],
+Cell[44080, 1197, 115, 1, 23, "Print"],
+Cell[44198, 1200, 428, 8, 23, "Print"],
+Cell[44629, 1210, 329, 6, 23, "Print"],
+Cell[44961, 1218, 403, 11, 23, "Print"],
+Cell[45367, 1231, 138, 3, 23, "Print"],
+Cell[45508, 1236, 474, 9, 23, "Print"],
+Cell[45985, 1247, 401, 9, 23, "Print"],
+Cell[46389, 1258, 138, 3, 23, "Print"],
+Cell[46530, 1263, 470, 9, 23, "Print"],
+Cell[47003, 1274, 402, 9, 23, "Print"],
+Cell[47408, 1285, 138, 3, 23, "Print"],
+Cell[47549, 1290, 472, 9, 23, "Print"],
+Cell[48024, 1301, 401, 9, 23, "Print"],
+Cell[48428, 1312, 140, 3, 23, "Print"],
+Cell[48571, 1317, 472, 9, 23, "Print"],
+Cell[49046, 1328, 402, 9, 23, "Print"],
+Cell[49451, 1339, 138, 3, 23, "Print"],
+Cell[49592, 1344, 472, 9, 23, "Print"],
+Cell[50067, 1355, 400, 9, 23, "Print"],
+Cell[50470, 1366, 115, 1, 23, "Print"],
+Cell[50588, 1369, 430, 8, 23, "Print"],
+Cell[51021, 1379, 329, 6, 23, "Print"],
+Cell[51353, 1387, 316, 8, 23, "Print"],
+Cell[51672, 1397, 138, 3, 23, "Print"],
+Cell[51813, 1402, 472, 9, 23, "Print"],
+Cell[52288, 1413, 398, 9, 23, "Print"],
+Cell[52689, 1424, 386, 9, 23, "Print"],
+Cell[53078, 1435, 115, 1, 23, "Print"],
+Cell[53196, 1438, 430, 8, 23, "Print"],
+Cell[53629, 1448, 329, 6, 23, "Print"],
+Cell[53961, 1456, 316, 8, 23, "Print"],
+Cell[54280, 1466, 138, 3, 23, "Print"],
+Cell[54421, 1471, 474, 9, 23, "Print"],
+Cell[54898, 1482, 400, 9, 23, "Print"],
+Cell[55301, 1493, 140, 3, 23, "Print"],
+Cell[55444, 1498, 472, 9, 23, "Print"],
+Cell[55919, 1509, 404, 9, 23, "Print"],
+Cell[56326, 1520, 140, 3, 23, "Print"],
+Cell[56469, 1525, 474, 9, 23, "Print"],
+Cell[56946, 1536, 402, 9, 23, "Print"],
+Cell[57351, 1547, 138, 3, 23, "Print"],
+Cell[57492, 1552, 472, 9, 23, "Print"],
+Cell[57967, 1563, 402, 9, 23, "Print"],
+Cell[58372, 1574, 138, 3, 23, "Print"],
+Cell[58513, 1579, 472, 9, 23, "Print"],
+Cell[58988, 1590, 400, 9, 23, "Print"],
+Cell[59391, 1601, 115, 1, 23, "Print"],
+Cell[59509, 1604, 454, 9, 23, "Print"],
+Cell[59966, 1615, 433, 8, 23, "Print"],
+Cell[60402, 1625, 333, 6, 23, "Print"]
+}, Open  ]],
+Cell[60750, 1634, 2231, 77, 159, "Output"]
+}, Closed]],
+Cell[62996, 1714, 169, 4, 26, "Input"],
+Cell[63168, 1720, 176, 4, 32, "Input"],
+Cell[CellGroupData[{
+Cell[63369, 1728, 146, 4, 32, "Input"],
+Cell[CellGroupData[{
+Cell[63540, 1736, 154, 2, 43, "Print"],
+Cell[63697, 1740, 338, 9, 23, "Print"],
+Cell[64038, 1751, 400, 8, 23, "Print"],
+Cell[64441, 1761, 303, 6, 23, "Print"],
+Cell[64747, 1769, 292, 8, 23, "Print"],
+Cell[65042, 1779, 116, 3, 23, "Print"],
+Cell[65161, 1784, 448, 9, 23, "Print"],
+Cell[65612, 1795, 378, 9, 23, "Print"],
+Cell[65993, 1806, 116, 3, 23, "Print"],
+Cell[66112, 1811, 450, 9, 23, "Print"],
+Cell[66565, 1822, 378, 9, 23, "Print"],
+Cell[66946, 1833, 116, 3, 23, "Print"],
+Cell[67065, 1838, 448, 9, 23, "Print"],
+Cell[67516, 1849, 362, 9, 23, "Print"],
+Cell[67881, 1860, 378, 9, 23, "Print"],
+Cell[68262, 1871, 91, 1, 23, "Print"],
+Cell[68356, 1874, 402, 8, 23, "Print"],
+Cell[68761, 1884, 305, 6, 23, "Print"],
+Cell[69069, 1892, 292, 8, 23, "Print"],
+Cell[69364, 1902, 114, 3, 23, "Print"],
+Cell[69481, 1907, 452, 9, 23, "Print"],
+Cell[69936, 1918, 378, 9, 23, "Print"],
+Cell[70317, 1929, 114, 3, 23, "Print"],
+Cell[70434, 1934, 448, 9, 23, "Print"],
+Cell[70885, 1945, 378, 9, 23, "Print"],
+Cell[71266, 1956, 93, 1, 23, "Print"],
+Cell[71362, 1959, 404, 8, 23, "Print"],
+Cell[71769, 1969, 303, 6, 23, "Print"],
+Cell[72075, 1977, 294, 8, 23, "Print"],
+Cell[72372, 1987, 116, 3, 23, "Print"],
+Cell[72491, 1992, 448, 9, 23, "Print"],
+Cell[72942, 2003, 378, 9, 23, "Print"],
+Cell[73323, 2014, 114, 3, 23, "Print"],
+Cell[73440, 2019, 448, 9, 23, "Print"],
+Cell[73891, 2030, 377, 9, 23, "Print"],
+Cell[74271, 2041, 93, 1, 23, "Print"],
+Cell[74367, 2044, 402, 8, 23, "Print"],
+Cell[74772, 2054, 304, 6, 23, "Print"],
+Cell[75079, 2062, 294, 8, 23, "Print"],
+Cell[75376, 2072, 113, 3, 23, "Print"],
+Cell[75492, 2077, 448, 9, 23, "Print"],
+Cell[75943, 2088, 380, 9, 23, "Print"],
+Cell[76326, 2099, 114, 3, 23, "Print"],
+Cell[76443, 2104, 448, 9, 23, "Print"],
+Cell[76894, 2115, 377, 9, 23, "Print"],
+Cell[77274, 2126, 91, 1, 23, "Print"],
+Cell[77368, 2129, 404, 8, 23, "Print"],
+Cell[77775, 2139, 305, 6, 23, "Print"],
+Cell[78083, 2147, 292, 8, 23, "Print"],
+Cell[78378, 2157, 114, 3, 23, "Print"],
+Cell[78495, 2162, 448, 9, 23, "Print"],
+Cell[78946, 2173, 382, 9, 23, "Print"],
+Cell[79331, 2184, 114, 3, 23, "Print"],
+Cell[79448, 2189, 448, 9, 23, "Print"],
+Cell[79899, 2200, 378, 9, 23, "Print"],
+Cell[80280, 2211, 116, 3, 23, "Print"],
+Cell[80399, 2216, 447, 9, 23, "Print"],
+Cell[80849, 2227, 376, 9, 23, "Print"],
+Cell[81228, 2238, 91, 1, 23, "Print"],
+Cell[81322, 2241, 404, 8, 23, "Print"],
+Cell[81729, 2251, 304, 6, 23, "Print"],
+Cell[82036, 2259, 294, 8, 23, "Print"],
+Cell[82333, 2269, 116, 3, 23, "Print"],
+Cell[82452, 2274, 450, 9, 23, "Print"],
+Cell[82905, 2285, 380, 9, 23, "Print"],
+Cell[83288, 2296, 116, 3, 23, "Print"],
+Cell[83407, 2301, 446, 9, 23, "Print"],
+Cell[83856, 2312, 380, 9, 23, "Print"],
+Cell[84239, 2323, 116, 3, 23, "Print"],
+Cell[84358, 2328, 448, 9, 23, "Print"],
+Cell[84809, 2339, 378, 9, 23, "Print"],
+Cell[85190, 2350, 114, 3, 23, "Print"],
+Cell[85307, 2355, 444, 9, 23, "Print"],
+Cell[85754, 2366, 378, 9, 23, "Print"],
+Cell[86135, 2377, 114, 3, 23, "Print"],
+Cell[86252, 2382, 448, 9, 23, "Print"],
+Cell[86703, 2393, 378, 9, 23, "Print"],
+Cell[87084, 2404, 91, 1, 23, "Print"],
+Cell[87178, 2407, 404, 8, 23, "Print"],
+Cell[87585, 2417, 305, 6, 23, "Print"],
+Cell[87893, 2425, 294, 8, 23, "Print"],
+Cell[88190, 2435, 114, 3, 23, "Print"],
+Cell[88307, 2440, 450, 9, 23, "Print"],
+Cell[88760, 2451, 378, 9, 23, "Print"],
+Cell[89141, 2462, 116, 3, 23, "Print"],
+Cell[89260, 2467, 446, 9, 23, "Print"],
+Cell[89709, 2478, 380, 9, 23, "Print"],
+Cell[90092, 2489, 114, 3, 23, "Print"],
+Cell[90209, 2494, 446, 9, 23, "Print"],
+Cell[90658, 2505, 362, 9, 23, "Print"],
+Cell[91023, 2516, 376, 9, 23, "Print"],
+Cell[91402, 2527, 91, 1, 23, "Print"],
+Cell[91496, 2530, 406, 8, 23, "Print"],
+Cell[91905, 2540, 305, 6, 23, "Print"],
+Cell[92213, 2548, 292, 8, 23, "Print"],
+Cell[92508, 2558, 113, 3, 23, "Print"],
+Cell[92624, 2563, 447, 9, 23, "Print"],
+Cell[93074, 2574, 380, 9, 23, "Print"],
+Cell[93457, 2585, 114, 3, 23, "Print"],
+Cell[93574, 2590, 448, 9, 23, "Print"],
+Cell[94025, 2601, 378, 9, 23, "Print"],
+Cell[94406, 2612, 114, 3, 23, "Print"],
+Cell[94523, 2617, 448, 9, 23, "Print"],
+Cell[94974, 2628, 378, 9, 23, "Print"],
+Cell[95355, 2639, 116, 3, 23, "Print"],
+Cell[95474, 2644, 448, 9, 23, "Print"],
+Cell[95925, 2655, 380, 9, 23, "Print"],
+Cell[96308, 2666, 116, 3, 23, "Print"],
+Cell[96427, 2671, 446, 9, 23, "Print"],
+Cell[96876, 2682, 376, 9, 23, "Print"],
+Cell[97255, 2693, 93, 1, 23, "Print"],
+Cell[97351, 2696, 404, 8, 23, "Print"],
+Cell[97758, 2706, 305, 6, 23, "Print"],
+Cell[98066, 2714, 380, 11, 23, "Print"],
+Cell[98449, 2727, 114, 3, 23, "Print"],
+Cell[98566, 2732, 448, 9, 23, "Print"],
+Cell[99017, 2743, 378, 9, 23, "Print"],
+Cell[99398, 2754, 113, 3, 23, "Print"],
+Cell[99514, 2759, 448, 9, 23, "Print"],
+Cell[99965, 2770, 378, 9, 23, "Print"],
+Cell[100346, 2781, 114, 3, 23, "Print"],
+Cell[100463, 2786, 448, 9, 23, "Print"],
+Cell[100914, 2797, 378, 9, 23, "Print"],
+Cell[101295, 2808, 114, 3, 23, "Print"],
+Cell[101412, 2813, 448, 9, 23, "Print"],
+Cell[101863, 2824, 378, 9, 23, "Print"],
+Cell[102244, 2835, 113, 3, 23, "Print"],
+Cell[102360, 2840, 448, 9, 23, "Print"],
+Cell[102811, 2851, 378, 9, 23, "Print"],
+Cell[103192, 2862, 91, 1, 23, "Print"],
+Cell[103286, 2865, 406, 8, 23, "Print"],
+Cell[103695, 2875, 303, 6, 23, "Print"],
+Cell[104001, 2883, 292, 8, 23, "Print"],
+Cell[104296, 2893, 114, 3, 23, "Print"],
+Cell[104413, 2898, 450, 9, 23, "Print"],
+Cell[104866, 2909, 376, 9, 23, "Print"],
+Cell[105245, 2920, 360, 9, 23, "Print"],
+Cell[105608, 2931, 91, 1, 23, "Print"],
+Cell[105702, 2934, 406, 8, 23, "Print"],
+Cell[106111, 2944, 305, 6, 23, "Print"],
+Cell[106419, 2952, 292, 8, 23, "Print"],
+Cell[106714, 2962, 114, 3, 23, "Print"],
+Cell[106831, 2967, 446, 9, 23, "Print"],
+Cell[107280, 2978, 380, 9, 23, "Print"],
+Cell[107663, 2989, 114, 3, 23, "Print"],
+Cell[107780, 2994, 448, 9, 23, "Print"],
+Cell[108231, 3005, 378, 9, 23, "Print"],
+Cell[108612, 3016, 114, 3, 23, "Print"],
+Cell[108729, 3021, 450, 9, 23, "Print"],
+Cell[109182, 3032, 380, 9, 23, "Print"],
+Cell[109565, 3043, 113, 3, 23, "Print"],
+Cell[109681, 3048, 448, 9, 23, "Print"],
+Cell[110132, 3059, 380, 9, 23, "Print"],
+Cell[110515, 3070, 114, 3, 23, "Print"],
+Cell[110632, 3075, 447, 9, 23, "Print"],
+Cell[111082, 3086, 376, 9, 23, "Print"],
+Cell[111461, 3097, 91, 1, 23, "Print"],
+Cell[111555, 3100, 432, 9, 23, "Print"],
+Cell[111990, 3111, 404, 8, 23, "Print"],
+Cell[112397, 3121, 309, 6, 23, "Print"]
+}, Open  ]],
+Cell[112721, 3130, 2254, 78, 159, "Output"]
+}, Closed]],
+Cell[114990, 3211, 77, 2, 26, "Input"],
+Cell[115070, 3215, 145, 3, 32, "Input"],
+Cell[CellGroupData[{
+Cell[115240, 3222, 146, 4, 32, "Input"],
+Cell[CellGroupData[{
+Cell[115411, 3230, 222, 5, 23, "Print"],
+Cell[115636, 3237, 130, 2, 23, "Print"],
+Cell[115769, 3241, 224, 5, 23, "Print"],
+Cell[115996, 3248, 271, 6, 23, "Print"],
+Cell[116270, 3256, 340, 9, 23, "Print"],
+Cell[116613, 3267, 400, 8, 23, "Print"],
+Cell[117016, 3277, 303, 6, 23, "Print"],
+Cell[117322, 3285, 292, 8, 23, "Print"],
+Cell[117617, 3295, 114, 3, 23, "Print"],
+Cell[117734, 3300, 450, 9, 23, "Print"],
+Cell[118187, 3311, 378, 9, 23, "Print"],
+Cell[118568, 3322, 114, 3, 23, "Print"],
+Cell[118685, 3327, 448, 9, 23, "Print"],
+Cell[119136, 3338, 378, 9, 23, "Print"],
+Cell[119517, 3349, 114, 3, 23, "Print"],
+Cell[119634, 3354, 448, 9, 23, "Print"],
+Cell[120085, 3365, 360, 9, 23, "Print"],
+Cell[120448, 3376, 378, 9, 23, "Print"],
+Cell[120829, 3387, 91, 1, 23, "Print"],
+Cell[120923, 3390, 402, 8, 23, "Print"],
+Cell[121328, 3400, 305, 6, 23, "Print"],
+Cell[121636, 3408, 294, 8, 23, "Print"],
+Cell[121933, 3418, 114, 3, 23, "Print"],
+Cell[122050, 3423, 447, 9, 23, "Print"],
+Cell[122500, 3434, 380, 9, 23, "Print"],
+Cell[122883, 3445, 114, 3, 23, "Print"],
+Cell[123000, 3450, 450, 9, 23, "Print"],
+Cell[123453, 3461, 378, 9, 23, "Print"],
+Cell[123834, 3472, 91, 1, 23, "Print"],
+Cell[123928, 3475, 404, 8, 23, "Print"],
+Cell[124335, 3485, 303, 6, 23, "Print"],
+Cell[124641, 3493, 292, 8, 23, "Print"],
+Cell[124936, 3503, 116, 3, 23, "Print"],
+Cell[125055, 3508, 446, 9, 23, "Print"],
+Cell[125504, 3519, 380, 9, 23, "Print"],
+Cell[125887, 3530, 114, 3, 23, "Print"],
+Cell[126004, 3535, 448, 9, 23, "Print"],
+Cell[126455, 3546, 374, 9, 23, "Print"],
+Cell[126832, 3557, 91, 1, 23, "Print"],
+Cell[126926, 3560, 402, 8, 23, "Print"],
+Cell[127331, 3570, 305, 6, 23, "Print"],
+Cell[127639, 3578, 292, 8, 23, "Print"],
+Cell[127934, 3588, 114, 3, 23, "Print"],
+Cell[128051, 3593, 448, 9, 23, "Print"],
+Cell[128502, 3604, 378, 9, 23, "Print"],
+Cell[128883, 3615, 114, 3, 23, "Print"],
+Cell[129000, 3620, 450, 9, 23, "Print"],
+Cell[129453, 3631, 379, 9, 23, "Print"],
+Cell[129835, 3642, 91, 1, 23, "Print"],
+Cell[129929, 3645, 404, 8, 23, "Print"],
+Cell[130336, 3655, 307, 6, 23, "Print"],
+Cell[130646, 3663, 292, 8, 23, "Print"],
+Cell[130941, 3673, 113, 3, 23, "Print"],
+Cell[131057, 3678, 448, 9, 23, "Print"],
+Cell[131508, 3689, 378, 9, 23, "Print"],
+Cell[131889, 3700, 114, 3, 23, "Print"],
+Cell[132006, 3705, 450, 9, 23, "Print"],
+Cell[132459, 3716, 378, 9, 23, "Print"],
+Cell[132840, 3727, 114, 3, 23, "Print"],
+Cell[132957, 3732, 448, 9, 23, "Print"],
+Cell[133408, 3743, 375, 9, 23, "Print"],
+Cell[133786, 3754, 90, 1, 23, "Print"],
+Cell[133879, 3757, 404, 8, 23, "Print"],
+Cell[134286, 3767, 307, 6, 23, "Print"],
+Cell[134596, 3775, 292, 8, 23, "Print"],
+Cell[134891, 3785, 116, 3, 23, "Print"],
+Cell[135010, 3790, 448, 9, 23, "Print"],
+Cell[135461, 3801, 378, 9, 23, "Print"],
+Cell[135842, 3812, 114, 3, 23, "Print"],
+Cell[135959, 3817, 450, 9, 23, "Print"],
+Cell[136412, 3828, 378, 9, 23, "Print"],
+Cell[136793, 3839, 114, 3, 23, "Print"],
+Cell[136910, 3844, 450, 9, 23, "Print"],
+Cell[137363, 3855, 380, 9, 23, "Print"],
+Cell[137746, 3866, 113, 3, 23, "Print"],
+Cell[137862, 3871, 448, 9, 23, "Print"],
+Cell[138313, 3882, 380, 9, 23, "Print"],
+Cell[138696, 3893, 114, 3, 23, "Print"],
+Cell[138813, 3898, 447, 9, 23, "Print"],
+Cell[139263, 3909, 376, 9, 23, "Print"],
+Cell[139642, 3920, 91, 1, 23, "Print"],
+Cell[139736, 3923, 406, 8, 23, "Print"],
+Cell[140145, 3933, 305, 6, 23, "Print"],
+Cell[140453, 3941, 290, 8, 23, "Print"],
+Cell[140746, 3951, 116, 3, 23, "Print"],
+Cell[140865, 3956, 446, 9, 23, "Print"],
+Cell[141314, 3967, 380, 9, 23, "Print"],
+Cell[141697, 3978, 114, 3, 23, "Print"],
+Cell[141814, 3983, 448, 9, 23, "Print"],
+Cell[142265, 3994, 378, 9, 23, "Print"],
+Cell[142646, 4005, 114, 3, 23, "Print"],
+Cell[142763, 4010, 448, 9, 23, "Print"],
+Cell[143214, 4021, 360, 9, 23, "Print"],
+Cell[143577, 4032, 376, 9, 23, "Print"],
+Cell[143956, 4043, 91, 1, 23, "Print"],
+Cell[144050, 4046, 404, 8, 23, "Print"],
+Cell[144457, 4056, 305, 6, 23, "Print"],
+Cell[144765, 4064, 292, 8, 23, "Print"],
+Cell[145060, 4074, 114, 3, 23, "Print"],
+Cell[145177, 4079, 448, 9, 23, "Print"],
+Cell[145628, 4090, 378, 9, 23, "Print"],
+Cell[146009, 4101, 116, 3, 23, "Print"],
+Cell[146128, 4106, 448, 9, 23, "Print"],
+Cell[146579, 4117, 378, 9, 23, "Print"],
+Cell[146960, 4128, 114, 3, 23, "Print"],
+Cell[147077, 4133, 448, 9, 23, "Print"],
+Cell[147528, 4144, 378, 9, 23, "Print"],
+Cell[147909, 4155, 116, 3, 23, "Print"],
+Cell[148028, 4160, 447, 9, 23, "Print"],
+Cell[148478, 4171, 378, 9, 23, "Print"],
+Cell[148859, 4182, 114, 3, 23, "Print"],
+Cell[148976, 4187, 448, 9, 23, "Print"],
+Cell[149427, 4198, 380, 9, 23, "Print"],
+Cell[149810, 4209, 91, 1, 23, "Print"],
+Cell[149904, 4212, 404, 8, 23, "Print"],
+Cell[150311, 4222, 305, 6, 23, "Print"],
+Cell[150619, 4230, 382, 11, 23, "Print"],
+Cell[151004, 4243, 116, 3, 23, "Print"],
+Cell[151123, 4248, 448, 9, 23, "Print"],
+Cell[151574, 4259, 378, 9, 23, "Print"],
+Cell[151955, 4270, 113, 3, 23, "Print"],
+Cell[152071, 4275, 450, 9, 23, "Print"],
+Cell[152524, 4286, 378, 9, 23, "Print"],
+Cell[152905, 4297, 114, 3, 23, "Print"],
+Cell[153022, 4302, 450, 9, 23, "Print"],
+Cell[153475, 4313, 378, 9, 23, "Print"],
+Cell[153856, 4324, 116, 3, 23, "Print"],
+Cell[153975, 4329, 450, 9, 23, "Print"],
+Cell[154428, 4340, 378, 9, 23, "Print"],
+Cell[154809, 4351, 114, 3, 23, "Print"],
+Cell[154926, 4356, 450, 9, 23, "Print"],
+Cell[155379, 4367, 378, 9, 23, "Print"],
+Cell[155760, 4378, 91, 1, 23, "Print"],
+Cell[155854, 4381, 405, 8, 23, "Print"],
+Cell[156262, 4391, 303, 6, 23, "Print"],
+Cell[156568, 4399, 292, 8, 23, "Print"],
+Cell[156863, 4409, 114, 3, 23, "Print"],
+Cell[156980, 4414, 448, 9, 23, "Print"],
+Cell[157431, 4425, 378, 9, 23, "Print"],
+Cell[157812, 4436, 362, 9, 23, "Print"],
+Cell[158177, 4447, 91, 1, 23, "Print"],
+Cell[158271, 4450, 406, 8, 23, "Print"],
+Cell[158680, 4460, 307, 6, 23, "Print"],
+Cell[158990, 4468, 292, 8, 23, "Print"],
+Cell[159285, 4478, 114, 3, 23, "Print"],
+Cell[159402, 4483, 446, 9, 23, "Print"],
+Cell[159851, 4494, 378, 9, 23, "Print"],
+Cell[160232, 4505, 116, 3, 23, "Print"],
+Cell[160351, 4510, 444, 9, 23, "Print"],
+Cell[160798, 4521, 378, 9, 23, "Print"],
+Cell[161179, 4532, 116, 3, 23, "Print"],
+Cell[161298, 4537, 446, 9, 23, "Print"],
+Cell[161747, 4548, 378, 9, 23, "Print"],
+Cell[162128, 4559, 114, 3, 23, "Print"],
+Cell[162245, 4564, 448, 9, 23, "Print"],
+Cell[162696, 4575, 378, 9, 23, "Print"],
+Cell[163077, 4586, 114, 3, 23, "Print"],
+Cell[163194, 4591, 448, 9, 23, "Print"],
+Cell[163645, 4602, 376, 9, 23, "Print"],
+Cell[164024, 4613, 91, 1, 23, "Print"],
+Cell[164118, 4616, 431, 9, 23, "Print"],
+Cell[164552, 4627, 411, 9, 23, "Print"],
+Cell[164966, 4638, 311, 6, 23, "Print"]
+}, Open  ]],
+Cell[165292, 4647, 2207, 77, 159, "Output"]
+}, Closed]]
 }
 ]
 *)
