@@ -5,6 +5,9 @@ default:
 	$(MAKE) -C ./KLink
 	$(MAKE) -C ./FLink
 
+nomath:
+	$(MAKE) -C ./sources
+
 .PHONY: cleanall
 cleanall: clean cleanbin cleanbak cleandep cleantemp
 	
