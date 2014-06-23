@@ -126,7 +126,7 @@ F;
 SaveStart;
 LoadStart;
 EvaluateAndSave;
-LoadLRules;
+LoadLRules;j;
 LoadRules;
 LoadSBases;
 SaveSBases;
@@ -1391,7 +1391,7 @@ LaportaConditions[xx_]:=Module[{pn,x,ssector,r,temp},
     If[r>0,
         If[SBasisL[pn, SBasisM[pn][[r]]] > 0, Return[False]]
         ,
-        If[Head[SBasisN[pn, ssector]] === List, Return[False]];
+        If[And[Head[SBasisN[pn, ssector]] === List,Not[SBasisN[pn, ssector]==={}]], Return[False]];
         If[SBasisL[pn, ssector] > 0, Return[False]];
         If[SBasisR[pn, ssector], Return[False]];
 	If[Head[LRules[pn, ssector]]===List, Return[False]];
