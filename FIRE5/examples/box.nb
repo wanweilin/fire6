@@ -10,10 +10,10 @@
 NotebookFileLineBreakTest
 NotebookFileLineBreakTest
 NotebookDataPosition[       157,          7]
-NotebookDataLength[    360937,       8808]
-NotebookOptionsPosition[    332042,       8076]
-NotebookOutlinePosition[    332400,       8092]
-CellTagsIndexPosition[    332357,       8089]
+NotebookDataLength[    363410,       8877]
+NotebookOptionsPosition[    334314,       8139]
+NotebookOutlinePosition[    334672,       8155]
+CellTagsIndexPosition[    334629,       8152]
 WindowFrame->Normal*)
 
 (* Beginning of Notebook Content *)
@@ -8072,6 +8072,69 @@ Cell[BoxData[
       RowBox[{"1", ",", "1", ",", "1", ",", "1"}], "}"}]}], "}"}]}], 
   "}"}]], "Output",
  CellChangeTimes->{3.6125005619942617`*^9}]
+}, Open  ]],
+
+Cell[BoxData["Quit"], "Input",
+ CellChangeTimes->{{3.6125049090079813`*^9, 3.6125049096238003`*^9}}],
+
+Cell[BoxData[{
+ RowBox[{
+  RowBox[{"FIREPath", "=", 
+   RowBox[{
+    RowBox[{"NotebookDirectory", "[", "]"}], "<>", "\"\<../\>\""}]}], 
+  ";"}], "\[IndentingNewLine]", 
+ RowBox[{
+  RowBox[{"SetDirectory", "[", 
+   RowBox[{"FIREPath", "<>", "\"\<extra/LiteRed/Setup/\>\""}], "]"}], 
+  ";"}]}], "Input",
+ CellChangeTimes->{{3.612504896708856*^9, 3.612504928261991*^9}}],
+
+Cell[CellGroupData[{
+
+Cell[BoxData[
+ RowBox[{"Get", "[", "\"\<LiteRed.m\>\"", "]"}]], "Input",
+ CellChangeTimes->{{3.612504805505064*^9, 3.6125048384582567`*^9}, {
+  3.6125048778390093`*^9, 3.612504906365752*^9}}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"**************** \"\>", "\[InvisibleSpace]", 
+   StyleBox["\<\"LiteRed v1.6\"\>",
+    StripOnInput->False,
+    LineColor->RGBColor[1, 
+      Rational[1, 3], 
+      Rational[1, 3]],
+    FrontFaceColor->RGBColor[1, 
+      Rational[1, 3], 
+      Rational[1, 3]],
+    BackFaceColor->RGBColor[1, 
+      Rational[1, 3], 
+      Rational[1, 3]],
+    GraphicsColor->RGBColor[1, 
+      Rational[1, 3], 
+      Rational[1, 3]],
+    FontWeight->Bold,
+    FontColor->RGBColor[1, 
+      Rational[1, 3], 
+      Rational[1, 3]]], 
+   "\[InvisibleSpace]", "\<\" ********************\\nAuthor: Roman N. Lee, \
+Budker Institute of Nuclear Physics, Novosibirsk.\\nRelease Date: \
+19.06.2014\\nLiteRed stands for Loop InTEgrals REDuction.\\nThe package is \
+designed for the search and application of the Integration-By-Part reduction \
+rules. It also contains some other useful tools.\\nSee ?LiteRed`* for a list \
+of functions. \"\>"}],
+  SequenceForm["**************** ", 
+   Style["LiteRed v1.6", {Bold, 
+     RGBColor[1, 
+      Rational[1, 3], 
+      Rational[1, 3]]}], 
+   " ********************\nAuthor: Roman N. Lee, Budker Institute of Nuclear \
+Physics, Novosibirsk.\nRelease Date: 19.06.2014\nLiteRed stands for Loop \
+InTEgrals REDuction.\nThe package is designed for the search and application \
+of the Integration-By-Part reduction rules. It also contains some other \
+useful tools.\nSee ?LiteRed`* for a list of functions. "],
+  Editable->False]], "Print",
+ CellChangeTimes->{{3.6125048800602818`*^9, 3.6125049297367373`*^9}}]
 }, Open  ]]
 },
 WindowSize->{740, 707},
@@ -8808,7 +8871,13 @@ Cell[330176, 8005, 1383, 48, 86, "Output"]
 }, Open  ]],
 Cell[CellGroupData[{
 Cell[331596, 8058, 63, 1, 32, "Input"],
-Cell[331662, 8061, 364, 12, 89, "Output"]
+Cell[331662, 8061, 364, 12, 32, "Output"]
+}, Open  ]],
+Cell[332041, 8076, 100, 1, 32, "Input"],
+Cell[332144, 8079, 367, 10, 55, "Input"],
+Cell[CellGroupData[{
+Cell[332536, 8093, 191, 3, 32, "Input"],
+Cell[332730, 8098, 1568, 38, 176, "Print"]
 }, Open  ]]
 }
 ]
