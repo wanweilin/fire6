@@ -122,9 +122,45 @@ If[Not[ValueQ[DataPath]],
 
 
 
+F;
+SaveStart;
+LoadStart;
+EvaluateAndSave;
+LoadLRules;
+LoadRules;
+LoadSBases;
+SaveSBases;
+WriteRules;
+FindRules;
+MasterIntegrals;
+startinglist;
+RESTRICTIONS;
+SYMMETRIES;
+OddRestrictions;
+Internal;
+External;
+Propagators;
+Replacements;
+Prepare;
+PrepareIBP;
+IBP;
+Burn;
+a;
+G;
+ClearTables;
+
+{ProblemNumber,ExampleDimension, SBasis0L, SBasis0D, SBasis0C, SBasisL, SBasisD,
+          SBasisA, SBasisH, SBasisO, SBasisC, SBasisS, SBasisR, SBasisE,
+          SBasisRL, SBasisM, Burning, MaxDimension, SectorNumber, MaxRegion,
+          RealRegion,RealSectors,RealSector2Number,Number2RealSector,HPI,SBasisN,LRules};
+
+FEval;FInit;    
+QOpen;QClose;QGet;QPut;QSafeGet;QList;QRemove;
+          
+Begin["FIRE`"];
 
 
-
+MasterIntegrals[]:=GetII /@ IrreducibleIntegrals[];
 
 MyPrint:=If[ReductionOutput,Print[##]]&
 
@@ -167,7 +203,7 @@ VarList[]:=Module[{temp},x=Table[0,{100}];StringDrop[
 ]
 
 StartFermat[]:=Module[{temp}, (*starts the fermat program*)
-    If[ToString[fermat]==="fermat",
+    If[Not[ValueQ[fermat]],
         fermat=Install[FLinkPath];
         FInit[FermatPath,VarList[]]
     ]
@@ -2110,7 +2146,7 @@ CheckPoints[SN_,AddNew_]:=Module[{y,tbd,lev1,lev,temp},
                 temp=GetII[y];
                 lev1=Take[LLevel@@temp,2];
                 lev={If[lev1[[1]]===0,1,lev1[[1]]],lev1[[2]]+1};
-                If[UsedIBPs[temp[[1]],SSector@@temp,lev],
+                If[UsedIBPs[temp[[1]],SSector@@temp,lev],                
                     MakeIrreducible[y];
                     ELcounter++;
                     Continue[]
@@ -2548,22 +2584,21 @@ LoadSBases[x_,number_] := Module[{temp},
     ]
 ]
 
+LoadStart[FILES_]:=LoadStart[FILES,0];
 
-LoadStart:=Module[{temp},
+
+LoadStart[FILES_,pn_]:=Module[{temp},
     If[Burning,Print["FIRE is burning, can't load more start files"];Abort[]];
     ProblemNumber=0;
     ClearStart[0];
-    If[Length[{##}]>0,FILES={##}[[1]]];
-    If[ValueQ[FILES]==False,
-        Print["File not defined"]
-    ,
         Get[FILES <> ".start"];
+     
         If[And[Not[Head[SBasis0L[0]]===SBasis0L],Not[NumberQ[Head[SBasis0L[0]]]]],
 
             If[Length[SBasisS[0][[1]]]===2,SBasisS[0]={##[[1]],##[[2]],Table[0,{Length[##[[1]]]}]}&/@SBasisS[0]];
             If[Head[HPI[0]]===HPI,HPI[0]={}];
             Print["Initial data loaded"];
-            If[Length[{##}]>1,ProblemNumber={##}[[2]];CopyStart[0,ProblemNumber];ClearStart[0]];
+            If[Not[pn===0],ProblemNumber=pn;CopyStart[0,ProblemNumber];ClearStart[0]];
             ,
             Print["Failed"];
             Clear[SBasisL,ExampleDimension,SBasisR,SBasisE,SBasisRL,SBasisS,SBasis0L,SBasis0D,SBasis0C,SBasisM];
@@ -2573,8 +2608,7 @@ LoadStart:=Module[{temp},
             If[Head[HPI[0]]===HPI,HPI[0]={}];
          (*   ProblemFileName[ProblemNumber]=FILES;*)
             If[ProblemNumber>0,SetSBasisM[ProblemNumber]];
-    ];
-]&;
+];
 
 ClearStart[n_]:=Module[{temp},
     temp={ExampleDimension,SBasis0L,SBasis0D,SBasis0C,SBasisL,SBasisS,SBasisR,SBasisE,SBasisRL,SBasisM,HPI};
@@ -3593,5 +3627,11 @@ LoadRules[file_,pn_] := Module[{temp},
   NewRules[pn]=temp;
   TryRules[List@@(##[[1]])]&/@temp; 
 ]
+
+(*Begin*)
+
+
+End[];
+
 
 
