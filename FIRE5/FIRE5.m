@@ -1720,6 +1720,13 @@ LoadLRules[directory_String, pn_Integer] :=
   If[Burning,Print["FIRE is burning, can't load more rules"];Abort[]];
   (Set @@ {SBasisN @@ ##, {}}) & /@ DefinedFor[SBasisL];
   SetDirectory[directory];
+  
+  files = 
+   Select[FileNames[], 
+    And[FileType[##] === File, StringLength[##] >= 11, StringTake[##, 11] === "ZeroSectors"] &];
+  temp = Get[files[[1]]];
+  Set[SBasisR[pn,Replace[List@@Drop[##,1],0->-1,{0,Infinity}]],True]&/@temp;
+  
   files = 
    Select[FileNames[], 
     And[FileType[##] === File, StringLength[##] >= 6, 
@@ -3615,6 +3622,7 @@ ApplyRulesToSelf[list_]:=temp = Rule[##[[1]], ##[[2]] //. list] & /@ list;
 
 LoadRules[file_,pn_] := Module[{temp},
   InitializeValues[];
+ 
   temp = ToExpression[StringReplace[##, ";" -> ""]] & /@  
     Select[StringSplit[Import[file <> ".rules"], 
       "\n"], (StringLength[##] > 5) &];
