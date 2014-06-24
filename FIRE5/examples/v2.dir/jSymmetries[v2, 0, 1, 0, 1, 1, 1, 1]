@@ -1,0 +1,3 @@
+{{j[v2, (n1_)?NonPositive, (n2_)?Positive, (n3_)?NonPositive, (n4_)?Positive, 
+    (n5_)?Positive, (n6_)?Positive, (n7_)?Positive] :> 
+   Expand[j[v2, n1, n2, n3, n4, n5, n6, n7]]}}
