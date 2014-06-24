@@ -3630,8 +3630,8 @@ LoadRules[file_,pn_] := Module[{temp},
 
 (*Begin*)
 
-
+d=Global`d;
 End[];
-
+FIRE`d=d;
 
 
