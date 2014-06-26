@@ -11,6 +11,7 @@ usr/lib64/*
 usr/bin/*
 KLink/KLink
 KLink/MathSide.c
+FLink/FLink
 FLink/gateToMath.c
 extra/kyotocabinet-1.2.76/Makefile
 extra/kyotocabinet-1.2.76/config.log
