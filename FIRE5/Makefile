@@ -50,9 +50,9 @@ depend:
 	cd extra/kyotocabinet-1.2.76/ && ./configure --prefix=`pwd`/../../usr/ 
 	$(MAKE) -C ./extra/kyotocabinet-1.2.76
 	$(MAKE) -C ./extra/kyotocabinet-1.2.76 install
-	cd extra/snappy-1.1.2/ && ./configure --prefix=`pwd`/../../usr/ 
-	$(MAKE) -C ./extra/snappy-1.1.2
-	$(MAKE) -C ./extra/snappy-1.1.2 install
+	cd extra/snappy-1.1.1/ && ./configure --prefix=`pwd`/../../usr/ 
+	$(MAKE) -C ./extra/snappy-1.1.1
+	$(MAKE) -C ./extra/snappy-1.1.1 install
 
 cleandep:
 	cd extra/kyotocabinet-1.2.76/ && make distclean
