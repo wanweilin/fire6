@@ -148,6 +148,7 @@ Burn;
 a;
 G;
 ClearTables;
+AutoDetectRestrictions;
 
 {ProblemNumber,ExampleDimension, SBasis0L, SBasis0D, SBasis0C, SBasisL, SBasisD,
           SBasisA, SBasisH, SBasisO, SBasisC, SBasisS, SBasisR, SBasisE,
