@@ -149,6 +149,7 @@ a;
 G;
 ClearTables;
 AutoDetectRestrictions;
+TransformRules;j;jRules;
 
 {ProblemNumber,ExampleDimension, SBasis0L, SBasis0D, SBasis0C, SBasisL, SBasisD,
           SBasisA, SBasisH, SBasisO, SBasisC, SBasisS, SBasisR, SBasisE,
@@ -3637,7 +3638,377 @@ LoadRules[file_,pn_] := Module[{temp},
   TryRules[List@@(##[[1]])]&/@temp; 
 ]
 
+
+
+
+
+
+
+
+
+
+
+Unprotect[Times, Power];
+j[t_, a__]*j[t_, b__] := j @@ Prepend[{a} + {b}, t];
+Power[j[t_, a__], n_Integer] /; n > 1 := j @@ Prepend[n {a}, t];
+Protect[Times, Power];
+
+
+AnalyzePattern[pattern_] := Module[{temp},  (*pattern for indices*)
+  If[pattern === v, Return[v]];
+  If[Head[pattern] === PatternTest,
+   If[pattern[[2]] === Positive, Return[1]];
+   If[pattern[[2]] === NonPositive, Return[-1]];
+   ];
+  Print["Incorrect pattern: ", pattern];
+  Abort[];
+  ]
+
+AnalyzeEquation[equation_,n_Integer] := Module[{temp,vars,coeffs},  (*one equation or non-equality for indices*)
+  temp = False;
+  If[Head[equation] === Equal, 
+   temp = {equation[[1]] - equation[[2]], 1}];
+  If[Head[equation] === Unequal, 
+   temp = {equation[[1]] - equation[[2]], 0}];
+  If[equation === True, temp = {0, 1}];
+  If[equation === False, temp = {0, 0}];
+  If[temp === False,
+   Print["Incorrect equation: ", equation];   
+   Abort[]
+   ];
+  vars=ToExpression["n"<>ToString[##]]&/@Range[n];
+  coeffs=Coefficient[temp[[1]],##]&/@vars;
+  {coeffs,Expand[temp[[1]]-Inner[Times,coeffs,vars,Plus]],temp[[2]]}
+  ]
+
+AnalyzeCondition[condition_,n_Integer] := Module[{temp},  (*condition for rule to be applied*)
+  If[Head[condition] === Or,
+   Print["Incorrect condition: ", condition];
+   Abort[]
+   ];
+  If[Head[condition] === And, temp = List @@ condition, 
+   temp = {condition}];
+  AnalyzeEquation[##,n]& /@ temp
+  ]  
+
+AnalyzeTerm[term_,n_Integer]:=Module[{temp,vars,coeffs,temp2},     (*one term on the right-hand side of a rule*)
+  temp={term/.{j[__]->1},Cases[term,j[__],{0,Infinity}]};
+  If[Length[temp[[2]]]=!=1,
+   Print["Incorrect term: ", term];
+   Abort[]
+  ];
+  (*{temp[[1]],Drop[List@@(temp[[2]][[1]]),1]}*)
+  temp={ToString[temp[[1]],InputForm],Drop[List@@(temp[[2]][[1]]),1]};
+  vars=xxx/@Range[n];
+  temp[[2]]=(
+      temp2=##;
+      coeffs=Coefficient[temp2,##]&/@vars;
+      {coeffs,Expand[temp2-Inner[Times,coeffs,vars,Plus]]}
+      )&/@temp[[2]];
+  temp
+]
+
+NormalizePattern[rule : (_Rule | _RuleDelayed), 
+  newvars_] := (rule /. (Thread[# -> Take[newvars, Length@#]]) &[
+   Cases[First[rule], 
+    HoldPattern[x_Pattern] :> First[x], {0, \[Infinity]}]])
+
+
+(*
+NormalizePattern[rule:(_Rule|_RuleDelayed),newvars_]:=(rule/.(Thread[#->Take[newvars,Length@#]])&[Union@Cases[First[rule],HoldPattern[x_Pattern]:>First[x],{0,\[Infinity]}]]) 
+*)
+
+(* the sector without SBasisN is higher; we can set SBasisN for sectors without symmetry rules *)
+
+
+
+AnalyzeDelayedRule[part_] := Module[{temp, main, vars, n},
+  n = Length[Cases[part, j[__], {0, Infinity}][[1]]] - 1;
+  vars = Table[ToExpression["n" <> ToString[i]], {i, n}];
+  temp = CoefficientRules[PowerExpand[Log[part]], vars];
+  temp = {If[##[[1]] === Table[0, {Length[vars]}], 1, 
+       vars[[Position[##[[1]], 1][[1]][[1]]]]], ##[[2]]} & /@ temp;
+  temp = {##[[1]], 1/Exp[##[[2]]]} & /@ temp;
+  main = Cases[temp, {1, _}];
+  temp = ExpandAll[Complement[temp, main]];
+  If[Length[main] =!= 1, Abort[]];
+  main = 1/main[[1]][[2]];
+  If[Head[main] =!= j, 
+   Print["error it the right part of delayed rule 2"]; Print[part];
+   Abort[]];
+  temp = {##[[2]], ##[[1]]} & /@ temp;
+  If[temp =!= {},
+   temp = Transpose[temp];
+   If[Not[MemberQ[vars, ##]], 
+      Print["error it the right part of delayed rule 5"]; 
+      Print[part];
+      Print[vars]; Print[##]; Abort[];] & /@ temp[[2]];
+   temp[[2]] = Position[vars, ##][[1]][[1]] & /@ temp[[2]];
+   temp[[1]] = 
+    If[Head[##] === Plus, List @@ ##, {##}] & /@ temp[[1]];
+   temp[[1]] = 
+    Map[If[NumberQ[##] === True, ##*
+        j @@ Prepend[Table[0, {Length[main] - 1}], main[[1]]], ##] &, 
+     temp[[1]], {2}];
+   temp[[1]] = 
+    Map[If[Head[##] === j, {1, ##}, ##] &, temp[[1]], {2}];
+   temp[[1]] = Apply[List, temp[[1]], {2}];
+   temp[[1]] = Map[{Times @@ DeleteCases[##, j[__]], Cases[##, j[__]][[1]]}&,temp[[1]],{2}];
+   temp[[1]] = 
+    Map[{ToString[##[[1]], InputForm], List @@ Drop[##[[2]], 1]} &, 
+     temp[[1]], {2}];
+   temp = Transpose[temp];
+   ];
+  main = {If[## === 0, 0, Position[vars, ##][[1]][[1]]] & /@ 
+     List @@ Drop[main, 1], temp};
+  (*some check*)
+  temp = Join[DeleteCases[main[[1]], 0], ##[[2]] & /@ main[[2]]];
+  If[Length[temp] =!= Length[vars], 
+   Print["error it the right part of delayed rule 6"]; Print[part]; 
+   Abort[]];
+  If[Length[Union[temp]] =!= Length[vars], 
+   Print["error it the right part of delayed rule 7"]; Print[part]; 
+   Abort[]];
+  main
+  ]
+
+
+NewLeeOrdering[sector_] := 
+ Module[{temp, n, ones, neg, hasneg, pos, haspos, i},
+  n = Length[sector];
+  temp = {};
+  ones = Table[1, {n}];
+  AppendTo[temp, ones];
+  hasneg = False; haspos = False;
+  neg = If[## === -1, hasneg = True; 1, 0] & /@ sector;
+  pos = If[## === 1, haspos = True; 1, 0] & /@ sector;
+  If[And[hasneg, haspos], AppendTo[temp, neg]];
+  If[haspos,
+   For[i = 1, i <= n, i++,
+     If[pos[[i]] === 1,
+       pos[[i]] = 0;
+       AppendTo[temp, pos];
+       ];
+     ];
+   ];
+  If[hasneg,
+   For[i = 1, i <= n, i++,
+     If[neg[[i]] === 1,
+       neg[[i]] = 0;
+       AppendTo[temp, neg];
+       ];
+     ];
+   ];
+  temp = DeleteCases[temp, Table[0, {n}]];
+  temp
+  ]
+
+
+
+
+AnalyzeRule2[rule2_, name2_jRules,pn_Integer] := Module[{rule,expand,temp,temp2,condition,name},
+  name=List@@name2;
+  rule=NormalizePattern[rule2,Table[ToExpression["n"<>ToString[i]],{i,Length[name]-1}]];
+  If[Head[rule]===Rule,
+    temp=If[##===1,1,-1]&/@Drop[name,1];
+    SBasisO[0,temp]=NewLeeOrdering[temp];
+    Return[{##,"rule"}&/@AnalyzeRule[rule, name,pn]]
+  ];
+  If[Head[rule]===RuleDelayed,
+      temp=If[##===1,1,-1]&/@Drop[name,1];
+      SBasisN[0,temp]=.;
+   (* Print[rule[[1]]];*)
+    If[Head[(rule //. Expand -> expand)[[2]]]=!=expand,
+      Print["Impossible rule"];
+      Print[rule2];
+      Abort[];
+    ];
+(*Print[vAnalyzeDelayedRule[rule[[2]]]];*)
+    temp=AnalyzeDelayedRule[rule[[2]]];
+  (*  Print[temp];*)
+    Return[{{Prepend[temp,{pn,If[##===1,1,-1]&/@Drop[name,1]}],"delayedrule"}}];
+  ];
+  Print["Impossible rule"];
+  Print[rule2];
+  Abort[];
+]   
+
+AnalyzeRule[rule_Rule, name_List,pn_Integer] := Module[{temp, left, right,i}, (*one rule from some file*)
+                                                                 (* now returns a list since a rule may result in OR over all*)
+  temp = rule[[1]];
+  If[Head[temp] === Condition,
+   temp = List @@ temp,
+   temp = {temp, True}
+   ];
+  If[Head[temp[[1]]] =!= j,
+   Print["Incorrect rule: ", temp[[1]]];
+   Abort[];
+   ];
+  temp[[1]] = List @@ (AnalyzePattern /@ Drop[(temp[[1]]),1]);
+  If[If[##===1,1,0]&/@(temp[[1]]) =!= Drop[name,1],
+   Print["Incorrect rule for this name: ", temp[[1]], " , ", name];
+   Abort[]; 
+   ];
+  temp[[1]] = {pn,temp[[1]]};
+  temp[[2]] = LogicalExpand[temp[[2]]];
+  If[Head[temp[[2]]]===Or,
+      temp[[2]]=List@@temp[[2]];
+      temp=AnalyzeRule[Rule[Condition[rule[[1]][[1]],##],rule[[2]]],name,pn]&/@temp[[2]];
+      Return[Flatten[temp,1]]
+  ];
+
+  temp[[2]] = AnalyzeCondition[temp[[2]],Length[name]-1];
+  left = temp;
+  right=Collect[rule[[2]]//.(Rule[ToExpression["n"<>ToString[##]],xxx[##]]&/@Range[Length[name]-1]),j[__]];
+  If[Head[right]===Plus,
+    right=List@@right,
+    If[right===0,right={},
+      right={right}
+  ]];
+  right=AnalyzeTerm[##,Length[name]-1]&/@right;
+  {Append[left,right]}
+  ]
+
+AnalyzeRules[file_String,pn_Integer] := Module[{name, temp, temp1,temp2,sector},  (*a set of rules in a file*)
+  name = ToExpression[file];
+  temp = Get[file];
+  sector=List@@(If[##===1,1,-1]&/@Drop[name,1]);
+  If[SBasisR[0,sector],
+    Print["File corresponds to a zero sector: ",name];
+    Return[{{},{}}]
+  ];
+  If[SBasisL[0,sector]>0,
+    Print["Already got a basis - skipping: ",name];
+    Return[{{},{}}]
+  ];
+
+  (*SBasisO[0,sector]=LOrdering[sector];*)
+  If[Head[temp]=!=List,temp={temp}];
+(*Print[vAnalyzeRule2[##, name, pn] & /@ temp];*)
+  temp = AnalyzeRule2[##, name, pn] & /@ temp;  (*temp comes as a list of pairs*)
+(*Print[temp];*)
+  temp=Flatten[temp,1];
+  temp1=First/@Cases[temp,{_,"rule"}];
+  temp2=First/@Cases[temp,{_,"delayedrule"}];
+  If[Or[Length[temp2]>1,And[Length[temp1]>0,Length[temp2]>0]],Print["Too many delayed rules"];Print[file];Abort[]];
+
+  Return[{temp1,temp2}];
+] (* returning on first place for normal rules and on second for delayed*)
+
+TransformRules[directory_String,output_String,pn_Integer] := Module[{temp,files,i}, (*transforms all rules into one file*)
+  SetDirectory[directory];
+ (*  Remove[SBasisN];*)
+  (Set @@ {SBasisN @@ ##, {}}) & /@ DefinedFor[SBasisL];
+  files=Select[FileNames[],And[FileType[##]===File,StringLength[##]>=6,StringTake[##,6]==="jRules"]&];
+  temp=Table[{},{Length[files]}];
+  For[i=1,i<=Length[files],i++,
+    Print[i,": ",files[[i]]];
+    temp[[i]]=AnalyzeRules[files[[i]],pn];
+  ];
+  (*temp comes as a list of pairs*)
+  temp=Transpose[temp];
+  temp=Flatten[##,1]&/@temp;
+(*  temp = Flatten[AnalyzeRules[##,pn]& /@ FileNames[], 1];*)
+  ResetDirectory[];    
+  Put[temp,output];
+  Return[temp];
+]
+
+(*structure of rules: a pair:
+a>
+ list of individual rules:
+each one is a tripple
+1: a pair of a problem number and a list indicating a sector (1 or -1)
+2: a list of conditions being a list of tripples  
+  2.1: a list of coefficients you should multiply indices by
+  2.2: free term
+  2.3: a number indicating whether it should be equal to zero (1) or not (0)
+3: a list of terms in the result being a list of pairs depending on xxx[i]
+  3.1 coefficient (string)
+  3.2 indices (being a list of pairs - coefficient and free term)
+
+b>
+list of individual delayed rules
+each one is a tripple
+1: a pair of a problem number and a list indicating a sector (1 or -1)
+2: a permutation with zeros
+3: a list of terms that have to be multiplied being list of pairs 
+  3.1 a list of summed terms - coefficient and list of indices
+  3.2 power meaning a variable number
+*)
+
+ApplyNewRule[point_, rule_] := Module[{temp, sector, i,failure}, (*tries to apply one rule to a point, False on failure*)
+  sector = If[## > 0, 1, -1] & /@ (point[[2]]);
+  If[rule[[1]][[2]] =!= sector, Return[False]];
+  If[rule[[1]][[1]] =!= point[[1]], Return[False]];
+  failure=False;
+  For[i = 1, i <= Length[rule[[2]]],
+   temp = 
+    Inner[Times, point[[2]], rule[[2]][[i]][[1]], Plus] + 
+     rule[[2]][[i]][[2]];
+   If[rule[[2]][[i]][[3]] === 1,
+    If[temp =!= 0,failure=True];
+    ,
+    If[temp === 0,failure=True];
+    ];
+   i++;
+   ];
+   If[failure,Return[False]];
+  temp = {ToExpression[##[[1]]],((##[[1]])&/@(##[[2]])).point[[2]]+((##[[2]])&/@(##[[2]]))}&/@(rule[[3]]);
+  temp = Replace[temp,(Rule[xxx[##], point[[2]][[##]]] & /@ Range[Length[point[[2]]]]),{0,Infinity}];
+  temp=DeleteCases[temp,{0,_}];
+  Return[temp];
+  ]
+ApplyNewDelayedRule[point_, rule_] :=Module[{temp,main},
+  main=j@@Prepend[Table[If[rule[[2]][[i]]===0,0,point[[2]][[rule[[2]][[i]]]]],{i,Length[point[[2]]]}],v];
+  temp=Power[Plus@@((ToExpression[##[[1]]]*j@@Prepend[##[[2]],v])&/@##[[1]]),point[[2]][[-##[[2]]]]]&/@rule[[3]];
+  Expand[Times@@Prepend[temp,main]]
+]
+
+ApplyNewRules[point_, rules_] := Module[{temp, hrules, i},  (*tries all rules; output is a list of pairs - coefficients and indices*)
+  temp = False;
+  hrules=Cases[rules[[1]],{{point[[1]],If[##>0,1,-1]&/@(point[[2]])},_,_}];
+  For[i = 1, i <= Length[hrules],
+   temp = ApplyNewRule[point, hrules[[i]]];
+   If[temp =!= False, Break[]];
+   i++;
+   ];
+
+
+  If[temp===False,
+    hrules=Cases[rules[[2]],{{point[[1]],If[##>0,1,-1]&/@(point[[2]])},_,_}];
+    If[Length[hrules]===1,
+      Return[ApplyNewDelayedRule[point,hrules[[1]]]]
+    ];
+    Return[ {{1, point[[2]]}}]
+
+  ];
+  Return[temp];
+  ]
+
+TargetSectors[point_, rules_] := Module[{temp, sector}, (* finds possible sector mappings after rules usage*)
+  temp = ApplyNewRules[point, rules];
+  temp = (##[[2]]) & /@ temp;
+  temp = Map[If[## > 0, 1, -1] &, temp, {2}];
+  temp = Union[temp];
+  sector = If[## > 0, 1, -1] & /@ point;
+  temp = DeleteCases[temp, sector];
+  temp = Rule[sector, ##] & /@ temp;
+  temp
+  ]
+
+
+
+
+
+
+
+
+
+
+
 (*Begin*)
+
 
 d=Global`d;
 End[];
