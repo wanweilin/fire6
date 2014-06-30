@@ -1,5 +1,0 @@
-j[v2, (n1_)?NonPositive, (n2_)?Positive, (n3_)?NonPositive, 
-  (n4_)?NonPositive, (n5_)?Positive, (n6_)?Positive, (n7_)?NonPositive] :> 
- Expand[j[v2, 0, n4, n5, n2, n3, n7, n6]/
-   (-j[v2, -1, 0, 0, 0, 0, 0, 0] + j[v2, 0, 0, 0, 0, 0, -1, 0] + 
-     j[v2, 0, 0, 0, 0, 0, 0, -1] + j[v2, 0, 0, 0, 0, 0, 0, 0])^n1]
