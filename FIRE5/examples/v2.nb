@@ -10,10 +10,10 @@
 NotebookFileLineBreakTest
 NotebookFileLineBreakTest
 NotebookDataPosition[       157,          7]
-NotebookDataLength[    345570,       9032]
-NotebookOptionsPosition[    311896,       8176]
-NotebookOutlinePosition[    312254,       8192]
-CellTagsIndexPosition[    312211,       8189]
+NotebookDataLength[    354146,       9265]
+NotebookOptionsPosition[    319560,       8381]
+NotebookOutlinePosition[    319918,       8397]
+CellTagsIndexPosition[    319875,       8394]
 WindowFrame->Normal*)
 
 (* Beginning of Notebook Content *)
@@ -8172,10 +8172,215 @@ Cell[BoxData[
 }, Open  ]],
 
 Cell[BoxData["Quit"], "Input",
- CellChangeTimes->{{3.613121530909051*^9, 3.6131215313611927`*^9}}]
+ CellChangeTimes->{{3.613121530909051*^9, 3.6131215313611927`*^9}}],
+
+Cell[CellGroupData[{
+
+Cell[BoxData[{
+ RowBox[{
+  RowBox[{"FIREPath", "=", 
+   RowBox[{
+    RowBox[{"NotebookDirectory", "[", "]"}], "<>", "\"\<../\>\""}]}], 
+  ";"}], "\[IndentingNewLine]", 
+ RowBox[{
+  RowBox[{"Get", "[", 
+   RowBox[{"FIREPath", "<>", "\"\<FIRE5.m\>\""}], "]"}], 
+  ";"}], "\[IndentingNewLine]", 
+ RowBox[{
+  RowBox[{"LoadStart", "[", 
+   RowBox[{"FIREPath", "<>", "\"\<examples/v2\>\""}], "]"}], ";", " ", 
+  RowBox[{"(*", 
+   RowBox[{"pay", " ", 
+    RowBox[{"attention", "!"}], " ", "there", " ", "is", " ", "no", " ", 
+    "number", " ", "as", " ", "second", " ", "argument", " ", "here"}], 
+   "*)"}]}]}], "Input",
+ CellChangeTimes->{{3.613130428476811*^9, 3.6131304493779173`*^9}}],
+
+Cell[CellGroupData[{
+
+Cell[BoxData["\<\"FIRE, version 5.dev\"\>"], "Print",
+ CellChangeTimes->{{3.613130113864471*^9, 3.613130127081418*^9}, 
+   3.613130163278199*^9, 3.613130240532749*^9, 3.613130391119574*^9, 
+   3.613130454252688*^9, 3.6131305109291267`*^9, 3.61313056317524*^9, 
+   3.613131812688102*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"UsingIBP: \"\>", "\[InvisibleSpace]", "True"}],
+  SequenceForm["UsingIBP: ", True],
+  Editable->False]], "Print",
+ CellChangeTimes->{{3.613130113864471*^9, 3.613130127081418*^9}, 
+   3.613130163278199*^9, 3.613130240532749*^9, 3.613130391119574*^9, 
+   3.613130454252688*^9, 3.6131305109291267`*^9, 3.61313056317524*^9, 
+   3.613131812689938*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"DatabaseUsage: \"\>", "\[InvisibleSpace]", "0"}],
+  SequenceForm["DatabaseUsage: ", 0],
+  Editable->False]], "Print",
+ CellChangeTimes->{{3.613130113864471*^9, 3.613130127081418*^9}, 
+   3.613130163278199*^9, 3.613130240532749*^9, 3.613130391119574*^9, 
+   3.613130454252688*^9, 3.6131305109291267`*^9, 3.61313056317524*^9, 
+   3.613131812691659*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"UsingFermat: \"\>", "\[InvisibleSpace]", "False"}],
+  SequenceForm["UsingFermat: ", False],
+  Editable->False]], "Print",
+ CellChangeTimes->{{3.613130113864471*^9, 3.613130127081418*^9}, 
+   3.613130163278199*^9, 3.613130240532749*^9, 3.613130391119574*^9, 
+   3.613130454252688*^9, 3.6131305109291267`*^9, 3.61313056317524*^9, 
+   3.613131812693379*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"LeeIdeas: \"\>", "\[InvisibleSpace]", "True"}],
+  SequenceForm["LeeIdeas: ", True],
+  Editable->False]], "Print",
+ CellChangeTimes->{{3.613130113864471*^9, 3.613130127081418*^9}, 
+   3.613130163278199*^9, 3.613130240532749*^9, 3.613130391119574*^9, 
+   3.613130454252688*^9, 3.6131305109291267`*^9, 3.61313056317524*^9, 
+   3.6131318126950397`*^9}],
+
+Cell[BoxData["\<\"Initial data loaded\"\>"], "Print",
+ CellChangeTimes->{{3.613130113864471*^9, 3.613130127081418*^9}, 
+   3.613130163278199*^9, 3.613130240532749*^9, 3.613130391119574*^9, 
+   3.613130454252688*^9, 3.6131305109291267`*^9, 3.61313056317524*^9, 
+   3.613131812734208*^9}]
+}, Open  ]]
+}, Open  ]],
+
+Cell[CellGroupData[{
+
+Cell[BoxData[
+ RowBox[{
+  RowBox[{"TransformRules", "[", 
+   RowBox[{
+    RowBox[{"FIREPath", "<>", "\"\<temp/v2.dir\>\""}], ",", 
+    RowBox[{"FIREPath", "<>", "\"\<examples/v2.lbases\>\""}], ",", "2"}], 
+   "]"}], ";"}]], "Input",
+ CellChangeTimes->{{3.6131300273922043`*^9, 3.613130027394009*^9}, {
+  3.613130065719883*^9, 3.613130108381117*^9}, {3.613130532811455*^9, 
+  3.6131305578349257`*^9}}],
+
+Cell[CellGroupData[{
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{
+  "1", "\[InvisibleSpace]", "\<\": \"\>", 
+   "\[InvisibleSpace]", "\<\"jRules[v2, 0, 1, 0, 0, 1, 1, 0]\"\>"}],
+  SequenceForm[1, ": ", "jRules[v2, 0, 1, 0, 0, 1, 1, 0]"],
+  Editable->False]], "Print",
+ CellChangeTimes->{
+  3.613130129755362*^9, 3.61313016419978*^9, {3.6131302336226463`*^9, 
+   3.613130241200953*^9}, 3.6131303919537287`*^9, 3.6131304547899723`*^9, 
+   3.6131305112381487`*^9, 3.613130563597611*^9, 3.61313181872124*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{
+  "2", "\[InvisibleSpace]", "\<\": \"\>", 
+   "\[InvisibleSpace]", "\<\"jRules[v2, 0, 1, 0, 0, 1, 1, 1]\"\>"}],
+  SequenceForm[2, ": ", "jRules[v2, 0, 1, 0, 0, 1, 1, 1]"],
+  Editable->False]], "Print",
+ CellChangeTimes->{
+  3.613130129755362*^9, 3.61313016419978*^9, {3.6131302336226463`*^9, 
+   3.613130241200953*^9}, 3.6131303919537287`*^9, 3.6131304547899723`*^9, 
+   3.6131305112381487`*^9, 3.613130563597611*^9, 3.613131818728415*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{
+  "3", "\[InvisibleSpace]", "\<\": \"\>", 
+   "\[InvisibleSpace]", "\<\"jRules[v2, 0, 1, 1, 0, 0, 1, 1]\"\>"}],
+  SequenceForm[3, ": ", "jRules[v2, 0, 1, 1, 0, 0, 1, 1]"],
+  Editable->False]], "Print",
+ CellChangeTimes->{
+  3.613130129755362*^9, 3.61313016419978*^9, {3.6131302336226463`*^9, 
+   3.613130241200953*^9}, 3.6131303919537287`*^9, 3.6131304547899723`*^9, 
+   3.6131305112381487`*^9, 3.613130563597611*^9, 3.613131818730424*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{
+  "4", "\[InvisibleSpace]", "\<\": \"\>", 
+   "\[InvisibleSpace]", "\<\"jRules[v2, 0, 1, 1, 0, 1, 1, 0]\"\>"}],
+  SequenceForm[4, ": ", "jRules[v2, 0, 1, 1, 0, 1, 1, 0]"],
+  Editable->False]], "Print",
+ CellChangeTimes->{
+  3.613130129755362*^9, 3.61313016419978*^9, {3.6131302336226463`*^9, 
+   3.613130241200953*^9}, 3.6131303919537287`*^9, 3.6131304547899723`*^9, 
+   3.6131305112381487`*^9, 3.613130563597611*^9, 3.6131318187325277`*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{
+  "5", "\[InvisibleSpace]", "\<\": \"\>", 
+   "\[InvisibleSpace]", "\<\"jRules[v2, 0, 1, 1, 0, 1, 1, 1]\"\>"}],
+  SequenceForm[5, ": ", "jRules[v2, 0, 1, 1, 0, 1, 1, 1]"],
+  Editable->False]], "Print",
+ CellChangeTimes->{
+  3.613130129755362*^9, 3.61313016419978*^9, {3.6131302336226463`*^9, 
+   3.613130241200953*^9}, 3.6131303919537287`*^9, 3.6131304547899723`*^9, 
+   3.6131305112381487`*^9, 3.613130563597611*^9, 3.613131818733486*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{
+  "6", "\[InvisibleSpace]", "\<\": \"\>", 
+   "\[InvisibleSpace]", "\<\"jRules[v2, 0, 1, 1, 1, 0, 0, 1]\"\>"}],
+  SequenceForm[6, ": ", "jRules[v2, 0, 1, 1, 1, 0, 0, 1]"],
+  Editable->False]], "Print",
+ CellChangeTimes->{
+  3.613130129755362*^9, 3.61313016419978*^9, {3.6131302336226463`*^9, 
+   3.613130241200953*^9}, 3.6131303919537287`*^9, 3.6131304547899723`*^9, 
+   3.6131305112381487`*^9, 3.613130563597611*^9, 3.613131818734379*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{
+  "7", "\[InvisibleSpace]", "\<\": \"\>", 
+   "\[InvisibleSpace]", "\<\"jRules[v2, 0, 1, 1, 1, 0, 1, 1]\"\>"}],
+  SequenceForm[7, ": ", "jRules[v2, 0, 1, 1, 1, 0, 1, 1]"],
+  Editable->False]], "Print",
+ CellChangeTimes->{
+  3.613130129755362*^9, 3.61313016419978*^9, {3.6131302336226463`*^9, 
+   3.613130241200953*^9}, 3.6131303919537287`*^9, 3.6131304547899723`*^9, 
+   3.6131305112381487`*^9, 3.613130563597611*^9, 3.613131818735281*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{
+  "8", "\[InvisibleSpace]", "\<\": \"\>", 
+   "\[InvisibleSpace]", "\<\"jRules[v2, 0, 1, 1, 1, 1, 1, 0]\"\>"}],
+  SequenceForm[8, ": ", "jRules[v2, 0, 1, 1, 1, 1, 1, 0]"],
+  Editable->False]], "Print",
+ CellChangeTimes->{
+  3.613130129755362*^9, 3.61313016419978*^9, {3.6131302336226463`*^9, 
+   3.613130241200953*^9}, 3.6131303919537287`*^9, 3.6131304547899723`*^9, 
+   3.6131305112381487`*^9, 3.613130563597611*^9, 3.6131318187361937`*^9}]
+}, Open  ]]
+}, Open  ]],
+
+Cell[CellGroupData[{
+
+Cell[BoxData[
+ RowBox[{
+  RowBox[{
+   RowBox[{"SaveSBases", "[", 
+    RowBox[{"FIREPath", "<>", "\"\<examples/v2\>\""}], "]"}], ";"}], 
+  " "}]], "Input",
+ CellChangeTimes->{{3.6131318219954357`*^9, 3.613131826427875*^9}}],
+
+Cell[BoxData["\<\"Saving the bases\"\>"], "Print",
+ CellChangeTimes->{3.6131318288952503`*^9}]
+}, Open  ]]
 },
 WindowSize->{740, 707},
-WindowMargins->{{407, Automatic}, {Automatic, 34}},
+WindowMargins->{{Automatic, 284}, {Automatic, 36}},
 ShowSelection->True,
 FrontEndVersion->"9.0 for Linux x86 (64-bit) (February 7, 2013)",
 StyleDefinitions->"Default.nb"
@@ -9033,7 +9238,35 @@ Cell[310254, 8124, 449, 8, 23, "Print"]
 }, Open  ]],
 Cell[310718, 8135, 1061, 35, 94, "Output"]
 }, Open  ]],
-Cell[311794, 8173, 98, 1, 32, "Input"]
+Cell[311794, 8173, 98, 1, 32, "Input"],
+Cell[CellGroupData[{
+Cell[311917, 8178, 683, 18, 121, "Input"],
+Cell[CellGroupData[{
+Cell[312625, 8200, 286, 4, 23, "Print"],
+Cell[312914, 8206, 395, 8, 23, "Print"],
+Cell[313312, 8216, 399, 8, 23, "Print"],
+Cell[313714, 8226, 403, 8, 23, "Print"],
+Cell[314120, 8236, 397, 8, 23, "Print"],
+Cell[314520, 8246, 286, 4, 23, "Print"]
+}, Open  ]]
+}, Open  ]],
+Cell[CellGroupData[{
+Cell[314855, 8256, 400, 9, 55, "Input"],
+Cell[CellGroupData[{
+Cell[315280, 8269, 483, 10, 23, "Print"],
+Cell[315766, 8281, 484, 10, 23, "Print"],
+Cell[316253, 8293, 484, 10, 23, "Print"],
+Cell[316740, 8305, 486, 10, 23, "Print"],
+Cell[317229, 8317, 484, 10, 23, "Print"],
+Cell[317716, 8329, 484, 10, 23, "Print"],
+Cell[318203, 8341, 484, 10, 23, "Print"],
+Cell[318690, 8353, 486, 10, 23, "Print"]
+}, Open  ]]
+}, Open  ]],
+Cell[CellGroupData[{
+Cell[319225, 8369, 222, 6, 32, "Input"],
+Cell[319450, 8377, 94, 1, 23, "Print"]
+}, Open  ]]
 }
 ]
 *)
