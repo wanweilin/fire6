@@ -4,6 +4,8 @@
 #include "equation.h"
 #include <sys/stat.h>
 
+string folder="";
+
 int gaus_ostatok;
 // дефект линейного преобразования
 // 0 == ОК
@@ -796,7 +798,7 @@ common::global_pn=i;
                 throw 1;
             }
        }
-       const char* c=cc+move;
+       const char* c=  (folder+(string)(cc+move)).c_str();
 
 
         FILE *file;
@@ -1352,6 +1354,7 @@ file = fopen(filename,"r");
     string fermat;
     string variables;
     string database="db";
+    
     common::threads_number=0;
     bool started=false;
     if( file == 0 ) {cerr<<"No "<<filename<<", exiting!"<<endl; return 1;}
@@ -1483,6 +1486,14 @@ file = fopen(filename,"r");
                 started=true;
         } else {
             if (!started) {cerr<<"#start directive missing, exiting"<<endl;return 1;}
+            if (str.substr(0,7)=="#folder") {
+	      int pos=7;
+	      while(str[pos]==' ') pos++;
+              str=str.substr(pos);
+                //cout<<str<<endl;
+              str.erase(str.find('\n'));
+	      folder = str;
+	    }
             if (str.substr(0,8)=="#problem") {
                 int pos=8;
                 int pn;
@@ -1497,7 +1508,7 @@ file = fopen(filename,"r");
                 while (*(r+move)==' ') move++;
                 //cout<<r+move<<1<<endl;
                 //cout<<move<<endl;
-                if (!add_problem(pn,(r+move))) return 1;
+                if (!add_problem(pn,(const char*)(((string)(r+move))).c_str())) return 1;
                 for (int i=common::abs_min_sector;i!=common::abs_max_sector+1;i++) {
                     clear_database(i);
                     common::points_open[i]=false;
@@ -1511,7 +1522,7 @@ file = fopen(filename,"r");
                 while(str[pos]==' ') pos++;
                 str=str.substr(pos);
                 str.erase(str.find('\n'));
-                const char* r=str.data();
+                const char* r=(folder+str).data();
                 if (!add_rules(r)) return 1;
             }
             if (str.substr(0,7)=="#lbases") {
@@ -1519,7 +1530,7 @@ file = fopen(filename,"r");
                 while(str[pos]==' ') pos++;
                 str=str.substr(pos);
                 str.erase(str.find('\n'));
-                const char* r=str.data();
+                const char* r=(folder+str).data();
                 if (!add_lbases(r)) return 1;
             }
             if (str.substr(0,7)=="#output") {
@@ -1527,7 +1538,7 @@ file = fopen(filename,"r");
                 while(str[pos]==' ') pos++;
                 str=str.substr(pos);
                 if (str.find('\n')!=string::npos) str.erase(str.find('\n'));
-                output=str;
+                output=folder+str;
                 common::only_masters=false;
             }
             if (str.substr(0,8)=="#masters") {
@@ -1535,7 +1546,7 @@ file = fopen(filename,"r");
                 while(str[pos]==' ') pos++;
                 str=str.substr(pos);
                 if (str.find('\n')!=string::npos) str.erase(str.find('\n'));
-                output=str;
+                output=folder+str;
                 common::only_masters=true;
             }
             if (str.substr(0,9)=="#prefered") {
@@ -1544,7 +1555,7 @@ file = fopen(filename,"r");
                 str=str.substr(pos);
                 if (str.find('\n')!=string::npos) str.erase(str.find('\n'));
                 FILE *file;
-                file = fopen(str.c_str(),"r");
+                file = fopen((folder+str).c_str(),"r");
                 char load_string[1000] = "none";
                 string contents="";
                 if( file == 0 ) {cerr<<"File with prefered integrals could not be opened, exiting"<<endl;return -1;}
@@ -1596,7 +1607,7 @@ file = fopen(filename,"r");
                 str=str.substr(pos);
                 if (str.find('\n')!=string::npos) str.erase(str.find('\n'));
                 FILE *file;
-                file = fopen(str.c_str(),"r");
+                file = fopen((folder+str).c_str(),"r");
                 char load_string[1000] = "none";
                 string contents="";
                 if( file == 0 ) {cerr<<"File with integral list could not be opened, exiting"<<endl;return -1;}
