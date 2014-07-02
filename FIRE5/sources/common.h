@@ -122,7 +122,7 @@ static int64_t db_size3[MAX_SECTORS+1];
 static int buckets[MAX_SECTORS+1];
 static int64_t buckets_full[MAX_SECTORS+1];
 static int64_t entries[MAX_SECTORS+1];
-
+static bool memory_db;
 
 static string FIRE_folder;
 //static map<char,KCDB *> points;

@@ -16,6 +16,7 @@ int64_t common::total_realsize=0;
 int common::abs_min_sector=2;
 int common::abs_max_sector=3;
 int common::max_sector=3;
+bool common::memory_db=false;
 
 int common::max_level=0;
 int common::abs_max_level=0;
@@ -282,14 +283,34 @@ void open_database(KCDB** db,int msiz,int number) {
         cout<<"Attempt to open already open database:"<<number<<endl;
         throw 1;
     }
-
-    common::buckets_full[number]=pow(2,common::buckets[number]);
-
+    
+//    if (common::memory_db) 
+//      common::buckets_full[number] = pow((int64_t)2,63)-1;
+//    else  
+      common::buckets_full[number]=pow(2,common::buckets[number]);
+      if (common::memory_db) common::buckets_full[number]*=2;  //we need less buckets for memory_db
+      
 //cout<<"Setting "<<common::buckets_full[number]<<" for "<<number<<endl;
         common::points_open[number]=true;
         *db=kcdbnew();
         kyotocabinet::PolyDB* pdb = (kyotocabinet::PolyDB*)*db;
 
+	
+	
+	if (common::memory_db) {
+	    kyotocabinet::CacheDB* ldb=new kyotocabinet::CacheDB();
+	    ldb->tune_options(kyotocabinet::HashDB::TLINEAR | kyotocabinet::HashDB::TCOMPRESS);
+	    ldb->tune_compressor(new SnappyCompressor());
+	    if (!ldb->open("*",KCOWRITER | KCOCREATE)) {
+	      cerr<<"Error opening database, exiting"<<endl;
+	      throw 1;
+	    }
+	    pdb->type_=kyotocabinet::BasicDB::TYPECACHE;
+	    pdb->db_=(kyotocabinet::BasicDB*)ldb;
+	    kcdbloadsnap(*db,(common::path+int2string(number)+".tmp").c_str());    
+        } else
+	
+	
         if (number!=0) {
             kyotocabinet::HashDB* ldb=new kyotocabinet::HashDB();
             ldb->tune_buckets((long long int)pow(2,common::buckets[number]));
@@ -346,11 +367,11 @@ void reopen_database(KCDB** db,int msiz,int number) {
 
     cout<<"Reopening database "<<number<<" with bucket="<<common::buckets[number]<<endl;
     string path=common::path+int2string(number)+".tmp";
-    kcdbdumpsnap(*db,path.c_str());
+    if (!common::memory_db) kcdbdumpsnap(*db,path.c_str());
     close_database(db,number);
-    clear_database(number);
+    if (!common::memory_db) clear_database(number);
     open_database(db,msiz,number);
-    kcdbloadsnap(*db,path.c_str());
+    if (!common::memory_db) kcdbloadsnap(*db,path.c_str());
     common::entries[number]=kcdbcount(*db);
     file_not_needed(path);
 }
@@ -361,12 +382,16 @@ void close_database(KCDB** db,int number) {
         throw 1;
     }
     common::points_open[number]=false;
+    if (common::memory_db) {
+      kcdbdumpsnap(*db,(common::path+int2string(number)+".tmp").c_str());
+      file_not_needed((common::path+int2string(number)+".tmp").c_str());
+    }
     kcdbclose(*db);
     kcdbdel(*db);
 
     string path=common::path+int2string(number);
     if (number==0) path=path+".kct"; else path=path+".kch";
-    file_not_needed(path);
+    if (!common::memory_db) file_not_needed(path);
 }
 
 

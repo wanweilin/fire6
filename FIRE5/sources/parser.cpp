@@ -1410,9 +1410,13 @@ file = fopen(filename,"r");
             while(str[pos]==' ') pos++;
             str=str.substr(pos);
             s2i(str.data(),bucket_value);
-            cout<<"Bucket: "<<bucket_value<<" for coordinates database and "<<bucket_value-4<<" for sector databases"<<endl;
-            common::buckets[0]=bucket_value;
-
+            cout<<"Bucket: "<<bucket_value<<" for coordinates database and "<<bucket_value-4<<" for sector databases"<<endl;            
+        } else
+        if (str.substr(0,7)=="#memory") {
+          //  bucket_value = 104;
+	    //common::buckets[0]=bucket_value;
+	    common::memory_db=true;
+	    cout<<"Active databases will be stored in RAM"<<endl;
         } else
         if (str.substr(0,6)=="#start") {
             if (started) {cerr<<"extra #start directive, exiting"<<endl;return 1;}
@@ -1509,6 +1513,7 @@ file = fopen(filename,"r");
                 //cout<<r+move<<1<<endl;
                 //cout<<move<<endl;
                 if (!add_problem(pn,(const char*)(((string)(r+move))).c_str())) return 1;
+		common::buckets[0]=bucket_value;
                 for (int i=common::abs_min_sector;i!=common::abs_max_sector+1;i++) {
                     clear_database(i);
                     common::points_open[i]=false;

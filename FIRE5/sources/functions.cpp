@@ -1565,11 +1565,9 @@ void sync_test(int i,bool finished) {
 
 void clear_on_substitutions(int clev,int last_level) {
 
-
                                     open_database(common::points+clev,common::msiz,clev);
                                         kyotocabinet::PolyDB* pdb = (kyotocabinet::PolyDB*)common::points[clev];
                                         kyotocabinet::HashDB* hdb = (kyotocabinet::HashDB*)pdb->db_;
-
 
 
                                         class VisitorImpl : public kyotocabinet::DB::Visitor {
@@ -1602,17 +1600,17 @@ void clear_on_substitutions(int clev,int last_level) {
                                             throw 1;
                                         }
 
+if (!common::memory_db)                                        kcdbsync(common::points[clev],true,NULL,NULL);
 
-                                        kcdbsync(common::points[clev],true,NULL,NULL);
 
-
-                                        hdb->defrag(0);
+if (!common::memory_db)                                        hdb->defrag(0);
 
                                         common::db_size3[clev]=realsize(common::points[clev]);
                                       //  cout<<"Database "<<clev<<" had size "<<GBsize(common::db_size1[clev])<<", then: "<<GBsize(common::db_size2[clev])<<", now: "<<GBsize(common::db_size3[clev])<<endl;
                                         //close_database(common::points+clev,clev);
 
-                                        close_database(common::points+clev,clev);
+
+	  close_database(common::points+clev,clev);
 
 }
 
@@ -1755,6 +1753,8 @@ void* Laporta_wrapper(void * par) {
             cout<<"STARTING THREAD "<<thread_ready<<" for {"<<common::global_pn<<",";
             print_vector(common::sectors.find(common::global_pn)->second[test_sector]);
                     cout<<"} "<<test_sector<<endl;
+	    remove((common::path+int2string(test_sector)+".tmp").c_str());
+	    
             open_database(common::points+test_sector,common::msiz,test_sector);
 
             params[thread_ready].sector_number=test_sector;
@@ -2084,8 +2084,10 @@ cout<<"Points   (max|total): "<<common::points_max<<" | "<<common::points_total<
 cout<<"Virt     (max|total): "<<common::virt_max<<" | "<<common::virt_total<<endl;
 cout<<"With eqs (max|total): "<<common::eqs_max<<" | "<<common::eqs_total<<endl;
 cout<<"Total memory: "<<vm<<" | "<<rss<<" kb"<<endl;
+if (!common::memory_db) {
 cout<<"Database "<<0<<" had max size "<<GBsize(common::db_size1[0])<<endl;
 cout<<"Maximum total size of other databases: "<<GBsize(total_size)<<endl;
+}
 
 
 equation::f_stop=true;
