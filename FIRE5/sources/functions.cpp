@@ -1753,7 +1753,7 @@ void* Laporta_wrapper(void * par) {
             cout<<"STARTING THREAD "<<thread_ready<<" for {"<<common::global_pn<<",";
             print_vector(common::sectors.find(common::global_pn)->second[test_sector]);
                     cout<<"} "<<test_sector<<endl;
-	    remove((common::path+int2string(test_sector)+".tmp").c_str());
+	    
 	    
             open_database(common::points+test_sector,common::msiz,test_sector);
 
