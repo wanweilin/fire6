@@ -149,7 +149,7 @@ a;
 G;
 ClearTables;
 AutoDetectRestrictions;
-TransformRules;j;jRules;
+TransformRules;j;jRules;xxx;
 
 {ProblemNumber,ExampleDimension, SBasis0L, SBasis0D, SBasis0C, SBasisL, SBasisD,
           SBasisA, SBasisH, SBasisO, SBasisC, SBasisS, SBasisR, SBasisE,
