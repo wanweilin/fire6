@@ -224,8 +224,7 @@ CodeInfo[]:=Module[{temp}, (*just some usefull output*)
     If[UsingFermat,
         Print["Path to FLink: ",FLinkPath];
         Print["Path to Fermat: ",FermatPath];
-    ];
-    Print["LeeIdeas: ",LeeIdeas];
+    ];    
 ]
 
 CodeInfo[] (*and we run it when loading the code*)
