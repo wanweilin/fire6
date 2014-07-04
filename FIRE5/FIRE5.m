@@ -153,7 +153,7 @@ TransformRules;j;jRules;xxx;
 
 {ProblemNumber,ExampleDimension, SBasis0L, SBasis0D, SBasis0C, SBasisL, SBasisD,
           SBasisA, SBasisH, SBasisO, SBasisC, SBasisS, SBasisR, SBasisE,
-          SBasisRL, SBasisM, Burning, MaxDimension, SectorNumber, MaxRegion,
+%            SBasisRL, SBasisM, Burning, MaxDimension, SectorNumber, MaxRegion,
           RealRegion,RealSectors,RealSector2Number,Number2RealSector,HPI,SBasisN,LRules};
 
 FEval;FInit;    
@@ -3898,6 +3898,13 @@ TransformRules[directory_String,output_String,pn_Integer] := Module[{temp,files,
   SetDirectory[directory];
  (*  Remove[SBasisN];*)
   (Set @@ {SBasisN @@ ##, {}}) & /@ DefinedFor[SBasisL];
+  
+    files = 
+   Select[FileNames[], 
+    And[FileType[##] === File, StringLength[##] >= 11, StringTake[##, 11] === "ZeroSectors"] &];
+  temp = Get[files[[1]]];
+  Set[SBasisR[0,Replace[List@@Drop[##,1],0->-1,{0,Infinity}]],True]&/@temp;  
+  
   files=Select[FileNames[],And[FileType[##]===File,StringLength[##]>=6,StringTake[##,6]==="jRules"]&];
   temp=Table[{},{Length[files]}];
   For[i=1,i<=Length[files],i++,
