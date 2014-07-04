@@ -10,10 +10,10 @@
 NotebookFileLineBreakTest
 NotebookFileLineBreakTest
 NotebookDataPosition[       157,          7]
-NotebookDataLength[    354146,       9265]
-NotebookOptionsPosition[    319560,       8381]
-NotebookOutlinePosition[    319918,       8397]
-CellTagsIndexPosition[    319875,       8394]
+NotebookDataLength[    329829,       8703]
+NotebookOptionsPosition[    297112,       7863]
+NotebookOutlinePosition[    297470,       7879]
+CellTagsIndexPosition[    297427,       7876]
 WindowFrame->Normal*)
 
 (* Beginning of Notebook Content *)
@@ -148,183 +148,18 @@ Cell[BoxData[{
   3.5590395547972*^9, 3.5590396663684*^9}, {3.562562677740711*^9, 
   3.5625627659317555`*^9}, {3.5641043758455467`*^9, 3.5641044076696024`*^9}}],
 
-Cell[CellGroupData[{
-
-Cell[BoxData[{
- RowBox[{
-  RowBox[{"FIREPath", "=", 
-   RowBox[{
-    RowBox[{"NotebookDirectory", "[", "]"}], "<>", "\"\<../\>\""}]}], 
-  ";"}], "\[IndentingNewLine]", 
- RowBox[{
-  RowBox[{"SetDirectory", "[", 
-   RowBox[{"FIREPath", "<>", "\"\<extra/LiteRed/Setup/\>\""}], "]"}], 
-  ";"}], "\[IndentingNewLine]", 
- RowBox[{
-  RowBox[{"Get", "[", "\"\<LiteRed.m\>\"", "]"}], 
-  ";"}], "\[IndentingNewLine]", 
- RowBox[{"SetDim", "[", "d", "]"}], "\[IndentingNewLine]", 
- RowBox[{"Declare", "[", 
+Cell[BoxData[
+ RowBox[{"(*", " ", 
   RowBox[{
-   RowBox[{"{", 
-    RowBox[{"l", ",", "r", ",", "p", ",", "q"}], "}"}], ",", "Vector"}], 
-  "]"}], "\[IndentingNewLine]", 
- RowBox[{
-  RowBox[{
-   RowBox[{"p", "\[CenterDot]", "p"}], "=", "0"}], ";", 
-  RowBox[{
-   RowBox[{"q", "\[CenterDot]", "q"}], "=", "0"}], ";", 
-  RowBox[{
-   RowBox[{"p", "\[CenterDot]", "q"}], "=", 
-   RowBox[{
-    RowBox[{"-", "1"}], "/", "2"}]}], ";"}], "\[IndentingNewLine]", 
- RowBox[{"NewBasis", "[", 
-  RowBox[{"v2", ",", 
-   RowBox[{"{", 
-    RowBox[{
-     RowBox[{"l", "-", "r"}], ",", "l", ",", "r", ",", 
-     RowBox[{"p", "-", "l"}], ",", 
-     RowBox[{"q", "-", "r"}], ",", 
-     RowBox[{"p", "-", "l", "+", "r"}], ",", 
-     RowBox[{"q", "-", "r", "+", "l"}]}], "}"}], ",", 
-   RowBox[{"{", 
-    RowBox[{"l", ",", "r"}], "}"}], ",", 
-   RowBox[{"Directory", "\[Rule]", 
-    RowBox[{"FIREPath", "<>", "\"\<temp/v2.dir\>\""}]}]}], "]"}]}], "Input",
- CellChangeTimes->{{3.612528086743773*^9, 3.612528086951522*^9}, {
-  3.612528159349893*^9, 3.612528187993849*^9}, {3.613120990881288*^9, 
-  3.613120991635519*^9}}],
-
-Cell[CellGroupData[{
+  "diagram", " ", "comes", " ", "from", " ", "the", " ", "LiteRed", " ", 
+   "package"}], "*)"}]], "Input",
+ CellChangeTimes->{{3.613494476932949*^9, 3.613494489116308*^9}}],
 
 Cell[BoxData[
- InterpretationBox[
-  RowBox[{"\<\"**************** \"\>", "\[InvisibleSpace]", 
-   StyleBox["\<\"LiteRed v1.6\"\>",
-    StripOnInput->False,
-    LineColor->RGBColor[1, 
-      Rational[1, 3], 
-      Rational[1, 3]],
-    FrontFaceColor->RGBColor[1, 
-      Rational[1, 3], 
-      Rational[1, 3]],
-    BackFaceColor->RGBColor[1, 
-      Rational[1, 3], 
-      Rational[1, 3]],
-    GraphicsColor->RGBColor[1, 
-      Rational[1, 3], 
-      Rational[1, 3]],
-    FontWeight->Bold,
-    FontColor->RGBColor[1, 
-      Rational[1, 3], 
-      Rational[1, 3]]], 
-   "\[InvisibleSpace]", "\<\" ********************\\nAuthor: Roman N. Lee, \
-Budker Institute of Nuclear Physics, Novosibirsk.\\nRelease Date: \
-19.06.2014\\nLiteRed stands for Loop InTEgrals REDuction.\\nThe package is \
-designed for the search and application of the Integration-By-Part reduction \
-rules. It also contains some other useful tools.\\nSee ?LiteRed`* for a list \
-of functions. \"\>"}],
-  SequenceForm["**************** ", 
-   Style["LiteRed v1.6", {Bold, 
-     RGBColor[1, 
-      Rational[1, 3], 
-      Rational[1, 3]]}], 
-   " ********************\nAuthor: Roman N. Lee, Budker Institute of Nuclear \
-Physics, Novosibirsk.\nRelease Date: 19.06.2014\nLiteRed stands for Loop \
-InTEgrals REDuction.\nThe package is designed for the search and application \
-of the Integration-By-Part reduction rules. It also contains some other \
-useful tools.\nSee ?LiteRed`* for a list of functions. "],
-  Editable->False]], "Print",
- CellChangeTimes->{3.612586998373595*^9, 3.6131209969800262`*^9}],
+ RowBox[{"(*", 
+  RowBox[{"generate", " ", "a", " ", "start", " ", "file"}], "*)"}]], "Input",\
 
-Cell[BoxData["\<\"Valid basis.\\n    Ds[v2] \[LongDash] denominators,\\n    \
-SPs[v2] \[LongDash] scalar products involving loop momenta,\\n    LMs[v2] \
-\[LongDash] loop momenta,\\n    EMs[v2] \[LongDash] external momenta,\\n    \
-Toj[v2] \[LongDash] rules to transform scalar products to denominators.\\nThe \
-definitions of the basis will be saved in \
-/home/sander/fire/FIRE5/examples/../temp/v2.dir\"\>"], "Print",
- CellChangeTimes->{3.612586998373595*^9, 3.6131209971959143`*^9}]
-}, Open  ]],
-
-Cell[BoxData[
- RowBox[{
-  StyleBox[
-   RowBox[{"DiskSave", "::", "dir"}], "MessageName"], 
-  RowBox[{
-  ":", " "}], "\<\"The directory \
-\[NoBreak]\\!\\(\\\"/home/sander/fire/FIRE5/examples/../temp/v2.dir\\\"\\)\
-\[NoBreak] has been created.\"\>"}]], "Message", "MSG",
- CellChangeTimes->{3.612586998500255*^9, 3.6131209973681107`*^9}]
-}, Open  ]],
-
-Cell[CellGroupData[{
-
-Cell[BoxData[{
- RowBox[{
-  RowBox[{"GenerateIBP", "[", "v2", "]"}], ";"}], "\[IndentingNewLine]", 
- RowBox[{
-  RowBox[{"AnalyzeSectors", "[", 
-   RowBox[{"v2", ",", 
-    RowBox[{"{", 
-     RowBox[{"0", ",", "__"}], "}"}]}], "]"}], ";"}], "\[IndentingNewLine]", 
- RowBox[{
-  RowBox[{
-   RowBox[{"FindSymmetries", "[", "v2", "]"}], ";"}], "\[IndentingNewLine]", 
-  RowBox[{"(*", 
-   RowBox[{
-    RowBox[{"SetOptions", "[", 
-     RowBox[{"SolvejSector", ",", 
-      RowBox[{"Depth", "\[Rule]", "0"}]}], "]"}], ";", "\[IndentingNewLine]", 
-    
-    RowBox[{"SolvejSector", "/@", 
-     RowBox[{"UniqueSectors", "[", "v2", "]"}]}], ";"}], 
-   "*)"}]}], "\[IndentingNewLine]", 
- RowBox[{
-  RowBox[{"DiskSave", "[", "v2", "]"}], 
-  ";"}], "\[IndentingNewLine]"}], "Input",
- CellChangeTimes->{{3.61258701482857*^9, 3.612587030311007*^9}, {
-  3.612587073417974*^9, 3.6125870831729803`*^9}, {3.613120999476016*^9, 
-  3.613121001695071*^9}}],
-
-Cell[CellGroupData[{
-
-Cell[BoxData["\<\"Integration-By-Part&Lorentz-Invariance identities are \
-generated.\\n    IBP[v2] \[LongDash] integration-by-part identities,\\n    \
-LI[v2] \[LongDash] Lorentz invariance identities.\"\>"], "Print",
- CellChangeTimes->{3.612587083564176*^9, 3.6131210020855713`*^9}],
-
-Cell[BoxData["\<\"Found 47 zero sectors out of 64.\\n    ZeroSectors[v2] \
-\[LongDash] zero sectors,\\n    NonZeroSectors[v2] \[LongDash] nonzero \
-sectors,\\n    SimpleSectors[v2] \[LongDash] simple sectors (no nonzero \
-subsectors),\\n    BasisSectors[v2] \[LongDash] basis sectors (at least one \
-immediate subsector is zero),\\n    ZerojRule[v2] \[LongDash] a rule to \
-nullify all zero j[v2\[Ellipsis]],\\n    CutDs[v2] \[LongDash] a flag list of \
-cut denominatorsj (1=cut).\"\>"], "Print",
- CellChangeTimes->{3.612587083564176*^9, 3.613121002211399*^9}],
-
-Cell[BoxData["\<\"Found 8 mapped sectors and 9 unique sectors.\\n    \
-UniqueSectors[v2] \[LongDash] unique sectors.\\n    MappedSectors[v2] \
-\[LongDash] mapped sectors.\\n    SR[v2][\[Ellipsis]] \[LongDash] symmetry \
-relations for j[v2,\[Ellipsis]] from UniqueSectors[v2].\\n    jSymmetries[v2,\
-\[Ellipsis]] \[LongDash] symmetry rules for the sector js[v2,\[Ellipsis]] in \
-UniqueSectors[v2].\\n    jRules[v2,\[Ellipsis]] \[LongDash] reduction rules \
-for j[v2,\[Ellipsis]] from MappedSectors[v2].\"\>"], "Print",
- CellChangeTimes->{3.612587083564176*^9, 3.613121003031699*^9}]
-}, Open  ]],
-
-Cell[BoxData[
- RowBox[{
-  StyleBox[
-   RowBox[{"DiskSave", "::", "overwrite"}], "MessageName"], 
-  RowBox[{
-  ":", " "}], "\<\"The file \
-\[NoBreak]\\!\\(\\\"/home/sander/fire/FIRE5/examples/../temp/v2.dir/v2\\\"\\)\
-\[NoBreak] has been overwritten.\"\>"}]], "Message", "MSG",
- CellChangeTimes->{3.6125871044856577`*^9, 3.6131210031424913`*^9}]
-}, Open  ]],
-
-Cell[BoxData["Quit"], "Input",
- CellChangeTimes->{{3.6125871421957407`*^9, 3.6125871425873623`*^9}}],
+ CellChangeTimes->{{3.613494491163507*^9, 3.613494497453039*^9}}],
 
 Cell[CellGroupData[{
 
@@ -470,7 +305,13 @@ Cell[BoxData["\<\"Saving initial data\"\>"], "Print",
 }, Open  ]],
 
 Cell[BoxData["Quit"], "Input",
- CellChangeTimes->{{3.6125872620017138`*^9, 3.612587262409258*^9}}],
+ CellChangeTimes->{{3.6134945030930357`*^9, 3.613494505310534*^9}}],
+
+Cell[BoxData[
+ RowBox[{"(*", " ", 
+  RowBox[{"reduction", " ", "purely", " ", "by", " ", "FIRE"}], " ", 
+  "*)"}]], "Input",
+ CellChangeTimes->{{3.6134945736580353`*^9, 3.613494581481717*^9}}],
 
 Cell[CellGroupData[{
 
@@ -3729,6 +3570,14 @@ Cell[BoxData[
   3.613120892103079*^9, 3.61312148210013*^9, 3.613124313573839*^9}]
 }, Open  ]],
 
+Cell[BoxData[
+ RowBox[{"(*", " ", 
+  RowBox[{
+   RowBox[{
+    RowBox[{"master", " ", "integrals"}], " ", "..."}], " ", "too", " ", 
+   "many"}], " ", "*)"}]], "Input",
+ CellChangeTimes->{{3.613494600200809*^9, 3.6134946101186237`*^9}}],
+
 Cell[CellGroupData[{
 
 Cell[BoxData[
@@ -3770,6 +3619,12 @@ Cell[BoxData[
       "}"}]}], "}"}]}], "}"}]], "Output",
  CellChangeTimes->{3.61312148315221*^9, 3.613124315303095*^9}]
 }, Open  ]],
+
+Cell[BoxData[
+ RowBox[{"(*", 
+  RowBox[{"finding", " ", "relations", " ", "between", " ", "them"}], 
+  "*)"}]], "Input",
+ CellChangeTimes->{{3.613494615506618*^9, 3.613494622861681*^9}}],
 
 Cell[CellGroupData[{
 
@@ -3833,6 +3688,12 @@ Cell[BoxData["\<\"Saving rules\"\>"], "Print",
 }, Open  ]]
 }, Open  ]],
 
+Cell[BoxData[
+ RowBox[{"(*", 
+  RowBox[{"we", " ", "are", " ", "left", " ", "with", " ", "3"}], 
+  "*)"}]], "Input",
+ CellChangeTimes->{{3.61349462528823*^9, 3.6134946306629753`*^9}}],
+
 Cell[CellGroupData[{
 
 Cell[BoxData[
@@ -3869,6 +3730,13 @@ Cell[BoxData[
 
 Cell[BoxData["Quit"], "Input",
  CellChangeTimes->{{3.612587948666086*^9, 3.612587949135796*^9}}],
+
+Cell[BoxData[
+ RowBox[{"(*", 
+  RowBox[{
+  "reduction", " ", "with", " ", "rules", " ", "for", " ", "masters"}], 
+  "*)"}]], "Input",
+ CellChangeTimes->{{3.6134946348372507`*^9, 3.613494644304398*^9}}],
 
 Cell[CellGroupData[{
 
@@ -6711,6 +6579,379 @@ Cell[BoxData[
  CellChangeTimes->{3.613124893421523*^9}]
 }, Open  ]],
 
+Cell[BoxData["Quit"], "Input",
+ CellChangeTimes->{{3.613494655282681*^9, 3.613494655618579*^9}}],
+
+Cell[BoxData[
+ RowBox[{"(*", 
+  RowBox[{"generate", " ", "LiteRed", " ", "bases"}], "*)"}]], "Input",
+ CellChangeTimes->{{3.613494525488455*^9, 3.613494533346109*^9}}],
+
+Cell[CellGroupData[{
+
+Cell[BoxData[{
+ RowBox[{
+  RowBox[{"FIREPath", "=", 
+   RowBox[{
+    RowBox[{"NotebookDirectory", "[", "]"}], "<>", "\"\<../\>\""}]}], 
+  ";"}], "\[IndentingNewLine]", 
+ RowBox[{
+  RowBox[{"SetDirectory", "[", 
+   RowBox[{"FIREPath", "<>", "\"\<extra/LiteRed/Setup/\>\""}], "]"}], 
+  ";"}], "\[IndentingNewLine]", 
+ RowBox[{
+  RowBox[{"Get", "[", "\"\<LiteRed.m\>\"", "]"}], 
+  ";"}], "\[IndentingNewLine]", 
+ RowBox[{"SetDim", "[", "d", "]"}], "\[IndentingNewLine]", 
+ RowBox[{"Declare", "[", 
+  RowBox[{
+   RowBox[{"{", 
+    RowBox[{"l", ",", "r", ",", "p", ",", "q"}], "}"}], ",", "Vector"}], 
+  "]"}], "\[IndentingNewLine]", 
+ RowBox[{
+  RowBox[{
+   RowBox[{"p", "\[CenterDot]", "p"}], "=", "0"}], ";", 
+  RowBox[{
+   RowBox[{"q", "\[CenterDot]", "q"}], "=", "0"}], ";", 
+  RowBox[{
+   RowBox[{"p", "\[CenterDot]", "q"}], "=", 
+   RowBox[{
+    RowBox[{"-", "1"}], "/", "2"}]}], ";"}], "\[IndentingNewLine]", 
+ RowBox[{"NewBasis", "[", 
+  RowBox[{"v2", ",", 
+   RowBox[{"{", 
+    RowBox[{
+     RowBox[{"l", "-", "r"}], ",", "l", ",", "r", ",", 
+     RowBox[{"p", "-", "l"}], ",", 
+     RowBox[{"q", "-", "r"}], ",", 
+     RowBox[{"p", "-", "l", "+", "r"}], ",", 
+     RowBox[{"q", "-", "r", "+", "l"}]}], "}"}], ",", 
+   RowBox[{"{", 
+    RowBox[{"l", ",", "r"}], "}"}], ",", 
+   RowBox[{"Directory", "\[Rule]", 
+    RowBox[{"FIREPath", "<>", "\"\<temp/v2.dir\>\""}]}]}], "]"}]}], "Input",
+ CellChangeTimes->{{3.612528086743773*^9, 3.612528086951522*^9}, {
+  3.612528159349893*^9, 3.612528187993849*^9}, {3.613120990881288*^9, 
+  3.613120991635519*^9}}],
+
+Cell[CellGroupData[{
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"**************** \"\>", "\[InvisibleSpace]", 
+   StyleBox["\<\"LiteRed v1.6\"\>",
+    StripOnInput->False,
+    LineColor->RGBColor[1, 
+      Rational[1, 3], 
+      Rational[1, 3]],
+    FrontFaceColor->RGBColor[1, 
+      Rational[1, 3], 
+      Rational[1, 3]],
+    BackFaceColor->RGBColor[1, 
+      Rational[1, 3], 
+      Rational[1, 3]],
+    GraphicsColor->RGBColor[1, 
+      Rational[1, 3], 
+      Rational[1, 3]],
+    FontWeight->Bold,
+    FontColor->RGBColor[1, 
+      Rational[1, 3], 
+      Rational[1, 3]]], 
+   "\[InvisibleSpace]", "\<\" ********************\\nAuthor: Roman N. Lee, \
+Budker Institute of Nuclear Physics, Novosibirsk.\\nRelease Date: \
+19.06.2014\\nLiteRed stands for Loop InTEgrals REDuction.\\nThe package is \
+designed for the search and application of the Integration-By-Part reduction \
+rules. It also contains some other useful tools.\\nSee ?LiteRed`* for a list \
+of functions. \"\>"}],
+  SequenceForm["**************** ", 
+   Style["LiteRed v1.6", {Bold, 
+     RGBColor[1, 
+      Rational[1, 3], 
+      Rational[1, 3]]}], 
+   " ********************\nAuthor: Roman N. Lee, Budker Institute of Nuclear \
+Physics, Novosibirsk.\nRelease Date: 19.06.2014\nLiteRed stands for Loop \
+InTEgrals REDuction.\nThe package is designed for the search and application \
+of the Integration-By-Part reduction rules. It also contains some other \
+useful tools.\nSee ?LiteRed`* for a list of functions. "],
+  Editable->False]], "Print",
+ CellChangeTimes->{
+  3.612586998373595*^9, 3.6131209969800262`*^9, {3.6134943895748463`*^9, 
+   3.613494433367799*^9}}],
+
+Cell[BoxData["\<\"Valid basis.\\n    Ds[v2] \[LongDash] denominators,\\n    \
+SPs[v2] \[LongDash] scalar products involving loop momenta,\\n    LMs[v2] \
+\[LongDash] loop momenta,\\n    EMs[v2] \[LongDash] external momenta,\\n    \
+Toj[v2] \[LongDash] rules to transform scalar products to denominators.\\nThe \
+definitions of the basis will be saved in \
+/home/sander/fire/FIRE5/examples/../temp/v2.dir\"\>"], "Print",
+ CellChangeTimes->{
+  3.612586998373595*^9, 3.6131209969800262`*^9, {3.6134943895748463`*^9, 
+   3.6134944335791597`*^9}}]
+}, Open  ]],
+
+Cell[BoxData[
+ RowBox[{
+  StyleBox[
+   RowBox[{"DiskSave", "::", "dir"}], "MessageName"], 
+  RowBox[{
+  ":", " "}], "\<\"The directory \
+\[NoBreak]\\!\\(\\\"/home/sander/fire/FIRE5/examples/../temp/v2.dir\\\"\\)\
+\[NoBreak] has been created.\"\>"}]], "Message", "MSG",
+ CellChangeTimes->{
+  3.612586998500255*^9, 3.6131209973681107`*^9, {3.613494389860955*^9, 
+   3.613494433714634*^9}}]
+}, Open  ]],
+
+Cell[CellGroupData[{
+
+Cell[BoxData[{
+ RowBox[{
+  RowBox[{"GenerateIBP", "[", "v2", "]"}], ";"}], "\[IndentingNewLine]", 
+ RowBox[{
+  RowBox[{"AnalyzeSectors", "[", 
+   RowBox[{"v2", ",", 
+    RowBox[{"{", 
+     RowBox[{"0", ",", "__"}], "}"}]}], "]"}], ";"}], "\[IndentingNewLine]", 
+ RowBox[{
+  RowBox[{"FindSymmetries", "[", "v2", "]"}], ";"}], "\[IndentingNewLine]", 
+ RowBox[{
+  RowBox[{"SetOptions", "[", 
+   RowBox[{"SolvejSector", ",", 
+    RowBox[{"Depth", "\[Rule]", "0"}]}], "]"}], 
+  ";"}], "\[IndentingNewLine]", 
+ RowBox[{
+  RowBox[{"SolvejSector", "/@", 
+   RowBox[{"UniqueSectors", "[", "v2", "]"}]}], 
+  ";"}], "\[IndentingNewLine]", 
+ RowBox[{
+  RowBox[{"DiskSave", "[", "v2", "]"}], ";"}]}], "Input",
+ CellChangeTimes->{{3.61258701482857*^9, 3.612587030311007*^9}, {
+   3.612587073417974*^9, 3.6125870831729803`*^9}, {3.613120999476016*^9, 
+   3.613121001695071*^9}, {3.613494342608521*^9, 3.6134943450971117`*^9}, 
+   3.613494438325224*^9}],
+
+Cell[CellGroupData[{
+
+Cell[BoxData["\<\"Integration-By-Part&Lorentz-Invariance identities are \
+generated.\\n    IBP[v2] \[LongDash] integration-by-part identities,\\n    \
+LI[v2] \[LongDash] Lorentz invariance identities.\"\>"], "Print",
+ CellChangeTimes->{3.612587083564176*^9, 3.6131210020855713`*^9, 
+  3.613494439155135*^9}],
+
+Cell[BoxData["\<\"Found 47 zero sectors out of 64.\\n    ZeroSectors[v2] \
+\[LongDash] zero sectors,\\n    NonZeroSectors[v2] \[LongDash] nonzero \
+sectors,\\n    SimpleSectors[v2] \[LongDash] simple sectors (no nonzero \
+subsectors),\\n    BasisSectors[v2] \[LongDash] basis sectors (at least one \
+immediate subsector is zero),\\n    ZerojRule[v2] \[LongDash] a rule to \
+nullify all zero j[v2\[Ellipsis]],\\n    CutDs[v2] \[LongDash] a flag list of \
+cut denominatorsj (1=cut).\"\>"], "Print",
+ CellChangeTimes->{3.612587083564176*^9, 3.6131210020855713`*^9, 
+  3.613494439285243*^9}],
+
+Cell[BoxData["\<\"Found 8 mapped sectors and 9 unique sectors.\\n    \
+UniqueSectors[v2] \[LongDash] unique sectors.\\n    MappedSectors[v2] \
+\[LongDash] mapped sectors.\\n    SR[v2][\[Ellipsis]] \[LongDash] symmetry \
+relations for j[v2,\[Ellipsis]] from UniqueSectors[v2].\\n    jSymmetries[v2,\
+\[Ellipsis]] \[LongDash] symmetry rules for the sector js[v2,\[Ellipsis]] in \
+UniqueSectors[v2].\\n    jRules[v2,\[Ellipsis]] \[LongDash] reduction rules \
+for j[v2,\[Ellipsis]] from MappedSectors[v2].\"\>"], "Print",
+ CellChangeTimes->{3.612587083564176*^9, 3.6131210020855713`*^9, 
+  3.6134944401302032`*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"Sector \"\>", "\[InvisibleSpace]", 
+   RowBox[{"js", "[", 
+    RowBox[{
+    "v2", ",", "0", ",", "0", ",", "1", ",", "1", ",", "0", ",", "0", ",", 
+     "1"}], "]"}]}],
+  SequenceForm["Sector ", 
+   LiteRed`js[$CellContext`v2, 0, 0, 1, 1, 0, 0, 1]],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.612587083564176*^9, 3.6131210020855713`*^9, 
+  3.613494440156447*^9}],
+
+Cell[BoxData["\<\"    Master integrals found: j[v2, 0, 0, 1, 1, 0, 0, 1].\\n  \
+  jRules[v2, 0, 0, 1, 1, 0, 0, 1] \[LongDash] reduction rules for the sector.\
+\\n    MIs[v2] \[LongDash] updated list of the masters.\"\>"], "Print",
+ CellChangeTimes->{3.612587083564176*^9, 3.6131210020855713`*^9, 
+  3.6134944437797337`*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"Sector \"\>", "\[InvisibleSpace]", 
+   RowBox[{"js", "[", 
+    RowBox[{
+    "v2", ",", "0", ",", "0", ",", "0", ",", "1", ",", "1", ",", "1", ",", 
+     "1"}], "]"}]}],
+  SequenceForm["Sector ", 
+   LiteRed`js[$CellContext`v2, 0, 0, 0, 1, 1, 1, 1]],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.612587083564176*^9, 3.6131210020855713`*^9, 
+  3.613494443834587*^9}],
+
+Cell[BoxData["\<\"    Master integrals found: j[v2, 0, 0, 0, 1, 1, 1, 1].\\n  \
+  jRules[v2, 0, 0, 0, 1, 1, 1, 1] \[LongDash] reduction rules for the sector.\
+\\n    MIs[v2] \[LongDash] updated list of the masters.\"\>"], "Print",
+ CellChangeTimes->{3.612587083564176*^9, 3.6131210020855713`*^9, 
+  3.6134944498445807`*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"Sector \"\>", "\[InvisibleSpace]", 
+   RowBox[{"js", "[", 
+    RowBox[{
+    "v2", ",", "0", ",", "0", ",", "1", ",", "1", ",", "0", ",", "1", ",", 
+     "1"}], "]"}]}],
+  SequenceForm["Sector ", 
+   LiteRed`js[$CellContext`v2, 0, 0, 1, 1, 0, 1, 1]],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.612587083564176*^9, 3.6131210020855713`*^9, 
+  3.613494449889694*^9}],
+
+Cell[BoxData["\<\"    Master integrals found: none.\\n    jRules[v2, 0, 0, 1, \
+1, 0, 1, 1] \[LongDash] reduction rules for the sector.\\n    MIs[v2] \
+\[LongDash] updated list of the masters.\"\>"], "Print",
+ CellChangeTimes->{3.612587083564176*^9, 3.6131210020855713`*^9, 
+  3.613494450235115*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"Sector \"\>", "\[InvisibleSpace]", 
+   RowBox[{"js", "[", 
+    RowBox[{
+    "v2", ",", "0", ",", "0", ",", "1", ",", "1", ",", "1", ",", "0", ",", 
+     "1"}], "]"}]}],
+  SequenceForm["Sector ", 
+   LiteRed`js[$CellContext`v2, 0, 0, 1, 1, 1, 0, 1]],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.612587083564176*^9, 3.6131210020855713`*^9, 
+  3.613494450293326*^9}],
+
+Cell[BoxData["\<\"    Master integrals found: none.\\n    jRules[v2, 0, 0, 1, \
+1, 1, 0, 1] \[LongDash] reduction rules for the sector.\\n    MIs[v2] \
+\[LongDash] updated list of the masters.\"\>"], "Print",
+ CellChangeTimes->{3.612587083564176*^9, 3.6131210020855713`*^9, 
+  3.613494450762479*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"Sector \"\>", "\[InvisibleSpace]", 
+   RowBox[{"js", "[", 
+    RowBox[{
+    "v2", ",", "0", ",", "1", ",", "0", ",", "1", ",", "1", ",", "1", ",", 
+     "0"}], "]"}]}],
+  SequenceForm["Sector ", 
+   LiteRed`js[$CellContext`v2, 0, 1, 0, 1, 1, 1, 0]],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.612587083564176*^9, 3.6131210020855713`*^9, 
+  3.613494450794525*^9}],
+
+Cell[BoxData["\<\"    Master integrals found: none.\\n    jRules[v2, 0, 1, 0, \
+1, 1, 1, 0] \[LongDash] reduction rules for the sector.\\n    MIs[v2] \
+\[LongDash] updated list of the masters.\"\>"], "Print",
+ CellChangeTimes->{3.612587083564176*^9, 3.6131210020855713`*^9, 
+  3.613494451257823*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"Sector \"\>", "\[InvisibleSpace]", 
+   RowBox[{"js", "[", 
+    RowBox[{
+    "v2", ",", "0", ",", "0", ",", "1", ",", "1", ",", "1", ",", "1", ",", 
+     "1"}], "]"}]}],
+  SequenceForm["Sector ", 
+   LiteRed`js[$CellContext`v2, 0, 0, 1, 1, 1, 1, 1]],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.612587083564176*^9, 3.6131210020855713`*^9, 
+  3.61349445128576*^9}],
+
+Cell[BoxData["\<\"    Master integrals found: none.\\n    jRules[v2, 0, 0, 1, \
+1, 1, 1, 1] \[LongDash] reduction rules for the sector.\\n    MIs[v2] \
+\[LongDash] updated list of the masters.\"\>"], "Print",
+ CellChangeTimes->{3.612587083564176*^9, 3.6131210020855713`*^9, 
+  3.613494453954287*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"Sector \"\>", "\[InvisibleSpace]", 
+   RowBox[{"js", "[", 
+    RowBox[{
+    "v2", ",", "0", ",", "1", ",", "0", ",", "1", ",", "1", ",", "1", ",", 
+     "1"}], "]"}]}],
+  SequenceForm["Sector ", 
+   LiteRed`js[$CellContext`v2, 0, 1, 0, 1, 1, 1, 1]],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.612587083564176*^9, 3.6131210020855713`*^9, 
+  3.613494453979103*^9}],
+
+Cell[BoxData["\<\"    Master integrals found: none.\\n    jRules[v2, 0, 1, 0, \
+1, 1, 1, 1] \[LongDash] reduction rules for the sector.\\n    MIs[v2] \
+\[LongDash] updated list of the masters.\"\>"], "Print",
+ CellChangeTimes->{3.612587083564176*^9, 3.6131210020855713`*^9, 
+  3.6134944568383417`*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"Sector \"\>", "\[InvisibleSpace]", 
+   RowBox[{"js", "[", 
+    RowBox[{
+    "v2", ",", "0", ",", "1", ",", "1", ",", "1", ",", "1", ",", "0", ",", 
+     "1"}], "]"}]}],
+  SequenceForm["Sector ", 
+   LiteRed`js[$CellContext`v2, 0, 1, 1, 1, 1, 0, 1]],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.612587083564176*^9, 3.6131210020855713`*^9, 
+  3.61349445690348*^9}],
+
+Cell[BoxData["\<\"    Master integrals found: none.\\n    jRules[v2, 0, 1, 1, \
+1, 1, 0, 1] \[LongDash] reduction rules for the sector.\\n    MIs[v2] \
+\[LongDash] updated list of the masters.\"\>"], "Print",
+ CellChangeTimes->{3.612587083564176*^9, 3.6131210020855713`*^9, 
+  3.61349445727355*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"Sector \"\>", "\[InvisibleSpace]", 
+   RowBox[{"js", "[", 
+    RowBox[{
+    "v2", ",", "0", ",", "1", ",", "1", ",", "1", ",", "1", ",", "1", ",", 
+     "1"}], "]"}]}],
+  SequenceForm["Sector ", 
+   LiteRed`js[$CellContext`v2, 0, 1, 1, 1, 1, 1, 1]],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.612587083564176*^9, 3.6131210020855713`*^9, 
+  3.613494457300933*^9}],
+
+Cell[BoxData["\<\"    Master integrals found: j[v2, 0, 1, 1, 1, 1, 1, 1].\\n  \
+  jRules[v2, 0, 1, 1, 1, 1, 1, 1] \[LongDash] reduction rules for the sector.\
+\\n    MIs[v2] \[LongDash] updated list of the masters.\"\>"], "Print",
+ CellChangeTimes->{3.612587083564176*^9, 3.6131210020855713`*^9, 
+  3.613494461020899*^9}]
+}, Open  ]],
+
+Cell[BoxData[
+ RowBox[{
+  StyleBox[
+   RowBox[{"DiskSave", "::", "overwrite"}], "MessageName"], 
+  RowBox[{
+  ":", " "}], "\<\"The file \
+\[NoBreak]\\!\\(\\\"/home/sander/fire/FIRE5/examples/../temp/v2.dir/v2\\\"\\)\
+\[NoBreak] has been overwritten.\"\>"}]], "Message", "MSG",
+ CellChangeTimes->{3.6125871044856577`*^9, 3.6131210031424913`*^9, 
+  3.613494461255579*^9}]
+}, Open  ]],
+
+Cell[BoxData["Quit"], "Input",
+ CellChangeTimes->{{3.613494694903924*^9, 3.613494695172071*^9}}],
+
+Cell[BoxData[
+ RowBox[{"(*", 
+  RowBox[{"reduction", " ", "with", " ", "LiteRed", " ", "rules"}], 
+  "*)"}]], "Input",
+ CellChangeTimes->{{3.6134946865633717`*^9, 3.6134946940005903`*^9}, {
+  3.613496259752563*^9, 3.613496261392433*^9}}],
+
 Cell[CellGroupData[{
 
 Cell[BoxData[{
@@ -6745,7 +6986,8 @@ Cell[BoxData["\<\"FIRE, version 5.dev\"\>"], "Print",
    3.6125881877929173`*^9, {3.6125884188699837`*^9, 3.612588438260029*^9}, 
    3.612588486739359*^9, 3.6125885300446997`*^9, 3.612588622480546*^9, 
    3.612588658644207*^9, {3.6125886956651382`*^9, 3.612588719022169*^9}, 
-   3.6131210300483093`*^9, 3.6131246257486687`*^9}],
+   3.6131210300483093`*^9, 3.6131246257486687`*^9, 3.613494700832747*^9, 
+   3.613495952604909*^9, 3.613496404895412*^9}],
 
 Cell[BoxData[
  InterpretationBox[
@@ -6757,7 +6999,8 @@ Cell[BoxData[
    3.6125881877929173`*^9, {3.6125884188699837`*^9, 3.612588438260029*^9}, 
    3.612588486739359*^9, 3.6125885300446997`*^9, 3.612588622480546*^9, 
    3.612588658644207*^9, {3.6125886956651382`*^9, 3.612588719022169*^9}, 
-   3.6131210300483093`*^9, 3.613124625784396*^9}],
+   3.6131210300483093`*^9, 3.6131246257486687`*^9, 3.613494700832747*^9, 
+   3.613495952604909*^9, 3.613496404918363*^9}],
 
 Cell[BoxData[
  InterpretationBox[
@@ -6769,7 +7012,8 @@ Cell[BoxData[
    3.6125881877929173`*^9, {3.6125884188699837`*^9, 3.612588438260029*^9}, 
    3.612588486739359*^9, 3.6125885300446997`*^9, 3.612588622480546*^9, 
    3.612588658644207*^9, {3.6125886956651382`*^9, 3.612588719022169*^9}, 
-   3.6131210300483093`*^9, 3.613124625786028*^9}],
+   3.6131210300483093`*^9, 3.6131246257486687`*^9, 3.613494700832747*^9, 
+   3.613495952604909*^9, 3.613496404920282*^9}],
 
 Cell[BoxData[
  InterpretationBox[
@@ -6781,19 +7025,8 @@ Cell[BoxData[
    3.6125881877929173`*^9, {3.6125884188699837`*^9, 3.612588438260029*^9}, 
    3.612588486739359*^9, 3.6125885300446997`*^9, 3.612588622480546*^9, 
    3.612588658644207*^9, {3.6125886956651382`*^9, 3.612588719022169*^9}, 
-   3.6131210300483093`*^9, 3.613124625787529*^9}],
-
-Cell[BoxData[
- InterpretationBox[
-  RowBox[{"\<\"LeeIdeas: \"\>", "\[InvisibleSpace]", "True"}],
-  SequenceForm["LeeIdeas: ", True],
-  Editable->False]], "Print",
- CellChangeTimes->{
-  3.6125878290809937`*^9, 3.6125879528788*^9, 3.6125880539124107`*^9, 
-   3.6125881877929173`*^9, {3.6125884188699837`*^9, 3.612588438260029*^9}, 
-   3.612588486739359*^9, 3.6125885300446997`*^9, 3.612588622480546*^9, 
-   3.612588658644207*^9, {3.6125886956651382`*^9, 3.612588719022169*^9}, 
-   3.6131210300483093`*^9, 3.613124625789076*^9}],
+   3.6131210300483093`*^9, 3.6131246257486687`*^9, 3.613494700832747*^9, 
+   3.613495952604909*^9, 3.6134964049219646`*^9}],
 
 Cell[BoxData["\<\"Initial data loaded\"\>"], "Print",
  CellChangeTimes->{
@@ -6801,7 +7034,8 @@ Cell[BoxData["\<\"Initial data loaded\"\>"], "Print",
    3.6125881877929173`*^9, {3.6125884188699837`*^9, 3.612588438260029*^9}, 
    3.612588486739359*^9, 3.6125885300446997`*^9, 3.612588622480546*^9, 
    3.612588658644207*^9, {3.6125886956651382`*^9, 3.612588719022169*^9}, 
-   3.6131210300483093`*^9, 3.613124625790518*^9}]
+   3.6131210300483093`*^9, 3.6131246257486687`*^9, 3.613494700832747*^9, 
+   3.613495952604909*^9, 3.6134964049235563`*^9}]
 }, Open  ]],
 
 Cell[BoxData["True"], "Output",
@@ -6810,7 +7044,8 @@ Cell[BoxData["True"], "Output",
    3.6125881881597643`*^9, {3.6125884192904797`*^9, 3.612588438638845*^9}, 
    3.6125884871048803`*^9, 3.61258853048569*^9, 3.6125886231422987`*^9, 
    3.6125886590853977`*^9, {3.612588696122287*^9, 3.61258871933531*^9}, 
-   3.613121030363062*^9, 3.613124626004837*^9}]
+   3.613121030363062*^9, 3.613124626004837*^9, 3.613494701214632*^9, 
+   3.613495952913909*^9, 3.613496405198859*^9}]
 }, Open  ]],
 
 Cell[CellGroupData[{
@@ -6838,7 +7073,7 @@ Cell[BoxData[
   Editable->False]], "Print",
  CellChangeTimes->{3.612587833807386*^9, 3.612587953792933*^9, 
   3.612588054772398*^9, 3.612588188892107*^9, 3.612588734900889*^9, 
-  3.613121033864079*^9, 3.613124626530798*^9}],
+  3.613121033864079*^9, 3.613124626530798*^9, 3.613494701853182*^9}],
 
 Cell[BoxData[
  InterpretationBox[
@@ -6850,62 +7085,7 @@ Cell[BoxData[
   Editable->False]], "Print",
  CellChangeTimes->{3.612587833807386*^9, 3.612587953792933*^9, 
   3.612588054772398*^9, 3.612588188892107*^9, 3.612588734900889*^9, 
-  3.613121033864079*^9, 3.61312462653244*^9}],
-
-Cell[BoxData[
- InterpretationBox[
-  RowBox[{"\<\"LAPORTA STARTED: \"\>", "\[InvisibleSpace]", "1", 
-   "\[InvisibleSpace]", "\<\" integrals for evaluation\"\>"}],
-  SequenceForm["LAPORTA STARTED: ", 1, " integrals for evaluation"],
-  Editable->False]], "Print",
- CellChangeTimes->{3.612587833807386*^9, 3.612587953792933*^9, 
-  3.612588054772398*^9, 3.612588188892107*^9, 3.612588734900889*^9, 
-  3.613121033864079*^9, 3.6131246265336523`*^9}],
-
-Cell[BoxData[
- InterpretationBox[
-  RowBox[{"\<\"Maximal levels: \"\>", "\[InvisibleSpace]", 
-   RowBox[{"{", 
-    RowBox[{"{", 
-     RowBox[{"0", ",", "1"}], "}"}], "}"}]}],
-  SequenceForm["Maximal levels: ", {{0, 1}}],
-  Editable->False]], "Print",
- CellChangeTimes->{3.612587833807386*^9, 3.612587953792933*^9, 
-  3.612588054772398*^9, 3.612588188892107*^9, 3.612588734900889*^9, 
-  3.613121033864079*^9, 3.6131246265519114`*^9}],
-
-Cell[BoxData[
- RowBox[{"{", 
-  RowBox[{"1", ",", "1"}], "}"}]], "Print",
- CellChangeTimes->{3.612587833807386*^9, 3.612587953792933*^9, 
-  3.612588054772398*^9, 3.612588188892107*^9, 3.612588734900889*^9, 
-  3.613121033864079*^9, 3.613124626553233*^9}],
-
-Cell[BoxData[
- InterpretationBox[
-  RowBox[{"\<\"Preparing points, symmetries and \"\>", "\[InvisibleSpace]", 
-   "104", "\[InvisibleSpace]", "\<\" IBP's: \"\>", "\[InvisibleSpace]", 
-   "0.074765`5.325243331143883", "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
-  SequenceForm[
-  "Preparing points, symmetries and ", 104, " IBP's: ", 
-   0.074765`5.325243331143883, " seconds."],
-  Editable->False]], "Print",
- CellChangeTimes->{3.612587833807386*^9, 3.612587953792933*^9, 
-  3.612588054772398*^9, 3.612588188892107*^9, 3.612588734900889*^9, 
-  3.613121033864079*^9, 3.6131246266227627`*^9}],
-
-Cell[BoxData[
- InterpretationBox[
-  RowBox[{
-  "76", "\[InvisibleSpace]", "\<\" new relations produced: \"\>", 
-   "\[InvisibleSpace]", "0.58465`6.218440947513516", 
-   "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
-  SequenceForm[
-  76, " new relations produced: ", 0.58465`6.218440947513516, " seconds."],
-  Editable->False]], "Print",
- CellChangeTimes->{3.612587833807386*^9, 3.612587953792933*^9, 
-  3.612588054772398*^9, 3.612588188892107*^9, 3.612588734900889*^9, 
-  3.613121033864079*^9, 3.61312462720752*^9}],
+  3.613121033864079*^9, 3.613124626530798*^9, 3.613494701854827*^9}],
 
 Cell[BoxData[
  InterpretationBox[
@@ -6920,12 +7100,20 @@ Cell[BoxData[
   Editable->False]], "Print",
  CellChangeTimes->{3.612587833807386*^9, 3.612587953792933*^9, 
   3.612588054772398*^9, 3.612588188892107*^9, 3.612588734900889*^9, 
-  3.613121033864079*^9, 3.613124627226624*^9}],
+  3.613121033864079*^9, 3.613124626530798*^9, 3.613494701880443*^9}],
 
-Cell[BoxData["\<\"Sector complete\"\>"], "Print",
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{
+  "2", "\[InvisibleSpace]", "\<\" new relations produced: \"\>", 
+   "\[InvisibleSpace]", "0.007426`4.322299938386113", 
+   "\[InvisibleSpace]", "\<\" seconds\"\>"}],
+  SequenceForm[
+  2, " new relations produced: ", 0.007426`4.322299938386113, " seconds"],
+  Editable->False]], "Print",
  CellChangeTimes->{3.612587833807386*^9, 3.612587953792933*^9, 
   3.612588054772398*^9, 3.612588188892107*^9, 3.612588734900889*^9, 
-  3.613121033864079*^9, 3.613124627228085*^9}],
+  3.613121033864079*^9, 3.613124626530798*^9, 3.613494701882288*^9}],
 
 Cell[BoxData[
  InterpretationBox[
@@ -6938,20 +7126,20 @@ Cell[BoxData[
   Editable->False]], "Print",
  CellChangeTimes->{3.612587833807386*^9, 3.612587953792933*^9, 
   3.612588054772398*^9, 3.612588188892107*^9, 3.612588734900889*^9, 
-  3.613121033864079*^9, 3.61312462722962*^9}],
+  3.613121033864079*^9, 3.613124626530798*^9, 3.613494701883999*^9}],
 
 Cell[BoxData[
  InterpretationBox[
   RowBox[{
-  "4", "\[InvisibleSpace]", "\<\" new relations produced: \"\>", 
-   "\[InvisibleSpace]", "0.005946`4.225769898364894", 
+  "2", "\[InvisibleSpace]", "\<\" new relations produced: \"\>", 
+   "\[InvisibleSpace]", "0.003894`4.041940940679988", 
    "\[InvisibleSpace]", "\<\" seconds\"\>"}],
   SequenceForm[
-  4, " new relations produced: ", 0.005946`4.225769898364894, " seconds"],
+  2, " new relations produced: ", 0.003894`4.041940940679988, " seconds"],
   Editable->False]], "Print",
  CellChangeTimes->{3.612587833807386*^9, 3.612587953792933*^9, 
   3.612588054772398*^9, 3.612588188892107*^9, 3.612588734900889*^9, 
-  3.613121033864079*^9, 3.6131246272310343`*^9}],
+  3.613121033864079*^9, 3.613124626530798*^9, 3.613494701885688*^9}],
 
 Cell[BoxData[
  InterpretationBox[
@@ -6964,20 +7152,20 @@ Cell[BoxData[
   Editable->False]], "Print",
  CellChangeTimes->{3.612587833807386*^9, 3.612587953792933*^9, 
   3.612588054772398*^9, 3.612588188892107*^9, 3.612588734900889*^9, 
-  3.613121033864079*^9, 3.613124627232499*^9}],
+  3.613121033864079*^9, 3.613124626530798*^9, 3.613494701887167*^9}],
 
 Cell[BoxData[
  InterpretationBox[
   RowBox[{
-  "2", "\[InvisibleSpace]", "\<\" new relations produced: \"\>", 
-   "\[InvisibleSpace]", "0.002592`3.8651799906945308", 
+  "1", "\[InvisibleSpace]", "\<\" new relations produced: \"\>", 
+   "\[InvisibleSpace]", "0.000929`3.419560707489615", 
    "\[InvisibleSpace]", "\<\" seconds\"\>"}],
   SequenceForm[
-  2, " new relations produced: ", 0.002592`3.8651799906945308, " seconds"],
+  1, " new relations produced: ", 0.000929`3.419560707489615, " seconds"],
   Editable->False]], "Print",
  CellChangeTimes->{3.612587833807386*^9, 3.612587953792933*^9, 
   3.612588054772398*^9, 3.612588188892107*^9, 3.612588734900889*^9, 
-  3.613121033864079*^9, 3.61312462723393*^9}],
+  3.613121033864079*^9, 3.613124626530798*^9, 3.6134947018888893`*^9}],
 
 Cell[BoxData[
  InterpretationBox[
@@ -6990,20 +7178,20 @@ Cell[BoxData[
   Editable->False]], "Print",
  CellChangeTimes->{3.612587833807386*^9, 3.612587953792933*^9, 
   3.612588054772398*^9, 3.612588188892107*^9, 3.612588734900889*^9, 
-  3.613121033864079*^9, 3.613124627235424*^9}],
+  3.613121033864079*^9, 3.613124626530798*^9, 3.6134947018905563`*^9}],
 
 Cell[BoxData[
  InterpretationBox[
   RowBox[{
-  "3", "\[InvisibleSpace]", "\<\" new relations produced: \"\>", 
-   "\[InvisibleSpace]", "0.004646`4.11862419896019", 
+  "2", "\[InvisibleSpace]", "\<\" new relations produced: \"\>", 
+   "\[InvisibleSpace]", "0.003775`4.028461949461183", 
    "\[InvisibleSpace]", "\<\" seconds\"\>"}],
   SequenceForm[
-  3, " new relations produced: ", 0.004646`4.11862419896019, " seconds"],
+  2, " new relations produced: ", 0.003775`4.028461949461183, " seconds"],
   Editable->False]], "Print",
  CellChangeTimes->{3.612587833807386*^9, 3.612587953792933*^9, 
   3.612588054772398*^9, 3.612588188892107*^9, 3.612588734900889*^9, 
-  3.613121033864079*^9, 3.613124627236858*^9}],
+  3.613121033864079*^9, 3.613124626530798*^9, 3.613494701892249*^9}],
 
 Cell[BoxData[
  InterpretationBox[
@@ -7016,67 +7204,20 @@ Cell[BoxData[
   Editable->False]], "Print",
  CellChangeTimes->{3.612587833807386*^9, 3.612587953792933*^9, 
   3.612588054772398*^9, 3.612588188892107*^9, 3.612588734900889*^9, 
-  3.613121033864079*^9, 3.613124627238337*^9}],
-
-Cell[BoxData[
- InterpretationBox[
-  RowBox[{"\<\"LAPORTA STARTED: \"\>", "\[InvisibleSpace]", "9", 
-   "\[InvisibleSpace]", "\<\" integrals for evaluation\"\>"}],
-  SequenceForm["LAPORTA STARTED: ", 9, " integrals for evaluation"],
-  Editable->False]], "Print",
- CellChangeTimes->{3.612587833807386*^9, 3.612587953792933*^9, 
-  3.612588054772398*^9, 3.612588188892107*^9, 3.612588734900889*^9, 
-  3.613121033864079*^9, 3.613124627239738*^9}],
-
-Cell[BoxData[
- InterpretationBox[
-  RowBox[{"\<\"Maximal levels: \"\>", "\[InvisibleSpace]", 
-   RowBox[{"{", 
-    RowBox[{"{", 
-     RowBox[{"1", ",", "1"}], "}"}], "}"}]}],
-  SequenceForm["Maximal levels: ", {{1, 1}}],
-  Editable->False]], "Print",
- CellChangeTimes->{3.612587833807386*^9, 3.612587953792933*^9, 
-  3.612588054772398*^9, 3.612588188892107*^9, 3.612588734900889*^9, 
-  3.613121033864079*^9, 3.6131246272633877`*^9}],
-
-Cell[BoxData[
- RowBox[{"{", 
-  RowBox[{"1", ",", "1"}], "}"}]], "Print",
- CellChangeTimes->{3.612587833807386*^9, 3.612587953792933*^9, 
-  3.612588054772398*^9, 3.612588188892107*^9, 3.612588734900889*^9, 
-  3.613121033864079*^9, 3.613124627264822*^9}],
-
-Cell[BoxData[
- InterpretationBox[
-  RowBox[{"\<\"Preparing points, symmetries and \"\>", "\[InvisibleSpace]", 
-   "134", "\[InvisibleSpace]", "\<\" IBP's: \"\>", "\[InvisibleSpace]", 
-   "0.088851`5.400207313561189", "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
-  SequenceForm[
-  "Preparing points, symmetries and ", 134, " IBP's: ", 
-   0.088851`5.400207313561189, " seconds."],
-  Editable->False]], "Print",
- CellChangeTimes->{3.612587833807386*^9, 3.612587953792933*^9, 
-  3.612588054772398*^9, 3.612588188892107*^9, 3.612588734900889*^9, 
-  3.613121033864079*^9, 3.613124627338006*^9}],
+  3.613121033864079*^9, 3.613124626530798*^9, 3.613494701893983*^9}],
 
 Cell[BoxData[
  InterpretationBox[
   RowBox[{
-  "67", "\[InvisibleSpace]", "\<\" new relations produced: \"\>", 
-   "\[InvisibleSpace]", "0.408579`6.062821034650716", 
-   "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  "5", "\[InvisibleSpace]", "\<\" new relations produced: \"\>", 
+   "\[InvisibleSpace]", "0.011788`4.5229851206738605", 
+   "\[InvisibleSpace]", "\<\" seconds\"\>"}],
   SequenceForm[
-  67, " new relations produced: ", 0.408579`6.062821034650716, " seconds."],
+  5, " new relations produced: ", 0.011788`4.5229851206738605, " seconds"],
   Editable->False]], "Print",
  CellChangeTimes->{3.612587833807386*^9, 3.612587953792933*^9, 
   3.612588054772398*^9, 3.612588188892107*^9, 3.612588734900889*^9, 
-  3.613121033864079*^9, 3.613124627746695*^9}],
-
-Cell[BoxData["\<\"Sector complete\"\>"], "Print",
- CellChangeTimes->{3.612587833807386*^9, 3.612587953792933*^9, 
-  3.612588054772398*^9, 3.612588188892107*^9, 3.612588734900889*^9, 
-  3.613121033864079*^9, 3.613124627768965*^9}],
+  3.613121033864079*^9, 3.613124626530798*^9, 3.613494701895636*^9}],
 
 Cell[BoxData[
  InterpretationBox[
@@ -7089,67 +7230,20 @@ Cell[BoxData[
   Editable->False]], "Print",
  CellChangeTimes->{3.612587833807386*^9, 3.612587953792933*^9, 
   3.612588054772398*^9, 3.612588188892107*^9, 3.612588734900889*^9, 
-  3.613121033864079*^9, 3.61312462777059*^9}],
-
-Cell[BoxData[
- InterpretationBox[
-  RowBox[{"\<\"LAPORTA STARTED: \"\>", "\[InvisibleSpace]", "5", 
-   "\[InvisibleSpace]", "\<\" integrals for evaluation\"\>"}],
-  SequenceForm["LAPORTA STARTED: ", 5, " integrals for evaluation"],
-  Editable->False]], "Print",
- CellChangeTimes->{3.612587833807386*^9, 3.612587953792933*^9, 
-  3.612588054772398*^9, 3.612588188892107*^9, 3.612588734900889*^9, 
-  3.613121033864079*^9, 3.613124627772039*^9}],
-
-Cell[BoxData[
- InterpretationBox[
-  RowBox[{"\<\"Maximal levels: \"\>", "\[InvisibleSpace]", 
-   RowBox[{"{", 
-    RowBox[{"{", 
-     RowBox[{"1", ",", "1"}], "}"}], "}"}]}],
-  SequenceForm["Maximal levels: ", {{1, 1}}],
-  Editable->False]], "Print",
- CellChangeTimes->{3.612587833807386*^9, 3.612587953792933*^9, 
-  3.612588054772398*^9, 3.612588188892107*^9, 3.612588734900889*^9, 
-  3.613121033864079*^9, 3.6131246277948236`*^9}],
-
-Cell[BoxData[
- RowBox[{"{", 
-  RowBox[{"1", ",", "1"}], "}"}]], "Print",
- CellChangeTimes->{3.612587833807386*^9, 3.612587953792933*^9, 
-  3.612588054772398*^9, 3.612588188892107*^9, 3.612588734900889*^9, 
-  3.613121033864079*^9, 3.613124627796246*^9}],
-
-Cell[BoxData[
- InterpretationBox[
-  RowBox[{"\<\"Preparing points, symmetries and \"\>", "\[InvisibleSpace]", 
-   "136", "\[InvisibleSpace]", "\<\" IBP's: \"\>", "\[InvisibleSpace]", 
-   "0.091017`5.410667510175932", "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
-  SequenceForm[
-  "Preparing points, symmetries and ", 136, " IBP's: ", 
-   0.091017`5.410667510175932, " seconds."],
-  Editable->False]], "Print",
- CellChangeTimes->{3.612587833807386*^9, 3.612587953792933*^9, 
-  3.612588054772398*^9, 3.612588188892107*^9, 3.612588734900889*^9, 
-  3.613121033864079*^9, 3.613124627870352*^9}],
+  3.613121033864079*^9, 3.613124626530798*^9, 3.613494701897295*^9}],
 
 Cell[BoxData[
  InterpretationBox[
   RowBox[{
-  "40", "\[InvisibleSpace]", "\<\" new relations produced: \"\>", 
-   "\[InvisibleSpace]", "0.232867`5.818652941741512", 
-   "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  "10", "\[InvisibleSpace]", "\<\" new relations produced: \"\>", 
+   "\[InvisibleSpace]", "0.025042`4.850214004706795", 
+   "\[InvisibleSpace]", "\<\" seconds\"\>"}],
   SequenceForm[
-  40, " new relations produced: ", 0.232867`5.818652941741512, " seconds."],
+  10, " new relations produced: ", 0.025042`4.850214004706795, " seconds"],
   Editable->False]], "Print",
  CellChangeTimes->{3.612587833807386*^9, 3.612587953792933*^9, 
   3.612588054772398*^9, 3.612588188892107*^9, 3.612588734900889*^9, 
-  3.613121033864079*^9, 3.613124628103345*^9}],
-
-Cell[BoxData["\<\"Sector complete\"\>"], "Print",
- CellChangeTimes->{3.612587833807386*^9, 3.612587953792933*^9, 
-  3.612588054772398*^9, 3.612588188892107*^9, 3.612588734900889*^9, 
-  3.613121033864079*^9, 3.613124628125094*^9}],
+  3.613121033864079*^9, 3.613124626530798*^9, 3.613494701928054*^9}],
 
 Cell[BoxData[
  InterpretationBox[
@@ -7162,67 +7256,20 @@ Cell[BoxData[
   Editable->False]], "Print",
  CellChangeTimes->{3.612587833807386*^9, 3.612587953792933*^9, 
   3.612588054772398*^9, 3.612588188892107*^9, 3.612588734900889*^9, 
-  3.613121033864079*^9, 3.613124628126766*^9}],
-
-Cell[BoxData[
- InterpretationBox[
-  RowBox[{"\<\"LAPORTA STARTED: \"\>", "\[InvisibleSpace]", "7", 
-   "\[InvisibleSpace]", "\<\" integrals for evaluation\"\>"}],
-  SequenceForm["LAPORTA STARTED: ", 7, " integrals for evaluation"],
-  Editable->False]], "Print",
- CellChangeTimes->{3.612587833807386*^9, 3.612587953792933*^9, 
-  3.612588054772398*^9, 3.612588188892107*^9, 3.612588734900889*^9, 
-  3.613121033864079*^9, 3.6131246281282454`*^9}],
-
-Cell[BoxData[
- InterpretationBox[
-  RowBox[{"\<\"Maximal levels: \"\>", "\[InvisibleSpace]", 
-   RowBox[{"{", 
-    RowBox[{"{", 
-     RowBox[{"1", ",", "1"}], "}"}], "}"}]}],
-  SequenceForm["Maximal levels: ", {{1, 1}}],
-  Editable->False]], "Print",
- CellChangeTimes->{3.612587833807386*^9, 3.612587953792933*^9, 
-  3.612588054772398*^9, 3.612588188892107*^9, 3.612588734900889*^9, 
-  3.613121033864079*^9, 3.613124628149934*^9}],
-
-Cell[BoxData[
- RowBox[{"{", 
-  RowBox[{"1", ",", "1"}], "}"}]], "Print",
- CellChangeTimes->{3.612587833807386*^9, 3.612587953792933*^9, 
-  3.612588054772398*^9, 3.612588188892107*^9, 3.612588734900889*^9, 
-  3.613121033864079*^9, 3.613124628151496*^9}],
-
-Cell[BoxData[
- InterpretationBox[
-  RowBox[{"\<\"Preparing points, symmetries and \"\>", "\[InvisibleSpace]", 
-   "131", "\[InvisibleSpace]", "\<\" IBP's: \"\>", "\[InvisibleSpace]", 
-   "0.093371`5.4217570036057765", "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
-  SequenceForm[
-  "Preparing points, symmetries and ", 131, " IBP's: ", 
-   0.093371`5.4217570036057765, " seconds."],
-  Editable->False]], "Print",
- CellChangeTimes->{3.612587833807386*^9, 3.612587953792933*^9, 
-  3.612588054772398*^9, 3.612588188892107*^9, 3.612588734900889*^9, 
-  3.613121033864079*^9, 3.613124628227202*^9}],
+  3.613121033864079*^9, 3.613124626530798*^9, 3.613494701930361*^9}],
 
 Cell[BoxData[
  InterpretationBox[
   RowBox[{
-  "18", "\[InvisibleSpace]", "\<\" new relations produced: \"\>", 
-   "\[InvisibleSpace]", "0.077873`5.342931899389621", 
-   "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  "4", "\[InvisibleSpace]", "\<\" new relations produced: \"\>", 
+   "\[InvisibleSpace]", "0.00592`4.223866700218893", 
+   "\[InvisibleSpace]", "\<\" seconds\"\>"}],
   SequenceForm[
-  18, " new relations produced: ", 0.077873`5.342931899389621, " seconds."],
+  4, " new relations produced: ", 0.00592`4.223866700218893, " seconds"],
   Editable->False]], "Print",
  CellChangeTimes->{3.612587833807386*^9, 3.612587953792933*^9, 
   3.612588054772398*^9, 3.612588188892107*^9, 3.612588734900889*^9, 
-  3.613121033864079*^9, 3.6131246283051777`*^9}],
-
-Cell[BoxData["\<\"Sector complete\"\>"], "Print",
- CellChangeTimes->{3.612587833807386*^9, 3.612587953792933*^9, 
-  3.612588054772398*^9, 3.612588188892107*^9, 3.612588734900889*^9, 
-  3.613121033864079*^9, 3.613124628326104*^9}],
+  3.613121033864079*^9, 3.613124626530798*^9, 3.613494701931904*^9}],
 
 Cell[BoxData[
  InterpretationBox[
@@ -7235,20 +7282,20 @@ Cell[BoxData[
   Editable->False]], "Print",
  CellChangeTimes->{3.612587833807386*^9, 3.612587953792933*^9, 
   3.612588054772398*^9, 3.612588188892107*^9, 3.612588734900889*^9, 
-  3.613121033864079*^9, 3.613124628327848*^9}],
+  3.613121033864079*^9, 3.613124626530798*^9, 3.61349470193362*^9}],
 
 Cell[BoxData[
  InterpretationBox[
   RowBox[{
-  "8", "\[InvisibleSpace]", "\<\" new relations produced: \"\>", 
-   "\[InvisibleSpace]", "0.009034`4.407425079721349", 
+  "4", "\[InvisibleSpace]", "\<\" new relations produced: \"\>", 
+   "\[InvisibleSpace]", "0.003477`3.9927496841792314", 
    "\[InvisibleSpace]", "\<\" seconds\"\>"}],
   SequenceForm[
-  8, " new relations produced: ", 0.009034`4.407425079721349, " seconds"],
+  4, " new relations produced: ", 0.003477`3.9927496841792314, " seconds"],
   Editable->False]], "Print",
  CellChangeTimes->{3.612587833807386*^9, 3.612587953792933*^9, 
   3.612588054772398*^9, 3.612588188892107*^9, 3.612588734900889*^9, 
-  3.613121033864079*^9, 3.61312462832943*^9}],
+  3.613121033864079*^9, 3.613124626530798*^9, 3.613494701935388*^9}],
 
 Cell[BoxData[
  InterpretationBox[
@@ -7261,20 +7308,20 @@ Cell[BoxData[
   Editable->False]], "Print",
  CellChangeTimes->{3.612587833807386*^9, 3.612587953792933*^9, 
   3.612588054772398*^9, 3.612588188892107*^9, 3.612588734900889*^9, 
-  3.613121033864079*^9, 3.613124628331006*^9}],
+  3.613121033864079*^9, 3.613124626530798*^9, 3.6134947019370337`*^9}],
 
 Cell[BoxData[
  InterpretationBox[
   RowBox[{
-  "9", "\[InvisibleSpace]", "\<\" new relations produced: \"\>", 
-   "\[InvisibleSpace]", "0.011153`4.498936695696418", 
+  "4", "\[InvisibleSpace]", "\<\" new relations produced: \"\>", 
+   "\[InvisibleSpace]", "0.004783`4.1312453743679365", 
    "\[InvisibleSpace]", "\<\" seconds\"\>"}],
   SequenceForm[
-  9, " new relations produced: ", 0.011153`4.498936695696418, " seconds"],
+  4, " new relations produced: ", 0.004783`4.1312453743679365, " seconds"],
   Editable->False]], "Print",
  CellChangeTimes->{3.612587833807386*^9, 3.612587953792933*^9, 
   3.612588054772398*^9, 3.612588188892107*^9, 3.612588734900889*^9, 
-  3.613121033864079*^9, 3.613124628332515*^9}],
+  3.613121033864079*^9, 3.613124626530798*^9, 3.6134947019386673`*^9}],
 
 Cell[BoxData[
  InterpretationBox[
@@ -7287,133 +7334,20 @@ Cell[BoxData[
   Editable->False]], "Print",
  CellChangeTimes->{3.612587833807386*^9, 3.612587953792933*^9, 
   3.612588054772398*^9, 3.612588188892107*^9, 3.612588734900889*^9, 
-  3.613121033864079*^9, 3.613124628334105*^9}],
-
-Cell[BoxData[
- InterpretationBox[
-  RowBox[{"\<\"LAPORTA STARTED: \"\>", "\[InvisibleSpace]", "20", 
-   "\[InvisibleSpace]", "\<\" integrals for evaluation\"\>"}],
-  SequenceForm["LAPORTA STARTED: ", 20, " integrals for evaluation"],
-  Editable->False]], "Print",
- CellChangeTimes->{3.612587833807386*^9, 3.612587953792933*^9, 
-  3.612588054772398*^9, 3.612588188892107*^9, 3.612588734900889*^9, 
-  3.613121033864079*^9, 3.6131246283355618`*^9}],
-
-Cell[BoxData[
- InterpretationBox[
-  RowBox[{"\<\"Maximal levels: \"\>", "\[InvisibleSpace]", 
-   RowBox[{"{", 
-    RowBox[{"{", 
-     RowBox[{"2", ",", "1"}], "}"}], "}"}]}],
-  SequenceForm["Maximal levels: ", {{2, 1}}],
-  Editable->False]], "Print",
- CellChangeTimes->{3.612587833807386*^9, 3.612587953792933*^9, 
-  3.612588054772398*^9, 3.612588188892107*^9, 3.612588734900889*^9, 
-  3.613121033864079*^9, 3.6131246283577642`*^9}],
-
-Cell[BoxData[
- RowBox[{"{", 
-  RowBox[{"1", ",", "1"}], "}"}]], "Print",
- CellChangeTimes->{3.612587833807386*^9, 3.612587953792933*^9, 
-  3.612588054772398*^9, 3.612588188892107*^9, 3.612588734900889*^9, 
-  3.613121033864079*^9, 3.6131246283592463`*^9}],
-
-Cell[BoxData[
- InterpretationBox[
-  RowBox[{"\<\"Preparing points, symmetries and \"\>", "\[InvisibleSpace]", 
-   "147", "\[InvisibleSpace]", "\<\" IBP's: \"\>", "\[InvisibleSpace]", 
-   "0.102557`5.462510301863173", "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
-  SequenceForm[
-  "Preparing points, symmetries and ", 147, " IBP's: ", 
-   0.102557`5.462510301863173, " seconds."],
-  Editable->False]], "Print",
- CellChangeTimes->{3.612587833807386*^9, 3.612587953792933*^9, 
-  3.612588054772398*^9, 3.612588188892107*^9, 3.612588734900889*^9, 
-  3.613121033864079*^9, 3.613124628459709*^9}],
+  3.613121033864079*^9, 3.613124626530798*^9, 3.613494701940248*^9}],
 
 Cell[BoxData[
  InterpretationBox[
   RowBox[{
-  "119", "\[InvisibleSpace]", "\<\" new relations produced: \"\>", 
-   "\[InvisibleSpace]", "0.684596`6.286979350782488", 
-   "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  "10", "\[InvisibleSpace]", "\<\" new relations produced: \"\>", 
+   "\[InvisibleSpace]", "0.013424`4.579426936980599", 
+   "\[InvisibleSpace]", "\<\" seconds\"\>"}],
   SequenceForm[
-  119, " new relations produced: ", 0.684596`6.286979350782488, " seconds."],
+  10, " new relations produced: ", 0.013424`4.579426936980599, " seconds"],
   Editable->False]], "Print",
  CellChangeTimes->{3.612587833807386*^9, 3.612587953792933*^9, 
   3.612588054772398*^9, 3.612588188892107*^9, 3.612588734900889*^9, 
-  3.613121033864079*^9, 3.613124629144463*^9}],
-
-Cell[BoxData[
- RowBox[{"{", 
-  RowBox[{"1", ",", "2"}], "}"}]], "Print",
- CellChangeTimes->{3.612587833807386*^9, 3.612587953792933*^9, 
-  3.612588054772398*^9, 3.612588188892107*^9, 3.612588734900889*^9, 
-  3.613121033864079*^9, 3.613124629166171*^9}],
-
-Cell[BoxData[
- InterpretationBox[
-  RowBox[{"\<\"Preparing points, symmetries and \"\>", "\[InvisibleSpace]", 
-   "208", "\[InvisibleSpace]", "\<\" IBP's: \"\>", "\[InvisibleSpace]", 
-   "0.123346`5.542670063770087", "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
-  SequenceForm[
-  "Preparing points, symmetries and ", 208, " IBP's: ", 
-   0.123346`5.542670063770087, " seconds."],
-  Editable->False]], "Print",
- CellChangeTimes->{3.612587833807386*^9, 3.612587953792933*^9, 
-  3.612588054772398*^9, 3.612588188892107*^9, 3.612588734900889*^9, 
-  3.613121033864079*^9, 3.613124629268194*^9}],
-
-Cell[BoxData[
- InterpretationBox[
-  RowBox[{
-  "135", "\[InvisibleSpace]", "\<\" new relations produced: \"\>", 
-   "\[InvisibleSpace]", "0.935403`6.422543751928579", 
-   "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
-  SequenceForm[
-  135, " new relations produced: ", 0.935403`6.422543751928579, " seconds."],
-  Editable->False]], "Print",
- CellChangeTimes->{3.612587833807386*^9, 3.612587953792933*^9, 
-  3.612588054772398*^9, 3.612588188892107*^9, 3.612588734900889*^9, 
-  3.613121033864079*^9, 3.61312463020367*^9}],
-
-Cell[BoxData[
- RowBox[{"{", 
-  RowBox[{"2", ",", "1"}], "}"}]], "Print",
- CellChangeTimes->{3.612587833807386*^9, 3.612587953792933*^9, 
-  3.612588054772398*^9, 3.612588188892107*^9, 3.612588734900889*^9, 
-  3.613121033864079*^9, 3.613124630224907*^9}],
-
-Cell[BoxData[
- InterpretationBox[
-  RowBox[{"\<\"Preparing points, symmetries and \"\>", "\[InvisibleSpace]", 
-   "268", "\[InvisibleSpace]", "\<\" IBP's: \"\>", "\[InvisibleSpace]", 
-   "0.182124`5.711912173671831", "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
-  SequenceForm[
-  "Preparing points, symmetries and ", 268, " IBP's: ", 
-   0.182124`5.711912173671831, " seconds."],
-  Editable->False]], "Print",
- CellChangeTimes->{3.612587833807386*^9, 3.612587953792933*^9, 
-  3.612588054772398*^9, 3.612588188892107*^9, 3.612588734900889*^9, 
-  3.613121033864079*^9, 3.613124630386161*^9}],
-
-Cell[BoxData[
- InterpretationBox[
-  RowBox[{
-  "78", "\[InvisibleSpace]", "\<\" new relations produced: \"\>", 
-   "\[InvisibleSpace]", "0.394893`6.048024428857441", 
-   "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
-  SequenceForm[
-  78, " new relations produced: ", 0.394893`6.048024428857441, " seconds."],
-  Editable->False]], "Print",
- CellChangeTimes->{3.612587833807386*^9, 3.612587953792933*^9, 
-  3.612588054772398*^9, 3.612588188892107*^9, 3.612588734900889*^9, 
-  3.613121033864079*^9, 3.613124630781176*^9}],
-
-Cell[BoxData["\<\"Sector complete\"\>"], "Print",
- CellChangeTimes->{3.612587833807386*^9, 3.612587953792933*^9, 
-  3.612588054772398*^9, 3.612588188892107*^9, 3.612588734900889*^9, 
-  3.613121033864079*^9, 3.6131246308067007`*^9}],
+  3.613121033864079*^9, 3.613124626530798*^9, 3.61349470194188*^9}],
 
 Cell[BoxData[
  InterpretationBox[
@@ -7426,118 +7360,7 @@ Cell[BoxData[
   Editable->False]], "Print",
  CellChangeTimes->{3.612587833807386*^9, 3.612587953792933*^9, 
   3.612588054772398*^9, 3.612588188892107*^9, 3.612588734900889*^9, 
-  3.613121033864079*^9, 3.613124630808619*^9}],
-
-Cell[BoxData[
- InterpretationBox[
-  RowBox[{"\<\"LAPORTA STARTED: \"\>", "\[InvisibleSpace]", "21", 
-   "\[InvisibleSpace]", "\<\" integrals for evaluation\"\>"}],
-  SequenceForm["LAPORTA STARTED: ", 21, " integrals for evaluation"],
-  Editable->False]], "Print",
- CellChangeTimes->{3.612587833807386*^9, 3.612587953792933*^9, 
-  3.612588054772398*^9, 3.612588188892107*^9, 3.612588734900889*^9, 
-  3.613121033864079*^9, 3.613124630811117*^9}],
-
-Cell[BoxData[
- InterpretationBox[
-  RowBox[{"\<\"Maximal levels: \"\>", "\[InvisibleSpace]", 
-   RowBox[{"{", 
-    RowBox[{
-     RowBox[{"{", 
-      RowBox[{"1", ",", "1"}], "}"}], ",", 
-     RowBox[{"{", 
-      RowBox[{"2", ",", "0"}], "}"}]}], "}"}]}],
-  SequenceForm["Maximal levels: ", {{1, 1}, {2, 0}}],
-  Editable->False]], "Print",
- CellChangeTimes->{3.612587833807386*^9, 3.612587953792933*^9, 
-  3.612588054772398*^9, 3.612588188892107*^9, 3.612588734900889*^9, 
-  3.613121033864079*^9, 3.613124630834321*^9}],
-
-Cell[BoxData[
- RowBox[{"{", 
-  RowBox[{"1", ",", "1"}], "}"}]], "Print",
- CellChangeTimes->{3.612587833807386*^9, 3.612587953792933*^9, 
-  3.612588054772398*^9, 3.612588188892107*^9, 3.612588734900889*^9, 
-  3.613121033864079*^9, 3.613124630835805*^9}],
-
-Cell[BoxData[
- InterpretationBox[
-  RowBox[{"\<\"Preparing points, symmetries and \"\>", "\[InvisibleSpace]", 
-   "150", "\[InvisibleSpace]", "\<\" IBP's: \"\>", "\[InvisibleSpace]", 
-   "0.101835`5.459442061226045", "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
-  SequenceForm[
-  "Preparing points, symmetries and ", 150, " IBP's: ", 
-   0.101835`5.459442061226045, " seconds."],
-  Editable->False]], "Print",
- CellChangeTimes->{3.612587833807386*^9, 3.612587953792933*^9, 
-  3.612588054772398*^9, 3.612588188892107*^9, 3.612588734900889*^9, 
-  3.613121033864079*^9, 3.6131246309365997`*^9}],
-
-Cell[BoxData[
- InterpretationBox[
-  RowBox[{
-  "121", "\[InvisibleSpace]", "\<\" new relations produced: \"\>", 
-   "\[InvisibleSpace]", "1.138281`6.50779448023426", 
-   "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
-  SequenceForm[
-  121, " new relations produced: ", 1.138281`6.50779448023426, " seconds."],
-  Editable->False]], "Print",
- CellChangeTimes->{3.612587833807386*^9, 3.612587953792933*^9, 
-  3.612588054772398*^9, 3.612588188892107*^9, 3.612588734900889*^9, 
-  3.613121033864079*^9, 3.613124632074937*^9}],
-
-Cell[BoxData[
- RowBox[{"{", 
-  RowBox[{"1", ",", "2"}], "}"}]], "Print",
- CellChangeTimes->{3.612587833807386*^9, 3.612587953792933*^9, 
-  3.612588054772398*^9, 3.612588188892107*^9, 3.612588734900889*^9, 
-  3.613121033864079*^9, 3.6131246320953608`*^9}],
-
-Cell[BoxData[
- InterpretationBox[
-  RowBox[{"\<\"Preparing points, symmetries and \"\>", "\[InvisibleSpace]", 
-   "213", "\[InvisibleSpace]", "\<\" IBP's: \"\>", "\[InvisibleSpace]", 
-   "0.122723`5.540470956687588", "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
-  SequenceForm[
-  "Preparing points, symmetries and ", 213, " IBP's: ", 
-   0.122723`5.540470956687588, " seconds."],
-  Editable->False]], "Print",
- CellChangeTimes->{3.612587833807386*^9, 3.612587953792933*^9, 
-  3.612588054772398*^9, 3.612588188892107*^9, 3.612588734900889*^9, 
-  3.613121033864079*^9, 3.6131246321980743`*^9}],
-
-Cell[BoxData[
- InterpretationBox[
-  RowBox[{
-  "140", "\[InvisibleSpace]", "\<\" new relations produced: \"\>", 
-   "\[InvisibleSpace]", "1.79442`6.705469094597651", 
-   "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
-  SequenceForm[
-  140, " new relations produced: ", 1.79442`6.705469094597651, " seconds."],
-  Editable->False]], "Print",
- CellChangeTimes->{3.612587833807386*^9, 3.612587953792933*^9, 
-  3.612588054772398*^9, 3.612588188892107*^9, 3.612588734900889*^9, 
-  3.613121033864079*^9, 3.613124633992609*^9}],
-
-Cell[BoxData[
- RowBox[{"{", 
-  RowBox[{"2", ",", "1"}], "}"}]], "Print",
- CellChangeTimes->{3.612587833807386*^9, 3.612587953792933*^9, 
-  3.612588054772398*^9, 3.612588188892107*^9, 3.612588734900889*^9, 
-  3.613121033864079*^9, 3.613124634012987*^9}],
-
-Cell[BoxData[
- InterpretationBox[
-  RowBox[{"\<\"Preparing points, symmetries and \"\>", "\[InvisibleSpace]", 
-   "280", "\[InvisibleSpace]", "\<\" IBP's: \"\>", "\[InvisibleSpace]", 
-   "0.182375`5.712510298397482", "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
-  SequenceForm[
-  "Preparing points, symmetries and ", 280, " IBP's: ", 
-   0.182375`5.712510298397482, " seconds."],
-  Editable->False]], "Print",
- CellChangeTimes->{3.612587833807386*^9, 3.612587953792933*^9, 
-  3.612588054772398*^9, 3.612588188892107*^9, 3.612588734900889*^9, 
-  3.613121033864079*^9, 3.6131246341753693`*^9}],
+  3.613121033864079*^9, 3.613124626530798*^9, 3.61349470194349*^9}],
 
 Cell[BoxData[
  InterpretationBox[
@@ -7552,25 +7375,20 @@ Cell[BoxData[
   Editable->False]], "Print",
  CellChangeTimes->{3.612587833807386*^9, 3.612587953792933*^9, 
   3.612588054772398*^9, 3.612588188892107*^9, 3.612588734900889*^9, 
-  3.613121033864079*^9, 3.613124634665485*^9}],
+  3.613121033864079*^9, 3.613124626530798*^9, 3.613494701945319*^9}],
 
 Cell[BoxData[
  InterpretationBox[
   RowBox[{
-  "65", "\[InvisibleSpace]", "\<\" new relations produced: \"\>", 
-   "\[InvisibleSpace]", "0.491422`6.1429995885882045", 
-   "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  "3", "\[InvisibleSpace]", "\<\" new relations produced: \"\>", 
+   "\[InvisibleSpace]", "0.009611`4.434313570746988", 
+   "\[InvisibleSpace]", "\<\" seconds\"\>"}],
   SequenceForm[
-  65, " new relations produced: ", 0.491422`6.1429995885882045, " seconds."],
+  3, " new relations produced: ", 0.009611`4.434313570746988, " seconds"],
   Editable->False]], "Print",
  CellChangeTimes->{3.612587833807386*^9, 3.612587953792933*^9, 
   3.612588054772398*^9, 3.612588188892107*^9, 3.612588734900889*^9, 
-  3.613121033864079*^9, 3.613124634686129*^9}],
-
-Cell[BoxData["\<\"Sector complete\"\>"], "Print",
- CellChangeTimes->{3.612587833807386*^9, 3.612587953792933*^9, 
-  3.612588054772398*^9, 3.612588188892107*^9, 3.612588734900889*^9, 
-  3.613121033864079*^9, 3.613124634717626*^9}],
+  3.613121033864079*^9, 3.613124626530798*^9, 3.6134947019469843`*^9}],
 
 Cell[BoxData[
  InterpretationBox[
@@ -7583,133 +7401,20 @@ Cell[BoxData[
   Editable->False]], "Print",
  CellChangeTimes->{3.612587833807386*^9, 3.612587953792933*^9, 
   3.612588054772398*^9, 3.612588188892107*^9, 3.612588734900889*^9, 
-  3.613121033864079*^9, 3.6131246347193336`*^9}],
-
-Cell[BoxData[
- InterpretationBox[
-  RowBox[{"\<\"LAPORTA STARTED: \"\>", "\[InvisibleSpace]", "19", 
-   "\[InvisibleSpace]", "\<\" integrals for evaluation\"\>"}],
-  SequenceForm["LAPORTA STARTED: ", 19, " integrals for evaluation"],
-  Editable->False]], "Print",
- CellChangeTimes->{3.612587833807386*^9, 3.612587953792933*^9, 
-  3.612588054772398*^9, 3.612588188892107*^9, 3.612588734900889*^9, 
-  3.613121033864079*^9, 3.613124634720854*^9}],
-
-Cell[BoxData[
- InterpretationBox[
-  RowBox[{"\<\"Maximal levels: \"\>", "\[InvisibleSpace]", 
-   RowBox[{"{", 
-    RowBox[{"{", 
-     RowBox[{"2", ",", "1"}], "}"}], "}"}]}],
-  SequenceForm["Maximal levels: ", {{2, 1}}],
-  Editable->False]], "Print",
- CellChangeTimes->{3.612587833807386*^9, 3.612587953792933*^9, 
-  3.612588054772398*^9, 3.612588188892107*^9, 3.612588734900889*^9, 
-  3.613121033864079*^9, 3.613124634744684*^9}],
-
-Cell[BoxData[
- RowBox[{"{", 
-  RowBox[{"1", ",", "1"}], "}"}]], "Print",
- CellChangeTimes->{3.612587833807386*^9, 3.612587953792933*^9, 
-  3.612588054772398*^9, 3.612588188892107*^9, 3.612588734900889*^9, 
-  3.613121033864079*^9, 3.613124634746118*^9}],
-
-Cell[BoxData[
- InterpretationBox[
-  RowBox[{"\<\"Preparing points, symmetries and \"\>", "\[InvisibleSpace]", 
-   "150", "\[InvisibleSpace]", "\<\" IBP's: \"\>", "\[InvisibleSpace]", 
-   "0.102711`5.463161951051177", "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
-  SequenceForm[
-  "Preparing points, symmetries and ", 150, " IBP's: ", 
-   0.102711`5.463161951051177, " seconds."],
-  Editable->False]], "Print",
- CellChangeTimes->{3.612587833807386*^9, 3.612587953792933*^9, 
-  3.612588054772398*^9, 3.612588188892107*^9, 3.612588734900889*^9, 
-  3.613121033864079*^9, 3.6131246348478727`*^9}],
+  3.613121033864079*^9, 3.613124626530798*^9, 3.613494701948635*^9}],
 
 Cell[BoxData[
  InterpretationBox[
   RowBox[{
-  "105", "\[InvisibleSpace]", "\<\" new relations produced: \"\>", 
-   "\[InvisibleSpace]", "0.792421`6.350500969781049", 
-   "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  "4", "\[InvisibleSpace]", "\<\" new relations produced: \"\>", 
+   "\[InvisibleSpace]", "0.006845`4.28691844596598", 
+   "\[InvisibleSpace]", "\<\" seconds\"\>"}],
   SequenceForm[
-  105, " new relations produced: ", 0.792421`6.350500969781049, " seconds."],
+  4, " new relations produced: ", 0.006845`4.28691844596598, " seconds"],
   Editable->False]], "Print",
  CellChangeTimes->{3.612587833807386*^9, 3.612587953792933*^9, 
   3.612588054772398*^9, 3.612588188892107*^9, 3.612588734900889*^9, 
-  3.613121033864079*^9, 3.613124635640386*^9}],
-
-Cell[BoxData[
- RowBox[{"{", 
-  RowBox[{"1", ",", "2"}], "}"}]], "Print",
- CellChangeTimes->{3.612587833807386*^9, 3.612587953792933*^9, 
-  3.612588054772398*^9, 3.612588188892107*^9, 3.612588734900889*^9, 
-  3.613121033864079*^9, 3.613124635660874*^9}],
-
-Cell[BoxData[
- InterpretationBox[
-  RowBox[{"\<\"Preparing points, symmetries and \"\>", "\[InvisibleSpace]", 
-   "213", "\[InvisibleSpace]", "\<\" IBP's: \"\>", "\[InvisibleSpace]", 
-   "0.124971`5.548354238494687", "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
-  SequenceForm[
-  "Preparing points, symmetries and ", 213, " IBP's: ", 
-   0.124971`5.548354238494687, " seconds."],
-  Editable->False]], "Print",
- CellChangeTimes->{3.612587833807386*^9, 3.612587953792933*^9, 
-  3.612588054772398*^9, 3.612588188892107*^9, 3.612588734900889*^9, 
-  3.613121033864079*^9, 3.613124635765712*^9}],
-
-Cell[BoxData[
- InterpretationBox[
-  RowBox[{
-  "130", "\[InvisibleSpace]", "\<\" new relations produced: \"\>", 
-   "\[InvisibleSpace]", "1.416908`6.602886645868026", 
-   "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
-  SequenceForm[
-  130, " new relations produced: ", 1.416908`6.602886645868026, " seconds."],
-  Editable->False]], "Print",
- CellChangeTimes->{3.612587833807386*^9, 3.612587953792933*^9, 
-  3.612588054772398*^9, 3.612588188892107*^9, 3.612588734900889*^9, 
-  3.613121033864079*^9, 3.613124637183152*^9}],
-
-Cell[BoxData[
- RowBox[{"{", 
-  RowBox[{"2", ",", "1"}], "}"}]], "Print",
- CellChangeTimes->{3.612587833807386*^9, 3.612587953792933*^9, 
-  3.612588054772398*^9, 3.612588188892107*^9, 3.612588734900889*^9, 
-  3.613121033864079*^9, 3.613124637203721*^9}],
-
-Cell[BoxData[
- InterpretationBox[
-  RowBox[{"\<\"Preparing points, symmetries and \"\>", "\[InvisibleSpace]", 
-   "280", "\[InvisibleSpace]", "\<\" IBP's: \"\>", "\[InvisibleSpace]", 
-   "0.184024`5.7164194599177875", "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
-  SequenceForm[
-  "Preparing points, symmetries and ", 280, " IBP's: ", 
-   0.184024`5.7164194599177875, " seconds."],
-  Editable->False]], "Print",
- CellChangeTimes->{3.612587833807386*^9, 3.612587953792933*^9, 
-  3.612588054772398*^9, 3.612588188892107*^9, 3.612588734900889*^9, 
-  3.613121033864079*^9, 3.613124637367198*^9}],
-
-Cell[BoxData[
- InterpretationBox[
-  RowBox[{
-  "75", "\[InvisibleSpace]", "\<\" new relations produced: \"\>", 
-   "\[InvisibleSpace]", "0.472425`6.125877865237543", 
-   "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
-  SequenceForm[
-  75, " new relations produced: ", 0.472425`6.125877865237543, " seconds."],
-  Editable->False]], "Print",
- CellChangeTimes->{3.612587833807386*^9, 3.612587953792933*^9, 
-  3.612588054772398*^9, 3.612588188892107*^9, 3.612588734900889*^9, 
-  3.613121033864079*^9, 3.6131246378396606`*^9}],
-
-Cell[BoxData["\<\"Sector complete\"\>"], "Print",
- CellChangeTimes->{3.612587833807386*^9, 3.612587953792933*^9, 
-  3.612588054772398*^9, 3.612588188892107*^9, 3.612588734900889*^9, 
-  3.613121033864079*^9, 3.613124637860042*^9}],
+  3.613121033864079*^9, 3.613124626530798*^9, 3.6134947019781322`*^9}],
 
 Cell[BoxData[
  InterpretationBox[
@@ -7722,133 +7427,20 @@ Cell[BoxData[
   Editable->False]], "Print",
  CellChangeTimes->{3.612587833807386*^9, 3.612587953792933*^9, 
   3.612588054772398*^9, 3.612588188892107*^9, 3.612588734900889*^9, 
-  3.613121033864079*^9, 3.6131246378617363`*^9}],
-
-Cell[BoxData[
- InterpretationBox[
-  RowBox[{"\<\"LAPORTA STARTED: \"\>", "\[InvisibleSpace]", "25", 
-   "\[InvisibleSpace]", "\<\" integrals for evaluation\"\>"}],
-  SequenceForm["LAPORTA STARTED: ", 25, " integrals for evaluation"],
-  Editable->False]], "Print",
- CellChangeTimes->{3.612587833807386*^9, 3.612587953792933*^9, 
-  3.612588054772398*^9, 3.612588188892107*^9, 3.612588734900889*^9, 
-  3.613121033864079*^9, 3.6131246378632298`*^9}],
-
-Cell[BoxData[
- InterpretationBox[
-  RowBox[{"\<\"Maximal levels: \"\>", "\[InvisibleSpace]", 
-   RowBox[{"{", 
-    RowBox[{"{", 
-     RowBox[{"2", ",", "1"}], "}"}], "}"}]}],
-  SequenceForm["Maximal levels: ", {{2, 1}}],
-  Editable->False]], "Print",
- CellChangeTimes->{3.612587833807386*^9, 3.612587953792933*^9, 
-  3.612588054772398*^9, 3.612588188892107*^9, 3.612588734900889*^9, 
-  3.613121033864079*^9, 3.613124637888345*^9}],
-
-Cell[BoxData[
- RowBox[{"{", 
-  RowBox[{"1", ",", "1"}], "}"}]], "Print",
- CellChangeTimes->{3.612587833807386*^9, 3.612587953792933*^9, 
-  3.612588054772398*^9, 3.612588188892107*^9, 3.612588734900889*^9, 
-  3.613121033864079*^9, 3.613124637889847*^9}],
-
-Cell[BoxData[
- InterpretationBox[
-  RowBox[{"\<\"Preparing points, symmetries and \"\>", "\[InvisibleSpace]", 
-   "147", "\[InvisibleSpace]", "\<\" IBP's: \"\>", "\[InvisibleSpace]", 
-   "0.099335`5.448647289611602", "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
-  SequenceForm[
-  "Preparing points, symmetries and ", 147, " IBP's: ", 
-   0.099335`5.448647289611602, " seconds."],
-  Editable->False]], "Print",
- CellChangeTimes->{3.612587833807386*^9, 3.612587953792933*^9, 
-  3.612588054772398*^9, 3.612588188892107*^9, 3.612588734900889*^9, 
-  3.613121033864079*^9, 3.6131246379880533`*^9}],
+  3.613121033864079*^9, 3.613124626530798*^9, 3.613494701979904*^9}],
 
 Cell[BoxData[
  InterpretationBox[
   RowBox[{
-  "119", "\[InvisibleSpace]", "\<\" new relations produced: \"\>", 
-   "\[InvisibleSpace]", "0.626897`6.248741185034467", 
-   "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  "3", "\[InvisibleSpace]", "\<\" new relations produced: \"\>", 
+   "\[InvisibleSpace]", "0.003567`4.003848102834329", 
+   "\[InvisibleSpace]", "\<\" seconds\"\>"}],
   SequenceForm[
-  119, " new relations produced: ", 0.626897`6.248741185034467, " seconds."],
+  3, " new relations produced: ", 0.003567`4.003848102834329, " seconds"],
   Editable->False]], "Print",
  CellChangeTimes->{3.612587833807386*^9, 3.612587953792933*^9, 
   3.612588054772398*^9, 3.612588188892107*^9, 3.612588734900889*^9, 
-  3.613121033864079*^9, 3.613124638615079*^9}],
-
-Cell[BoxData[
- RowBox[{"{", 
-  RowBox[{"1", ",", "2"}], "}"}]], "Print",
- CellChangeTimes->{3.612587833807386*^9, 3.612587953792933*^9, 
-  3.612588054772398*^9, 3.612588188892107*^9, 3.612588734900889*^9, 
-  3.613121033864079*^9, 3.6131246386353197`*^9}],
-
-Cell[BoxData[
- InterpretationBox[
-  RowBox[{"\<\"Preparing points, symmetries and \"\>", "\[InvisibleSpace]", 
-   "208", "\[InvisibleSpace]", "\<\" IBP's: \"\>", "\[InvisibleSpace]", 
-   "0.124012`5.54500870512295", "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
-  SequenceForm[
-  "Preparing points, symmetries and ", 208, " IBP's: ", 
-   0.124012`5.54500870512295, " seconds."],
-  Editable->False]], "Print",
- CellChangeTimes->{3.612587833807386*^9, 3.612587953792933*^9, 
-  3.612588054772398*^9, 3.612588188892107*^9, 3.612588734900889*^9, 
-  3.613121033864079*^9, 3.6131246387394333`*^9}],
-
-Cell[BoxData[
- InterpretationBox[
-  RowBox[{
-  "135", "\[InvisibleSpace]", "\<\" new relations produced: \"\>", 
-   "\[InvisibleSpace]", "0.895815`6.403763323721954", 
-   "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
-  SequenceForm[
-  135, " new relations produced: ", 0.895815`6.403763323721954, " seconds."],
-  Editable->False]], "Print",
- CellChangeTimes->{3.612587833807386*^9, 3.612587953792933*^9, 
-  3.612588054772398*^9, 3.612588188892107*^9, 3.612588734900889*^9, 
-  3.613121033864079*^9, 3.613124639635352*^9}],
-
-Cell[BoxData[
- RowBox[{"{", 
-  RowBox[{"2", ",", "1"}], "}"}]], "Print",
- CellChangeTimes->{3.612587833807386*^9, 3.612587953792933*^9, 
-  3.612588054772398*^9, 3.612588188892107*^9, 3.612588734900889*^9, 
-  3.613121033864079*^9, 3.613124639655601*^9}],
-
-Cell[BoxData[
- InterpretationBox[
-  RowBox[{"\<\"Preparing points, symmetries and \"\>", "\[InvisibleSpace]", 
-   "268", "\[InvisibleSpace]", "\<\" IBP's: \"\>", "\[InvisibleSpace]", 
-   "0.183403`5.714951428825557", "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
-  SequenceForm[
-  "Preparing points, symmetries and ", 268, " IBP's: ", 
-   0.183403`5.714951428825557, " seconds."],
-  Editable->False]], "Print",
- CellChangeTimes->{3.612587833807386*^9, 3.612587953792933*^9, 
-  3.612588054772398*^9, 3.612588188892107*^9, 3.612588734900889*^9, 
-  3.613121033864079*^9, 3.613124639819133*^9}],
-
-Cell[BoxData[
- InterpretationBox[
-  RowBox[{
-  "68", "\[InvisibleSpace]", "\<\" new relations produced: \"\>", 
-   "\[InvisibleSpace]", "0.294135`5.92009169907229", 
-   "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
-  SequenceForm[
-  68, " new relations produced: ", 0.294135`5.92009169907229, " seconds."],
-  Editable->False]], "Print",
- CellChangeTimes->{3.612587833807386*^9, 3.612587953792933*^9, 
-  3.612588054772398*^9, 3.612588188892107*^9, 3.612588734900889*^9, 
-  3.613121033864079*^9, 3.613124640113365*^9}],
-
-Cell[BoxData["\<\"Sector complete\"\>"], "Print",
- CellChangeTimes->{3.612587833807386*^9, 3.612587953792933*^9, 
-  3.612588054772398*^9, 3.612588188892107*^9, 3.612588734900889*^9, 
-  3.613121033864079*^9, 3.613124640133503*^9}],
+  3.613121033864079*^9, 3.613124626530798*^9, 3.613494701981719*^9}],
 
 Cell[BoxData[
  InterpretationBox[
@@ -7861,20 +7453,20 @@ Cell[BoxData[
   Editable->False]], "Print",
  CellChangeTimes->{3.612587833807386*^9, 3.612587953792933*^9, 
   3.612588054772398*^9, 3.612588188892107*^9, 3.612588734900889*^9, 
-  3.613121033864079*^9, 3.6131246401352253`*^9}],
+  3.613121033864079*^9, 3.613124626530798*^9, 3.61349470198339*^9}],
 
 Cell[BoxData[
  InterpretationBox[
   RowBox[{
-  "35", "\[InvisibleSpace]", "\<\" new relations produced: \"\>", 
-   "\[InvisibleSpace]", "0.037388`5.024277227513653", 
+  "9", "\[InvisibleSpace]", "\<\" new relations produced: \"\>", 
+   "\[InvisibleSpace]", "0.011428`4.509515225206676", 
    "\[InvisibleSpace]", "\<\" seconds\"\>"}],
   SequenceForm[
-  35, " new relations produced: ", 0.037388`5.024277227513653, " seconds"],
+  9, " new relations produced: ", 0.011428`4.509515225206676, " seconds"],
   Editable->False]], "Print",
  CellChangeTimes->{3.612587833807386*^9, 3.612587953792933*^9, 
   3.612588054772398*^9, 3.612588188892107*^9, 3.612588734900889*^9, 
-  3.613121033864079*^9, 3.613124640167266*^9}],
+  3.613121033864079*^9, 3.613124626530798*^9, 3.613494701985096*^9}],
 
 Cell[BoxData[
  InterpretationBox[
@@ -7887,182 +7479,7 @@ Cell[BoxData[
   Editable->False]], "Print",
  CellChangeTimes->{3.612587833807386*^9, 3.612587953792933*^9, 
   3.612588054772398*^9, 3.612588188892107*^9, 3.612588734900889*^9, 
-  3.613121033864079*^9, 3.613124640169063*^9}],
-
-Cell[BoxData[
- InterpretationBox[
-  RowBox[{"\<\"LAPORTA STARTED: \"\>", "\[InvisibleSpace]", "62", 
-   "\[InvisibleSpace]", "\<\" integrals for evaluation\"\>"}],
-  SequenceForm["LAPORTA STARTED: ", 62, " integrals for evaluation"],
-  Editable->False]], "Print",
- CellChangeTimes->{3.612587833807386*^9, 3.612587953792933*^9, 
-  3.612588054772398*^9, 3.612588188892107*^9, 3.612588734900889*^9, 
-  3.613121033864079*^9, 3.613124640170562*^9}],
-
-Cell[BoxData[
- InterpretationBox[
-  RowBox[{"\<\"Maximal levels: \"\>", "\[InvisibleSpace]", 
-   RowBox[{"{", 
-    RowBox[{"{", 
-     RowBox[{"3", ",", "1"}], "}"}], "}"}]}],
-  SequenceForm["Maximal levels: ", {{3, 1}}],
-  Editable->False]], "Print",
- CellChangeTimes->{3.612587833807386*^9, 3.612587953792933*^9, 
-  3.612588054772398*^9, 3.612588188892107*^9, 3.612588734900889*^9, 
-  3.613121033864079*^9, 3.613124640204588*^9}],
-
-Cell[BoxData[
- RowBox[{"{", 
-  RowBox[{"1", ",", "1"}], "}"}]], "Print",
- CellChangeTimes->{3.612587833807386*^9, 3.612587953792933*^9, 
-  3.612588054772398*^9, 3.612588188892107*^9, 3.612588734900889*^9, 
-  3.613121033864079*^9, 3.61312464020607*^9}],
-
-Cell[BoxData[
- InterpretationBox[
-  RowBox[{"\<\"Preparing points, symmetries and \"\>", "\[InvisibleSpace]", 
-   "147", "\[InvisibleSpace]", "\<\" IBP's: \"\>", "\[InvisibleSpace]", 
-   "0.076647`5.336040154526639", "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
-  SequenceForm[
-  "Preparing points, symmetries and ", 147, " IBP's: ", 
-   0.076647`5.336040154526639, " seconds."],
-  Editable->False]], "Print",
- CellChangeTimes->{3.612587833807386*^9, 3.612587953792933*^9, 
-  3.612588054772398*^9, 3.612588188892107*^9, 3.612588734900889*^9, 
-  3.613121033864079*^9, 3.613124640281679*^9}],
-
-Cell[BoxData[
- InterpretationBox[
-  RowBox[{
-  "121", "\[InvisibleSpace]", "\<\" new relations produced: \"\>", 
-   "\[InvisibleSpace]", "0.702236`6.2980280832231275", 
-   "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
-  SequenceForm[
-  121, " new relations produced: ", 0.702236`6.2980280832231275, " seconds."],
-  
-  Editable->False]], "Print",
- CellChangeTimes->{3.612587833807386*^9, 3.612587953792933*^9, 
-  3.612588054772398*^9, 3.612588188892107*^9, 3.612588734900889*^9, 
-  3.613121033864079*^9, 3.6131246409840508`*^9}],
-
-Cell[BoxData[
- RowBox[{"{", 
-  RowBox[{"1", ",", "2"}], "}"}]], "Print",
- CellChangeTimes->{3.612587833807386*^9, 3.612587953792933*^9, 
-  3.612588054772398*^9, 3.612588188892107*^9, 3.612588734900889*^9, 
-  3.613121033864079*^9, 3.613124641004962*^9}],
-
-Cell[BoxData[
- InterpretationBox[
-  RowBox[{"\<\"Preparing points, symmetries and \"\>", "\[InvisibleSpace]", 
-   "275", "\[InvisibleSpace]", "\<\" IBP's: \"\>", "\[InvisibleSpace]", 
-   "0.159505`5.6543192949228676", "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
-  SequenceForm[
-  "Preparing points, symmetries and ", 275, " IBP's: ", 
-   0.159505`5.6543192949228676, " seconds."],
-  Editable->False]], "Print",
- CellChangeTimes->{3.612587833807386*^9, 3.612587953792933*^9, 
-  3.612588054772398*^9, 3.612588188892107*^9, 3.612588734900889*^9, 
-  3.613121033864079*^9, 3.613124641143919*^9}],
-
-Cell[BoxData[
- InterpretationBox[
-  RowBox[{
-  "185", "\[InvisibleSpace]", "\<\" new relations produced: \"\>", 
-   "\[InvisibleSpace]", "1.57858`6.649811589656526", 
-   "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
-  SequenceForm[
-  185, " new relations produced: ", 1.57858`6.649811589656526, " seconds."],
-  Editable->False]], "Print",
- CellChangeTimes->{3.612587833807386*^9, 3.612587953792933*^9, 
-  3.612588054772398*^9, 3.612588188892107*^9, 3.612588734900889*^9, 
-  3.613121033864079*^9, 3.613124642722639*^9}],
-
-Cell[BoxData[
- RowBox[{"{", 
-  RowBox[{"2", ",", "1"}], "}"}]], "Print",
- CellChangeTimes->{3.612587833807386*^9, 3.612587953792933*^9, 
-  3.612588054772398*^9, 3.612588188892107*^9, 3.612588734900889*^9, 
-  3.613121033864079*^9, 3.6131246427435827`*^9}],
-
-Cell[BoxData[
- InterpretationBox[
-  RowBox[{"\<\"Preparing points, symmetries and \"\>", "\[InvisibleSpace]", 
-   "201", "\[InvisibleSpace]", "\<\" IBP's: \"\>", "\[InvisibleSpace]", 
-   "0.132468`5.573655972886755", "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
-  SequenceForm[
-  "Preparing points, symmetries and ", 201, " IBP's: ", 
-   0.132468`5.573655972886755, " seconds."],
-  Editable->False]], "Print",
- CellChangeTimes->{3.612587833807386*^9, 3.612587953792933*^9, 
-  3.612588054772398*^9, 3.612588188892107*^9, 3.612588734900889*^9, 
-  3.613121033864079*^9, 3.6131246428554573`*^9}],
-
-Cell[BoxData[
- InterpretationBox[
-  RowBox[{
-  "141", "\[InvisibleSpace]", "\<\" new relations produced: \"\>", 
-   "\[InvisibleSpace]", "1.077789`6.484078740334677", 
-   "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
-  SequenceForm[
-  141, " new relations produced: ", 1.077789`6.484078740334677, " seconds."],
-  Editable->False]], "Print",
- CellChangeTimes->{3.612587833807386*^9, 3.612587953792933*^9, 
-  3.612588054772398*^9, 3.612588188892107*^9, 3.612588734900889*^9, 
-  3.613121033864079*^9, 3.613124643933366*^9}],
-
-Cell[BoxData[
- RowBox[{"{", 
-  RowBox[{"2", ",", "2"}], "}"}]], "Print",
- CellChangeTimes->{3.612587833807386*^9, 3.612587953792933*^9, 
-  3.612588054772398*^9, 3.612588188892107*^9, 3.612588734900889*^9, 
-  3.613121033864079*^9, 3.613124643954397*^9}],
-
-Cell[BoxData[
- InterpretationBox[
-  RowBox[{"\<\"Preparing points, symmetries and \"\>", "\[InvisibleSpace]", 
-   "345", "\[InvisibleSpace]", "\<\" IBP's: \"\>", "\[InvisibleSpace]", 
-   "0.205851`5.765097974586226", "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
-  SequenceForm[
-  "Preparing points, symmetries and ", 345, " IBP's: ", 
-   0.205851`5.765097974586226, " seconds."],
-  Editable->False]], "Print",
- CellChangeTimes->{3.612587833807386*^9, 3.612587953792933*^9, 
-  3.612588054772398*^9, 3.612588188892107*^9, 3.612588734900889*^9, 
-  3.613121033864079*^9, 3.613124644139585*^9}],
-
-Cell[BoxData[
- InterpretationBox[
-  RowBox[{
-  "199", "\[InvisibleSpace]", "\<\" new relations produced: \"\>", 
-   "\[InvisibleSpace]", "1.934235`6.738054231083264", 
-   "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
-  SequenceForm[
-  199, " new relations produced: ", 1.934235`6.738054231083264, " seconds."],
-  Editable->False]], "Print",
- CellChangeTimes->{3.612587833807386*^9, 3.612587953792933*^9, 
-  3.612588054772398*^9, 3.612588188892107*^9, 3.612588734900889*^9, 
-  3.613121033864079*^9, 3.613124646073925*^9}],
-
-Cell[BoxData[
- RowBox[{"{", 
-  RowBox[{"3", ",", "1"}], "}"}]], "Print",
- CellChangeTimes->{3.612587833807386*^9, 3.612587953792933*^9, 
-  3.612588054772398*^9, 3.612588188892107*^9, 3.612588734900889*^9, 
-  3.613121033864079*^9, 3.613124646094863*^9}],
-
-Cell[BoxData[
- InterpretationBox[
-  RowBox[{"\<\"Preparing points, symmetries and \"\>", "\[InvisibleSpace]", 
-   "322", "\[InvisibleSpace]", "\<\" IBP's: \"\>", "\[InvisibleSpace]", 
-   "0.212616`5.779140936892319", "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
-  SequenceForm[
-  "Preparing points, symmetries and ", 322, " IBP's: ", 
-   0.212616`5.779140936892319, " seconds."],
-  Editable->False]], "Print",
- CellChangeTimes->{3.612587833807386*^9, 3.612587953792933*^9, 
-  3.612588054772398*^9, 3.612588188892107*^9, 3.612588734900889*^9, 
-  3.613121033864079*^9, 3.613124646286943*^9}],
+  3.613121033864079*^9, 3.613124626530798*^9, 3.613494701986726*^9}],
 
 Cell[BoxData[
  InterpretationBox[
@@ -8077,60 +7494,68 @@ Cell[BoxData[
   Editable->False]], "Print",
  CellChangeTimes->{3.612587833807386*^9, 3.612587953792933*^9, 
   3.612588054772398*^9, 3.612588188892107*^9, 3.612588734900889*^9, 
-  3.613121033864079*^9, 3.613124646787862*^9}],
+  3.613121033864079*^9, 3.613124626530798*^9, 3.613494702015935*^9}],
 
 Cell[BoxData[
  InterpretationBox[
   RowBox[{
-  "170", "\[InvisibleSpace]", "\<\" new relations produced: \"\>", 
-   "\[InvisibleSpace]", "1.370111`6.588300746590116", 
-   "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  "22", "\[InvisibleSpace]", "\<\" new relations produced: \"\>", 
+   "\[InvisibleSpace]", "0.028857`4.911796172950336", 
+   "\[InvisibleSpace]", "\<\" seconds\"\>"}],
   SequenceForm[
-  170, " new relations produced: ", 1.370111`6.588300746590116, " seconds."],
+  22, " new relations produced: ", 0.028857`4.911796172950336, " seconds"],
   Editable->False]], "Print",
  CellChangeTimes->{3.612587833807386*^9, 3.612587953792933*^9, 
   3.612588054772398*^9, 3.612588188892107*^9, 3.612588734900889*^9, 
-  3.613121033864079*^9, 3.613124647657158*^9}],
-
-Cell[BoxData["\<\"Sector complete\"\>"], "Print",
- CellChangeTimes->{3.612587833807386*^9, 3.612587953792933*^9, 
-  3.612588054772398*^9, 3.612588188892107*^9, 3.612588734900889*^9, 
-  3.613121033864079*^9, 3.613124647696933*^9}],
+  3.613121033864079*^9, 3.613124626530798*^9, 3.613494702017873*^9}],
 
 Cell[BoxData[
  InterpretationBox[
-  RowBox[{"\<\"SORTING THE LIST OF \"\>", "\[InvisibleSpace]", "1593", 
-   "\[InvisibleSpace]", "\<\" INTEGRALS: \"\>", "\[InvisibleSpace]", 
-   "0.134811`5.5812703237100685", "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  RowBox[{"\<\"GENERATING \"\>", "\[InvisibleSpace]", "82", 
+   "\[InvisibleSpace]", "\<\" NEW RELATIONS: \"\>", "\[InvisibleSpace]", 
+   "0.150255`5.628373926325688", "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
   SequenceForm[
-  "SORTING THE LIST OF ", 1593, " INTEGRALS: ", 0.134811`5.5812703237100685, 
+  "GENERATING ", 82, " NEW RELATIONS: ", 0.150255`5.628373926325688, 
    " seconds."],
   Editable->False]], "Print",
  CellChangeTimes->{3.612587833807386*^9, 3.612587953792933*^9, 
   3.612588054772398*^9, 3.612588188892107*^9, 3.612588734900889*^9, 
-  3.613121033864079*^9, 3.613124647882312*^9}],
+  3.613121033864079*^9, 3.613124626530798*^9, 3.613494702019639*^9}],
 
 Cell[BoxData[
  InterpretationBox[
-  RowBox[{"\<\"Substituting \"\>", "\[InvisibleSpace]", "1593", 
-   "\[InvisibleSpace]", "\<\" values: \"\>", "\[InvisibleSpace]", 
-   "0.958997`6.433362242079063", "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  RowBox[{"\<\"SORTING THE LIST OF \"\>", "\[InvisibleSpace]", "85", 
+   "\[InvisibleSpace]", "\<\" INTEGRALS: \"\>", "\[InvisibleSpace]", 
+   "0.003052`3.9361295227788182", "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
   SequenceForm[
-  "Substituting ", 1593, " values: ", 0.958997`6.433362242079063, " seconds."],
+  "SORTING THE LIST OF ", 85, " INTEGRALS: ", 0.003052`3.9361295227788182, 
+   " seconds."],
   Editable->False]], "Print",
  CellChangeTimes->{3.612587833807386*^9, 3.612587953792933*^9, 
   3.612588054772398*^9, 3.612588188892107*^9, 3.612588734900889*^9, 
-  3.613121033864079*^9, 3.613124648841125*^9}],
+  3.613121033864079*^9, 3.613124626530798*^9, 3.613494702021402*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"Substituting \"\>", "\[InvisibleSpace]", "85", 
+   "\[InvisibleSpace]", "\<\" values: \"\>", "\[InvisibleSpace]", 
+   "0.092114`5.415870635209412", "\[InvisibleSpace]", "\<\" seconds.\"\>"}],
+  SequenceForm[
+  "Substituting ", 85, " values: ", 0.092114`5.415870635209412, " seconds."],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.612587833807386*^9, 3.612587953792933*^9, 
+  3.612588054772398*^9, 3.612588188892107*^9, 3.612588734900889*^9, 
+  3.613121033864079*^9, 3.613124626530798*^9, 3.613494702096702*^9}],
 
 Cell[BoxData[
  InterpretationBox[
   RowBox[{"\<\"Total time: \"\>", "\[InvisibleSpace]", 
-   "22.327099`7.800377291572416", "\[InvisibleSpace]", "\<\" seconds\"\>"}],
-  SequenceForm["Total time: ", 22.327099`7.800377291572416, " seconds"],
+   "0.252046`5.853024803019749", "\[InvisibleSpace]", "\<\" seconds\"\>"}],
+  SequenceForm["Total time: ", 0.252046`5.853024803019749, " seconds"],
   Editable->False]], "Print",
  CellChangeTimes->{3.612587833807386*^9, 3.612587953792933*^9, 
   3.612588054772398*^9, 3.612588188892107*^9, 3.612588734900889*^9, 
-  3.613121033864079*^9, 3.613124648901267*^9}]
+  3.613121033864079*^9, 3.613124626530798*^9, 3.613494702188163*^9}]
 }, Open  ]],
 
 Cell[BoxData[
@@ -8168,11 +7593,19 @@ Cell[BoxData[
       "}"}]}], "]"}]}]}]], "Output",
  CellChangeTimes->{3.612587878002841*^9, 3.61258799607856*^9, 
   3.612588097743634*^9, 3.612588231066331*^9, 3.612588735294105*^9, 
-  3.6131210909799557`*^9, 3.613124648907226*^9}]
+  3.6131210909799557`*^9, 3.613124648907226*^9, 3.613494702194021*^9}]
 }, Open  ]],
 
 Cell[BoxData["Quit"], "Input",
  CellChangeTimes->{{3.613121530909051*^9, 3.6131215313611927`*^9}}],
+
+Cell[BoxData[
+ RowBox[{"(*", 
+  RowBox[{
+  "we", " ", "transform", " ", "the", " ", "LiteRed", " ", "rules", " ", 
+   "into", " ", "a", " ", "file", " ", "for", " ", 
+   RowBox[{"c", "++"}], " ", "FIRE"}], "*)"}]], "Input",
+ CellChangeTimes->{{3.613494752607479*^9, 3.613494801305772*^9}}],
 
 Cell[CellGroupData[{
 
@@ -8187,8 +7620,9 @@ Cell[BoxData[{
    RowBox[{"FIREPath", "<>", "\"\<FIRE5.m\>\""}], "]"}], 
   ";"}], "\[IndentingNewLine]", 
  RowBox[{
-  RowBox[{"LoadStart", "[", 
-   RowBox[{"FIREPath", "<>", "\"\<examples/v2\>\""}], "]"}], ";", " ", 
+  RowBox[{
+   RowBox[{"LoadStart", "[", 
+    RowBox[{"FIREPath", "<>", "\"\<examples/v2\>\""}], "]"}], ";"}], " ", 
   RowBox[{"(*", 
    RowBox[{"pay", " ", 
     RowBox[{"attention", "!"}], " ", "there", " ", "is", " ", "no", " ", 
@@ -8202,7 +7636,7 @@ Cell[BoxData["\<\"FIRE, version 5.dev\"\>"], "Print",
  CellChangeTimes->{{3.613130113864471*^9, 3.613130127081418*^9}, 
    3.613130163278199*^9, 3.613130240532749*^9, 3.613130391119574*^9, 
    3.613130454252688*^9, 3.6131305109291267`*^9, 3.61313056317524*^9, 
-   3.613131812688102*^9}],
+   3.613131812688102*^9, 3.613494824326541*^9, 3.61349665874422*^9}],
 
 Cell[BoxData[
  InterpretationBox[
@@ -8212,7 +7646,7 @@ Cell[BoxData[
  CellChangeTimes->{{3.613130113864471*^9, 3.613130127081418*^9}, 
    3.613130163278199*^9, 3.613130240532749*^9, 3.613130391119574*^9, 
    3.613130454252688*^9, 3.6131305109291267`*^9, 3.61313056317524*^9, 
-   3.613131812689938*^9}],
+   3.613131812688102*^9, 3.613494824326541*^9, 3.613496658745824*^9}],
 
 Cell[BoxData[
  InterpretationBox[
@@ -8222,7 +7656,7 @@ Cell[BoxData[
  CellChangeTimes->{{3.613130113864471*^9, 3.613130127081418*^9}, 
    3.613130163278199*^9, 3.613130240532749*^9, 3.613130391119574*^9, 
    3.613130454252688*^9, 3.6131305109291267`*^9, 3.61313056317524*^9, 
-   3.613131812691659*^9}],
+   3.613131812688102*^9, 3.613494824326541*^9, 3.6134966587473927`*^9}],
 
 Cell[BoxData[
  InterpretationBox[
@@ -8232,23 +7666,13 @@ Cell[BoxData[
  CellChangeTimes->{{3.613130113864471*^9, 3.613130127081418*^9}, 
    3.613130163278199*^9, 3.613130240532749*^9, 3.613130391119574*^9, 
    3.613130454252688*^9, 3.6131305109291267`*^9, 3.61313056317524*^9, 
-   3.613131812693379*^9}],
-
-Cell[BoxData[
- InterpretationBox[
-  RowBox[{"\<\"LeeIdeas: \"\>", "\[InvisibleSpace]", "True"}],
-  SequenceForm["LeeIdeas: ", True],
-  Editable->False]], "Print",
- CellChangeTimes->{{3.613130113864471*^9, 3.613130127081418*^9}, 
-   3.613130163278199*^9, 3.613130240532749*^9, 3.613130391119574*^9, 
-   3.613130454252688*^9, 3.6131305109291267`*^9, 3.61313056317524*^9, 
-   3.6131318126950397`*^9}],
+   3.613131812688102*^9, 3.613494824326541*^9, 3.613496658749015*^9}],
 
 Cell[BoxData["\<\"Initial data loaded\"\>"], "Print",
  CellChangeTimes->{{3.613130113864471*^9, 3.613130127081418*^9}, 
    3.613130163278199*^9, 3.613130240532749*^9, 3.613130391119574*^9, 
    3.613130454252688*^9, 3.6131305109291267`*^9, 3.61313056317524*^9, 
-   3.613131812734208*^9}]
+   3.613131812688102*^9, 3.613494824326541*^9, 3.613496658773774*^9}]
 }, Open  ]]
 }, Open  ]],
 
@@ -8271,97 +7695,154 @@ Cell[BoxData[
  InterpretationBox[
   RowBox[{
   "1", "\[InvisibleSpace]", "\<\": \"\>", 
-   "\[InvisibleSpace]", "\<\"jRules[v2, 0, 1, 0, 0, 1, 1, 0]\"\>"}],
-  SequenceForm[1, ": ", "jRules[v2, 0, 1, 0, 0, 1, 1, 0]"],
+   "\[InvisibleSpace]", "\<\"jRules[v2, 0, 0, 0, 1, 1, 1, 1]\"\>"}],
+  SequenceForm[1, ": ", "jRules[v2, 0, 0, 0, 1, 1, 1, 1]"],
   Editable->False]], "Print",
- CellChangeTimes->{
-  3.613130129755362*^9, 3.61313016419978*^9, {3.6131302336226463`*^9, 
-   3.613130241200953*^9}, 3.6131303919537287`*^9, 3.6131304547899723`*^9, 
-   3.6131305112381487`*^9, 3.613130563597611*^9, 3.61313181872124*^9}],
+ CellChangeTimes->{3.613494826019361*^9, 3.613496659661253*^9}],
 
 Cell[BoxData[
  InterpretationBox[
   RowBox[{
   "2", "\[InvisibleSpace]", "\<\": \"\>", 
-   "\[InvisibleSpace]", "\<\"jRules[v2, 0, 1, 0, 0, 1, 1, 1]\"\>"}],
-  SequenceForm[2, ": ", "jRules[v2, 0, 1, 0, 0, 1, 1, 1]"],
+   "\[InvisibleSpace]", "\<\"jRules[v2, 0, 0, 1, 1, 0, 0, 1]\"\>"}],
+  SequenceForm[2, ": ", "jRules[v2, 0, 0, 1, 1, 0, 0, 1]"],
   Editable->False]], "Print",
- CellChangeTimes->{
-  3.613130129755362*^9, 3.61313016419978*^9, {3.6131302336226463`*^9, 
-   3.613130241200953*^9}, 3.6131303919537287`*^9, 3.6131304547899723`*^9, 
-   3.6131305112381487`*^9, 3.613130563597611*^9, 3.613131818728415*^9}],
+ CellChangeTimes->{3.613494826019361*^9, 3.613496659719636*^9}],
 
 Cell[BoxData[
  InterpretationBox[
   RowBox[{
   "3", "\[InvisibleSpace]", "\<\": \"\>", 
-   "\[InvisibleSpace]", "\<\"jRules[v2, 0, 1, 1, 0, 0, 1, 1]\"\>"}],
-  SequenceForm[3, ": ", "jRules[v2, 0, 1, 1, 0, 0, 1, 1]"],
+   "\[InvisibleSpace]", "\<\"jRules[v2, 0, 0, 1, 1, 0, 1, 1]\"\>"}],
+  SequenceForm[3, ": ", "jRules[v2, 0, 0, 1, 1, 0, 1, 1]"],
   Editable->False]], "Print",
- CellChangeTimes->{
-  3.613130129755362*^9, 3.61313016419978*^9, {3.6131302336226463`*^9, 
-   3.613130241200953*^9}, 3.6131303919537287`*^9, 3.6131304547899723`*^9, 
-   3.6131305112381487`*^9, 3.613130563597611*^9, 3.613131818730424*^9}],
+ CellChangeTimes->{3.613494826019361*^9, 3.613496659777672*^9}],
 
 Cell[BoxData[
  InterpretationBox[
   RowBox[{
   "4", "\[InvisibleSpace]", "\<\": \"\>", 
-   "\[InvisibleSpace]", "\<\"jRules[v2, 0, 1, 1, 0, 1, 1, 0]\"\>"}],
-  SequenceForm[4, ": ", "jRules[v2, 0, 1, 1, 0, 1, 1, 0]"],
+   "\[InvisibleSpace]", "\<\"jRules[v2, 0, 0, 1, 1, 1, 0, 1]\"\>"}],
+  SequenceForm[4, ": ", "jRules[v2, 0, 0, 1, 1, 1, 0, 1]"],
   Editable->False]], "Print",
- CellChangeTimes->{
-  3.613130129755362*^9, 3.61313016419978*^9, {3.6131302336226463`*^9, 
-   3.613130241200953*^9}, 3.6131303919537287`*^9, 3.6131304547899723`*^9, 
-   3.6131305112381487`*^9, 3.613130563597611*^9, 3.6131318187325277`*^9}],
+ CellChangeTimes->{3.613494826019361*^9, 3.613496659812738*^9}],
 
 Cell[BoxData[
  InterpretationBox[
   RowBox[{
   "5", "\[InvisibleSpace]", "\<\": \"\>", 
-   "\[InvisibleSpace]", "\<\"jRules[v2, 0, 1, 1, 0, 1, 1, 1]\"\>"}],
-  SequenceForm[5, ": ", "jRules[v2, 0, 1, 1, 0, 1, 1, 1]"],
+   "\[InvisibleSpace]", "\<\"jRules[v2, 0, 0, 1, 1, 1, 1, 1]\"\>"}],
+  SequenceForm[5, ": ", "jRules[v2, 0, 0, 1, 1, 1, 1, 1]"],
   Editable->False]], "Print",
- CellChangeTimes->{
-  3.613130129755362*^9, 3.61313016419978*^9, {3.6131302336226463`*^9, 
-   3.613130241200953*^9}, 3.6131303919537287`*^9, 3.6131304547899723`*^9, 
-   3.6131305112381487`*^9, 3.613130563597611*^9, 3.613131818733486*^9}],
+ CellChangeTimes->{3.613494826019361*^9, 3.6134966598478403`*^9}],
 
 Cell[BoxData[
  InterpretationBox[
   RowBox[{
   "6", "\[InvisibleSpace]", "\<\": \"\>", 
-   "\[InvisibleSpace]", "\<\"jRules[v2, 0, 1, 1, 1, 0, 0, 1]\"\>"}],
-  SequenceForm[6, ": ", "jRules[v2, 0, 1, 1, 1, 0, 0, 1]"],
+   "\[InvisibleSpace]", "\<\"jRules[v2, 0, 1, 0, 0, 1, 1, 0]\"\>"}],
+  SequenceForm[6, ": ", "jRules[v2, 0, 1, 0, 0, 1, 1, 0]"],
   Editable->False]], "Print",
- CellChangeTimes->{
-  3.613130129755362*^9, 3.61313016419978*^9, {3.6131302336226463`*^9, 
-   3.613130241200953*^9}, 3.6131303919537287`*^9, 3.6131304547899723`*^9, 
-   3.6131305112381487`*^9, 3.613130563597611*^9, 3.613131818734379*^9}],
+ CellChangeTimes->{3.613494826019361*^9, 3.613496659913363*^9}],
 
 Cell[BoxData[
  InterpretationBox[
   RowBox[{
   "7", "\[InvisibleSpace]", "\<\": \"\>", 
-   "\[InvisibleSpace]", "\<\"jRules[v2, 0, 1, 1, 1, 0, 1, 1]\"\>"}],
-  SequenceForm[7, ": ", "jRules[v2, 0, 1, 1, 1, 0, 1, 1]"],
+   "\[InvisibleSpace]", "\<\"jRules[v2, 0, 1, 0, 0, 1, 1, 1]\"\>"}],
+  SequenceForm[7, ": ", "jRules[v2, 0, 1, 0, 0, 1, 1, 1]"],
   Editable->False]], "Print",
- CellChangeTimes->{
-  3.613130129755362*^9, 3.61313016419978*^9, {3.6131302336226463`*^9, 
-   3.613130241200953*^9}, 3.6131303919537287`*^9, 3.6131304547899723`*^9, 
-   3.6131305112381487`*^9, 3.613130563597611*^9, 3.613131818735281*^9}],
+ CellChangeTimes->{3.613494826019361*^9, 3.6134966599359493`*^9}],
 
 Cell[BoxData[
  InterpretationBox[
   RowBox[{
   "8", "\[InvisibleSpace]", "\<\": \"\>", 
-   "\[InvisibleSpace]", "\<\"jRules[v2, 0, 1, 1, 1, 1, 1, 0]\"\>"}],
-  SequenceForm[8, ": ", "jRules[v2, 0, 1, 1, 1, 1, 1, 0]"],
+   "\[InvisibleSpace]", "\<\"jRules[v2, 0, 1, 0, 1, 1, 1, 0]\"\>"}],
+  SequenceForm[8, ": ", "jRules[v2, 0, 1, 0, 1, 1, 1, 0]"],
   Editable->False]], "Print",
- CellChangeTimes->{
-  3.613130129755362*^9, 3.61313016419978*^9, {3.6131302336226463`*^9, 
-   3.613130241200953*^9}, 3.6131303919537287`*^9, 3.6131304547899723`*^9, 
-   3.6131305112381487`*^9, 3.613130563597611*^9, 3.6131318187361937`*^9}]
+ CellChangeTimes->{3.613494826019361*^9, 3.613496659937951*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{
+  "9", "\[InvisibleSpace]", "\<\": \"\>", 
+   "\[InvisibleSpace]", "\<\"jRules[v2, 0, 1, 0, 1, 1, 1, 1]\"\>"}],
+  SequenceForm[9, ": ", "jRules[v2, 0, 1, 0, 1, 1, 1, 1]"],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.613494826019361*^9, 3.6134966599620647`*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{
+  "10", "\[InvisibleSpace]", "\<\": \"\>", 
+   "\[InvisibleSpace]", "\<\"jRules[v2, 0, 1, 1, 0, 0, 1, 1]\"\>"}],
+  SequenceForm[10, ": ", "jRules[v2, 0, 1, 1, 0, 0, 1, 1]"],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.613494826019361*^9, 3.613496660020793*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{
+  "11", "\[InvisibleSpace]", "\<\": \"\>", 
+   "\[InvisibleSpace]", "\<\"jRules[v2, 0, 1, 1, 0, 1, 1, 0]\"\>"}],
+  SequenceForm[11, ": ", "jRules[v2, 0, 1, 1, 0, 1, 1, 0]"],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.613494826019361*^9, 3.613496660022759*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{
+  "12", "\[InvisibleSpace]", "\<\": \"\>", 
+   "\[InvisibleSpace]", "\<\"jRules[v2, 0, 1, 1, 0, 1, 1, 1]\"\>"}],
+  SequenceForm[12, ": ", "jRules[v2, 0, 1, 1, 0, 1, 1, 1]"],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.613494826019361*^9, 3.613496660024398*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{
+  "13", "\[InvisibleSpace]", "\<\": \"\>", 
+   "\[InvisibleSpace]", "\<\"jRules[v2, 0, 1, 1, 1, 0, 0, 1]\"\>"}],
+  SequenceForm[13, ": ", "jRules[v2, 0, 1, 1, 1, 0, 0, 1]"],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.613494826019361*^9, 3.613496660051441*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{
+  "14", "\[InvisibleSpace]", "\<\": \"\>", 
+   "\[InvisibleSpace]", "\<\"jRules[v2, 0, 1, 1, 1, 0, 1, 1]\"\>"}],
+  SequenceForm[14, ": ", "jRules[v2, 0, 1, 1, 1, 0, 1, 1]"],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.613494826019361*^9, 3.6134966600533733`*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{
+  "15", "\[InvisibleSpace]", "\<\": \"\>", 
+   "\[InvisibleSpace]", "\<\"jRules[v2, 0, 1, 1, 1, 1, 0, 1]\"\>"}],
+  SequenceForm[15, ": ", "jRules[v2, 0, 1, 1, 1, 1, 0, 1]"],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.613494826019361*^9, 3.613496660055287*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{
+  "16", "\[InvisibleSpace]", "\<\": \"\>", 
+   "\[InvisibleSpace]", "\<\"jRules[v2, 0, 1, 1, 1, 1, 1, 0]\"\>"}],
+  SequenceForm[16, ": ", "jRules[v2, 0, 1, 1, 1, 1, 1, 0]"],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.613494826019361*^9, 3.613496660083818*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{
+  "17", "\[InvisibleSpace]", "\<\": \"\>", 
+   "\[InvisibleSpace]", "\<\"jRules[v2, 0, 1, 1, 1, 1, 1, 1]\"\>"}],
+  SequenceForm[17, ": ", "jRules[v2, 0, 1, 1, 1, 1, 1, 1]"],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.613494826019361*^9, 3.6134966600855713`*^9}]
 }, Open  ]]
 }, Open  ]],
 
@@ -8376,7 +7857,8 @@ Cell[BoxData[
  CellChangeTimes->{{3.6131318219954357`*^9, 3.613131826427875*^9}}],
 
 Cell[BoxData["\<\"Saving the bases\"\>"], "Print",
- CellChangeTimes->{3.6131318288952503`*^9}]
+ CellChangeTimes->{3.6131318288952503`*^9, 3.6134948275087557`*^9, 
+  3.6134966609493227`*^9}]
 }, Open  ]]
 },
 WindowSize->{740, 707},
@@ -8397,875 +7879,831 @@ CellTagsIndex->{}
 (*NotebookFileOutline
 Notebook[{
 Cell[557, 20, 4452, 128, 331, "Text"],
+Cell[5012, 150, 219, 5, 32, "Input"],
+Cell[5234, 157, 176, 4, 32, "Input"],
 Cell[CellGroupData[{
-Cell[5034, 152, 1556, 43, 187, "Input"],
+Cell[5435, 165, 2280, 70, 297, "Input"],
 Cell[CellGroupData[{
-Cell[6615, 199, 1564, 38, 176, "Print"],
-Cell[8182, 239, 485, 6, 157, "Print"]
-}, Open  ]],
-Cell[8682, 248, 334, 8, 42, "Message"]
-}, Open  ]],
-Cell[CellGroupData[{
-Cell[9053, 261, 929, 25, 165, "Input"],
-Cell[CellGroupData[{
-Cell[10007, 290, 282, 3, 62, "Print"],
-Cell[10292, 295, 560, 7, 157, "Print"],
-Cell[10855, 304, 581, 7, 138, "Print"]
-}, Open  ]],
-Cell[11451, 314, 344, 8, 42, "Message"]
-}, Open  ]],
-Cell[11810, 325, 100, 1, 32, "Input"],
-Cell[CellGroupData[{
-Cell[11935, 330, 2280, 70, 297, "Input"],
-Cell[CellGroupData[{
-Cell[14240, 404, 209, 3, 23, "Print"],
-Cell[14452, 409, 320, 7, 23, "Print"],
-Cell[14775, 418, 322, 7, 23, "Print"],
-Cell[15100, 427, 328, 7, 23, "Print"],
-Cell[15431, 436, 320, 7, 23, "Print"],
-Cell[15754, 445, 200, 3, 23, "Print"],
-Cell[15957, 450, 328, 7, 23, "Print"],
-Cell[16288, 459, 202, 3, 23, "Print"],
-Cell[16493, 464, 209, 3, 23, "Print"]
+Cell[7740, 239, 209, 3, 23, "Print"],
+Cell[7952, 244, 320, 7, 23, "Print"],
+Cell[8275, 253, 322, 7, 23, "Print"],
+Cell[8600, 262, 328, 7, 23, "Print"],
+Cell[8931, 271, 320, 7, 23, "Print"],
+Cell[9254, 280, 200, 3, 23, "Print"],
+Cell[9457, 285, 328, 7, 23, "Print"],
+Cell[9788, 294, 202, 3, 23, "Print"],
+Cell[9993, 299, 209, 3, 23, "Print"]
 }, Open  ]]
 }, Open  ]],
-Cell[16729, 471, 98, 1, 32, "Input"],
+Cell[10229, 306, 98, 1, 32, "Input"],
+Cell[10330, 309, 192, 4, 32, "Input"],
 Cell[CellGroupData[{
-Cell[16852, 476, 557, 16, 99, "Input"],
+Cell[10547, 317, 557, 16, 99, "Input"],
 Cell[CellGroupData[{
-Cell[17434, 496, 212, 3, 23, "Print"],
-Cell[17649, 501, 321, 7, 23, "Print"],
-Cell[17973, 510, 328, 7, 23, "Print"],
-Cell[18304, 519, 329, 7, 23, "Print"],
-Cell[18636, 528, 322, 7, 23, "Print"],
-Cell[18961, 537, 213, 3, 23, "Print"]
+Cell[11129, 337, 212, 3, 23, "Print"],
+Cell[11344, 342, 321, 7, 23, "Print"],
+Cell[11668, 351, 328, 7, 23, "Print"],
+Cell[11999, 360, 329, 7, 23, "Print"],
+Cell[12331, 369, 322, 7, 23, "Print"],
+Cell[12656, 378, 213, 3, 23, "Print"]
 }, Open  ]],
-Cell[19189, 543, 195, 3, 32, "Output"]
-}, Open  ]],
-Cell[CellGroupData[{
-Cell[19421, 551, 269, 7, 32, "Input"],
-Cell[CellGroupData[{
-Cell[19715, 562, 505, 12, 23, "Print"],
-Cell[20223, 576, 510, 9, 23, "Print"],
-Cell[20736, 587, 399, 7, 23, "Print"],
-Cell[21138, 596, 387, 9, 23, "Print"],
-Cell[21528, 607, 210, 4, 23, "Print"],
-Cell[21741, 613, 548, 10, 23, "Print"],
-Cell[22292, 625, 476, 10, 23, "Print"],
-Cell[22771, 637, 509, 12, 23, "Print"],
-Cell[23283, 651, 187, 2, 23, "Print"],
-Cell[23473, 655, 514, 10, 23, "Print"],
-Cell[23990, 667, 401, 7, 23, "Print"],
-Cell[24394, 676, 390, 9, 23, "Print"],
-Cell[24787, 687, 210, 4, 23, "Print"],
-Cell[25000, 693, 546, 10, 23, "Print"],
-Cell[25549, 705, 474, 10, 23, "Print"],
-Cell[26026, 717, 186, 2, 23, "Print"],
-Cell[26215, 721, 517, 10, 23, "Print"],
-Cell[26735, 733, 399, 7, 23, "Print"],
-Cell[27137, 742, 388, 9, 23, "Print"],
-Cell[27528, 753, 212, 4, 23, "Print"],
-Cell[27743, 759, 544, 10, 23, "Print"],
-Cell[28290, 771, 476, 10, 23, "Print"],
-Cell[28769, 783, 187, 2, 23, "Print"],
-Cell[28959, 787, 517, 10, 23, "Print"],
-Cell[29479, 799, 401, 7, 23, "Print"],
-Cell[29883, 808, 388, 9, 23, "Print"],
-Cell[30274, 819, 210, 4, 23, "Print"],
-Cell[30487, 825, 548, 10, 23, "Print"],
-Cell[31038, 837, 476, 10, 23, "Print"],
-Cell[31517, 849, 189, 2, 23, "Print"],
-Cell[31709, 853, 519, 10, 23, "Print"],
-Cell[32231, 865, 398, 7, 23, "Print"],
-Cell[32632, 874, 390, 9, 23, "Print"],
-Cell[33025, 885, 212, 4, 23, "Print"],
-Cell[33240, 891, 542, 10, 23, "Print"],
-Cell[33785, 903, 473, 10, 23, "Print"],
-Cell[34261, 915, 187, 2, 23, "Print"],
-Cell[34451, 919, 519, 10, 23, "Print"],
-Cell[34973, 931, 399, 7, 23, "Print"],
-Cell[35375, 940, 388, 9, 23, "Print"],
-Cell[35766, 951, 210, 4, 23, "Print"],
-Cell[35979, 957, 548, 10, 23, "Print"],
-Cell[36530, 969, 478, 10, 23, "Print"],
-Cell[37011, 981, 189, 2, 23, "Print"],
-Cell[37203, 985, 519, 10, 23, "Print"],
-Cell[37725, 997, 400, 7, 23, "Print"],
-Cell[38128, 1006, 388, 9, 23, "Print"],
-Cell[38519, 1017, 212, 4, 23, "Print"],
-Cell[38734, 1023, 546, 10, 23, "Print"],
-Cell[39283, 1035, 474, 10, 23, "Print"],
-Cell[39760, 1047, 210, 4, 23, "Print"],
-Cell[39973, 1053, 546, 10, 23, "Print"],
-Cell[40522, 1065, 476, 10, 23, "Print"],
-Cell[41001, 1077, 210, 4, 23, "Print"],
-Cell[41214, 1083, 545, 10, 23, "Print"],
-Cell[41762, 1095, 474, 10, 23, "Print"],
-Cell[42239, 1107, 189, 2, 23, "Print"],
-Cell[42431, 1111, 519, 10, 23, "Print"],
-Cell[42953, 1123, 401, 7, 23, "Print"],
-Cell[43357, 1132, 388, 9, 23, "Print"],
-Cell[43748, 1143, 210, 4, 23, "Print"],
-Cell[43961, 1149, 546, 10, 23, "Print"],
-Cell[44510, 1161, 476, 10, 23, "Print"],
-Cell[44989, 1173, 210, 4, 23, "Print"],
-Cell[45202, 1179, 546, 10, 23, "Print"],
-Cell[45751, 1191, 476, 10, 23, "Print"],
-Cell[46230, 1203, 210, 4, 23, "Print"],
-Cell[46443, 1209, 548, 10, 23, "Print"],
-Cell[46994, 1221, 474, 10, 23, "Print"],
-Cell[47471, 1233, 187, 2, 23, "Print"],
-Cell[47661, 1237, 519, 10, 23, "Print"],
-Cell[48183, 1249, 401, 7, 23, "Print"],
-Cell[48587, 1258, 476, 12, 23, "Print"],
-Cell[49066, 1272, 209, 4, 23, "Print"],
-Cell[49278, 1278, 548, 10, 23, "Print"],
-Cell[49829, 1290, 476, 10, 23, "Print"],
-Cell[50308, 1302, 212, 4, 23, "Print"],
-Cell[50523, 1308, 550, 10, 23, "Print"],
-Cell[51076, 1320, 481, 11, 23, "Print"],
-Cell[51560, 1333, 210, 4, 23, "Print"],
-Cell[51773, 1339, 546, 10, 23, "Print"],
-Cell[52322, 1351, 509, 12, 23, "Print"],
-Cell[52834, 1365, 473, 10, 23, "Print"],
-Cell[53310, 1377, 186, 2, 23, "Print"],
-Cell[53499, 1381, 519, 10, 23, "Print"],
-Cell[54021, 1393, 401, 7, 23, "Print"],
-Cell[54425, 1402, 390, 9, 23, "Print"],
-Cell[54818, 1413, 210, 4, 23, "Print"],
-Cell[55031, 1419, 545, 10, 23, "Print"],
-Cell[55579, 1431, 481, 11, 23, "Print"],
-Cell[56063, 1444, 189, 2, 23, "Print"],
-Cell[56255, 1448, 519, 10, 23, "Print"],
-Cell[56777, 1460, 401, 7, 23, "Print"],
-Cell[57181, 1469, 388, 9, 23, "Print"],
-Cell[57572, 1480, 210, 4, 23, "Print"],
-Cell[57785, 1486, 546, 10, 23, "Print"],
-Cell[58334, 1498, 474, 10, 23, "Print"],
-Cell[58811, 1510, 187, 2, 23, "Print"],
-Cell[59001, 1514, 519, 10, 23, "Print"],
-Cell[59523, 1526, 401, 7, 23, "Print"],
-Cell[59927, 1535, 475, 12, 23, "Print"],
-Cell[60405, 1549, 210, 4, 23, "Print"],
-Cell[60618, 1555, 546, 10, 23, "Print"],
-Cell[61167, 1567, 472, 10, 23, "Print"],
-Cell[61642, 1579, 187, 2, 23, "Print"],
-Cell[61832, 1583, 518, 10, 23, "Print"],
-Cell[62353, 1595, 401, 7, 23, "Print"],
-Cell[62757, 1604, 478, 12, 23, "Print"],
-Cell[63238, 1618, 209, 4, 23, "Print"],
-Cell[63450, 1624, 546, 10, 23, "Print"],
-Cell[63999, 1636, 474, 10, 23, "Print"],
-Cell[64476, 1648, 209, 4, 23, "Print"],
-Cell[64688, 1654, 544, 10, 23, "Print"],
-Cell[65235, 1666, 476, 10, 23, "Print"],
-Cell[65714, 1678, 210, 4, 23, "Print"],
-Cell[65927, 1684, 548, 10, 23, "Print"],
-Cell[66478, 1696, 474, 10, 23, "Print"],
-Cell[66955, 1708, 187, 2, 23, "Print"],
-Cell[67145, 1712, 521, 10, 23, "Print"],
-Cell[67669, 1724, 401, 7, 23, "Print"],
-Cell[68073, 1733, 387, 9, 23, "Print"],
-Cell[68463, 1744, 210, 4, 23, "Print"],
-Cell[68676, 1750, 548, 10, 23, "Print"],
-Cell[69227, 1762, 476, 10, 23, "Print"],
-Cell[69706, 1774, 210, 4, 23, "Print"],
-Cell[69919, 1780, 546, 10, 23, "Print"],
-Cell[70468, 1792, 476, 10, 23, "Print"],
-Cell[70947, 1804, 210, 4, 23, "Print"],
-Cell[71160, 1810, 542, 10, 23, "Print"],
-Cell[71705, 1822, 474, 10, 23, "Print"],
-Cell[72182, 1834, 187, 2, 23, "Print"],
-Cell[72372, 1838, 519, 10, 23, "Print"],
-Cell[72894, 1850, 401, 7, 23, "Print"],
-Cell[73298, 1859, 476, 12, 23, "Print"],
-Cell[73777, 1873, 210, 4, 23, "Print"],
-Cell[73990, 1879, 543, 10, 23, "Print"],
-Cell[74536, 1891, 476, 10, 23, "Print"],
-Cell[75015, 1903, 187, 2, 23, "Print"],
-Cell[75205, 1907, 519, 10, 23, "Print"],
-Cell[75727, 1919, 401, 7, 23, "Print"],
-Cell[76131, 1928, 475, 12, 23, "Print"],
-Cell[76609, 1942, 209, 4, 23, "Print"],
-Cell[76821, 1948, 546, 10, 23, "Print"],
-Cell[77370, 1960, 481, 11, 23, "Print"],
-Cell[77854, 1973, 210, 4, 23, "Print"],
-Cell[78067, 1979, 546, 10, 23, "Print"],
-Cell[78616, 1991, 476, 10, 23, "Print"],
-Cell[79095, 2003, 210, 4, 23, "Print"],
-Cell[79308, 2009, 546, 10, 23, "Print"],
-Cell[79857, 2021, 509, 12, 23, "Print"],
-Cell[80369, 2035, 476, 10, 23, "Print"],
-Cell[80848, 2047, 187, 2, 23, "Print"],
-Cell[81038, 2051, 521, 10, 23, "Print"],
-Cell[81562, 2063, 398, 7, 23, "Print"],
-Cell[81963, 2072, 388, 9, 23, "Print"],
-Cell[82354, 2083, 210, 4, 23, "Print"],
-Cell[82567, 2089, 546, 10, 23, "Print"],
-Cell[83116, 2101, 476, 10, 23, "Print"],
-Cell[83595, 2113, 187, 2, 23, "Print"],
-Cell[83785, 2117, 521, 10, 23, "Print"],
-Cell[84309, 2129, 401, 7, 23, "Print"],
-Cell[84713, 2138, 388, 9, 23, "Print"],
-Cell[85104, 2149, 210, 4, 23, "Print"],
-Cell[85317, 2155, 544, 10, 23, "Print"],
-Cell[85864, 2167, 476, 10, 23, "Print"],
-Cell[86343, 2179, 208, 4, 23, "Print"],
-Cell[86554, 2185, 546, 10, 23, "Print"],
-Cell[87103, 2197, 476, 10, 23, "Print"],
-Cell[87582, 2209, 210, 4, 23, "Print"],
-Cell[87795, 2215, 548, 10, 23, "Print"],
-Cell[88346, 2227, 472, 10, 23, "Print"],
-Cell[88821, 2239, 187, 2, 23, "Print"],
-Cell[89011, 2243, 519, 10, 23, "Print"],
-Cell[89533, 2255, 398, 7, 23, "Print"],
-Cell[89934, 2264, 388, 9, 23, "Print"],
-Cell[90325, 2275, 210, 4, 23, "Print"],
-Cell[90538, 2281, 546, 10, 23, "Print"],
-Cell[91087, 2293, 474, 10, 23, "Print"],
-Cell[91564, 2305, 187, 2, 23, "Print"],
-Cell[91754, 2309, 519, 10, 23, "Print"],
-Cell[92276, 2321, 401, 7, 23, "Print"],
-Cell[92680, 2330, 476, 12, 23, "Print"],
-Cell[93159, 2344, 210, 4, 23, "Print"],
-Cell[93372, 2350, 548, 10, 23, "Print"],
-Cell[93923, 2362, 476, 10, 23, "Print"],
-Cell[94402, 2374, 210, 4, 23, "Print"],
-Cell[94615, 2380, 546, 10, 23, "Print"],
-Cell[95164, 2392, 476, 10, 23, "Print"],
-Cell[95643, 2404, 210, 4, 23, "Print"],
-Cell[95856, 2410, 544, 10, 23, "Print"],
-Cell[96403, 2422, 476, 10, 23, "Print"],
-Cell[96882, 2434, 189, 2, 23, "Print"],
-Cell[97074, 2438, 521, 10, 23, "Print"],
-Cell[97598, 2450, 403, 7, 23, "Print"],
-Cell[98004, 2459, 388, 9, 23, "Print"],
-Cell[98395, 2470, 210, 4, 23, "Print"],
-Cell[98608, 2476, 548, 10, 23, "Print"],
-Cell[99159, 2488, 475, 10, 23, "Print"],
-Cell[99637, 2500, 210, 4, 23, "Print"],
-Cell[99850, 2506, 544, 10, 23, "Print"],
-Cell[100397, 2518, 478, 10, 23, "Print"],
-Cell[100878, 2530, 212, 4, 23, "Print"],
-Cell[101093, 2536, 548, 10, 23, "Print"],
-Cell[101644, 2548, 476, 10, 23, "Print"],
-Cell[102123, 2560, 210, 4, 23, "Print"],
-Cell[102336, 2566, 548, 10, 23, "Print"],
-Cell[102887, 2578, 476, 10, 23, "Print"],
-Cell[103366, 2590, 210, 4, 23, "Print"],
-Cell[103579, 2596, 546, 10, 23, "Print"],
-Cell[104128, 2608, 476, 10, 23, "Print"],
-Cell[104607, 2620, 187, 2, 23, "Print"],
-Cell[104797, 2624, 523, 10, 23, "Print"],
-Cell[105323, 2636, 401, 7, 23, "Print"],
-Cell[105727, 2645, 476, 12, 23, "Print"],
-Cell[106206, 2659, 212, 4, 23, "Print"],
-Cell[106421, 2665, 544, 10, 23, "Print"],
-Cell[106968, 2677, 476, 10, 23, "Print"],
-Cell[107447, 2689, 210, 4, 23, "Print"],
-Cell[107660, 2695, 546, 10, 23, "Print"],
-Cell[108209, 2707, 476, 10, 23, "Print"],
-Cell[108688, 2719, 210, 4, 23, "Print"],
-Cell[108901, 2725, 544, 10, 23, "Print"],
-Cell[109448, 2737, 476, 10, 23, "Print"],
-Cell[109927, 2749, 210, 4, 23, "Print"],
-Cell[110140, 2755, 546, 10, 23, "Print"],
-Cell[110689, 2767, 476, 10, 23, "Print"],
-Cell[111168, 2779, 210, 4, 23, "Print"],
-Cell[111381, 2785, 546, 10, 23, "Print"],
-Cell[111930, 2797, 509, 12, 23, "Print"],
-Cell[112442, 2811, 476, 10, 23, "Print"],
-Cell[112921, 2823, 189, 2, 23, "Print"],
-Cell[113113, 2827, 521, 10, 23, "Print"],
-Cell[113637, 2839, 401, 7, 23, "Print"],
-Cell[114041, 2848, 475, 12, 23, "Print"],
-Cell[114519, 2862, 212, 4, 23, "Print"],
-Cell[114734, 2868, 544, 10, 23, "Print"],
-Cell[115281, 2880, 476, 10, 23, "Print"],
-Cell[115760, 2892, 212, 4, 23, "Print"],
-Cell[115975, 2898, 548, 10, 23, "Print"],
-Cell[116526, 2910, 474, 10, 23, "Print"],
-Cell[117003, 2922, 210, 4, 23, "Print"],
-Cell[117216, 2928, 546, 10, 23, "Print"],
-Cell[117765, 2940, 476, 10, 23, "Print"],
-Cell[118244, 2952, 212, 4, 23, "Print"],
-Cell[118459, 2958, 544, 10, 23, "Print"],
-Cell[119006, 2970, 476, 10, 23, "Print"],
-Cell[119485, 2982, 210, 4, 23, "Print"],
-Cell[119698, 2988, 548, 10, 23, "Print"],
-Cell[120249, 3000, 474, 10, 23, "Print"],
-Cell[120726, 3012, 187, 2, 23, "Print"],
-Cell[120916, 3016, 521, 10, 23, "Print"],
-Cell[121440, 3028, 401, 7, 23, "Print"],
-Cell[121844, 3037, 478, 12, 23, "Print"],
-Cell[122325, 3051, 210, 4, 23, "Print"],
-Cell[122538, 3057, 548, 10, 23, "Print"],
-Cell[123089, 3069, 476, 10, 23, "Print"],
-Cell[123568, 3081, 212, 4, 23, "Print"],
-Cell[123783, 3087, 546, 10, 23, "Print"],
-Cell[124332, 3099, 478, 10, 23, "Print"],
-Cell[124813, 3111, 212, 4, 23, "Print"],
-Cell[125028, 3117, 548, 10, 23, "Print"],
-Cell[125579, 3129, 476, 10, 23, "Print"],
-Cell[126058, 3141, 212, 4, 23, "Print"],
-Cell[126273, 3147, 546, 10, 23, "Print"],
-Cell[126822, 3159, 476, 10, 23, "Print"],
-Cell[127301, 3171, 210, 4, 23, "Print"],
-Cell[127514, 3177, 548, 10, 23, "Print"],
-Cell[128065, 3189, 476, 10, 23, "Print"],
-Cell[128544, 3201, 186, 2, 23, "Print"],
-Cell[128733, 3205, 523, 10, 23, "Print"],
-Cell[129259, 3217, 403, 7, 23, "Print"],
-Cell[129665, 3226, 388, 9, 23, "Print"],
-Cell[130056, 3237, 210, 4, 23, "Print"],
-Cell[130269, 3243, 548, 10, 23, "Print"],
-Cell[130820, 3255, 476, 10, 23, "Print"],
-Cell[131299, 3267, 210, 4, 23, "Print"],
-Cell[131512, 3273, 546, 10, 23, "Print"],
-Cell[132061, 3285, 478, 10, 23, "Print"],
-Cell[132542, 3297, 210, 4, 23, "Print"],
-Cell[132755, 3303, 546, 10, 23, "Print"],
-Cell[133304, 3315, 476, 10, 23, "Print"],
-Cell[133783, 3327, 210, 4, 23, "Print"],
-Cell[133996, 3333, 546, 10, 23, "Print"],
-Cell[134545, 3345, 474, 10, 23, "Print"],
-Cell[135022, 3357, 210, 4, 23, "Print"],
-Cell[135235, 3363, 546, 10, 23, "Print"],
-Cell[135784, 3375, 509, 12, 23, "Print"],
-Cell[136296, 3389, 478, 10, 23, "Print"],
-Cell[136777, 3401, 187, 2, 23, "Print"],
-Cell[136967, 3405, 520, 10, 23, "Print"],
-Cell[137490, 3417, 401, 7, 23, "Print"],
-Cell[137894, 3426, 476, 12, 23, "Print"],
-Cell[138373, 3440, 210, 4, 23, "Print"],
-Cell[138586, 3446, 546, 10, 23, "Print"],
-Cell[139135, 3458, 475, 10, 23, "Print"],
-Cell[139613, 3470, 210, 4, 23, "Print"],
-Cell[139826, 3476, 548, 10, 23, "Print"],
-Cell[140377, 3488, 476, 10, 23, "Print"],
-Cell[140856, 3500, 210, 4, 23, "Print"],
-Cell[141069, 3506, 546, 10, 23, "Print"],
-Cell[141618, 3518, 474, 10, 23, "Print"],
-Cell[142095, 3530, 210, 4, 23, "Print"],
-Cell[142308, 3536, 546, 10, 23, "Print"],
-Cell[142857, 3548, 483, 11, 23, "Print"],
-Cell[143343, 3561, 210, 4, 23, "Print"],
-Cell[143556, 3567, 544, 10, 23, "Print"],
-Cell[144103, 3579, 474, 10, 23, "Print"],
-Cell[144580, 3591, 189, 2, 23, "Print"],
-Cell[144772, 3595, 530, 10, 23, "Print"],
-Cell[145305, 3607, 508, 9, 23, "Print"],
-Cell[145816, 3618, 407, 7, 23, "Print"]
-}, Open  ]],
-Cell[146238, 3628, 2814, 100, 229, "Output"]
+Cell[12884, 384, 195, 3, 32, "Output"]
 }, Open  ]],
 Cell[CellGroupData[{
-Cell[149089, 3733, 129, 2, 32, "Input"],
-Cell[149221, 3737, 996, 33, 77, "Output"]
+Cell[13116, 392, 269, 7, 32, "Input"],
+Cell[CellGroupData[{
+Cell[13410, 403, 505, 12, 23, "Print"],
+Cell[13918, 417, 510, 9, 23, "Print"],
+Cell[14431, 428, 399, 7, 23, "Print"],
+Cell[14833, 437, 387, 9, 23, "Print"],
+Cell[15223, 448, 210, 4, 23, "Print"],
+Cell[15436, 454, 548, 10, 23, "Print"],
+Cell[15987, 466, 476, 10, 23, "Print"],
+Cell[16466, 478, 509, 12, 23, "Print"],
+Cell[16978, 492, 187, 2, 23, "Print"],
+Cell[17168, 496, 514, 10, 23, "Print"],
+Cell[17685, 508, 401, 7, 23, "Print"],
+Cell[18089, 517, 390, 9, 23, "Print"],
+Cell[18482, 528, 210, 4, 23, "Print"],
+Cell[18695, 534, 546, 10, 23, "Print"],
+Cell[19244, 546, 474, 10, 23, "Print"],
+Cell[19721, 558, 186, 2, 23, "Print"],
+Cell[19910, 562, 517, 10, 23, "Print"],
+Cell[20430, 574, 399, 7, 23, "Print"],
+Cell[20832, 583, 388, 9, 23, "Print"],
+Cell[21223, 594, 212, 4, 23, "Print"],
+Cell[21438, 600, 544, 10, 23, "Print"],
+Cell[21985, 612, 476, 10, 23, "Print"],
+Cell[22464, 624, 187, 2, 23, "Print"],
+Cell[22654, 628, 517, 10, 23, "Print"],
+Cell[23174, 640, 401, 7, 23, "Print"],
+Cell[23578, 649, 388, 9, 23, "Print"],
+Cell[23969, 660, 210, 4, 23, "Print"],
+Cell[24182, 666, 548, 10, 23, "Print"],
+Cell[24733, 678, 476, 10, 23, "Print"],
+Cell[25212, 690, 189, 2, 23, "Print"],
+Cell[25404, 694, 519, 10, 23, "Print"],
+Cell[25926, 706, 398, 7, 23, "Print"],
+Cell[26327, 715, 390, 9, 23, "Print"],
+Cell[26720, 726, 212, 4, 23, "Print"],
+Cell[26935, 732, 542, 10, 23, "Print"],
+Cell[27480, 744, 473, 10, 23, "Print"],
+Cell[27956, 756, 187, 2, 23, "Print"],
+Cell[28146, 760, 519, 10, 23, "Print"],
+Cell[28668, 772, 399, 7, 23, "Print"],
+Cell[29070, 781, 388, 9, 23, "Print"],
+Cell[29461, 792, 210, 4, 23, "Print"],
+Cell[29674, 798, 548, 10, 23, "Print"],
+Cell[30225, 810, 478, 10, 23, "Print"],
+Cell[30706, 822, 189, 2, 23, "Print"],
+Cell[30898, 826, 519, 10, 23, "Print"],
+Cell[31420, 838, 400, 7, 23, "Print"],
+Cell[31823, 847, 388, 9, 23, "Print"],
+Cell[32214, 858, 212, 4, 23, "Print"],
+Cell[32429, 864, 546, 10, 23, "Print"],
+Cell[32978, 876, 474, 10, 23, "Print"],
+Cell[33455, 888, 210, 4, 23, "Print"],
+Cell[33668, 894, 546, 10, 23, "Print"],
+Cell[34217, 906, 476, 10, 23, "Print"],
+Cell[34696, 918, 210, 4, 23, "Print"],
+Cell[34909, 924, 545, 10, 23, "Print"],
+Cell[35457, 936, 474, 10, 23, "Print"],
+Cell[35934, 948, 189, 2, 23, "Print"],
+Cell[36126, 952, 519, 10, 23, "Print"],
+Cell[36648, 964, 401, 7, 23, "Print"],
+Cell[37052, 973, 388, 9, 23, "Print"],
+Cell[37443, 984, 210, 4, 23, "Print"],
+Cell[37656, 990, 546, 10, 23, "Print"],
+Cell[38205, 1002, 476, 10, 23, "Print"],
+Cell[38684, 1014, 210, 4, 23, "Print"],
+Cell[38897, 1020, 546, 10, 23, "Print"],
+Cell[39446, 1032, 476, 10, 23, "Print"],
+Cell[39925, 1044, 210, 4, 23, "Print"],
+Cell[40138, 1050, 548, 10, 23, "Print"],
+Cell[40689, 1062, 474, 10, 23, "Print"],
+Cell[41166, 1074, 187, 2, 23, "Print"],
+Cell[41356, 1078, 519, 10, 23, "Print"],
+Cell[41878, 1090, 401, 7, 23, "Print"],
+Cell[42282, 1099, 476, 12, 23, "Print"],
+Cell[42761, 1113, 209, 4, 23, "Print"],
+Cell[42973, 1119, 548, 10, 23, "Print"],
+Cell[43524, 1131, 476, 10, 23, "Print"],
+Cell[44003, 1143, 212, 4, 23, "Print"],
+Cell[44218, 1149, 550, 10, 23, "Print"],
+Cell[44771, 1161, 481, 11, 23, "Print"],
+Cell[45255, 1174, 210, 4, 23, "Print"],
+Cell[45468, 1180, 546, 10, 23, "Print"],
+Cell[46017, 1192, 509, 12, 23, "Print"],
+Cell[46529, 1206, 473, 10, 23, "Print"],
+Cell[47005, 1218, 186, 2, 23, "Print"],
+Cell[47194, 1222, 519, 10, 23, "Print"],
+Cell[47716, 1234, 401, 7, 23, "Print"],
+Cell[48120, 1243, 390, 9, 23, "Print"],
+Cell[48513, 1254, 210, 4, 23, "Print"],
+Cell[48726, 1260, 545, 10, 23, "Print"],
+Cell[49274, 1272, 481, 11, 23, "Print"],
+Cell[49758, 1285, 189, 2, 23, "Print"],
+Cell[49950, 1289, 519, 10, 23, "Print"],
+Cell[50472, 1301, 401, 7, 23, "Print"],
+Cell[50876, 1310, 388, 9, 23, "Print"],
+Cell[51267, 1321, 210, 4, 23, "Print"],
+Cell[51480, 1327, 546, 10, 23, "Print"],
+Cell[52029, 1339, 474, 10, 23, "Print"],
+Cell[52506, 1351, 187, 2, 23, "Print"],
+Cell[52696, 1355, 519, 10, 23, "Print"],
+Cell[53218, 1367, 401, 7, 23, "Print"],
+Cell[53622, 1376, 475, 12, 23, "Print"],
+Cell[54100, 1390, 210, 4, 23, "Print"],
+Cell[54313, 1396, 546, 10, 23, "Print"],
+Cell[54862, 1408, 472, 10, 23, "Print"],
+Cell[55337, 1420, 187, 2, 23, "Print"],
+Cell[55527, 1424, 518, 10, 23, "Print"],
+Cell[56048, 1436, 401, 7, 23, "Print"],
+Cell[56452, 1445, 478, 12, 23, "Print"],
+Cell[56933, 1459, 209, 4, 23, "Print"],
+Cell[57145, 1465, 546, 10, 23, "Print"],
+Cell[57694, 1477, 474, 10, 23, "Print"],
+Cell[58171, 1489, 209, 4, 23, "Print"],
+Cell[58383, 1495, 544, 10, 23, "Print"],
+Cell[58930, 1507, 476, 10, 23, "Print"],
+Cell[59409, 1519, 210, 4, 23, "Print"],
+Cell[59622, 1525, 548, 10, 23, "Print"],
+Cell[60173, 1537, 474, 10, 23, "Print"],
+Cell[60650, 1549, 187, 2, 23, "Print"],
+Cell[60840, 1553, 521, 10, 23, "Print"],
+Cell[61364, 1565, 401, 7, 23, "Print"],
+Cell[61768, 1574, 387, 9, 23, "Print"],
+Cell[62158, 1585, 210, 4, 23, "Print"],
+Cell[62371, 1591, 548, 10, 23, "Print"],
+Cell[62922, 1603, 476, 10, 23, "Print"],
+Cell[63401, 1615, 210, 4, 23, "Print"],
+Cell[63614, 1621, 546, 10, 23, "Print"],
+Cell[64163, 1633, 476, 10, 23, "Print"],
+Cell[64642, 1645, 210, 4, 23, "Print"],
+Cell[64855, 1651, 542, 10, 23, "Print"],
+Cell[65400, 1663, 474, 10, 23, "Print"],
+Cell[65877, 1675, 187, 2, 23, "Print"],
+Cell[66067, 1679, 519, 10, 23, "Print"],
+Cell[66589, 1691, 401, 7, 23, "Print"],
+Cell[66993, 1700, 476, 12, 23, "Print"],
+Cell[67472, 1714, 210, 4, 23, "Print"],
+Cell[67685, 1720, 543, 10, 23, "Print"],
+Cell[68231, 1732, 476, 10, 23, "Print"],
+Cell[68710, 1744, 187, 2, 23, "Print"],
+Cell[68900, 1748, 519, 10, 23, "Print"],
+Cell[69422, 1760, 401, 7, 23, "Print"],
+Cell[69826, 1769, 475, 12, 23, "Print"],
+Cell[70304, 1783, 209, 4, 23, "Print"],
+Cell[70516, 1789, 546, 10, 23, "Print"],
+Cell[71065, 1801, 481, 11, 23, "Print"],
+Cell[71549, 1814, 210, 4, 23, "Print"],
+Cell[71762, 1820, 546, 10, 23, "Print"],
+Cell[72311, 1832, 476, 10, 23, "Print"],
+Cell[72790, 1844, 210, 4, 23, "Print"],
+Cell[73003, 1850, 546, 10, 23, "Print"],
+Cell[73552, 1862, 509, 12, 23, "Print"],
+Cell[74064, 1876, 476, 10, 23, "Print"],
+Cell[74543, 1888, 187, 2, 23, "Print"],
+Cell[74733, 1892, 521, 10, 23, "Print"],
+Cell[75257, 1904, 398, 7, 23, "Print"],
+Cell[75658, 1913, 388, 9, 23, "Print"],
+Cell[76049, 1924, 210, 4, 23, "Print"],
+Cell[76262, 1930, 546, 10, 23, "Print"],
+Cell[76811, 1942, 476, 10, 23, "Print"],
+Cell[77290, 1954, 187, 2, 23, "Print"],
+Cell[77480, 1958, 521, 10, 23, "Print"],
+Cell[78004, 1970, 401, 7, 23, "Print"],
+Cell[78408, 1979, 388, 9, 23, "Print"],
+Cell[78799, 1990, 210, 4, 23, "Print"],
+Cell[79012, 1996, 544, 10, 23, "Print"],
+Cell[79559, 2008, 476, 10, 23, "Print"],
+Cell[80038, 2020, 208, 4, 23, "Print"],
+Cell[80249, 2026, 546, 10, 23, "Print"],
+Cell[80798, 2038, 476, 10, 23, "Print"],
+Cell[81277, 2050, 210, 4, 23, "Print"],
+Cell[81490, 2056, 548, 10, 23, "Print"],
+Cell[82041, 2068, 472, 10, 23, "Print"],
+Cell[82516, 2080, 187, 2, 23, "Print"],
+Cell[82706, 2084, 519, 10, 23, "Print"],
+Cell[83228, 2096, 398, 7, 23, "Print"],
+Cell[83629, 2105, 388, 9, 23, "Print"],
+Cell[84020, 2116, 210, 4, 23, "Print"],
+Cell[84233, 2122, 546, 10, 23, "Print"],
+Cell[84782, 2134, 474, 10, 23, "Print"],
+Cell[85259, 2146, 187, 2, 23, "Print"],
+Cell[85449, 2150, 519, 10, 23, "Print"],
+Cell[85971, 2162, 401, 7, 23, "Print"],
+Cell[86375, 2171, 476, 12, 23, "Print"],
+Cell[86854, 2185, 210, 4, 23, "Print"],
+Cell[87067, 2191, 548, 10, 23, "Print"],
+Cell[87618, 2203, 476, 10, 23, "Print"],
+Cell[88097, 2215, 210, 4, 23, "Print"],
+Cell[88310, 2221, 546, 10, 23, "Print"],
+Cell[88859, 2233, 476, 10, 23, "Print"],
+Cell[89338, 2245, 210, 4, 23, "Print"],
+Cell[89551, 2251, 544, 10, 23, "Print"],
+Cell[90098, 2263, 476, 10, 23, "Print"],
+Cell[90577, 2275, 189, 2, 23, "Print"],
+Cell[90769, 2279, 521, 10, 23, "Print"],
+Cell[91293, 2291, 403, 7, 23, "Print"],
+Cell[91699, 2300, 388, 9, 23, "Print"],
+Cell[92090, 2311, 210, 4, 23, "Print"],
+Cell[92303, 2317, 548, 10, 23, "Print"],
+Cell[92854, 2329, 475, 10, 23, "Print"],
+Cell[93332, 2341, 210, 4, 23, "Print"],
+Cell[93545, 2347, 544, 10, 23, "Print"],
+Cell[94092, 2359, 478, 10, 23, "Print"],
+Cell[94573, 2371, 212, 4, 23, "Print"],
+Cell[94788, 2377, 548, 10, 23, "Print"],
+Cell[95339, 2389, 476, 10, 23, "Print"],
+Cell[95818, 2401, 210, 4, 23, "Print"],
+Cell[96031, 2407, 548, 10, 23, "Print"],
+Cell[96582, 2419, 476, 10, 23, "Print"],
+Cell[97061, 2431, 210, 4, 23, "Print"],
+Cell[97274, 2437, 546, 10, 23, "Print"],
+Cell[97823, 2449, 476, 10, 23, "Print"],
+Cell[98302, 2461, 187, 2, 23, "Print"],
+Cell[98492, 2465, 523, 10, 23, "Print"],
+Cell[99018, 2477, 401, 7, 23, "Print"],
+Cell[99422, 2486, 476, 12, 23, "Print"],
+Cell[99901, 2500, 212, 4, 23, "Print"],
+Cell[100116, 2506, 544, 10, 23, "Print"],
+Cell[100663, 2518, 476, 10, 23, "Print"],
+Cell[101142, 2530, 210, 4, 23, "Print"],
+Cell[101355, 2536, 546, 10, 23, "Print"],
+Cell[101904, 2548, 476, 10, 23, "Print"],
+Cell[102383, 2560, 210, 4, 23, "Print"],
+Cell[102596, 2566, 544, 10, 23, "Print"],
+Cell[103143, 2578, 476, 10, 23, "Print"],
+Cell[103622, 2590, 210, 4, 23, "Print"],
+Cell[103835, 2596, 546, 10, 23, "Print"],
+Cell[104384, 2608, 476, 10, 23, "Print"],
+Cell[104863, 2620, 210, 4, 23, "Print"],
+Cell[105076, 2626, 546, 10, 23, "Print"],
+Cell[105625, 2638, 509, 12, 23, "Print"],
+Cell[106137, 2652, 476, 10, 23, "Print"],
+Cell[106616, 2664, 189, 2, 23, "Print"],
+Cell[106808, 2668, 521, 10, 23, "Print"],
+Cell[107332, 2680, 401, 7, 23, "Print"],
+Cell[107736, 2689, 475, 12, 23, "Print"],
+Cell[108214, 2703, 212, 4, 23, "Print"],
+Cell[108429, 2709, 544, 10, 23, "Print"],
+Cell[108976, 2721, 476, 10, 23, "Print"],
+Cell[109455, 2733, 212, 4, 23, "Print"],
+Cell[109670, 2739, 548, 10, 23, "Print"],
+Cell[110221, 2751, 474, 10, 23, "Print"],
+Cell[110698, 2763, 210, 4, 23, "Print"],
+Cell[110911, 2769, 546, 10, 23, "Print"],
+Cell[111460, 2781, 476, 10, 23, "Print"],
+Cell[111939, 2793, 212, 4, 23, "Print"],
+Cell[112154, 2799, 544, 10, 23, "Print"],
+Cell[112701, 2811, 476, 10, 23, "Print"],
+Cell[113180, 2823, 210, 4, 23, "Print"],
+Cell[113393, 2829, 548, 10, 23, "Print"],
+Cell[113944, 2841, 474, 10, 23, "Print"],
+Cell[114421, 2853, 187, 2, 23, "Print"],
+Cell[114611, 2857, 521, 10, 23, "Print"],
+Cell[115135, 2869, 401, 7, 23, "Print"],
+Cell[115539, 2878, 478, 12, 23, "Print"],
+Cell[116020, 2892, 210, 4, 23, "Print"],
+Cell[116233, 2898, 548, 10, 23, "Print"],
+Cell[116784, 2910, 476, 10, 23, "Print"],
+Cell[117263, 2922, 212, 4, 23, "Print"],
+Cell[117478, 2928, 546, 10, 23, "Print"],
+Cell[118027, 2940, 478, 10, 23, "Print"],
+Cell[118508, 2952, 212, 4, 23, "Print"],
+Cell[118723, 2958, 548, 10, 23, "Print"],
+Cell[119274, 2970, 476, 10, 23, "Print"],
+Cell[119753, 2982, 212, 4, 23, "Print"],
+Cell[119968, 2988, 546, 10, 23, "Print"],
+Cell[120517, 3000, 476, 10, 23, "Print"],
+Cell[120996, 3012, 210, 4, 23, "Print"],
+Cell[121209, 3018, 548, 10, 23, "Print"],
+Cell[121760, 3030, 476, 10, 23, "Print"],
+Cell[122239, 3042, 186, 2, 23, "Print"],
+Cell[122428, 3046, 523, 10, 23, "Print"],
+Cell[122954, 3058, 403, 7, 23, "Print"],
+Cell[123360, 3067, 388, 9, 23, "Print"],
+Cell[123751, 3078, 210, 4, 23, "Print"],
+Cell[123964, 3084, 548, 10, 23, "Print"],
+Cell[124515, 3096, 476, 10, 23, "Print"],
+Cell[124994, 3108, 210, 4, 23, "Print"],
+Cell[125207, 3114, 546, 10, 23, "Print"],
+Cell[125756, 3126, 478, 10, 23, "Print"],
+Cell[126237, 3138, 210, 4, 23, "Print"],
+Cell[126450, 3144, 546, 10, 23, "Print"],
+Cell[126999, 3156, 476, 10, 23, "Print"],
+Cell[127478, 3168, 210, 4, 23, "Print"],
+Cell[127691, 3174, 546, 10, 23, "Print"],
+Cell[128240, 3186, 474, 10, 23, "Print"],
+Cell[128717, 3198, 210, 4, 23, "Print"],
+Cell[128930, 3204, 546, 10, 23, "Print"],
+Cell[129479, 3216, 509, 12, 23, "Print"],
+Cell[129991, 3230, 478, 10, 23, "Print"],
+Cell[130472, 3242, 187, 2, 23, "Print"],
+Cell[130662, 3246, 520, 10, 23, "Print"],
+Cell[131185, 3258, 401, 7, 23, "Print"],
+Cell[131589, 3267, 476, 12, 23, "Print"],
+Cell[132068, 3281, 210, 4, 23, "Print"],
+Cell[132281, 3287, 546, 10, 23, "Print"],
+Cell[132830, 3299, 475, 10, 23, "Print"],
+Cell[133308, 3311, 210, 4, 23, "Print"],
+Cell[133521, 3317, 548, 10, 23, "Print"],
+Cell[134072, 3329, 476, 10, 23, "Print"],
+Cell[134551, 3341, 210, 4, 23, "Print"],
+Cell[134764, 3347, 546, 10, 23, "Print"],
+Cell[135313, 3359, 474, 10, 23, "Print"],
+Cell[135790, 3371, 210, 4, 23, "Print"],
+Cell[136003, 3377, 546, 10, 23, "Print"],
+Cell[136552, 3389, 483, 11, 23, "Print"],
+Cell[137038, 3402, 210, 4, 23, "Print"],
+Cell[137251, 3408, 544, 10, 23, "Print"],
+Cell[137798, 3420, 474, 10, 23, "Print"],
+Cell[138275, 3432, 189, 2, 23, "Print"],
+Cell[138467, 3436, 530, 10, 23, "Print"],
+Cell[139000, 3448, 508, 9, 23, "Print"],
+Cell[139511, 3459, 407, 7, 23, "Print"]
 }, Open  ]],
+Cell[139933, 3469, 2814, 100, 229, "Output"]
+}, Open  ]],
+Cell[142762, 3572, 235, 6, 32, "Input"],
 Cell[CellGroupData[{
-Cell[150254, 3775, 1353, 43, 165, "Input"],
+Cell[143022, 3582, 129, 2, 32, "Input"],
+Cell[143154, 3586, 996, 33, 77, "Output"]
+}, Open  ]],
+Cell[144165, 3622, 186, 4, 32, "Input"],
 Cell[CellGroupData[{
-Cell[151632, 3822, 284, 6, 23, "Print"],
-Cell[151919, 3830, 88, 1, 23, "Print"]
+Cell[144376, 3630, 1353, 43, 165, "Input"],
+Cell[CellGroupData[{
+Cell[145754, 3677, 284, 6, 23, "Print"],
+Cell[146041, 3685, 88, 1, 23, "Print"]
 }, Open  ]]
 }, Open  ]],
+Cell[146156, 3690, 183, 4, 32, "Input"],
 Cell[CellGroupData[{
-Cell[152056, 3837, 265, 7, 32, "Input"],
-Cell[152324, 3846, 306, 6, 23, "Print"],
-Cell[152633, 3854, 478, 12, 32, "Output"]
+Cell[146364, 3698, 265, 7, 32, "Input"],
+Cell[146632, 3707, 306, 6, 23, "Print"],
+Cell[146941, 3715, 478, 12, 32, "Output"]
 }, Open  ]],
-Cell[153126, 3869, 96, 1, 32, "Input"],
+Cell[147434, 3730, 96, 1, 32, "Input"],
+Cell[147533, 3733, 201, 5, 32, "Input"],
 Cell[CellGroupData[{
-Cell[153247, 3874, 734, 22, 121, "Input"],
+Cell[147759, 3742, 734, 22, 121, "Input"],
 Cell[CellGroupData[{
-Cell[154006, 3900, 95, 1, 23, "Print"],
-Cell[154104, 3903, 203, 5, 23, "Print"],
-Cell[154310, 3910, 210, 5, 23, "Print"],
-Cell[154523, 3917, 212, 5, 23, "Print"],
-Cell[154738, 3924, 206, 5, 23, "Print"],
-Cell[154947, 3931, 95, 1, 23, "Print"]
+Cell[148518, 3768, 95, 1, 23, "Print"],
+Cell[148616, 3771, 203, 5, 23, "Print"],
+Cell[148822, 3778, 210, 5, 23, "Print"],
+Cell[149035, 3785, 212, 5, 23, "Print"],
+Cell[149250, 3792, 206, 5, 23, "Print"],
+Cell[149459, 3799, 95, 1, 23, "Print"]
 }, Open  ]]
 }, Open  ]],
 Cell[CellGroupData[{
-Cell[155091, 3938, 203, 6, 32, "Input"],
+Cell[149603, 3806, 203, 6, 32, "Input"],
 Cell[CellGroupData[{
-Cell[155319, 3948, 408, 11, 23, "Print"],
-Cell[155730, 3961, 416, 8, 23, "Print"],
-Cell[156149, 3971, 305, 6, 23, "Print"],
-Cell[156457, 3979, 294, 8, 23, "Print"],
-Cell[156754, 3989, 114, 3, 23, "Print"],
-Cell[156871, 3994, 452, 9, 23, "Print"],
-Cell[157326, 4005, 380, 9, 23, "Print"],
-Cell[157709, 4016, 415, 11, 23, "Print"],
-Cell[158127, 4029, 91, 1, 23, "Print"],
-Cell[158221, 4032, 419, 9, 23, "Print"],
-Cell[158643, 4043, 302, 6, 23, "Print"],
-Cell[158948, 4051, 292, 8, 23, "Print"],
-Cell[159243, 4061, 114, 3, 23, "Print"],
-Cell[159360, 4066, 450, 9, 23, "Print"],
-Cell[159813, 4077, 380, 9, 23, "Print"],
-Cell[160196, 4088, 89, 1, 23, "Print"],
-Cell[160288, 4091, 421, 9, 23, "Print"],
-Cell[160712, 4102, 303, 6, 23, "Print"],
-Cell[161018, 4110, 294, 8, 23, "Print"],
-Cell[161315, 4120, 114, 3, 23, "Print"],
-Cell[161432, 4125, 450, 9, 23, "Print"],
-Cell[161885, 4136, 380, 9, 23, "Print"],
-Cell[162268, 4147, 91, 1, 23, "Print"],
-Cell[162362, 4150, 423, 9, 23, "Print"],
-Cell[162788, 4161, 305, 6, 23, "Print"],
-Cell[163096, 4169, 292, 8, 23, "Print"],
-Cell[163391, 4179, 114, 3, 23, "Print"],
-Cell[163508, 4184, 450, 9, 23, "Print"],
-Cell[163961, 4195, 378, 9, 23, "Print"],
-Cell[164342, 4206, 90, 1, 23, "Print"],
-Cell[164435, 4209, 421, 9, 23, "Print"],
-Cell[164859, 4220, 303, 6, 23, "Print"],
-Cell[165165, 4228, 291, 8, 23, "Print"],
-Cell[165459, 4238, 114, 3, 23, "Print"],
-Cell[165576, 4243, 452, 9, 23, "Print"],
-Cell[166031, 4254, 378, 9, 23, "Print"],
-Cell[166412, 4265, 91, 1, 23, "Print"],
-Cell[166506, 4268, 421, 9, 23, "Print"],
-Cell[166930, 4279, 303, 6, 23, "Print"],
-Cell[167236, 4287, 294, 8, 23, "Print"],
-Cell[167533, 4297, 114, 3, 23, "Print"],
-Cell[167650, 4302, 450, 9, 23, "Print"],
-Cell[168103, 4313, 380, 9, 23, "Print"],
-Cell[168486, 4324, 90, 1, 23, "Print"],
-Cell[168579, 4327, 423, 9, 23, "Print"],
-Cell[169005, 4338, 305, 6, 23, "Print"],
-Cell[169313, 4346, 294, 8, 23, "Print"],
-Cell[169610, 4356, 114, 3, 23, "Print"],
-Cell[169727, 4361, 452, 9, 23, "Print"],
-Cell[170182, 4372, 376, 9, 23, "Print"],
-Cell[170561, 4383, 114, 3, 23, "Print"],
-Cell[170678, 4388, 452, 9, 23, "Print"],
-Cell[171133, 4399, 378, 9, 23, "Print"],
-Cell[171514, 4410, 114, 3, 23, "Print"],
-Cell[171631, 4415, 450, 9, 23, "Print"],
-Cell[172084, 4426, 380, 9, 23, "Print"],
-Cell[172467, 4437, 91, 1, 23, "Print"],
-Cell[172561, 4440, 425, 9, 23, "Print"],
-Cell[172989, 4451, 307, 6, 23, "Print"],
-Cell[173299, 4459, 292, 8, 23, "Print"],
-Cell[173594, 4469, 114, 3, 23, "Print"],
-Cell[173711, 4474, 450, 9, 23, "Print"],
-Cell[174164, 4485, 380, 9, 23, "Print"],
-Cell[174547, 4496, 114, 3, 23, "Print"],
-Cell[174664, 4501, 450, 9, 23, "Print"],
-Cell[175117, 4512, 380, 9, 23, "Print"],
-Cell[175500, 4523, 114, 3, 23, "Print"],
-Cell[175617, 4528, 450, 9, 23, "Print"],
-Cell[176070, 4539, 378, 9, 23, "Print"],
-Cell[176451, 4550, 91, 1, 23, "Print"],
-Cell[176545, 4553, 425, 9, 23, "Print"],
-Cell[176973, 4564, 305, 6, 23, "Print"],
-Cell[177281, 4572, 380, 11, 23, "Print"],
-Cell[177664, 4585, 116, 3, 23, "Print"],
-Cell[177783, 4590, 450, 9, 23, "Print"],
-Cell[178236, 4601, 380, 9, 23, "Print"],
-Cell[178619, 4612, 114, 3, 23, "Print"],
-Cell[178736, 4617, 452, 9, 23, "Print"],
-Cell[179191, 4628, 380, 9, 23, "Print"],
-Cell[179574, 4639, 114, 3, 23, "Print"],
-Cell[179691, 4644, 449, 9, 23, "Print"],
-Cell[180143, 4655, 378, 9, 23, "Print"],
-Cell[180524, 4666, 91, 1, 23, "Print"],
-Cell[180618, 4669, 425, 9, 23, "Print"],
-Cell[181046, 4680, 307, 6, 23, "Print"],
-Cell[181356, 4688, 292, 8, 23, "Print"],
-Cell[181651, 4698, 114, 3, 23, "Print"],
-Cell[181768, 4703, 452, 9, 23, "Print"],
-Cell[182223, 4714, 380, 9, 23, "Print"],
-Cell[182606, 4725, 93, 1, 23, "Print"],
-Cell[182702, 4728, 423, 9, 23, "Print"],
-Cell[183128, 4739, 305, 6, 23, "Print"],
-Cell[183436, 4747, 292, 8, 23, "Print"],
-Cell[183731, 4757, 116, 3, 23, "Print"],
-Cell[183850, 4762, 448, 9, 23, "Print"],
-Cell[184301, 4773, 378, 9, 23, "Print"],
-Cell[184682, 4784, 93, 1, 23, "Print"],
-Cell[184778, 4787, 423, 9, 23, "Print"],
-Cell[185204, 4798, 305, 6, 23, "Print"],
-Cell[185512, 4806, 380, 11, 23, "Print"],
-Cell[185895, 4819, 114, 3, 23, "Print"],
-Cell[186012, 4824, 450, 9, 23, "Print"],
-Cell[186465, 4835, 380, 9, 23, "Print"],
-Cell[186848, 4846, 91, 1, 23, "Print"],
-Cell[186942, 4849, 423, 9, 23, "Print"],
-Cell[187368, 4860, 303, 6, 23, "Print"],
-Cell[187674, 4868, 382, 11, 23, "Print"],
-Cell[188059, 4881, 114, 3, 23, "Print"],
-Cell[188176, 4886, 454, 9, 23, "Print"],
-Cell[188633, 4897, 380, 9, 23, "Print"],
-Cell[189016, 4908, 116, 3, 23, "Print"],
-Cell[189135, 4913, 450, 9, 23, "Print"],
-Cell[189588, 4924, 378, 9, 23, "Print"],
-Cell[189969, 4935, 114, 3, 23, "Print"],
-Cell[190086, 4940, 450, 9, 23, "Print"],
-Cell[190539, 4951, 378, 9, 23, "Print"],
-Cell[190920, 4962, 90, 1, 23, "Print"],
-Cell[191013, 4965, 423, 9, 23, "Print"],
-Cell[191439, 4976, 307, 6, 23, "Print"],
-Cell[191749, 4984, 292, 8, 23, "Print"],
-Cell[192044, 4994, 114, 3, 23, "Print"],
-Cell[192161, 4999, 450, 9, 23, "Print"],
-Cell[192614, 5010, 380, 9, 23, "Print"],
-Cell[192997, 5021, 114, 3, 23, "Print"],
-Cell[193114, 5026, 448, 9, 23, "Print"],
-Cell[193565, 5037, 380, 9, 23, "Print"],
-Cell[193948, 5048, 114, 3, 23, "Print"],
-Cell[194065, 5053, 450, 9, 23, "Print"],
-Cell[194518, 5064, 378, 9, 23, "Print"],
-Cell[194899, 5075, 91, 1, 23, "Print"],
-Cell[194993, 5078, 423, 9, 23, "Print"],
-Cell[195419, 5089, 307, 6, 23, "Print"],
-Cell[195729, 5097, 382, 11, 23, "Print"],
-Cell[196114, 5110, 114, 3, 23, "Print"],
-Cell[196231, 5115, 450, 9, 23, "Print"],
-Cell[196684, 5126, 376, 9, 23, "Print"],
-Cell[197063, 5137, 91, 1, 23, "Print"],
-Cell[197157, 5140, 423, 9, 23, "Print"],
-Cell[197583, 5151, 305, 6, 23, "Print"],
-Cell[197891, 5159, 380, 11, 23, "Print"],
-Cell[198274, 5172, 114, 3, 23, "Print"],
-Cell[198391, 5177, 449, 9, 23, "Print"],
-Cell[198843, 5188, 380, 9, 23, "Print"],
-Cell[199226, 5199, 413, 11, 23, "Print"],
-Cell[199642, 5212, 116, 3, 23, "Print"],
-Cell[199761, 5217, 448, 9, 23, "Print"],
-Cell[200212, 5228, 382, 9, 23, "Print"],
-Cell[200597, 5239, 114, 3, 23, "Print"],
-Cell[200714, 5244, 449, 9, 23, "Print"],
-Cell[201166, 5255, 380, 9, 23, "Print"],
-Cell[201549, 5266, 91, 1, 23, "Print"],
-Cell[201643, 5269, 423, 9, 23, "Print"],
-Cell[202069, 5280, 303, 6, 23, "Print"],
-Cell[202375, 5288, 292, 8, 23, "Print"],
-Cell[202670, 5298, 114, 3, 23, "Print"],
-Cell[202787, 5303, 450, 9, 23, "Print"],
-Cell[203240, 5314, 375, 9, 23, "Print"],
-Cell[203618, 5325, 93, 1, 23, "Print"],
-Cell[203714, 5328, 423, 9, 23, "Print"],
-Cell[204140, 5339, 305, 6, 23, "Print"],
-Cell[204448, 5347, 292, 8, 23, "Print"],
-Cell[204743, 5357, 114, 3, 23, "Print"],
-Cell[204860, 5362, 450, 9, 23, "Print"],
-Cell[205313, 5373, 382, 9, 23, "Print"],
-Cell[205698, 5384, 114, 3, 23, "Print"],
-Cell[205815, 5389, 452, 9, 23, "Print"],
-Cell[206270, 5400, 380, 9, 23, "Print"],
-Cell[206653, 5411, 113, 3, 23, "Print"],
-Cell[206769, 5416, 450, 9, 23, "Print"],
-Cell[207222, 5427, 380, 9, 23, "Print"],
-Cell[207605, 5438, 91, 1, 23, "Print"],
-Cell[207699, 5441, 425, 9, 23, "Print"],
-Cell[208127, 5452, 305, 6, 23, "Print"],
-Cell[208435, 5460, 292, 8, 23, "Print"],
-Cell[208730, 5470, 114, 3, 23, "Print"],
-Cell[208847, 5475, 452, 9, 23, "Print"],
-Cell[209302, 5486, 378, 9, 23, "Print"],
-Cell[209683, 5497, 93, 1, 23, "Print"],
-Cell[209779, 5500, 423, 9, 23, "Print"],
-Cell[210205, 5511, 305, 6, 23, "Print"],
-Cell[210513, 5519, 380, 11, 23, "Print"],
-Cell[210896, 5532, 114, 3, 23, "Print"],
-Cell[211013, 5537, 450, 9, 23, "Print"],
-Cell[211466, 5548, 380, 9, 23, "Print"],
-Cell[211849, 5559, 116, 3, 23, "Print"],
-Cell[211968, 5564, 454, 9, 23, "Print"],
-Cell[212425, 5575, 382, 9, 23, "Print"],
-Cell[212810, 5586, 114, 3, 23, "Print"],
-Cell[212927, 5591, 450, 9, 23, "Print"],
-Cell[213380, 5602, 378, 9, 23, "Print"],
-Cell[213761, 5613, 91, 1, 23, "Print"],
-Cell[213855, 5616, 425, 9, 23, "Print"],
-Cell[214283, 5627, 305, 6, 23, "Print"],
-Cell[214591, 5635, 292, 8, 23, "Print"],
-Cell[214886, 5645, 114, 3, 23, "Print"],
-Cell[215003, 5650, 450, 9, 23, "Print"],
-Cell[215456, 5661, 380, 9, 23, "Print"],
-Cell[215839, 5672, 114, 3, 23, "Print"],
-Cell[215956, 5677, 452, 9, 23, "Print"],
-Cell[216411, 5688, 380, 9, 23, "Print"],
-Cell[216794, 5699, 114, 3, 23, "Print"],
-Cell[216911, 5704, 450, 9, 23, "Print"],
-Cell[217364, 5715, 380, 9, 23, "Print"],
-Cell[217747, 5726, 113, 3, 23, "Print"],
-Cell[217863, 5731, 452, 9, 23, "Print"],
-Cell[218318, 5742, 385, 10, 23, "Print"],
-Cell[218706, 5754, 116, 3, 23, "Print"],
-Cell[218825, 5759, 452, 9, 23, "Print"],
-Cell[219280, 5770, 380, 9, 23, "Print"],
-Cell[219663, 5781, 91, 1, 23, "Print"],
-Cell[219757, 5784, 425, 9, 23, "Print"],
-Cell[220185, 5795, 305, 6, 23, "Print"],
-Cell[220493, 5803, 382, 11, 23, "Print"],
-Cell[220878, 5816, 114, 3, 23, "Print"],
-Cell[220995, 5821, 450, 9, 23, "Print"],
-Cell[221448, 5832, 382, 9, 23, "Print"],
-Cell[221833, 5843, 114, 3, 23, "Print"],
-Cell[221950, 5848, 448, 9, 23, "Print"],
-Cell[222401, 5859, 380, 9, 23, "Print"],
-Cell[222784, 5870, 114, 3, 23, "Print"],
-Cell[222901, 5875, 450, 9, 23, "Print"],
-Cell[223354, 5886, 385, 10, 23, "Print"],
-Cell[223742, 5898, 114, 3, 23, "Print"],
-Cell[223859, 5903, 450, 9, 23, "Print"],
-Cell[224312, 5914, 380, 9, 23, "Print"],
-Cell[224695, 5925, 116, 3, 23, "Print"],
-Cell[224814, 5930, 447, 9, 23, "Print"],
-Cell[225264, 5941, 376, 9, 23, "Print"],
-Cell[225643, 5952, 93, 1, 23, "Print"],
-Cell[225739, 5955, 427, 9, 23, "Print"],
-Cell[226169, 5966, 307, 6, 23, "Print"],
-Cell[226479, 5974, 380, 11, 23, "Print"],
-Cell[226862, 5987, 114, 3, 23, "Print"],
-Cell[226979, 5992, 450, 9, 23, "Print"],
-Cell[227432, 6003, 380, 9, 23, "Print"],
-Cell[227815, 6014, 116, 3, 23, "Print"],
-Cell[227934, 6019, 452, 9, 23, "Print"],
-Cell[228389, 6030, 380, 9, 23, "Print"],
-Cell[228772, 6041, 116, 3, 23, "Print"],
-Cell[228891, 6046, 450, 9, 23, "Print"],
-Cell[229344, 6057, 385, 10, 23, "Print"],
-Cell[229732, 6069, 114, 3, 23, "Print"],
-Cell[229849, 6074, 452, 9, 23, "Print"],
-Cell[230304, 6085, 380, 9, 23, "Print"],
-Cell[230687, 6096, 114, 3, 23, "Print"],
-Cell[230804, 6101, 448, 9, 23, "Print"],
-Cell[231255, 6112, 378, 9, 23, "Print"],
-Cell[231636, 6123, 90, 1, 23, "Print"],
-Cell[231729, 6126, 424, 9, 23, "Print"],
-Cell[232156, 6137, 305, 6, 23, "Print"],
-Cell[232464, 6145, 382, 11, 23, "Print"],
-Cell[232849, 6158, 114, 3, 23, "Print"],
-Cell[232966, 6163, 452, 9, 23, "Print"],
-Cell[233421, 6174, 379, 9, 23, "Print"],
-Cell[233803, 6185, 114, 3, 23, "Print"],
-Cell[233920, 6190, 448, 9, 23, "Print"],
-Cell[234371, 6201, 378, 9, 23, "Print"],
-Cell[234752, 6212, 114, 3, 23, "Print"],
-Cell[234869, 6217, 452, 9, 23, "Print"],
-Cell[235324, 6228, 378, 9, 23, "Print"],
-Cell[235705, 6239, 116, 3, 23, "Print"],
-Cell[235824, 6244, 452, 9, 23, "Print"],
-Cell[236279, 6255, 380, 9, 23, "Print"],
-Cell[236662, 6266, 116, 3, 23, "Print"],
-Cell[236781, 6271, 450, 9, 23, "Print"],
-Cell[237234, 6282, 376, 9, 23, "Print"],
-Cell[237613, 6293, 91, 1, 23, "Print"],
-Cell[237707, 6296, 425, 9, 23, "Print"],
-Cell[238135, 6307, 305, 6, 23, "Print"],
-Cell[238443, 6315, 292, 8, 23, "Print"],
-Cell[238738, 6325, 116, 3, 23, "Print"],
-Cell[238857, 6330, 450, 9, 23, "Print"],
-Cell[239310, 6341, 384, 10, 23, "Print"],
-Cell[239697, 6353, 413, 11, 23, "Print"],
-Cell[240113, 6366, 114, 3, 23, "Print"],
-Cell[240230, 6371, 450, 9, 23, "Print"],
-Cell[240683, 6382, 382, 9, 23, "Print"],
-Cell[241068, 6393, 110, 3, 23, "Print"],
-Cell[241181, 6398, 444, 9, 23, "Print"],
-Cell[241628, 6409, 380, 9, 23, "Print"],
-Cell[242011, 6420, 114, 3, 23, "Print"],
-Cell[242128, 6425, 450, 9, 23, "Print"],
-Cell[242581, 6436, 380, 9, 23, "Print"],
-Cell[242964, 6447, 114, 3, 23, "Print"],
-Cell[243081, 6452, 454, 9, 23, "Print"],
-Cell[243538, 6463, 378, 9, 23, "Print"],
-Cell[243919, 6474, 93, 1, 23, "Print"],
-Cell[244015, 6477, 427, 9, 23, "Print"],
-Cell[244445, 6488, 305, 6, 23, "Print"],
-Cell[244753, 6496, 380, 11, 23, "Print"],
-Cell[245136, 6509, 114, 3, 23, "Print"],
-Cell[245253, 6514, 452, 9, 23, "Print"],
-Cell[245708, 6525, 380, 9, 23, "Print"],
-Cell[246091, 6536, 116, 3, 23, "Print"],
-Cell[246210, 6541, 450, 9, 23, "Print"],
-Cell[246663, 6552, 380, 9, 23, "Print"],
-Cell[247046, 6563, 114, 3, 23, "Print"],
-Cell[247163, 6568, 448, 9, 23, "Print"],
-Cell[247614, 6579, 380, 9, 23, "Print"],
-Cell[247997, 6590, 114, 3, 23, "Print"],
-Cell[248114, 6595, 452, 9, 23, "Print"],
-Cell[248569, 6606, 378, 9, 23, "Print"],
-Cell[248950, 6617, 114, 3, 23, "Print"],
-Cell[249067, 6622, 452, 9, 23, "Print"],
-Cell[249522, 6633, 378, 9, 23, "Print"],
-Cell[249903, 6644, 91, 1, 23, "Print"],
-Cell[249997, 6647, 434, 9, 23, "Print"],
-Cell[250434, 6658, 410, 8, 23, "Print"],
-Cell[250847, 6668, 313, 6, 23, "Print"]
+Cell[149831, 3816, 408, 11, 23, "Print"],
+Cell[150242, 3829, 416, 8, 23, "Print"],
+Cell[150661, 3839, 305, 6, 23, "Print"],
+Cell[150969, 3847, 294, 8, 23, "Print"],
+Cell[151266, 3857, 114, 3, 23, "Print"],
+Cell[151383, 3862, 452, 9, 23, "Print"],
+Cell[151838, 3873, 380, 9, 23, "Print"],
+Cell[152221, 3884, 415, 11, 23, "Print"],
+Cell[152639, 3897, 91, 1, 23, "Print"],
+Cell[152733, 3900, 419, 9, 23, "Print"],
+Cell[153155, 3911, 302, 6, 23, "Print"],
+Cell[153460, 3919, 292, 8, 23, "Print"],
+Cell[153755, 3929, 114, 3, 23, "Print"],
+Cell[153872, 3934, 450, 9, 23, "Print"],
+Cell[154325, 3945, 380, 9, 23, "Print"],
+Cell[154708, 3956, 89, 1, 23, "Print"],
+Cell[154800, 3959, 421, 9, 23, "Print"],
+Cell[155224, 3970, 303, 6, 23, "Print"],
+Cell[155530, 3978, 294, 8, 23, "Print"],
+Cell[155827, 3988, 114, 3, 23, "Print"],
+Cell[155944, 3993, 450, 9, 23, "Print"],
+Cell[156397, 4004, 380, 9, 23, "Print"],
+Cell[156780, 4015, 91, 1, 23, "Print"],
+Cell[156874, 4018, 423, 9, 23, "Print"],
+Cell[157300, 4029, 305, 6, 23, "Print"],
+Cell[157608, 4037, 292, 8, 23, "Print"],
+Cell[157903, 4047, 114, 3, 23, "Print"],
+Cell[158020, 4052, 450, 9, 23, "Print"],
+Cell[158473, 4063, 378, 9, 23, "Print"],
+Cell[158854, 4074, 90, 1, 23, "Print"],
+Cell[158947, 4077, 421, 9, 23, "Print"],
+Cell[159371, 4088, 303, 6, 23, "Print"],
+Cell[159677, 4096, 291, 8, 23, "Print"],
+Cell[159971, 4106, 114, 3, 23, "Print"],
+Cell[160088, 4111, 452, 9, 23, "Print"],
+Cell[160543, 4122, 378, 9, 23, "Print"],
+Cell[160924, 4133, 91, 1, 23, "Print"],
+Cell[161018, 4136, 421, 9, 23, "Print"],
+Cell[161442, 4147, 303, 6, 23, "Print"],
+Cell[161748, 4155, 294, 8, 23, "Print"],
+Cell[162045, 4165, 114, 3, 23, "Print"],
+Cell[162162, 4170, 450, 9, 23, "Print"],
+Cell[162615, 4181, 380, 9, 23, "Print"],
+Cell[162998, 4192, 90, 1, 23, "Print"],
+Cell[163091, 4195, 423, 9, 23, "Print"],
+Cell[163517, 4206, 305, 6, 23, "Print"],
+Cell[163825, 4214, 294, 8, 23, "Print"],
+Cell[164122, 4224, 114, 3, 23, "Print"],
+Cell[164239, 4229, 452, 9, 23, "Print"],
+Cell[164694, 4240, 376, 9, 23, "Print"],
+Cell[165073, 4251, 114, 3, 23, "Print"],
+Cell[165190, 4256, 452, 9, 23, "Print"],
+Cell[165645, 4267, 378, 9, 23, "Print"],
+Cell[166026, 4278, 114, 3, 23, "Print"],
+Cell[166143, 4283, 450, 9, 23, "Print"],
+Cell[166596, 4294, 380, 9, 23, "Print"],
+Cell[166979, 4305, 91, 1, 23, "Print"],
+Cell[167073, 4308, 425, 9, 23, "Print"],
+Cell[167501, 4319, 307, 6, 23, "Print"],
+Cell[167811, 4327, 292, 8, 23, "Print"],
+Cell[168106, 4337, 114, 3, 23, "Print"],
+Cell[168223, 4342, 450, 9, 23, "Print"],
+Cell[168676, 4353, 380, 9, 23, "Print"],
+Cell[169059, 4364, 114, 3, 23, "Print"],
+Cell[169176, 4369, 450, 9, 23, "Print"],
+Cell[169629, 4380, 380, 9, 23, "Print"],
+Cell[170012, 4391, 114, 3, 23, "Print"],
+Cell[170129, 4396, 450, 9, 23, "Print"],
+Cell[170582, 4407, 378, 9, 23, "Print"],
+Cell[170963, 4418, 91, 1, 23, "Print"],
+Cell[171057, 4421, 425, 9, 23, "Print"],
+Cell[171485, 4432, 305, 6, 23, "Print"],
+Cell[171793, 4440, 380, 11, 23, "Print"],
+Cell[172176, 4453, 116, 3, 23, "Print"],
+Cell[172295, 4458, 450, 9, 23, "Print"],
+Cell[172748, 4469, 380, 9, 23, "Print"],
+Cell[173131, 4480, 114, 3, 23, "Print"],
+Cell[173248, 4485, 452, 9, 23, "Print"],
+Cell[173703, 4496, 380, 9, 23, "Print"],
+Cell[174086, 4507, 114, 3, 23, "Print"],
+Cell[174203, 4512, 449, 9, 23, "Print"],
+Cell[174655, 4523, 378, 9, 23, "Print"],
+Cell[175036, 4534, 91, 1, 23, "Print"],
+Cell[175130, 4537, 425, 9, 23, "Print"],
+Cell[175558, 4548, 307, 6, 23, "Print"],
+Cell[175868, 4556, 292, 8, 23, "Print"],
+Cell[176163, 4566, 114, 3, 23, "Print"],
+Cell[176280, 4571, 452, 9, 23, "Print"],
+Cell[176735, 4582, 380, 9, 23, "Print"],
+Cell[177118, 4593, 93, 1, 23, "Print"],
+Cell[177214, 4596, 423, 9, 23, "Print"],
+Cell[177640, 4607, 305, 6, 23, "Print"],
+Cell[177948, 4615, 292, 8, 23, "Print"],
+Cell[178243, 4625, 116, 3, 23, "Print"],
+Cell[178362, 4630, 448, 9, 23, "Print"],
+Cell[178813, 4641, 378, 9, 23, "Print"],
+Cell[179194, 4652, 93, 1, 23, "Print"],
+Cell[179290, 4655, 423, 9, 23, "Print"],
+Cell[179716, 4666, 305, 6, 23, "Print"],
+Cell[180024, 4674, 380, 11, 23, "Print"],
+Cell[180407, 4687, 114, 3, 23, "Print"],
+Cell[180524, 4692, 450, 9, 23, "Print"],
+Cell[180977, 4703, 380, 9, 23, "Print"],
+Cell[181360, 4714, 91, 1, 23, "Print"],
+Cell[181454, 4717, 423, 9, 23, "Print"],
+Cell[181880, 4728, 303, 6, 23, "Print"],
+Cell[182186, 4736, 382, 11, 23, "Print"],
+Cell[182571, 4749, 114, 3, 23, "Print"],
+Cell[182688, 4754, 454, 9, 23, "Print"],
+Cell[183145, 4765, 380, 9, 23, "Print"],
+Cell[183528, 4776, 116, 3, 23, "Print"],
+Cell[183647, 4781, 450, 9, 23, "Print"],
+Cell[184100, 4792, 378, 9, 23, "Print"],
+Cell[184481, 4803, 114, 3, 23, "Print"],
+Cell[184598, 4808, 450, 9, 23, "Print"],
+Cell[185051, 4819, 378, 9, 23, "Print"],
+Cell[185432, 4830, 90, 1, 23, "Print"],
+Cell[185525, 4833, 423, 9, 23, "Print"],
+Cell[185951, 4844, 307, 6, 23, "Print"],
+Cell[186261, 4852, 292, 8, 23, "Print"],
+Cell[186556, 4862, 114, 3, 23, "Print"],
+Cell[186673, 4867, 450, 9, 23, "Print"],
+Cell[187126, 4878, 380, 9, 23, "Print"],
+Cell[187509, 4889, 114, 3, 23, "Print"],
+Cell[187626, 4894, 448, 9, 23, "Print"],
+Cell[188077, 4905, 380, 9, 23, "Print"],
+Cell[188460, 4916, 114, 3, 23, "Print"],
+Cell[188577, 4921, 450, 9, 23, "Print"],
+Cell[189030, 4932, 378, 9, 23, "Print"],
+Cell[189411, 4943, 91, 1, 23, "Print"],
+Cell[189505, 4946, 423, 9, 23, "Print"],
+Cell[189931, 4957, 307, 6, 23, "Print"],
+Cell[190241, 4965, 382, 11, 23, "Print"],
+Cell[190626, 4978, 114, 3, 23, "Print"],
+Cell[190743, 4983, 450, 9, 23, "Print"],
+Cell[191196, 4994, 376, 9, 23, "Print"],
+Cell[191575, 5005, 91, 1, 23, "Print"],
+Cell[191669, 5008, 423, 9, 23, "Print"],
+Cell[192095, 5019, 305, 6, 23, "Print"],
+Cell[192403, 5027, 380, 11, 23, "Print"],
+Cell[192786, 5040, 114, 3, 23, "Print"],
+Cell[192903, 5045, 449, 9, 23, "Print"],
+Cell[193355, 5056, 380, 9, 23, "Print"],
+Cell[193738, 5067, 413, 11, 23, "Print"],
+Cell[194154, 5080, 116, 3, 23, "Print"],
+Cell[194273, 5085, 448, 9, 23, "Print"],
+Cell[194724, 5096, 382, 9, 23, "Print"],
+Cell[195109, 5107, 114, 3, 23, "Print"],
+Cell[195226, 5112, 449, 9, 23, "Print"],
+Cell[195678, 5123, 380, 9, 23, "Print"],
+Cell[196061, 5134, 91, 1, 23, "Print"],
+Cell[196155, 5137, 423, 9, 23, "Print"],
+Cell[196581, 5148, 303, 6, 23, "Print"],
+Cell[196887, 5156, 292, 8, 23, "Print"],
+Cell[197182, 5166, 114, 3, 23, "Print"],
+Cell[197299, 5171, 450, 9, 23, "Print"],
+Cell[197752, 5182, 375, 9, 23, "Print"],
+Cell[198130, 5193, 93, 1, 23, "Print"],
+Cell[198226, 5196, 423, 9, 23, "Print"],
+Cell[198652, 5207, 305, 6, 23, "Print"],
+Cell[198960, 5215, 292, 8, 23, "Print"],
+Cell[199255, 5225, 114, 3, 23, "Print"],
+Cell[199372, 5230, 450, 9, 23, "Print"],
+Cell[199825, 5241, 382, 9, 23, "Print"],
+Cell[200210, 5252, 114, 3, 23, "Print"],
+Cell[200327, 5257, 452, 9, 23, "Print"],
+Cell[200782, 5268, 380, 9, 23, "Print"],
+Cell[201165, 5279, 113, 3, 23, "Print"],
+Cell[201281, 5284, 450, 9, 23, "Print"],
+Cell[201734, 5295, 380, 9, 23, "Print"],
+Cell[202117, 5306, 91, 1, 23, "Print"],
+Cell[202211, 5309, 425, 9, 23, "Print"],
+Cell[202639, 5320, 305, 6, 23, "Print"],
+Cell[202947, 5328, 292, 8, 23, "Print"],
+Cell[203242, 5338, 114, 3, 23, "Print"],
+Cell[203359, 5343, 452, 9, 23, "Print"],
+Cell[203814, 5354, 378, 9, 23, "Print"],
+Cell[204195, 5365, 93, 1, 23, "Print"],
+Cell[204291, 5368, 423, 9, 23, "Print"],
+Cell[204717, 5379, 305, 6, 23, "Print"],
+Cell[205025, 5387, 380, 11, 23, "Print"],
+Cell[205408, 5400, 114, 3, 23, "Print"],
+Cell[205525, 5405, 450, 9, 23, "Print"],
+Cell[205978, 5416, 380, 9, 23, "Print"],
+Cell[206361, 5427, 116, 3, 23, "Print"],
+Cell[206480, 5432, 454, 9, 23, "Print"],
+Cell[206937, 5443, 382, 9, 23, "Print"],
+Cell[207322, 5454, 114, 3, 23, "Print"],
+Cell[207439, 5459, 450, 9, 23, "Print"],
+Cell[207892, 5470, 378, 9, 23, "Print"],
+Cell[208273, 5481, 91, 1, 23, "Print"],
+Cell[208367, 5484, 425, 9, 23, "Print"],
+Cell[208795, 5495, 305, 6, 23, "Print"],
+Cell[209103, 5503, 292, 8, 23, "Print"],
+Cell[209398, 5513, 114, 3, 23, "Print"],
+Cell[209515, 5518, 450, 9, 23, "Print"],
+Cell[209968, 5529, 380, 9, 23, "Print"],
+Cell[210351, 5540, 114, 3, 23, "Print"],
+Cell[210468, 5545, 452, 9, 23, "Print"],
+Cell[210923, 5556, 380, 9, 23, "Print"],
+Cell[211306, 5567, 114, 3, 23, "Print"],
+Cell[211423, 5572, 450, 9, 23, "Print"],
+Cell[211876, 5583, 380, 9, 23, "Print"],
+Cell[212259, 5594, 113, 3, 23, "Print"],
+Cell[212375, 5599, 452, 9, 23, "Print"],
+Cell[212830, 5610, 385, 10, 23, "Print"],
+Cell[213218, 5622, 116, 3, 23, "Print"],
+Cell[213337, 5627, 452, 9, 23, "Print"],
+Cell[213792, 5638, 380, 9, 23, "Print"],
+Cell[214175, 5649, 91, 1, 23, "Print"],
+Cell[214269, 5652, 425, 9, 23, "Print"],
+Cell[214697, 5663, 305, 6, 23, "Print"],
+Cell[215005, 5671, 382, 11, 23, "Print"],
+Cell[215390, 5684, 114, 3, 23, "Print"],
+Cell[215507, 5689, 450, 9, 23, "Print"],
+Cell[215960, 5700, 382, 9, 23, "Print"],
+Cell[216345, 5711, 114, 3, 23, "Print"],
+Cell[216462, 5716, 448, 9, 23, "Print"],
+Cell[216913, 5727, 380, 9, 23, "Print"],
+Cell[217296, 5738, 114, 3, 23, "Print"],
+Cell[217413, 5743, 450, 9, 23, "Print"],
+Cell[217866, 5754, 385, 10, 23, "Print"],
+Cell[218254, 5766, 114, 3, 23, "Print"],
+Cell[218371, 5771, 450, 9, 23, "Print"],
+Cell[218824, 5782, 380, 9, 23, "Print"],
+Cell[219207, 5793, 116, 3, 23, "Print"],
+Cell[219326, 5798, 447, 9, 23, "Print"],
+Cell[219776, 5809, 376, 9, 23, "Print"],
+Cell[220155, 5820, 93, 1, 23, "Print"],
+Cell[220251, 5823, 427, 9, 23, "Print"],
+Cell[220681, 5834, 307, 6, 23, "Print"],
+Cell[220991, 5842, 380, 11, 23, "Print"],
+Cell[221374, 5855, 114, 3, 23, "Print"],
+Cell[221491, 5860, 450, 9, 23, "Print"],
+Cell[221944, 5871, 380, 9, 23, "Print"],
+Cell[222327, 5882, 116, 3, 23, "Print"],
+Cell[222446, 5887, 452, 9, 23, "Print"],
+Cell[222901, 5898, 380, 9, 23, "Print"],
+Cell[223284, 5909, 116, 3, 23, "Print"],
+Cell[223403, 5914, 450, 9, 23, "Print"],
+Cell[223856, 5925, 385, 10, 23, "Print"],
+Cell[224244, 5937, 114, 3, 23, "Print"],
+Cell[224361, 5942, 452, 9, 23, "Print"],
+Cell[224816, 5953, 380, 9, 23, "Print"],
+Cell[225199, 5964, 114, 3, 23, "Print"],
+Cell[225316, 5969, 448, 9, 23, "Print"],
+Cell[225767, 5980, 378, 9, 23, "Print"],
+Cell[226148, 5991, 90, 1, 23, "Print"],
+Cell[226241, 5994, 424, 9, 23, "Print"],
+Cell[226668, 6005, 305, 6, 23, "Print"],
+Cell[226976, 6013, 382, 11, 23, "Print"],
+Cell[227361, 6026, 114, 3, 23, "Print"],
+Cell[227478, 6031, 452, 9, 23, "Print"],
+Cell[227933, 6042, 379, 9, 23, "Print"],
+Cell[228315, 6053, 114, 3, 23, "Print"],
+Cell[228432, 6058, 448, 9, 23, "Print"],
+Cell[228883, 6069, 378, 9, 23, "Print"],
+Cell[229264, 6080, 114, 3, 23, "Print"],
+Cell[229381, 6085, 452, 9, 23, "Print"],
+Cell[229836, 6096, 378, 9, 23, "Print"],
+Cell[230217, 6107, 116, 3, 23, "Print"],
+Cell[230336, 6112, 452, 9, 23, "Print"],
+Cell[230791, 6123, 380, 9, 23, "Print"],
+Cell[231174, 6134, 116, 3, 23, "Print"],
+Cell[231293, 6139, 450, 9, 23, "Print"],
+Cell[231746, 6150, 376, 9, 23, "Print"],
+Cell[232125, 6161, 91, 1, 23, "Print"],
+Cell[232219, 6164, 425, 9, 23, "Print"],
+Cell[232647, 6175, 305, 6, 23, "Print"],
+Cell[232955, 6183, 292, 8, 23, "Print"],
+Cell[233250, 6193, 116, 3, 23, "Print"],
+Cell[233369, 6198, 450, 9, 23, "Print"],
+Cell[233822, 6209, 384, 10, 23, "Print"],
+Cell[234209, 6221, 413, 11, 23, "Print"],
+Cell[234625, 6234, 114, 3, 23, "Print"],
+Cell[234742, 6239, 450, 9, 23, "Print"],
+Cell[235195, 6250, 382, 9, 23, "Print"],
+Cell[235580, 6261, 110, 3, 23, "Print"],
+Cell[235693, 6266, 444, 9, 23, "Print"],
+Cell[236140, 6277, 380, 9, 23, "Print"],
+Cell[236523, 6288, 114, 3, 23, "Print"],
+Cell[236640, 6293, 450, 9, 23, "Print"],
+Cell[237093, 6304, 380, 9, 23, "Print"],
+Cell[237476, 6315, 114, 3, 23, "Print"],
+Cell[237593, 6320, 454, 9, 23, "Print"],
+Cell[238050, 6331, 378, 9, 23, "Print"],
+Cell[238431, 6342, 93, 1, 23, "Print"],
+Cell[238527, 6345, 427, 9, 23, "Print"],
+Cell[238957, 6356, 305, 6, 23, "Print"],
+Cell[239265, 6364, 380, 11, 23, "Print"],
+Cell[239648, 6377, 114, 3, 23, "Print"],
+Cell[239765, 6382, 452, 9, 23, "Print"],
+Cell[240220, 6393, 380, 9, 23, "Print"],
+Cell[240603, 6404, 116, 3, 23, "Print"],
+Cell[240722, 6409, 450, 9, 23, "Print"],
+Cell[241175, 6420, 380, 9, 23, "Print"],
+Cell[241558, 6431, 114, 3, 23, "Print"],
+Cell[241675, 6436, 448, 9, 23, "Print"],
+Cell[242126, 6447, 380, 9, 23, "Print"],
+Cell[242509, 6458, 114, 3, 23, "Print"],
+Cell[242626, 6463, 452, 9, 23, "Print"],
+Cell[243081, 6474, 378, 9, 23, "Print"],
+Cell[243462, 6485, 114, 3, 23, "Print"],
+Cell[243579, 6490, 452, 9, 23, "Print"],
+Cell[244034, 6501, 378, 9, 23, "Print"],
+Cell[244415, 6512, 91, 1, 23, "Print"],
+Cell[244509, 6515, 434, 9, 23, "Print"],
+Cell[244946, 6526, 410, 8, 23, "Print"],
+Cell[245359, 6536, 313, 6, 23, "Print"]
 }, Open  ]],
-Cell[251175, 6677, 922, 33, 94, "Output"]
+Cell[245687, 6545, 922, 33, 94, "Output"]
 }, Open  ]],
+Cell[246624, 6581, 96, 1, 32, "Input"],
+Cell[246723, 6584, 167, 3, 32, "Input"],
 Cell[CellGroupData[{
-Cell[252134, 6715, 772, 22, 121, "Input"],
+Cell[246915, 6591, 1556, 43, 187, "Input"],
 Cell[CellGroupData[{
-Cell[252931, 6741, 418, 6, 23, "Print"],
-Cell[253352, 6749, 525, 10, 23, "Print"],
-Cell[253880, 6761, 529, 10, 23, "Print"],
-Cell[254412, 6773, 533, 10, 23, "Print"],
-Cell[254948, 6785, 525, 10, 23, "Print"],
-Cell[255476, 6797, 416, 6, 23, "Print"]
+Cell[248496, 6638, 1619, 40, 176, "Print"],
+Cell[250118, 6680, 542, 8, 157, "Print"]
 }, Open  ]],
-Cell[255907, 6806, 390, 6, 32, "Output"]
+Cell[250675, 6691, 387, 10, 42, "Message"]
 }, Open  ]],
 Cell[CellGroupData[{
-Cell[256334, 6817, 203, 6, 32, "Input"],
+Cell[251099, 6706, 937, 24, 143, "Input"],
 Cell[CellGroupData[{
-Cell[256562, 6827, 547, 13, 23, "Print"],
-Cell[257112, 6842, 551, 10, 23, "Print"],
-Cell[257666, 6854, 443, 8, 23, "Print"],
-Cell[258112, 6864, 432, 10, 23, "Print"],
-Cell[258547, 6876, 252, 5, 23, "Print"],
-Cell[258802, 6883, 590, 11, 23, "Print"],
-Cell[259395, 6896, 513, 11, 23, "Print"],
-Cell[259911, 6909, 551, 13, 23, "Print"],
-Cell[260465, 6924, 229, 3, 23, "Print"],
-Cell[260697, 6929, 556, 11, 23, "Print"],
-Cell[261256, 6942, 514, 11, 23, "Print"],
-Cell[261773, 6955, 559, 11, 23, "Print"],
-Cell[262335, 6968, 513, 11, 23, "Print"],
-Cell[262851, 6981, 559, 11, 23, "Print"],
-Cell[263413, 6994, 510, 11, 23, "Print"],
-Cell[263926, 7007, 559, 11, 23, "Print"],
-Cell[264488, 7020, 441, 8, 23, "Print"],
-Cell[264932, 7030, 432, 10, 23, "Print"],
-Cell[265367, 7042, 252, 5, 23, "Print"],
-Cell[265622, 7049, 588, 11, 23, "Print"],
-Cell[266213, 7062, 516, 11, 23, "Print"],
-Cell[266732, 7075, 229, 3, 23, "Print"],
-Cell[266964, 7080, 558, 11, 23, "Print"],
-Cell[267525, 7093, 441, 8, 23, "Print"],
-Cell[267969, 7103, 432, 10, 23, "Print"],
-Cell[268404, 7115, 252, 5, 23, "Print"],
-Cell[268659, 7122, 588, 11, 23, "Print"],
-Cell[269250, 7135, 516, 11, 23, "Print"],
-Cell[269769, 7148, 229, 3, 23, "Print"],
-Cell[270001, 7153, 559, 11, 23, "Print"],
-Cell[270563, 7166, 443, 8, 23, "Print"],
-Cell[271009, 7176, 430, 10, 23, "Print"],
-Cell[271442, 7188, 252, 5, 23, "Print"],
-Cell[271697, 7195, 590, 11, 23, "Print"],
-Cell[272290, 7208, 518, 11, 23, "Print"],
-Cell[272811, 7221, 229, 3, 23, "Print"],
-Cell[273043, 7226, 561, 11, 23, "Print"],
-Cell[273607, 7239, 511, 11, 23, "Print"],
-Cell[274121, 7252, 561, 11, 23, "Print"],
-Cell[274685, 7265, 512, 11, 23, "Print"],
-Cell[275200, 7278, 561, 11, 23, "Print"],
-Cell[275764, 7291, 445, 8, 23, "Print"],
-Cell[276212, 7301, 432, 10, 23, "Print"],
-Cell[276647, 7313, 254, 5, 23, "Print"],
-Cell[276904, 7320, 588, 11, 23, "Print"],
-Cell[277495, 7333, 518, 11, 23, "Print"],
-Cell[278016, 7346, 252, 5, 23, "Print"],
-Cell[278271, 7353, 588, 11, 23, "Print"],
-Cell[278862, 7366, 517, 11, 23, "Print"],
-Cell[279382, 7379, 252, 5, 23, "Print"],
-Cell[279637, 7386, 588, 11, 23, "Print"],
-Cell[280228, 7399, 516, 11, 23, "Print"],
-Cell[280747, 7412, 231, 3, 23, "Print"],
-Cell[280981, 7417, 561, 11, 23, "Print"],
-Cell[281545, 7430, 443, 8, 23, "Print"],
-Cell[281991, 7440, 518, 13, 23, "Print"],
-Cell[282512, 7455, 252, 5, 23, "Print"],
-Cell[282767, 7462, 590, 11, 23, "Print"],
-Cell[283360, 7475, 516, 11, 23, "Print"],
-Cell[283879, 7488, 254, 5, 23, "Print"],
-Cell[284136, 7495, 590, 11, 23, "Print"],
-Cell[284729, 7508, 516, 11, 23, "Print"],
-Cell[285248, 7521, 252, 5, 23, "Print"],
-Cell[285503, 7528, 590, 11, 23, "Print"],
-Cell[286096, 7541, 551, 13, 23, "Print"],
-Cell[286650, 7556, 518, 11, 23, "Print"],
-Cell[287171, 7569, 229, 3, 23, "Print"],
-Cell[287403, 7574, 563, 11, 23, "Print"],
-Cell[287969, 7587, 443, 8, 23, "Print"],
-Cell[288415, 7597, 430, 10, 23, "Print"],
-Cell[288848, 7609, 252, 5, 23, "Print"],
-Cell[289103, 7616, 590, 11, 23, "Print"],
-Cell[289696, 7629, 518, 11, 23, "Print"],
-Cell[290217, 7642, 252, 5, 23, "Print"],
-Cell[290472, 7649, 588, 11, 23, "Print"],
-Cell[291063, 7662, 518, 11, 23, "Print"],
-Cell[291584, 7675, 252, 5, 23, "Print"],
-Cell[291839, 7682, 590, 11, 23, "Print"],
-Cell[292432, 7695, 518, 11, 23, "Print"],
-Cell[292953, 7708, 229, 3, 23, "Print"],
-Cell[293185, 7713, 563, 11, 23, "Print"],
-Cell[293751, 7726, 445, 8, 23, "Print"],
-Cell[294199, 7736, 430, 10, 23, "Print"],
-Cell[294632, 7748, 252, 5, 23, "Print"],
-Cell[294887, 7755, 590, 11, 23, "Print"],
-Cell[295480, 7768, 518, 11, 23, "Print"],
-Cell[296001, 7781, 254, 5, 23, "Print"],
-Cell[296258, 7788, 588, 11, 23, "Print"],
-Cell[296849, 7801, 518, 11, 23, "Print"],
-Cell[297370, 7814, 252, 5, 23, "Print"],
-Cell[297625, 7821, 588, 11, 23, "Print"],
-Cell[298216, 7834, 514, 11, 23, "Print"],
-Cell[298733, 7847, 229, 3, 23, "Print"],
-Cell[298965, 7852, 565, 11, 23, "Print"],
-Cell[299533, 7865, 514, 11, 23, "Print"],
-Cell[300050, 7878, 563, 11, 23, "Print"],
-Cell[300616, 7891, 443, 8, 23, "Print"],
-Cell[301062, 7901, 430, 10, 23, "Print"],
-Cell[301495, 7913, 251, 5, 23, "Print"],
-Cell[301749, 7920, 588, 11, 23, "Print"],
-Cell[302340, 7933, 525, 12, 23, "Print"],
-Cell[302868, 7947, 252, 5, 23, "Print"],
-Cell[303123, 7954, 590, 11, 23, "Print"],
-Cell[303716, 7967, 516, 11, 23, "Print"],
-Cell[304235, 7980, 254, 5, 23, "Print"],
-Cell[304492, 7987, 590, 11, 23, "Print"],
-Cell[305085, 8000, 518, 11, 23, "Print"],
-Cell[305606, 8013, 252, 5, 23, "Print"],
-Cell[305861, 8020, 588, 11, 23, "Print"],
-Cell[306452, 8033, 518, 11, 23, "Print"],
-Cell[306973, 8046, 252, 5, 23, "Print"],
-Cell[307228, 8053, 588, 11, 23, "Print"],
-Cell[307819, 8066, 551, 13, 23, "Print"],
-Cell[308373, 8081, 518, 11, 23, "Print"],
-Cell[308894, 8094, 229, 3, 23, "Print"],
-Cell[309126, 8099, 574, 11, 23, "Print"],
-Cell[309703, 8112, 548, 10, 23, "Print"],
-Cell[310254, 8124, 449, 8, 23, "Print"]
+Cell[252061, 6734, 307, 4, 62, "Print"],
+Cell[252371, 6740, 587, 8, 157, "Print"],
+Cell[252961, 6750, 610, 8, 138, "Print"],
+Cell[253574, 6760, 419, 11, 23, "Print"],
+Cell[253996, 6773, 323, 4, 62, "Print"],
+Cell[254322, 6779, 419, 11, 23, "Print"],
+Cell[254744, 6792, 323, 4, 62, "Print"],
+Cell[255070, 6798, 419, 11, 23, "Print"],
+Cell[255492, 6811, 299, 4, 62, "Print"],
+Cell[255794, 6817, 419, 11, 23, "Print"],
+Cell[256216, 6830, 299, 4, 62, "Print"],
+Cell[256518, 6836, 419, 11, 23, "Print"],
+Cell[256940, 6849, 299, 4, 62, "Print"],
+Cell[257242, 6855, 418, 11, 23, "Print"],
+Cell[257663, 6868, 299, 4, 62, "Print"],
+Cell[257965, 6874, 419, 11, 23, "Print"],
+Cell[258387, 6887, 301, 4, 62, "Print"],
+Cell[258691, 6893, 418, 11, 23, "Print"],
+Cell[259112, 6906, 298, 4, 62, "Print"],
+Cell[259413, 6912, 419, 11, 23, "Print"],
+Cell[259835, 6925, 321, 4, 62, "Print"]
 }, Open  ]],
-Cell[310718, 8135, 1061, 35, 94, "Output"]
+Cell[260171, 6932, 369, 9, 42, "Message"]
 }, Open  ]],
-Cell[311794, 8173, 98, 1, 32, "Input"],
+Cell[260555, 6944, 96, 1, 32, "Input"],
+Cell[260654, 6947, 237, 5, 32, "Input"],
 Cell[CellGroupData[{
-Cell[311917, 8178, 683, 18, 121, "Input"],
+Cell[260916, 6956, 772, 22, 121, "Input"],
 Cell[CellGroupData[{
-Cell[312625, 8200, 286, 4, 23, "Print"],
-Cell[312914, 8206, 395, 8, 23, "Print"],
-Cell[313312, 8216, 399, 8, 23, "Print"],
-Cell[313714, 8226, 403, 8, 23, "Print"],
-Cell[314120, 8236, 397, 8, 23, "Print"],
-Cell[314520, 8246, 286, 4, 23, "Print"]
+Cell[261713, 6982, 488, 7, 23, "Print"],
+Cell[262204, 6991, 597, 11, 23, "Print"],
+Cell[262804, 7004, 601, 11, 23, "Print"],
+Cell[263408, 7017, 607, 11, 23, "Print"],
+Cell[264018, 7030, 490, 7, 23, "Print"]
+}, Open  ]],
+Cell[264523, 7040, 460, 7, 32, "Output"]
+}, Open  ]],
+Cell[CellGroupData[{
+Cell[265020, 7052, 203, 6, 32, "Input"],
+Cell[CellGroupData[{
+Cell[265248, 7062, 569, 13, 23, "Print"],
+Cell[265820, 7077, 574, 10, 23, "Print"],
+Cell[266397, 7089, 573, 13, 23, "Print"],
+Cell[266973, 7104, 534, 11, 23, "Print"],
+Cell[267510, 7117, 579, 11, 23, "Print"],
+Cell[268092, 7130, 534, 11, 23, "Print"],
+Cell[268629, 7143, 581, 11, 23, "Print"],
+Cell[269213, 7156, 536, 11, 23, "Print"],
+Cell[269752, 7169, 583, 11, 23, "Print"],
+Cell[270338, 7182, 534, 11, 23, "Print"],
+Cell[270875, 7195, 581, 11, 23, "Print"],
+Cell[271459, 7208, 536, 11, 23, "Print"],
+Cell[271998, 7221, 581, 11, 23, "Print"],
+Cell[272582, 7234, 536, 11, 23, "Print"],
+Cell[273121, 7247, 581, 11, 23, "Print"],
+Cell[273705, 7260, 532, 11, 23, "Print"],
+Cell[274240, 7273, 582, 11, 23, "Print"],
+Cell[274825, 7286, 536, 11, 23, "Print"],
+Cell[275364, 7299, 585, 11, 23, "Print"],
+Cell[275952, 7312, 538, 11, 23, "Print"],
+Cell[276493, 7325, 583, 11, 23, "Print"],
+Cell[277079, 7338, 535, 11, 23, "Print"],
+Cell[277617, 7351, 582, 11, 23, "Print"],
+Cell[278202, 7364, 573, 13, 23, "Print"],
+Cell[278778, 7379, 536, 11, 23, "Print"],
+Cell[279317, 7392, 583, 11, 23, "Print"],
+Cell[279903, 7405, 534, 11, 23, "Print"],
+Cell[280440, 7418, 583, 11, 23, "Print"],
+Cell[281026, 7431, 534, 11, 23, "Print"],
+Cell[281563, 7444, 584, 11, 23, "Print"],
+Cell[282150, 7457, 534, 11, 23, "Print"],
+Cell[282687, 7470, 585, 11, 23, "Print"],
+Cell[283275, 7483, 573, 13, 23, "Print"],
+Cell[283851, 7498, 536, 11, 23, "Print"],
+Cell[284390, 7511, 580, 11, 23, "Print"],
+Cell[284973, 7524, 592, 11, 23, "Print"],
+Cell[285568, 7537, 566, 10, 23, "Print"],
+Cell[286137, 7549, 469, 8, 23, "Print"]
+}, Open  ]],
+Cell[286621, 7560, 1083, 35, 94, "Output"]
+}, Open  ]],
+Cell[287719, 7598, 98, 1, 32, "Input"],
+Cell[287820, 7601, 289, 6, 55, "Input"],
+Cell[CellGroupData[{
+Cell[288134, 7611, 698, 19, 121, "Input"],
+Cell[CellGroupData[{
+Cell[288857, 7634, 329, 4, 23, "Print"],
+Cell[289189, 7640, 439, 8, 23, "Print"],
+Cell[289631, 7650, 445, 8, 23, "Print"],
+Cell[290079, 7660, 447, 8, 23, "Print"],
+Cell[290529, 7670, 330, 4, 23, "Print"]
 }, Open  ]]
 }, Open  ]],
 Cell[CellGroupData[{
-Cell[314855, 8256, 400, 9, 55, "Input"],
+Cell[290908, 7680, 400, 9, 55, "Input"],
 Cell[CellGroupData[{
-Cell[315280, 8269, 483, 10, 23, "Print"],
-Cell[315766, 8281, 484, 10, 23, "Print"],
-Cell[316253, 8293, 484, 10, 23, "Print"],
-Cell[316740, 8305, 486, 10, 23, "Print"],
-Cell[317229, 8317, 484, 10, 23, "Print"],
-Cell[317716, 8329, 484, 10, 23, "Print"],
-Cell[318203, 8341, 484, 10, 23, "Print"],
-Cell[318690, 8353, 486, 10, 23, "Print"]
+Cell[291333, 7693, 310, 7, 23, "Print"],
+Cell[291646, 7702, 310, 7, 23, "Print"],
+Cell[291959, 7711, 310, 7, 23, "Print"],
+Cell[292272, 7720, 310, 7, 23, "Print"],
+Cell[292585, 7729, 312, 7, 23, "Print"],
+Cell[292900, 7738, 310, 7, 23, "Print"],
+Cell[293213, 7747, 312, 7, 23, "Print"],
+Cell[293528, 7756, 310, 7, 23, "Print"],
+Cell[293841, 7765, 312, 7, 23, "Print"],
+Cell[294156, 7774, 312, 7, 23, "Print"],
+Cell[294471, 7783, 312, 7, 23, "Print"],
+Cell[294786, 7792, 312, 7, 23, "Print"],
+Cell[295101, 7801, 312, 7, 23, "Print"],
+Cell[295416, 7810, 314, 7, 23, "Print"],
+Cell[295733, 7819, 312, 7, 23, "Print"],
+Cell[296048, 7828, 312, 7, 23, "Print"],
+Cell[296363, 7837, 314, 7, 23, "Print"]
 }, Open  ]]
 }, Open  ]],
 Cell[CellGroupData[{
-Cell[319225, 8369, 222, 6, 32, "Input"],
-Cell[319450, 8377, 94, 1, 23, "Print"]
+Cell[296726, 7850, 222, 6, 32, "Input"],
+Cell[296951, 7858, 145, 2, 23, "Print"]
 }, Open  ]]
 }
 ]
