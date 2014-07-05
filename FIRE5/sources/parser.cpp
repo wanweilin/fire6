@@ -1576,7 +1576,7 @@ file = fopen(filename,"r");
                 output=folder+str;
                 common::only_masters=true;
             }
-            if (str.substr(0,9)=="#prefered") {
+            if ((str.substr(0,9)=="#prefered") || (str.substr(0,10)=="#preferred")) {
                 int pos=9;
                 while(str[pos]==' ') pos++;
                 str=str.substr(pos);
