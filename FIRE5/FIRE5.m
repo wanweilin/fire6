@@ -3028,6 +3028,7 @@ Prepare[]:=Prepare[AutoDetectRestrictions->False]
 
 Prepare[options___Rule]:=Module[{temp,j},
     ProblemNumber=0;
+    If[Not[ValueQ[Replacements]],Replacements={}];
     If[Not[ValueQ[startinglist]],startinglist = Flatten[Outer[(IBP[#1, #2] //. Replacements) &, Internal, Join[Internal, External]], 1]];
     ExampleDimension[ProblemNumber]=Max @@ Apply[## &,Union[Cases[startinglist, Y[y_], {0, Infinity}],Cases[startinglist, Ym[y_], {0, Infinity}], Cases[startinglist, a[y_], {0, Infinity}]], {1}];
     Print["Dimension set to ",ExampleDimension[ProblemNumber]];
