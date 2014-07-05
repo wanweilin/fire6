@@ -80,11 +80,6 @@ If[Not[ValueQ[DirectIBP]],
   DirectIBP=False;
 ];
 
-
-If[Not[ValueQ[UsingAllIBP]],
-  UsingAllIBP=False;
-];
-
 If[Not[ValueQ[LeeIdeas]],
   LeeIdeas=True;
 ];
