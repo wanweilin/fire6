@@ -207,9 +207,7 @@ StartFermat[]:=Module[{temp}, (*starts the fermat program*)
 ]
 
 CodeInfo[]:=Module[{temp}, (*just some usefull output*)
-    Print["FIRE, version 5.dev"];
-    Print["UsingIBP: ",UsingIBP];
-(*    Print["TargetSpeed: ",TargetSpeed];*)
+    Print["FIRE, version 5.dev"];    
     Print["DatabaseUsage: ",DatabaseUsage];
     If[DatabaseUsage>0,
         Print["Path to QLink: ",QLinkPath];
