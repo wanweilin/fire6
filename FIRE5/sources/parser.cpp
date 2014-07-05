@@ -1344,7 +1344,27 @@ return true;
   //  }
 }
 
+int mkpath(std::string s,mode_t mode)
+{
+    size_t pre=0,pos;
+    std::string dir;
+    int mdret;
 
+    if(s[s.size()-1]!='/'){
+        // force trailing / so we can handle everything in loop
+        s+='/';
+    }
+
+    while((pos=s.find_first_of('/',pre))!=std::string::npos){
+        dir=s.substr(0,pos++);
+        pre=pos;
+        if(dir.size()==0) continue; // if leading / first time is 0 length
+        if((mdret=mkdir(dir.c_str(),mode)) && errno!=EEXIST){
+            return mdret;
+        }
+    }
+    return mdret;
+}
 
 int parse_config(const char* filename,set<point*,indirect_more>&points,string& output) {
 
@@ -1353,7 +1373,7 @@ FILE* file;
 file = fopen(filename,"r");
     string fermat;
     string variables;
-    string database="db";
+    string database="temp/db";
     
     common::threads_number=0;
     bool started=false;
@@ -1457,7 +1477,7 @@ file = fopen(filename,"r");
                             throw 1;
                         }
                         cout<<"Removed, creating a directory"<<endl;
-                        if (mkdir(database.c_str(),0777)!=0) {
+                        if (mkpath(database,0777)!=0) {
                             cerr<<"Error creating directory"<<endl;
                             throw 1;
                         }
@@ -1465,7 +1485,7 @@ file = fopen(filename,"r");
                     }
                 } else {
                     cout<<"Creating temporary directory"<<endl;
-                    if (mkdir(database.c_str(),0777)!=0) {
+                    if (mkpath(database,0777)!=0) {
                         cerr<<"Error creating directory"<<endl;
                         throw 1;
                     }
