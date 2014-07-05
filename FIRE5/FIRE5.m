@@ -2770,47 +2770,6 @@ oldest parts of the algorithm, that is not really well written and
 might be improved later.
 *)
 
-Prepare[]:=Module[{temp,j},
-    ProblemNumber=0;
-    ExampleDimension[ProblemNumber]=Max @@ Apply[## &,Union[Cases[startinglist, Y[y_], {0, Infinity}],Cases[startinglist, Ym[y_], {0, Infinity}], Cases[startinglist, a[y_], {0, Infinity}]], {1}];
-    Print["Dimension set to ",ExampleDimension[ProblemNumber]];
-    dirs = alldirections;
-    even=allzerodirections;
-    Clear[SBasisL, SBasis0D, SBasis0C, SBasis0L, SBasisA, SBasisD, SBasisC, SBasisO, SBasisS, SBasisR, SBasisE,SBasisRL,SBasisM];
-    If[Head[RegLine]===Symbol,SBasisRL[ProblemNumber]=0,SBasisRL[ProblemNumber]=RegLine];
-    startinglist2 = Map[KillDenominator, startinglist, {1}];
-    If[Head[HeavyPoints]===Symbol,HPI[ProblemNumber]={},HPI[ProblemNumber]=HeavyPoints];
-    If[Head[RegLineShift]===Symbol,RegLineShift=((4 - d)/2)];
-    If[SBasisRL[ProblemNumber]>0,startinglist2=Expand[startinglist2 /. (a[RegLine] -> a[RegLine] + RegLineShift)]];
-    If[And[Head[SYMMETRIES]===Symbol,Head[ODDSYMMETRIES]===Symbol,Head[CONDITIONALSYMMETRIES]===Symbol],Print["No symmetries"]];
-    s0={{Range[ExampleDimension[ProblemNumber]],Table[1, {ExampleDimension[ProblemNumber]}],Table[0, {ExampleDimension[ProblemNumber]}]}};
-    If[Head[SYMMETRIES]===Symbol,s1={},s1={##, Table[1, {ExampleDimension[ProblemNumber]}],Table[0, {ExampleDimension[ProblemNumber]}]} & /@SYMMETRIES];
-    If[Head[ODDSYMMETRIES]===Symbol,s2={},s2={##[[1]],##[[2]],Table[0, {ExampleDimension[ProblemNumber]}]} & /@ODDSYMMETRIES];
-    If[Head[CONDITIONALSYMMETRIES]===Symbol,s3={},s3={##[[1]],Table[1, {ExampleDimension[ProblemNumber]}],##[[2]]} & /@CONDITIONALSYMMETRIES];
-    SBasisS[ProblemNumber]=Join[s0,s1,s2,s3];
-
-    For[i = 1, i <= Length[dirs], i++, dir = dirs[[i]];
-        SBasisR[ProblemNumber,dir]=RestrictionsPossible[SPoint[dir]];
-        SBasisE[ProblemNumber,dir] = {};
-        For[j=1,j<=Length[even],j++,
-            If[And[
-                Apply[And,Map[(## === 0) &,Map[(If[## === 0, 1, 0]) &, even[[j]], {1}]*SPoint[dir], {1}], {0}],
-                DoubleMore[(SPoint[dir] - Table[0.5,{ExampleDimension[ProblemNumber]}])*(even[[j]] /. 2 -> 0),Table[0, {ExampleDimension[ProblemNumber]}]]
-                ],
-                SBasisE[ProblemNumber,dir]=Append[SBasisE[ProblemNumber,dir],{Map[(If[## === 0, 1, 0]) &, even[[j]], {1}],EVENRESTRICTIONS[even[[j]]]}];
-            ];
-        ];
-        SBasisL[ProblemNumber,dir] = 0;
-    ];
-    SBasis0L[ProblemNumber]=Length[startinglist2];
-    For[j = 1, j <= Length[startinglist2], j++,
-        temp = Pol2List[startinglist2[[j]]];
-        SBasis0D[ProblemNumber,j] = temp;
-        For[k = 1, k <= Length[SBasis0D[ProblemNumber,j]], k++,
-            SBasis0C[ProblemNumber,j, SBasis0D[ProblemNumber,j][[k]]] = tempCoeff[1,SBasis0D[ProblemNumber,j][[k]]];
-        ]
-    ]
-]
 
 SaveStart:=Module[{temp},
     If[Length[{##}]>0,FILES={##}[[1]]];
@@ -3069,6 +3028,7 @@ Prepare[]:=Prepare[AutoDetectRestrictions->False]
 
 Prepare[options___Rule]:=Module[{temp,j},
     ProblemNumber=0;
+    If[Not[ValueQ[startinglist]],startinglist = Flatten[Outer[(IBP[#1, #2] //. Replacements) &, Internal, Join[Internal, External]], 1]];
     ExampleDimension[ProblemNumber]=Max @@ Apply[## &,Union[Cases[startinglist, Y[y_], {0, Infinity}],Cases[startinglist, Ym[y_], {0, Infinity}], Cases[startinglist, a[y_], {0, Infinity}]], {1}];
     Print["Dimension set to ",ExampleDimension[ProblemNumber]];
     dirs = alldirections;
