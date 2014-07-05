@@ -76,10 +76,6 @@ If[Not[ValueQ[UsingIBP]],
 ];
 (*if false it relies almost only on the s-bases.*)
 
-If[Not[ValueQ[DirectIBP]],
-  DirectIBP=False;
-];
-
 If[Not[ValueQ[LeeIdeas]],
   LeeIdeas=True;
 ];
