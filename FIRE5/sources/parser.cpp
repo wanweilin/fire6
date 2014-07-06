@@ -1245,7 +1245,7 @@ int dimension;
 
                 for(vector<vector<t_index> >::iterator ii=all.begin();ii!=all.end();ii++) {
                     // we do net enumerate sectors with level 16+
-                    if (positive_index(*ii)<=14) {
+                    if (positive_index(*ii)<=15) {
                         vector<vector<t_index> > orbit;
                         Orbit(*ii,orbit,local_symmetries);
                         vector<t_index>* lowest=&(*orbit.begin());
