@@ -1274,7 +1274,7 @@ int dimension;
                 vector<t_index> *v;
                 for(vector<vector<t_index> >::iterator ii=all.begin();ii!=all.end();ii++) {
                     // we do net enumerate sectors with level 16+
-                    if (positive_index(*ii)<=14) {
+                    if (positive_index(*ii)<=15) {
                         if (common::sector_numbers.find(pair<unsigned short,vector<t_index> >(i,*ii))==common::sector_numbers.end()) {
                             common::sector_numbers.insert(pair<pair<unsigned short,vector<t_index> >,unsigned short>(pair<unsigned short,vector<t_index> >(i,*ii),common::virtual_sector));
                             v=&(*ii);
