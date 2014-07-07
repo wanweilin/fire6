@@ -31,9 +31,14 @@ int main(int argc, char *argv[])
 {
 cout<<"FIRE 5 dev"<<endl;
 
-char* current = get_current_dir_name();
+//char* current = get_current_dir_name();
+char current[PATH_MAX];
+if (!getcwd(current,PATH_MAX)) {
+    cout<<"Can't get current dir name"<<endl;
+    return 1;
+}
 string scurrent = (string)current;
-free(current);
+//free(current);
 string srun=(string)argv[0];
 srun = srun.substr(0,srun.length()-5);
 
@@ -43,6 +48,7 @@ if (srun[0]=='/') {  // running with full path
     common::FIRE_folder=scurrent+"/"+srun;
 }
 
+//cout<<common::FIRE_folder<<endl;
 //cout<<srun<<endl<<scurrent<<endl;;
 
 //common::FIRE_folder
