@@ -55,9 +55,11 @@ depend:
 	$(MAKE) -C ./extra/kyotocabinet-1.2.76 install
 
 cleandep:
-	cd extra/kyotocabinet-1.2.76/ && make distclean
 	rm -rf usr/include/*
 	rm -rf usr/lib/*
 	rm -rf usr/share/*
 	rm -rf usr/lib64/*
 	rm -rf usr/bin/*
+	if [ -f extra/kyotocabinet-1.2.76/Makefile ]; then $(MAKE) -C ./extra/kyotocabinet-1.2.76 distclean; fi;
+	if [ -f extra/snappy-1.1.1/Makefile ]; then $(MAKE) -C ./extra/snappy-1.1.1 distclean; fi;
+
