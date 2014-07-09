@@ -3031,7 +3031,7 @@ Prepare[options___Rule]:=Module[{temp,j},
     If[SBasisRL[ProblemNumber]>0,startinglist2=Expand[startinglist2 /. (a[RegLine] -> a[RegLine] + RegLineShift)]];
     If[And[Head[SYMMETRIES]===Symbol,Head[ODDSYMMETRIES]===Symbol,Head[CONDITIONALSYMMETRIES]===Symbol],Print["No symmetries"]];
     s0={{Range[ExampleDimension[ProblemNumber]],Table[1, {ExampleDimension[ProblemNumber]}],Table[0, {ExampleDimension[ProblemNumber]}]}};
-    If[Head[SYMMETRIES]===Symbol,s1={},s1={##, Table[1, {ExampleDimension[ProblemNumber]}],Table[0, {ExampleDimension[ProblemNumber]}]} & /@SYMMETRIES];
+    If[Head[SYMMETRIES]===Symbol,s1={},s1={##, Table[1, {ExampleDimension[ProblemNumber]}],Table[0, {ExampleDimension[ProblemNumber]}]} & /@(SymmetryGroup[SYMMETRIES])];
     If[Head[ODDSYMMETRIES]===Symbol,s2={},s2={##[[1]],##[[2]],Table[0, {ExampleDimension[ProblemNumber]}]} & /@ODDSYMMETRIES];
     If[Head[CONDITIONALSYMMETRIES]===Symbol,s3={},s3={##[[1]],Table[1, {ExampleDimension[ProblemNumber]}],##[[2]]} & /@CONDITIONALSYMMETRIES];
     SBasisS[ProblemNumber]=Join[s0,s1,s2,s3];
@@ -3958,7 +3958,18 @@ TargetSectors[point_, rules_] := Module[{temp, sector}, (* finds possible sector
 
 
 
-
+SymmetryProduct[s1_, s2_] := Table[s1[[s2[[i]]]], {i, Length[s2]}];
+SymmetryGroup[symmetries_] := Module[{temp, temp2},
+  temp = symmetries;
+  While[True,
+   temp2 = Tuples[temp, 2];
+   temp2 = SymmetryProduct @@@ temp2;
+   temp2 = Union[temp,temp2];
+   If[temp2 === temp, Break[]];
+   temp = temp2;
+   ];
+  temp
+  ]
 
 
 
