@@ -164,7 +164,7 @@ for (set<point*,indirect_more>::iterator itr=points.begin();itr!=points.end();++
 
 
 
-cout<<"Master-integrals: "<<masters.size()<<endl;
+cout<<"Master integrals: "<<masters.size()<<endl;
 
 points.clear();
 
