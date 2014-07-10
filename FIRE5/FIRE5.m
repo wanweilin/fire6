@@ -139,6 +139,7 @@ a;
 G;
 ClearTables;
 AutoDetectRestrictions;
+Parallel;
 TransformRules;j;jRules;xxx;
 
 {ProblemNumber,ExampleDimension, SBasis0L, SBasis0D, SBasis0C, SBasisL, SBasisD,
@@ -2975,7 +2976,7 @@ Label[restart1];
 
 
 
-Prepare[]:=Prepare[AutoDetectRestrictions->False]
+Prepare[]:=Prepare[AutoDetectRestrictions->False,Parallel->False]
 
 Prepare[options___Rule]:=Module[{temp,j},
     ProblemNumber=0;
@@ -2997,10 +2998,12 @@ Prepare[options___Rule]:=Module[{temp,j},
     If[Head[CONDITIONALSYMMETRIES]===Symbol,s3={},s3={##[[1]],Table[1, {ExampleDimension[ProblemNumber]}],##[[2]]} & /@CONDITIONALSYMMETRIES];
     SBasisS[ProblemNumber]=Join[s0,s1,s2,s3];
 
-    For[i = 1, i <= Length[dirs], i++, dir = dirs[[i]];
-        SBasisR[ProblemNumber,dir]=If[(AutoDetectRestrictions/.options)===True,Or[RestrictionsPossible[SPoint[dir]],TestSectorZero[dir]],RestrictionsPossible[SPoint[dir]]];
-        SBasisL[ProblemNumber,dir] = 0;
-    ];
+    (*For[i = 1, i <= Length[dirs], i++, dir = dirs[[i]];*)
+    (
+        SBasisR[ProblemNumber,##]=If[(AutoDetectRestrictions/.options)===True,Or[RestrictionsPossible[SPoint[##]],TestSectorZero[##]],RestrictionsPossible[SPoint[##]]];
+        SBasisL[ProblemNumber,##] = 0;
+    )&/@dirs;
+    (*];*)
     SBasis0L[ProblemNumber]=Length[startinglist2];
     For[j = 1, j <= Length[startinglist2], j++,
         temp = Pol2List[startinglist2[[j]]];
@@ -3929,8 +3932,6 @@ SymmetryGroup[symmetries_] := Module[{temp, temp2},
 (*Begin*)
 
 
-d=Global`d;
 End[];
-FIRE`d=d;
 
 
