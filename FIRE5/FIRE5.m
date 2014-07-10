@@ -2758,7 +2758,6 @@ SaveSBases:=Module[{temp},
 alldirections := Module[{i, temp, result},
       result = Tuples[{-1,1},ExampleDimension[ProblemNumber]];
       Sort[result, (Total[#1] > Total[#2])&]
-    result
 ];
 
 KillDenominator[x_] := Expand[LCM @@ Denominator /@ (List @@ x)*x]
@@ -2998,9 +2997,8 @@ Prepare[options___Rule]:=Module[{temp,temp2,j},
 	DistributeDefinitions["FIRE`"];
 	temp2=ParallelMap[(
 	  temp=If[(AutoDetectRestrictions/.{options})===True,Or[RestrictionsPossible[SPoint[##]],TestSectorZero[##]],RestrictionsPossible[SPoint[##]]];
-	  {SBasisR[##],temp}	  
+	  {SBasisR[ProblemNumber,##],temp}	  
 	  )&,dirs,{1}];
-	  Abort[];
 	(
         SBasisL[ProblemNumber,##] = 0;
 	)&/@dirs;
