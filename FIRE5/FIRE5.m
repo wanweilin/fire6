@@ -2996,7 +2996,7 @@ Prepare[options___Rule]:=Module[{temp,temp2,j},
 	];	
 	DistributeDefinitions["FIRE`"];
 	temp2=ParallelMap[(
-	  temp=If[(AutoDetectRestrictions/.{options})===True,Or[RestrictionsPossible[SPoint[##]],TestSectorZero[##]],RestrictionsPossible[SPoint[##]]];
+	  temp=If[(AutoDetectRestrictions/.{options})===True,Or[RestrictionsPossible[SSector[0,##]],TestSectorZero[##]],RestrictionsPossible[SSector[0,##]]];
 	  {SBasisR[ProblemNumber,##],temp}	  
 	  )&,dirs,{1}];
 	(
@@ -3005,7 +3005,7 @@ Prepare[options___Rule]:=Module[{temp,temp2,j},
 	Apply[Set,temp2,{1}];
     ,
 	(
-        SBasisR[ProblemNumber,##]=If[(AutoDetectRestrictions/.{options})===True,Or[RestrictionsPossible[SPoint[##]],TestSectorZero[##]],RestrictionsPossible[SPoint[##]]];
+        SBasisR[ProblemNumber,##]=If[(AutoDetectRestrictions/.{options})===True,Or[RestrictionsPossible[SSector[0,##]],TestSectorZero[##]],RestrictionsPossible[SSector[0,##]]];
         SBasisL[ProblemNumber,##] = 0;
 	)&/@dirs;
     ];
