@@ -2756,20 +2756,9 @@ SaveSBases:=Module[{temp},
 
 
 alldirections := Module[{i, temp, result},
-      result = {Table[1, {ExampleDimension[ProblemNumber]}]};
-      While[Total[Last[result]] > -ExampleDimension[ProblemNumber],
-        temp = Last[result];
-        i = ExampleDimension[ProblemNumber];
-        While[temp[[i]] == -1, i--];
-        While[temp[[i]] == -1, i--];
-        temp[[i]] = -1;
-        While[i < ExampleDimension[ProblemNumber], temp[[i + 1]] = 1; i++];
-        result = Append[result, temp];
-        ];
-      Sort[
-        result, (Or[Total[#1] > Total[#2],
-              And[Total[#1] == Total[#2]]]) &]
-      ];
+      result = Tuples[{-1,1},ExampleDimension[ProblemNumber]];
+      Sort[result, (Total[#1] > Total[#2])&]
+];
 
 KillDenominator[x_] := Expand[LCM @@ Denominator /@ (List @@ x)*x]
 
