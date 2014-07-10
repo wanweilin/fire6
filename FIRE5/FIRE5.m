@@ -127,7 +127,6 @@ MasterIntegrals;
 startinglist;
 RESTRICTIONS;
 SYMMETRIES;
-OddRestrictions;
 Internal;
 External;
 Propagators;
@@ -143,8 +142,8 @@ AutoDetectRestrictions;
 TransformRules;j;jRules;xxx;
 
 {ProblemNumber,ExampleDimension, SBasis0L, SBasis0D, SBasis0C, SBasisL, SBasisD,
-          SBasisA, SBasisH, SBasisO, SBasisC, SBasisS, SBasisR, SBasisE,
-%            SBasisRL, SBasisM, Burning, MaxDimension, SectorNumber, MaxRegion,
+          SBasisA, SBasisH, SBasisO, SBasisC, SBasisS, SBasisR, 
+            SBasisRL, SBasisM, Burning, MaxDimension, SectorNumber, MaxRegion,
           RealRegion,RealSectors,RealSector2Number,Number2RealSector,HPI,SBasisN,LRules};
 
 FEval;FInit;    
@@ -1324,7 +1323,6 @@ There are different functions that are executed in attempt
 to obtain proper expressions:
 TryRules - an attmpt to apply manually inserted rules
 TryRestrictions - boundary conditions
-TryOddRestrictions - parity conditions
 TrySymmetries - use of symmetries
 TryReduction - use of s-bases
 TryIBP - direct application of IBPs
@@ -1487,7 +1485,7 @@ WorkInRealSector[SN_]:=Module[{temp,i,y,timecounter,BackList,ttt,tbd,LaportaSect
                 ];
                 ELcounter++;Continue[];
             ];
-            If[Or[TryRestrictions[integral],TryOddRestrictions[integral]],
+            If[TryRestrictions[integral],
                 ELcounter++;Continue[];
             ];
             If[Or[TrySymmetries[integral],If[Head[IBPSector]===Symbol,Or[TryLRules[integral],False,TryReduction[integral],TryNewReduction[integral]],False]],
@@ -1588,28 +1586,6 @@ TryRestrictions[yy_]:=Module[{temp,y,pn},
 ]
 
 
-OddRestrictionsPossible[xx_]:=Module[{temp,i,pn,x},
-    {pn,x}=xx;
-    For[i=1,i<=Length[SBasisE[pn,SSector[pn,x]]],i++,
-        If[And[
-            x*(SBasisE[pn,SSector[pn,x]][[i]][[1]])==Table[0,{Length[x]}],
-            Mod[Total[(x*(SBasisE[pn,SSector[pn,x]][[i]][[2]]))],2]==1
-            ],
-            Return[True];
-        ];
-    ];
-    Return[False];
-]
-
-TryOddRestrictions[yy_]:=Module[{temp,y},
-    If[OddRestrictionsPossible[yy],
-        MyPrint["OddRestrictions applied"];
-        MakeZeroTable[ObtainNN[yy]];
-        Return[True]
-    ,
-        Return[False]
-    ];
-]
 
 SymmetryTransformation[xx_]:=SymmetryTransformation[xx,False]
 
@@ -2536,8 +2512,6 @@ CreateProblem[pn_,n_]:=Module[{temp,sectors},
     Apply[Set,temp,{1}];
     temp={SBasisL[pn,##],0}&/@sectors;
     Apply[Set,temp,{1}];
-    temp={SBasisE[pn,##],{}}&/@sectors;
-    Apply[Set,temp,{1}];
 ]
 
 
@@ -2598,7 +2572,7 @@ LoadStart[FILES_,pn_]:=Module[{temp},
             If[Not[pn===0],ProblemNumber=pn;CopyStart[0,ProblemNumber];ClearStart[0]];
             ,
             Print["Failed"];
-            Clear[SBasisL,ExampleDimension,SBasisR,SBasisE,SBasisRL,SBasisS,SBasis0L,SBasis0D,SBasis0C,SBasisM];
+            Clear[SBasisL,ExampleDimension,SBasisR,SBasisRL,SBasisS,SBasis0L,SBasis0D,SBasis0C,SBasisM];
             Return[]
         ];
             If[Head[SBasisRL[ProblemNumber]]===Symbol,SBasisRL[ProblemNumber]=0];
@@ -2608,22 +2582,22 @@ LoadStart[FILES_,pn_]:=Module[{temp},
 ];
 
 ClearStart[n_]:=Module[{temp},
-    temp={ExampleDimension,SBasis0L,SBasis0D,SBasis0C,SBasisL,SBasisS,SBasisR,SBasisE,SBasisRL,SBasisM,HPI};
+    temp={ExampleDimension,SBasis0L,SBasis0D,SBasis0C,SBasisL,SBasisS,SBasisR,SBasisRL,SBasisM,HPI};
     ClearForFirst[##,n]&/@temp;
 ]
 
 CopyStart[value1_,value2_]:=Module[{temp},
-    temp={ExampleDimension,SBasis0L,SBasis0D,SBasis0C,SBasisL,SBasisS,SBasisR,SBasisE,SBasisRL,SBasisM,HPI};
+    temp={ExampleDimension,SBasis0L,SBasis0D,SBasis0C,SBasisL,SBasisS,SBasisR,SBasisRL,SBasisM,HPI};
     CopyWithFirst[##,value1,value2]&/@temp;
 ]
 
 ClearSBases[n_]:=Module[{temp},
-    temp={ExampleDimension,SBasis0L,SBasis0D,SBasis0C,SBasisL,SBasisD,SBasisA,SBasisH,SBasisO,SBasisC,SBasisS,SBasisR,SBasisE,SBasisRL,SBasisM,HPI,SBasisN,LRules};
+    temp={ExampleDimension,SBasis0L,SBasis0D,SBasis0C,SBasisL,SBasisD,SBasisA,SBasisH,SBasisO,SBasisC,SBasisS,SBasisR,SBasisRL,SBasisM,HPI,SBasisN,LRules};
     ClearForFirst[##,n]&/@temp;
 ]
 
 CopySBases[value1_,value2_]:=Module[{temp},
-    temp={ExampleDimension,SBasis0L,SBasis0D,SBasis0C,SBasisL,SBasisD,SBasisA,SBasisH,SBasisO,SBasisC,SBasisS,SBasisR,SBasisE,SBasisRL,SBasisM,HPI,SBasisN,LRules};
+    temp={ExampleDimension,SBasis0L,SBasis0D,SBasis0C,SBasisL,SBasisD,SBasisA,SBasisH,SBasisO,SBasisC,SBasisS,SBasisR,SBasisRL,SBasisM,HPI,SBasisN,LRules};
     CopyWithFirst[##,value1,value2]&/@temp;
 ]
 
@@ -2665,7 +2639,7 @@ SaveData[x_] := Module[{temp},
     Put[Null,x];
     Save[
         x, {ExampleDimension, SBasis0L, SBasis0D, SBasis0C, SBasisL, SBasisD,
-          SBasisA, SBasisH, SBasisO, SBasisC, SBasisS, SBasisR, SBasisE,
+          SBasisA, SBasisH, SBasisO, SBasisC, SBasisS, SBasisR, 
           SBasisRL, SBasisM, Burning, MaxDimension, SectorNumber, MaxRegion,
           RealRegion,RealSectors,RealSector2Number,Number2RealSector,HPI,SBasisN,LRules}];]
 
@@ -2674,7 +2648,7 @@ DumpSaveData[x_] := Module[{temp},
     Put[Null,x];
     DumpSave[
         x, {ExampleDimension, SBasis0L, SBasis0D, SBasis0C, SBasisL, SBasisD,
-          SBasisA, SBasisH, SBasisO, SBasisC, SBasisS, SBasisR, SBasisE,
+          SBasisA, SBasisH, SBasisO, SBasisC, SBasisS, SBasisR, 
           SBasisRL, SBasisM, Burning, MaxDimension, SectorNumber, MaxRegion,
           RealRegion,RealSectors,RealSector2Number,Number2RealSector,HPI,SBasisN,LRules}];]
 
@@ -2685,7 +2659,7 @@ LoadData[x_] := Module[{temp},
 		Return[];
 	];
     Clear[ExampleDimension, SBasis0L, SBasis0D, SBasis0C, SBasisL, SBasisD,
-      SBasisA, SBasisH, SBasisO, SBasisC, SBasisS, SBasisR, SBasisE, SBasisRL,
+      SBasisA, SBasisH, SBasisO, SBasisC, SBasisS, SBasisR, SBasisRL,
        SBasisM, Burning, MaxDimension, SectorNumber, MaxRegion, RealRegion,HPI,SBasisN,LRules];
     Get[x];
      If[Head[HPI[##]]===HPI,HPI[##]={}]&/@AllProblems[];
@@ -2734,17 +2708,6 @@ a set of 1s and -1s ${s_1,\ldots,s_n}$. In this case a point ${a_1,\ldots,a_n}$,
 being mapped to a symmetric one will be multiplied by a product
 $s_1^{a_1}*\ldots*s_n^{a_n}$.
 
-The parity condition are specified via the following way:
-$EVENRESTRICTIONS[list1]=list2$, where $list1$ can have numbers
-from ${-1,0,1,2}$ and $list2$ can consist only of zeros and ones.
-The meaning of such a statement is that if you take a point ${a_1,\ldots,a_n}$,
-where the indices corresponding to $-1$ in $list1$ are
-non-positive, the ones corresponding to $1$ are positive,
-the ones corresponding to $0$ are equal to zero and the
-remaining ones are abritrary, then the sum of indices
-corresponding to $1$ in $list2$ should be even, otherwise the
-integral is equal to zero.
-
 If there is a regularized line you need to set "RegLine" equal to
 the number of the line. The standart shift is assumed to be $((4 - d)/2)$,
 but you can use any other one by setting the "RegLineShift"
@@ -2768,7 +2731,7 @@ SaveStart:=Module[{temp},
         If[Not[Head[ExampleDimension[ProblemNumber]]===ExampleDimension],
             Print["Saving initial data"];
             Put[Null, FILES <> ".start"];
-            Save[FILES <> ".start", {ExampleDimension,ProblemNumber,SBasisL, SBasis0L,SBasis0D, SBasis0C, SBasisO, SBasisS, SBasisR, SBasisE,SBasisRL,HPI,SBasisN}];
+            Save[FILES <> ".start", {ExampleDimension,ProblemNumber,SBasisL, SBasis0L,SBasis0D, SBasis0C, SBasisO, SBasisS, SBasisR, SBasisRL,HPI,SBasisN}];
         ,
             Print["Initial data not ready"]
         ];
@@ -2783,7 +2746,7 @@ SaveSBases:=Module[{temp},
         If[Not[Head[ExampleDimension[ProblemNumber]]===ExampleDimension],
             Print["Saving the bases"];
             Put[Null, FILES <> ".sbases"];
-            Save[FILES <> ".sbases", {ProblemNumber,ExampleDimension,SBasis0L,SBasis0C,SBasis0D,SBasisL, SBasisD, SBasisA, SBasisH, SBasisO, SBasisC, SBasisS, SBasisR, SBasisE,SBasisRL,SBasisM,HPI,SBasisN}]
+            Save[FILES <> ".sbases", {ProblemNumber,ExampleDimension,SBasis0L,SBasis0C,SBasis0D,SBasisL, SBasisD, SBasisA, SBasisH, SBasisO, SBasisC, SBasisS, SBasisR, SBasisRL,SBasisM,HPI,SBasisN}]
         ,
             Print["Bases not ready"]
         ]
@@ -2807,7 +2770,6 @@ alldirections := Module[{i, temp, result},
               And[Total[#1] == Total[#2]]]) &]
       ];
 
-allzerodirections :=  Map[ToExpression[StringDrop[StringDrop[ToString[First[##]], 29], -2]] &,DownValues[EVENRESTRICTIONS], {1}]
 KillDenominator[x_] := Expand[LCM @@ Denominator /@ (List @@ x)*x]
 
 DoubleMore[x_, y_] := Module[{result, i}, result = True; i = 1;
@@ -3022,8 +2984,7 @@ Prepare[options___Rule]:=Module[{temp,j},
     ExampleDimension[ProblemNumber]=Max @@ Apply[## &,Union[Cases[startinglist, Y[y_], {0, Infinity}],Cases[startinglist, Ym[y_], {0, Infinity}], Cases[startinglist, a[y_], {0, Infinity}]], {1}];
     Print["Dimension set to ",ExampleDimension[ProblemNumber]];
     dirs = alldirections;
-    even=allzerodirections;
-    Clear[SBasisL, SBasis0D, SBasis0C, SBasis0L, SBasisA, SBasisD, SBasisC, SBasisO, SBasisS, SBasisR, SBasisE,SBasisRL,SBasisM];
+    Clear[SBasisL, SBasis0D, SBasis0C, SBasis0L, SBasisA, SBasisD, SBasisC, SBasisO, SBasisS, SBasisR, SBasisRL,SBasisM];
     If[Head[RegLine]===Symbol,SBasisRL[ProblemNumber]=0,SBasisRL[ProblemNumber]=RegLine];
     startinglist2 = Map[KillDenominator, startinglist, {1}];
     If[Head[HeavyPoints]===Symbol,HPI[ProblemNumber]={},HPI[ProblemNumber]=HeavyPoints];
@@ -3038,15 +2999,6 @@ Prepare[options___Rule]:=Module[{temp,j},
 
     For[i = 1, i <= Length[dirs], i++, dir = dirs[[i]];
         SBasisR[ProblemNumber,dir]=If[(AutoDetectRestrictions/.options)===True,Or[RestrictionsPossible[SPoint[dir]],TestSectorZero[dir]],RestrictionsPossible[SPoint[dir]]];
-        SBasisE[ProblemNumber,dir] = {};
-        For[j=1,j<=Length[even],j++,
-            If[And[
-                Apply[And,Map[(## === 0) &,Map[(If[## === 0, 1, 0]) &, even[[j]], {1}]*SPoint[dir], {1}], {0}],
-                DoubleMore[(SPoint[dir] - Table[0.5,{ExampleDimension[ProblemNumber]}])*(even[[j]] /. 2 -> 0),Table[0, {ExampleDimension[ProblemNumber]}]]
-                ],
-                SBasisE[ProblemNumber,dir]=Append[SBasisE[ProblemNumber,dir],{Map[(If[## === 0, 1, 0]) &, even[[j]], {1}],EVENRESTRICTIONS[even[[j]]]}];
-            ];
-        ];
         SBasisL[ProblemNumber,dir] = 0;
     ];
     SBasis0L[ProblemNumber]=Length[startinglist2];
