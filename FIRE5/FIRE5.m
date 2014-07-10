@@ -2758,6 +2758,7 @@ SaveSBases:=Module[{temp},
 alldirections := Module[{i, temp, result},
       result = Tuples[{-1,1},ExampleDimension[ProblemNumber]];
       Sort[result, (Total[#1] > Total[#2])&]
+    result
 ];
 
 KillDenominator[x_] := Expand[LCM @@ Denominator /@ (List @@ x)*x]
@@ -2967,7 +2968,7 @@ Label[restart1];
 
 Prepare[]:=Prepare[AutoDetectRestrictions->False,Parallel->False]
 
-Prepare[options___Rule]:=Module[{temp,j},
+Prepare[options___Rule]:=Module[{temp,temp2,j},
     ProblemNumber=0;
     If[Not[ValueQ[Replacements]],Replacements={}];
     If[Not[ValueQ[startinglist]],startinglist = Flatten[Outer[(IBP[#1, #2] //. Replacements) &, Internal, Join[Internal, External]], 1]];
@@ -2993,14 +2994,17 @@ Prepare[options___Rule]:=Module[{temp,j},
 	  LaunchKernels[];
 	,
 	  LaunchKernels[(Parallel/.{options})];
-	];
-	SetSharedFunction[SBasisR,SBasisL];
+	];	
 	DistributeDefinitions["FIRE`"];
-	ParallelMap[(
+	temp2=ParallelMap[(
 	  temp=If[(AutoDetectRestrictions/.{options})===True,Or[RestrictionsPossible[SPoint[##]],TestSectorZero[##]],RestrictionsPossible[SPoint[##]]];
-	  SBasisR[ProblemNumber,##] = temp;
-	  SBasisL[ProblemNumber,##] = 0;
+	  {SBasisR[##],temp}	  
 	  )&,dirs,{1}];
+	  Abort[];
+	(
+        SBasisL[ProblemNumber,##] = 0;
+	)&/@dirs;
+	Apply[Set,temp2,{1}];
     ,
 	(
         SBasisR[ProblemNumber,##]=If[(AutoDetectRestrictions/.{options})===True,Or[RestrictionsPossible[SPoint[##]],TestSectorZero[##]],RestrictionsPossible[SPoint[##]]];
