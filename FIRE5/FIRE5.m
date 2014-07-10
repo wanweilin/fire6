@@ -2999,11 +2999,25 @@ Prepare[options___Rule]:=Module[{temp,j},
     SBasisS[ProblemNumber]=Join[s0,s1,s2,s3];
 
     (*For[i = 1, i <= Length[dirs], i++, dir = dirs[[i]];*)
-    (
-        SBasisR[ProblemNumber,##]=If[(AutoDetectRestrictions/.options)===True,Or[RestrictionsPossible[SPoint[##]],TestSectorZero[##]],RestrictionsPossible[SPoint[##]]];
+    If[Or[(Parallel/.{options})===True,IntegerQ[(Parallel/.{options})]],
+	If[(Parallel/.{options})===True,
+	  LaunchKernels[];
+	,
+	  LaunchKernels[(Parallel/.{options})];
+	];
+	SetSharedFunction[SBasisR,SBasisL];
+	DistributeDefinitions["FIRE`"];
+	ParallelMap[(
+	  SBasisR[ProblemNumber,##]=If[(AutoDetectRestrictions/.{options})===True,Or[RestrictionsPossible[SPoint[##]],TestSectorZero[##]],RestrictionsPossible[SPoint[##]]];
+	  SBasisL[ProblemNumber,##] = 0;
+	  )&,dirs,{1}];
+    ,
+	(
+        SBasisR[ProblemNumber,##]=If[(AutoDetectRestrictions/.{options})===True,Or[RestrictionsPossible[SPoint[##]],TestSectorZero[##]],RestrictionsPossible[SPoint[##]]];
         SBasisL[ProblemNumber,##] = 0;
-    )&/@dirs;
-    (*];*)
+	)&/@dirs;
+    ];
+    
     SBasis0L[ProblemNumber]=Length[startinglist2];
     For[j = 1, j <= Length[startinglist2], j++,
         temp = Pol2List[startinglist2[[j]]];
