@@ -3941,10 +3941,10 @@ CreateNewBasis[name_, path_] := Module[{temp, SetTemporary},
   (*dimension*)
   SetDim[d];
   (*vectors*)
-  If[Complement[Variables[Propagators],Join[Internal, External]]==={},
+  If[Complement[Variables[{Propagators,Last/@Replacements}],Join[Internal, External]]==={},
       temp={Join[Internal, External],Vector};
   ,
-      temp={Join[Internal, External],Vector,Complement[Variables[Propagators],Join[Internal, External]],Number};
+      temp={Join[Internal, External],Vector,Complement[Variables[{Propagators,Last/@Replacements}],Join[Internal, External]],Number};
   ];
   Print["Declare: ", temp];
   Declare@@temp;
