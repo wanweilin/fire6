@@ -3941,8 +3941,13 @@ CreateNewBasis[name_, path_] := Module[{temp, SetTemporary},
   (*dimension*)
   SetDim[d];
   (*vectors*)
-  temp=Join[Internal, External];
-  Declare@@{temp, Vector};
+  If[Complement[Variables[Propagators],Join[Internal, External]]==={},
+      temp={Join[Internal, External],Vector};
+  ,
+      temp={Join[Internal, External],Vector,Complement[Variables[Propagators],Join[Internal, External]],Number};
+  ];
+  Print["Declare: ", temp];
+  Declare@@temp;
   (*kynematic invariants*)
   temp = If[
       Complement[Variables[##[[1]]], 
@@ -3954,13 +3959,11 @@ CreateNewBasis[name_, path_] := Module[{temp, SetTemporary},
       ] & /@ Replacements;
   Set @@@ temp;
   (*basis*)
-  NewBasis[name, 
-   ReplaceRepeated[
-    Propagators, {Power[a_, 2] :> sp[a, a] /; MemberQ[Join[Internal, External], a], 
-     Times[a_, b_] :> 
-      sp[a, b] /; 
-       And[MemberQ[Join[Internal, External], a], 
-        MemberQ[Join[Internal, External], b]]}], Internal, path]     
+  temp=ReplaceRepeated[
+    Propagators, {Power[a_, 2] :> sp[a, a] /; And[Complement[Variables[a],Join[Internal, External]]==={},Not[NumberQ[a]]], 
+     Times[a_, b_] :> sp[a, b] /; And[Complement[Variables[{a,b}],Join[Internal, External]]==={},Not[NumberQ[a]],Not[NumberQ[b]]]}];
+  Print["Lee propagators: ",temp];
+  NewBasis[name, temp, Internal, path]     
 ]
 
 
