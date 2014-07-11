@@ -1,6 +1,7 @@
 *.o
 *~
 *backup
+*kate-swp
 sources/FIRE5
 temp/*
 !temp/.*

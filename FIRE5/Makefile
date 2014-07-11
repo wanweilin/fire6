@@ -32,6 +32,7 @@ cleanbak:
 	rm -f sources/*~
 	rm -f sources/*backup
 	rm -f sources/*bak
+	rm -f sources/*kate-swp
 	rm -f KLink/*~
 	rm -f KLink/*backup
 	rm -f KLink/*bak
