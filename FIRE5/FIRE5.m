@@ -3956,7 +3956,7 @@ CreateNewBasis[name_, path_] := Module[{temp, SetTemporary},
   (*basis*)
   NewBasis[name, 
    ReplaceRepeated[
-    Propagators, {Power[a_, 2] :> sp[a, a], 
+    Propagators, {Power[a_, 2] :> sp[a, a] /; MemberQ[Join[Internal, External], a], 
      Times[a_, b_] :> 
       sp[a, b] /; 
        And[MemberQ[Join[Internal, External], a], 
