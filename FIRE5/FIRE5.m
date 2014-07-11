@@ -3934,10 +3934,36 @@ SymmetryGroup[symmetries_] := Module[{temp, temp2},
 
 
 
-
-(*Begin*)
-
-
 End[];
+
+
+CreateNewBasis[name_, path_] := Module[{temp, SetTemporary},
+  (*dimension*)
+  SetDim[d];
+  (*vectors*)
+  temp=Join[Internal, External];
+  Declare@@{temp, Vector};
+  (*kynematic invariants*)
+  temp = If[
+      Complement[Variables[##[[1]]], 
+        Join[Internal, External]] === {},
+      If[Head[##[[1]]] === Power,
+       SetTemporary[sp[##[[1]][[1]], ##[[1]][[1]]], ##[[2]]],
+       SetTemporary[sp @@ (##[[1]]), ##[[2]]]
+       ], SetTemporary @@ ##
+      ] & /@ Replacements;
+  Set @@@ temp;
+  (*basis*)
+  NewBasis[name, 
+   ReplaceRepeated[
+    Propagators, {Power[a_, 2] :> sp[a, a], 
+     Times[a_, b_] :> 
+      sp[a, b] /; 
+       And[MemberQ[Join[Internal, External], a], 
+        MemberQ[Join[Internal, External], b]]}], Internal, path]     
+]
+
+
+
 
 

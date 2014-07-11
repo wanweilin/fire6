@@ -10,10 +10,10 @@
 NotebookFileLineBreakTest
 NotebookFileLineBreakTest
 NotebookDataPosition[       157,          7]
-NotebookDataLength[    337734,       8995]
-NotebookOptionsPosition[    305060,       8157]
-NotebookOutlinePosition[    305418,       8173]
-CellTagsIndexPosition[    305375,       8170]
+NotebookDataLength[    340054,       9069]
+NotebookOptionsPosition[    307300,       8229]
+NotebookOutlinePosition[    307658,       8245]
+CellTagsIndexPosition[    307615,       8242]
 WindowFrame->Normal*)
 
 (* Beginning of Notebook Content *)
@@ -6896,7 +6896,52 @@ Cell[BoxData[{
  RowBox[{
   RowBox[{"Get", "[", "\"\<LiteRed.m\>\"", "]"}], 
   ";"}], "\[IndentingNewLine]", 
- RowBox[{"SetDim", "[", "d", "]"}], "\[IndentingNewLine]", 
+ RowBox[{
+  RowBox[{"Get", "[", 
+   RowBox[{"FIREPath", "<>", "\"\<FIRE5.m\>\""}], "]"}], 
+  ";"}], "\[IndentingNewLine]", 
+ RowBox[{
+  RowBox[{"Internal", "=", " ", 
+   RowBox[{"{", 
+    RowBox[{"l", ",", "r"}], "}"}]}], ";"}], "\n", 
+ RowBox[{
+  RowBox[{"External", "=", " ", 
+   RowBox[{"{", 
+    RowBox[{"p", ",", "q"}], "}"}]}], ";"}], "\[IndentingNewLine]", 
+ RowBox[{
+  RowBox[{"Propagators", "=", " ", 
+   RowBox[{
+    RowBox[{
+     RowBox[{"Power", "[", 
+      RowBox[{"##", ",", "2"}], "]"}], "&"}], "/@", 
+    RowBox[{"{", 
+     RowBox[{
+      RowBox[{"l", "-", "r"}], ",", "l", ",", "r", ",", 
+      RowBox[{"p", "-", "l"}], ",", 
+      RowBox[{"q", "-", "r"}], ",", 
+      RowBox[{"p", "-", "l", "+", "r"}], ",", 
+      RowBox[{"q", "-", "r", "+", "l"}]}], "}"}]}]}], ";"}], "\n", 
+ RowBox[{
+  RowBox[{"Replacements", "=", " ", 
+   RowBox[{"{", 
+    RowBox[{
+     RowBox[{
+      RowBox[{"p", "^", "2"}], "->", "0"}], ",", 
+     RowBox[{
+      RowBox[{"q", "^", "2"}], "->", "0"}], ",", 
+     RowBox[{
+      RowBox[{"p", " ", "q"}], "->", 
+      RowBox[{
+       RowBox[{"-", "1"}], "/", "2"}]}]}], "}"}]}], 
+  ";"}], "\[IndentingNewLine]", 
+ RowBox[{
+  RowBox[{"CreateNewBasis", "[", 
+   RowBox[{"v2", ",", 
+    RowBox[{"Directory", "\[Rule]", 
+     RowBox[{"FIREPath", "<>", "\"\<temp/v2.dir\>\""}]}]}], "]"}], 
+  "\[IndentingNewLine]", 
+  RowBox[{"(*", 
+   RowBox[{"SetDim", "[", "d", "]"}], "*)"}]}], "\[IndentingNewLine]", 
  RowBox[{"Declare", "[", 
   RowBox[{
    RowBox[{"{", 
@@ -6926,7 +6971,8 @@ Cell[BoxData[{
     RowBox[{"FIREPath", "<>", "\"\<temp/v2.dir\>\""}]}]}], "]"}]}], "Input",
  CellChangeTimes->{{3.612528086743773*^9, 3.612528086951522*^9}, {
   3.612528159349893*^9, 3.612528187993849*^9}, {3.613120990881288*^9, 
-  3.613120991635519*^9}}],
+  3.613120991635519*^9}, {3.6140859227781343`*^9, 3.6140859654248743`*^9}, {
+  3.614086003828318*^9, 3.614086021671973*^9}}],
 
 Cell[CellGroupData[{
 
@@ -6970,30 +7016,56 @@ useful tools.\nSee ?LiteRed`* for a list of functions. "],
   Editable->False]], "Print",
  CellChangeTimes->{
   3.612586998373595*^9, 3.6131209969800262`*^9, {3.6134943895748463`*^9, 
-   3.613494433367799*^9}}],
+   3.613494433367799*^9}, {3.614085940998584*^9, 3.614085970865884*^9}, 
+   3.614086011844534*^9}],
 
-Cell[BoxData["\<\"Valid basis.\\n    Ds[v2] \[LongDash] denominators,\\n    \
-SPs[v2] \[LongDash] scalar products involving loop momenta,\\n    LMs[v2] \
-\[LongDash] loop momenta,\\n    EMs[v2] \[LongDash] external momenta,\\n    \
-Toj[v2] \[LongDash] rules to transform scalar products to denominators.\\nThe \
-definitions of the basis will be saved in \
-/home/sander/fire/FIRE5/examples/../temp/v2.dir\"\>"], "Print",
+Cell[BoxData["\<\"FIRE, version 5.dev\"\>"], "Print",
  CellChangeTimes->{
   3.612586998373595*^9, 3.6131209969800262`*^9, {3.6134943895748463`*^9, 
-   3.6134944335791597`*^9}}]
+   3.613494433367799*^9}, {3.614085940998584*^9, 3.614085970865884*^9}, 
+   3.614086012135713*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"DatabaseUsage: \"\>", "\[InvisibleSpace]", "0"}],
+  SequenceForm["DatabaseUsage: ", 0],
+  Editable->False]], "Print",
+ CellChangeTimes->{
+  3.612586998373595*^9, 3.6131209969800262`*^9, {3.6134943895748463`*^9, 
+   3.613494433367799*^9}, {3.614085940998584*^9, 3.614085970865884*^9}, 
+   3.614086012137148*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"UsingFermat: \"\>", "\[InvisibleSpace]", "False"}],
+  SequenceForm["UsingFermat: ", False],
+  Editable->False]], "Print",
+ CellChangeTimes->{
+  3.612586998373595*^9, 3.6131209969800262`*^9, {3.6134943895748463`*^9, 
+   3.613494433367799*^9}, {3.614085940998584*^9, 3.614085970865884*^9}, 
+   3.614086012138487*^9}]
 }, Open  ]],
 
 Cell[BoxData[
- RowBox[{
-  StyleBox[
-   RowBox[{"DiskSave", "::", "dir"}], "MessageName"], 
-  RowBox[{
-  ":", " "}], "\<\"The directory \
-\[NoBreak]\\!\\(\\\"/home/sander/fire/FIRE5/examples/../temp/v2.dir\\\"\\)\
-\[NoBreak] has been created.\"\>"}]], "Message", "MSG",
- CellChangeTimes->{
-  3.612586998500255*^9, 3.6131209973681107`*^9, {3.613494389860955*^9, 
-   3.613494433714634*^9}}]
+ RowBox[{"NewBasis", "[", 
+  RowBox[{"v2", ",", 
+   RowBox[{"{", 
+    RowBox[{
+     RowBox[{"l", "-", "r"}], ",", "l", ",", "r", ",", 
+     RowBox[{
+      RowBox[{"-", "l"}], "+", "p"}], ",", 
+     RowBox[{"q", "-", "r"}], ",", 
+     RowBox[{
+      RowBox[{"-", "l"}], "+", "p", "+", "r"}], ",", 
+     RowBox[{"l", "+", "q", "-", "r"}]}], "}"}], ",", 
+   RowBox[{"{", 
+    RowBox[{"l", ",", "r"}], "}"}], ",", 
+   RowBox[{
+   "Directory", 
+    "\[Rule]", "\<\"/home/sander/fire/FIRE5/examples/../temp/v2.dir\"\>"}]}], 
+  "]"}]], "Output",
+ CellChangeTimes->{3.6140859411581306`*^9, 3.61408597116644*^9, 
+  3.6140860121570807`*^9}]
 }, Open  ]],
 
 Cell[CellGroupData[{
@@ -8516,7 +8588,7 @@ Cell[146312, 3726, 558, 11, 23, "Print"],
 Cell[146873, 3739, 532, 10, 23, "Print"],
 Cell[147408, 3751, 433, 8, 23, "Print"]
 }, Open  ]],
-Cell[147856, 3762, 2839, 101, 262, "Output"]
+Cell[147856, 3762, 2839, 101, 229, "Output"]
 }, Open  ]],
 Cell[150710, 3866, 235, 6, 32, "Input"],
 Cell[CellGroupData[{
@@ -8868,134 +8940,136 @@ Cell[253635, 6839, 922, 33, 94, "Output"]
 Cell[254572, 6875, 96, 1, 26, "Input"],
 Cell[254671, 6878, 167, 3, 32, "Input"],
 Cell[CellGroupData[{
-Cell[254863, 6885, 1556, 43, 187, "Input"],
+Cell[254863, 6885, 3035, 89, 341, "Input"],
 Cell[CellGroupData[{
-Cell[256444, 6932, 1619, 40, 176, "Print"],
-Cell[258066, 6974, 542, 8, 157, "Print"]
+Cell[257923, 6978, 1691, 41, 176, "Print"],
+Cell[259617, 7021, 246, 4, 23, "Print"],
+Cell[259866, 7027, 359, 8, 23, "Print"],
+Cell[260228, 7037, 363, 8, 23, "Print"]
 }, Open  ]],
-Cell[258623, 6985, 387, 10, 42, "Message"]
-}, Open  ]],
-Cell[CellGroupData[{
-Cell[259047, 7000, 937, 24, 143, "Input"],
-Cell[CellGroupData[{
-Cell[260009, 7028, 307, 4, 62, "Print"],
-Cell[260319, 7034, 587, 8, 157, "Print"],
-Cell[260909, 7044, 610, 8, 138, "Print"],
-Cell[261522, 7054, 419, 11, 23, "Print"],
-Cell[261944, 7067, 323, 4, 62, "Print"],
-Cell[262270, 7073, 419, 11, 23, "Print"],
-Cell[262692, 7086, 323, 4, 62, "Print"],
-Cell[263018, 7092, 419, 11, 23, "Print"],
-Cell[263440, 7105, 299, 4, 62, "Print"],
-Cell[263742, 7111, 419, 11, 23, "Print"],
-Cell[264164, 7124, 299, 4, 62, "Print"],
-Cell[264466, 7130, 419, 11, 23, "Print"],
-Cell[264888, 7143, 299, 4, 62, "Print"],
-Cell[265190, 7149, 418, 11, 23, "Print"],
-Cell[265611, 7162, 299, 4, 62, "Print"],
-Cell[265913, 7168, 419, 11, 23, "Print"],
-Cell[266335, 7181, 301, 4, 62, "Print"],
-Cell[266639, 7187, 418, 11, 23, "Print"],
-Cell[267060, 7200, 298, 4, 62, "Print"],
-Cell[267361, 7206, 419, 11, 23, "Print"],
-Cell[267783, 7219, 321, 4, 62, "Print"]
-}, Open  ]],
-Cell[268119, 7226, 369, 9, 42, "Message"]
-}, Open  ]],
-Cell[268503, 7238, 96, 1, 32, "Input"],
-Cell[268602, 7241, 237, 5, 32, "Input"],
-Cell[CellGroupData[{
-Cell[268864, 7250, 772, 22, 121, "Input"],
-Cell[CellGroupData[{
-Cell[269661, 7276, 488, 7, 23, "Print"],
-Cell[270152, 7285, 597, 11, 23, "Print"],
-Cell[270752, 7298, 601, 11, 23, "Print"],
-Cell[271356, 7311, 607, 11, 23, "Print"],
-Cell[271966, 7324, 490, 7, 23, "Print"]
-}, Open  ]],
-Cell[272471, 7334, 460, 7, 32, "Output"]
+Cell[260606, 7048, 644, 19, 55, "Output"]
 }, Open  ]],
 Cell[CellGroupData[{
-Cell[272968, 7346, 203, 6, 32, "Input"],
+Cell[261287, 7072, 937, 24, 143, "Input"],
 Cell[CellGroupData[{
-Cell[273196, 7356, 569, 13, 23, "Print"],
-Cell[273768, 7371, 574, 10, 23, "Print"],
-Cell[274345, 7383, 573, 13, 23, "Print"],
-Cell[274921, 7398, 534, 11, 23, "Print"],
-Cell[275458, 7411, 579, 11, 23, "Print"],
-Cell[276040, 7424, 534, 11, 23, "Print"],
-Cell[276577, 7437, 581, 11, 23, "Print"],
-Cell[277161, 7450, 536, 11, 23, "Print"],
-Cell[277700, 7463, 583, 11, 23, "Print"],
-Cell[278286, 7476, 534, 11, 23, "Print"],
-Cell[278823, 7489, 581, 11, 23, "Print"],
-Cell[279407, 7502, 536, 11, 23, "Print"],
-Cell[279946, 7515, 581, 11, 23, "Print"],
-Cell[280530, 7528, 536, 11, 23, "Print"],
-Cell[281069, 7541, 581, 11, 23, "Print"],
-Cell[281653, 7554, 532, 11, 23, "Print"],
-Cell[282188, 7567, 582, 11, 23, "Print"],
-Cell[282773, 7580, 536, 11, 23, "Print"],
-Cell[283312, 7593, 585, 11, 23, "Print"],
-Cell[283900, 7606, 538, 11, 23, "Print"],
-Cell[284441, 7619, 583, 11, 23, "Print"],
-Cell[285027, 7632, 535, 11, 23, "Print"],
-Cell[285565, 7645, 582, 11, 23, "Print"],
-Cell[286150, 7658, 573, 13, 23, "Print"],
-Cell[286726, 7673, 536, 11, 23, "Print"],
-Cell[287265, 7686, 583, 11, 23, "Print"],
-Cell[287851, 7699, 534, 11, 23, "Print"],
-Cell[288388, 7712, 583, 11, 23, "Print"],
-Cell[288974, 7725, 534, 11, 23, "Print"],
-Cell[289511, 7738, 584, 11, 23, "Print"],
-Cell[290098, 7751, 534, 11, 23, "Print"],
-Cell[290635, 7764, 585, 11, 23, "Print"],
-Cell[291223, 7777, 573, 13, 23, "Print"],
-Cell[291799, 7792, 536, 11, 23, "Print"],
-Cell[292338, 7805, 580, 11, 23, "Print"],
-Cell[292921, 7818, 592, 11, 23, "Print"],
-Cell[293516, 7831, 566, 10, 23, "Print"],
-Cell[294085, 7843, 469, 8, 23, "Print"]
+Cell[262249, 7100, 307, 4, 62, "Print"],
+Cell[262559, 7106, 587, 8, 157, "Print"],
+Cell[263149, 7116, 610, 8, 138, "Print"],
+Cell[263762, 7126, 419, 11, 23, "Print"],
+Cell[264184, 7139, 323, 4, 62, "Print"],
+Cell[264510, 7145, 419, 11, 23, "Print"],
+Cell[264932, 7158, 323, 4, 62, "Print"],
+Cell[265258, 7164, 419, 11, 23, "Print"],
+Cell[265680, 7177, 299, 4, 62, "Print"],
+Cell[265982, 7183, 419, 11, 23, "Print"],
+Cell[266404, 7196, 299, 4, 62, "Print"],
+Cell[266706, 7202, 419, 11, 23, "Print"],
+Cell[267128, 7215, 299, 4, 62, "Print"],
+Cell[267430, 7221, 418, 11, 23, "Print"],
+Cell[267851, 7234, 299, 4, 62, "Print"],
+Cell[268153, 7240, 419, 11, 23, "Print"],
+Cell[268575, 7253, 301, 4, 62, "Print"],
+Cell[268879, 7259, 418, 11, 23, "Print"],
+Cell[269300, 7272, 298, 4, 62, "Print"],
+Cell[269601, 7278, 419, 11, 23, "Print"],
+Cell[270023, 7291, 321, 4, 62, "Print"]
 }, Open  ]],
-Cell[294569, 7854, 1083, 35, 94, "Output"]
+Cell[270359, 7298, 369, 9, 42, "Message"]
 }, Open  ]],
-Cell[295667, 7892, 98, 1, 32, "Input"],
-Cell[295768, 7895, 289, 6, 55, "Input"],
+Cell[270743, 7310, 96, 1, 32, "Input"],
+Cell[270842, 7313, 237, 5, 32, "Input"],
 Cell[CellGroupData[{
-Cell[296082, 7905, 698, 19, 121, "Input"],
+Cell[271104, 7322, 772, 22, 121, "Input"],
 Cell[CellGroupData[{
-Cell[296805, 7928, 329, 4, 23, "Print"],
-Cell[297137, 7934, 439, 8, 23, "Print"],
-Cell[297579, 7944, 445, 8, 23, "Print"],
-Cell[298027, 7954, 447, 8, 23, "Print"],
-Cell[298477, 7964, 330, 4, 23, "Print"]
+Cell[271901, 7348, 488, 7, 23, "Print"],
+Cell[272392, 7357, 597, 11, 23, "Print"],
+Cell[272992, 7370, 601, 11, 23, "Print"],
+Cell[273596, 7383, 607, 11, 23, "Print"],
+Cell[274206, 7396, 490, 7, 23, "Print"]
+}, Open  ]],
+Cell[274711, 7406, 460, 7, 32, "Output"]
+}, Open  ]],
+Cell[CellGroupData[{
+Cell[275208, 7418, 203, 6, 32, "Input"],
+Cell[CellGroupData[{
+Cell[275436, 7428, 569, 13, 23, "Print"],
+Cell[276008, 7443, 574, 10, 23, "Print"],
+Cell[276585, 7455, 573, 13, 23, "Print"],
+Cell[277161, 7470, 534, 11, 23, "Print"],
+Cell[277698, 7483, 579, 11, 23, "Print"],
+Cell[278280, 7496, 534, 11, 23, "Print"],
+Cell[278817, 7509, 581, 11, 23, "Print"],
+Cell[279401, 7522, 536, 11, 23, "Print"],
+Cell[279940, 7535, 583, 11, 23, "Print"],
+Cell[280526, 7548, 534, 11, 23, "Print"],
+Cell[281063, 7561, 581, 11, 23, "Print"],
+Cell[281647, 7574, 536, 11, 23, "Print"],
+Cell[282186, 7587, 581, 11, 23, "Print"],
+Cell[282770, 7600, 536, 11, 23, "Print"],
+Cell[283309, 7613, 581, 11, 23, "Print"],
+Cell[283893, 7626, 532, 11, 23, "Print"],
+Cell[284428, 7639, 582, 11, 23, "Print"],
+Cell[285013, 7652, 536, 11, 23, "Print"],
+Cell[285552, 7665, 585, 11, 23, "Print"],
+Cell[286140, 7678, 538, 11, 23, "Print"],
+Cell[286681, 7691, 583, 11, 23, "Print"],
+Cell[287267, 7704, 535, 11, 23, "Print"],
+Cell[287805, 7717, 582, 11, 23, "Print"],
+Cell[288390, 7730, 573, 13, 23, "Print"],
+Cell[288966, 7745, 536, 11, 23, "Print"],
+Cell[289505, 7758, 583, 11, 23, "Print"],
+Cell[290091, 7771, 534, 11, 23, "Print"],
+Cell[290628, 7784, 583, 11, 23, "Print"],
+Cell[291214, 7797, 534, 11, 23, "Print"],
+Cell[291751, 7810, 584, 11, 23, "Print"],
+Cell[292338, 7823, 534, 11, 23, "Print"],
+Cell[292875, 7836, 585, 11, 23, "Print"],
+Cell[293463, 7849, 573, 13, 23, "Print"],
+Cell[294039, 7864, 536, 11, 23, "Print"],
+Cell[294578, 7877, 580, 11, 23, "Print"],
+Cell[295161, 7890, 592, 11, 23, "Print"],
+Cell[295756, 7903, 566, 10, 23, "Print"],
+Cell[296325, 7915, 469, 8, 23, "Print"]
+}, Open  ]],
+Cell[296809, 7926, 1083, 35, 94, "Output"]
+}, Open  ]],
+Cell[297907, 7964, 98, 1, 32, "Input"],
+Cell[298008, 7967, 289, 6, 55, "Input"],
+Cell[CellGroupData[{
+Cell[298322, 7977, 698, 19, 121, "Input"],
+Cell[CellGroupData[{
+Cell[299045, 8000, 329, 4, 23, "Print"],
+Cell[299377, 8006, 439, 8, 23, "Print"],
+Cell[299819, 8016, 445, 8, 23, "Print"],
+Cell[300267, 8026, 447, 8, 23, "Print"],
+Cell[300717, 8036, 330, 4, 23, "Print"]
 }, Open  ]]
 }, Open  ]],
 Cell[CellGroupData[{
-Cell[298856, 7974, 400, 9, 55, "Input"],
+Cell[301096, 8046, 400, 9, 55, "Input"],
 Cell[CellGroupData[{
-Cell[299281, 7987, 310, 7, 23, "Print"],
-Cell[299594, 7996, 310, 7, 23, "Print"],
-Cell[299907, 8005, 310, 7, 23, "Print"],
-Cell[300220, 8014, 310, 7, 23, "Print"],
-Cell[300533, 8023, 312, 7, 23, "Print"],
-Cell[300848, 8032, 310, 7, 23, "Print"],
-Cell[301161, 8041, 312, 7, 23, "Print"],
-Cell[301476, 8050, 310, 7, 23, "Print"],
-Cell[301789, 8059, 312, 7, 23, "Print"],
-Cell[302104, 8068, 312, 7, 23, "Print"],
-Cell[302419, 8077, 312, 7, 23, "Print"],
-Cell[302734, 8086, 312, 7, 23, "Print"],
-Cell[303049, 8095, 312, 7, 23, "Print"],
-Cell[303364, 8104, 314, 7, 23, "Print"],
-Cell[303681, 8113, 312, 7, 23, "Print"],
-Cell[303996, 8122, 312, 7, 23, "Print"],
-Cell[304311, 8131, 314, 7, 23, "Print"]
+Cell[301521, 8059, 310, 7, 23, "Print"],
+Cell[301834, 8068, 310, 7, 23, "Print"],
+Cell[302147, 8077, 310, 7, 23, "Print"],
+Cell[302460, 8086, 310, 7, 23, "Print"],
+Cell[302773, 8095, 312, 7, 23, "Print"],
+Cell[303088, 8104, 310, 7, 23, "Print"],
+Cell[303401, 8113, 312, 7, 23, "Print"],
+Cell[303716, 8122, 310, 7, 23, "Print"],
+Cell[304029, 8131, 312, 7, 23, "Print"],
+Cell[304344, 8140, 312, 7, 23, "Print"],
+Cell[304659, 8149, 312, 7, 23, "Print"],
+Cell[304974, 8158, 312, 7, 23, "Print"],
+Cell[305289, 8167, 312, 7, 23, "Print"],
+Cell[305604, 8176, 314, 7, 23, "Print"],
+Cell[305921, 8185, 312, 7, 23, "Print"],
+Cell[306236, 8194, 312, 7, 23, "Print"],
+Cell[306551, 8203, 314, 7, 23, "Print"]
 }, Open  ]]
 }, Open  ]],
 Cell[CellGroupData[{
-Cell[304674, 8144, 222, 6, 32, "Input"],
-Cell[304899, 8152, 145, 2, 23, "Print"]
+Cell[306914, 8216, 222, 6, 32, "Input"],
+Cell[307139, 8224, 145, 2, 23, "Print"]
 }, Open  ]]
 }
 ]
