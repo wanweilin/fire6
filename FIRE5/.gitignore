@@ -55,3 +55,4 @@ extra/snappy-1.1.1/snappy.lo
 extra/snappy-1.1.1/snappy_unittest
 extra/snappy-1.1.1/stamp-h1
 extra/snappy-1.1.1/autom4te.cache/
+extra/snappy-1.1.1/snappy-stubs-public.h
