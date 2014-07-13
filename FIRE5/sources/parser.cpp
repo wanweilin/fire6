@@ -665,15 +665,17 @@ int rule_counter=0;
                 if (!p) {
                     cout<<"Attempt to create a rule for {"<<n<<", ";
                     print_vector(v);
-                    cout<<"}"<<endl;
-                    throw 1;
+                    cout<<"} ignored"<<endl;
+		    rule_counter--;
+                    continue;
                 }
 
                 if (p->s_number()==1) {
                     cout<<"Attempt to create a rule for {"<<n<<", ";
                     print_vector(v);
-                    cout<<"}"<<endl;
-                    throw 1;
+                    cout<<"} ignored"<<endl;
+		    rule_counter--;
+                    continue;
                 }
           //      cout<<"out"<<*p<<endl;
 

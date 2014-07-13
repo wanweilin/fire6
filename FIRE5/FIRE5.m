@@ -1073,8 +1073,17 @@ HigherPair[xx_,yy_]:=Module[{temp,xs,ys,i,xd,yd,x,y,pn,totaltemp},
     If[xx[[1]]>yy[[1]],Return[False]];
     pn=xx[[1]];
     x=xx[[2]];
-    y=yy[[2]];
+    y=yy[[2]];    
     If[x==y,Return[True]];
+    
+    If[Head[ExampleDimension[pn]]===ExampleDimension,
+	For[i=1,i<=Length[x],i++,
+	  If[x[[i]]<y[[i]],Return[True]];
+	  If[x[[i]]>y[[i]],Return[False]];
+	];
+    ];
+    
+    
         (*finding sectors*)
     xs=SSector[pn,x];
     ys=SSector[pn,y];
@@ -3427,6 +3436,10 @@ MyInversePermutation[x_] :=
  Table[Position[x, i][[1]][[1]], {i, Length[x]}]
 
 
+
+
+
+
 FindEquivalents[listt_] := 
  Module[{corners, functions, up, fp, vs, upc, fpc, op, H, temp, pn,vector,result,rep},
 If[Head[Problems]===Symbol,
@@ -3455,30 +3468,34 @@ If[Head[Problems]===Symbol,
 	  {up, fp, vs} = UF[Internal[pn], Propagators[pn] * vector, Replacements[pn]];
       ];
 
-       rep=(x[ind_]:>If[##[[2]][[ind]]===1,x[ind],AAA[##[[2]][[ind]]]*x[ind]]);
+rep=(x[ind_]:>If[##[[2]][[ind]]===1,x[ind],AAA[##[[2]][[ind]]]*x[ind]]);
+If[Or[vs==={},up*fp===0],Print["Zero integral: ",temp];H[0,0,0],  
        op = PolyOrdering[Expand[(up*fp)/.rep], vs];
 
 
 
-      {upc, fpc} = {up, fp} /. 
+{upc, fpc} = {up, fp} /. 
          Table[vs[[i]] -> vs[[op[[1, i]]]], {i, Length[vs]}];
        temp = MyInversePermutation[op[[1]]];
 
 
 
+(*Expand[upc],Expand[fpc],
+Times@@(Table[If[##[[2]][[i]]>=0,1,x[i]^(-##[[2]][[i]])],{i,1,Length[##[[2]]]}])/.Table[vs[[i]] -> vs[[op[[1, i]]]], {i, Length[vs]}], 
+{##[[1]], 
+         Table[##[[2]](*vector*)[[temp[[i]]]], {i, Length[vs]}]}]
+*)
+
 
        H[Expand[upc],Expand[fpc],Table[##[[2]][[temp[[i]]]], {i, Length[vs]}]]
+
+]
        ), ##})&,corners];
-
-    result=  Reap[Sow[##[[2]], ##[[1]]] & /@ functions, _, ({##}[[2]]) &][[2]];
-    Print["Input: ",Length[listt],", output: ",Length[result]];
-    result
+(*Print[functions];*)
+result=  Reap[Sow[##[[2]], ##[[1]]] & /@ functions, _, If[({##}[[1]])===H[0,0,0],Append[({##}[[2]]),G[Infinity]],({##}[[2]])] &][[2]];
+Print["Input: ",Length[listt],", output: ",Length[DeleteCases[result,{__,G[Infinity]}]]];
+result
   ]
-
-
-
-
-
 
 
 FindRules[listt_] := Module[{temp},
@@ -3490,8 +3507,8 @@ FindRules[listt_] := Module[{temp},
   temp = Flatten[temp, 1];
   temp = Apply[Rule, temp, {1}];
   temp = Apply[G, temp, {2}];
-  temp
-  ]
+  Replace[temp,G[Infinity]->0,{2}]
+]
 
   
 
@@ -3499,14 +3516,15 @@ FindRules[listt_] := Module[{temp},
 
 RulesForm[list_] := 
  Module[{temp,OldForm=False}, 
-    Rule[##[[1]], 
+    Rule[##[[1]],
+     If[##[[2]]===0,{},
      temp = Expand[
        Collect[##[[2]], G[__], 
          Hold] /. (G[a__] Hold[b__] :> Hold[{b, G[a]}])];
      If[Head[temp] === Plus, temp = Apply[List, temp, {0}],temp={temp}]; 
     temp = ReleaseHold[temp];
     If[OldForm,temp=temp[[1]][[2]]];
-    temp]
+    temp]]
   
 ] & /@ list
 
