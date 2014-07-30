@@ -878,7 +878,7 @@ LoadTables[FileList_List]:=Module[{temp,i},
     CTables=Flatten[Reap[
         (Clear[NITables,CTables];
          Check[
-            {CTables,NITables}=Get[##],
+            {CTables,NITables}=ReadList[##][[1]],
             Print["File not found"]; Abort[],
             Get::"noopen"
          ];
