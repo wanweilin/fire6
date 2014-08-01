@@ -1388,7 +1388,7 @@ file = fopen(filename,"r");
      fermat = (string)current+"/extra/ferl64/feris64";
      free(current);
     cout<<fermat<<endl;*/
-   fermat=common::FIRE_folder+"../extra/ferl64/feris64";
+   fermat=common::FIRE_folder+"../extra/ferl64/fer64";
    
     while (fgets( load_string, 1000 , file )) {
         string str=load_string;
