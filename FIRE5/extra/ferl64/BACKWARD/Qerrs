@@ -14,7 +14,7 @@ function name must start with capital letter.
  too few arguments.                                               
  ')' expected. too many arguments?                                      
 attempt to reference undefined function.                            
-_m,_p,_P,A,e,E,H,P,p,n,N,m,M,t,T,>,},],a,x,s,S,g,q,h,o,U,|,l.       
+_m,_p,_P,_o,_M,A,e,E,H,P,p,n,N,m,M,t,T,>,},],a,x,s,S,g,q,h,o,U,|,l. 
  illegal command symbol, or command is too long.                
  no variable by that name exists.                               
  no such function name.                                         
@@ -373,6 +373,9 @@ can't Sort this sparse array, too many rows (> 2048*5000).
 expected 0, 1, or 2 for this integer.                             
 no such file name; all reading stopped.                           
 can't use this algorithm, matrix has too many rows.               
+can't use heuristic 6; matrix is not invertible.                  
+must be at top level to do this.                                  
+too many mono warnings. Restart with a larger monolength.         
 109
 Array
 0
