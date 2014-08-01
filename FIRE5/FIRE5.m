@@ -94,7 +94,7 @@ If[Not[ValueQ[FLinkPath]],
 ];
 (*path to FLink*)
 If[Not[ValueQ[FermatPath]],
-    FermatPath=FIREPath<>"/extra/ferl64/feris64";
+    FermatPath=FIREPath<>"/extra/ferl64/fer64";
 ];
 (*path to Fermat*)
 
