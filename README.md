@@ -14,18 +14,11 @@ Either download a binary package, or
 
 * git clone git@bitbucket.org:feynmanIntegrals/fire.git
 * cd fire/FIRE5
-* make dep #if you do not have kyotocabinet and snappy installed
-* #if you do not have mpfr and gpm, install them
-* #if you do cannoy install them system-wide, edit paths.inc to provide paths
-* Deployment instructions
+* make dep (if you do not have kyotocabinet and snappy installed)
+* make
 
-### Contribution guidelines ###
+### Usage ###
 
-* Writing tests
-* Code review
-* Other guidelines
-
-### Who do I talk to? ###
-
-* Repo owner or admin
-* Other community or team contact
+* make test (just to get sure that the binaries work)
+* Follow the instuctions in the articles
+* There are some examples in the examples folder
