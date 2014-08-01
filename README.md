@@ -1,31 +1,24 @@
-FIRE stands for Feynman Integral REduction
-
 # README #
 
-This README would normally document whatever steps are necessary to get your application up and running.
+FIRE stands for Feynman Integral REduction
 
-### What is this repository for? ###
+### Articles ###
 
-* Quick summary
-* Version
-* [Learn Markdown](https://bitbucket.org/tutorials/markdowndemo)
+* [FIRE3](http://arxiv.org/abs/0807.3243)
+* [FIRE4](http://arxiv.org/abs/1302.5885)
+* FIRE5 - in preparation
 
-### How do I get set up? ###
+### Installation ###
 
-* Summary of set up
-* Configuration
-* Dependencies
-* Database configuration
-* How to run tests
-* Deployment instructions
+Either download a binary package, or
 
-### Contribution guidelines ###
+* git clone git@bitbucket.org:feynmanIntegrals/fire.git
+* cd fire/FIRE5
+* make dep (if you do not have kyotocabinet and snappy installed)
+* make
 
-* Writing tests
-* Code review
-* Other guidelines
+### Usage ###
 
-### Who do I talk to? ###
-
-* Repo owner or admin
-* Other community or team contact
+* make test (just to get sure that the binaries work)
+* Follow the instuctions in the articles
+* There are some examples in the examples folder
