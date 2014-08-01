@@ -1,0 +1,19 @@
+If you have downloaded a binary package of FIRE, 
+it might work for you without any installation.
+However, the prefferred way to install FIRE is 
+to get it from git and build from sources.
+
+
+
+The prerequesities to build FIRE are
+- kyotocabinet
+- snappy
+- mpfr
+
+The package comes with proper versions of kyotocabinet and snappy.
+(in the extra folder)
+So if you do not have them installed, run
+
+make dep
+
+The libraries are compiled and
