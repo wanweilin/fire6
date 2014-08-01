@@ -8,6 +8,11 @@ default:
 nomath:
 	$(MAKE) -C ./sources
 
+test:
+	bin/FIRE5 -test
+	bin/FLink -test
+	bin/KLink -test
+
 .PHONY: cleanall
 cleanall: clean cleanbin cleanbak cleandep cleantemp
 	

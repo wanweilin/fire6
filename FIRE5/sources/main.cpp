@@ -31,6 +31,11 @@ int main(int argc, char *argv[])
 {
 cout<<"FIRE 5 dev"<<endl;
 
+  if ((argc==2) && !strcmp(argv[1],"-test")) {
+      printf("Ok\n");
+      return 0;
+  }
+
 //char* current = get_current_dir_name();
 char current[PATH_MAX];
 if (!getcwd(current,PATH_MAX)) {

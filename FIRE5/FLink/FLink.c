@@ -46,6 +46,9 @@ void fermatclose()
 int main(argc, argv)
 	int argc; char* argv[];
 {
-
+  if ((argc==2) && !strcmp(argv[1],"-test")) {
+      printf("Ok\n");
+      return 0;
+  }
 	return MLMain(argc, argv);
 }
