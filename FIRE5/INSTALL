@@ -3,12 +3,11 @@ it might work for you without any installation.
 However, the prefferred way to install FIRE is 
 to get it from git and build from sources.
 
-
+git clone git@bitbucket.org:feynmanIntegrals/fire.git
 
 The prerequesities to build FIRE are
 - kyotocabinet
 - snappy
-- mpfr
 
 The package comes with proper versions of kyotocabinet and snappy.
 (in the extra folder)
@@ -16,4 +15,13 @@ So if you do not have them installed, run
 
 make dep
 
-The libraries are compiled and
+The libraries are compiled and "installed" in the usr subfolder
+
+Then just run
+
+make
+
+To get the latest version of FIRE, run
+
+git pull
+make
