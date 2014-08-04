@@ -3553,10 +3553,8 @@ ApplyRulesToSelf[list_]:=temp = Rule[##[[1]], ##[[2]] //. list] & /@ list;
 
 LoadRules[file_,pn_] := Module[{temp},
   InitializeValues[];
- 
   temp = ToExpression[StringReplace[##, ";" -> ""]] & /@  
-    Select[StringSplit[Import[file <> ".rules"], 
-      "\n"], (StringLength[##] > 5) &];
+    Select[Import[file <> ".rules","List"], (StringLength[##] > 5) &];
   temp = Apply[List, temp, {1}];
   temp = Transpose[temp];
   temp[[2]] = Apply[Times, temp[[2]], {2}];
