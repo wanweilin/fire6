@@ -1506,7 +1506,8 @@ file = fopen(filename,"r");
                 common::path=database+"/";
                 clear_database(0);
 		if (common::memory_db) remove((common::path+int2string(0)+".tmp").c_str());
-                open_database(&point::pdbhandle,common::msiz,0);
+               common::buckets[0]=bucket_value;		
+		open_database(&point::pdbhandle,common::msiz,0);
 
 
 
@@ -1536,7 +1537,7 @@ file = fopen(filename,"r");
                 //cout<<r+move<<1<<endl;
                 //cout<<move<<endl;
                 if (!add_problem(pn,(const char*)(((string)(r+move))).c_str())) return 1;
-		common::buckets[0]=bucket_value;		
+		
                 for (int i=common::abs_min_sector;i!=common::abs_max_sector+1;i++) {
                     clear_database(i);
                     common::points_open[i]=false;
