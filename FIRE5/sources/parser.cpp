@@ -1579,13 +1579,13 @@ file = fopen(filename,"r");
                 output=folder+str;
                 common::only_masters=true;
             }
-            if ((str.substr(0,9)=="#prefered") || (str.substr(0,10)=="#preferred")) {
-                int pos=9;
+            if ((str.substr(0,9)=="#prefered ") || (str.substr(0,10)=="#preferred")) {
+                int pos=10;
                 while(str[pos]==' ') pos++;
                 str=str.substr(pos);
                 if (str.find('\n')!=string::npos) str.erase(str.find('\n'));
                 FILE *file;
-                file = fopen((folder+str).c_str(),"r");
+		file = fopen((folder+str).c_str(),"r");
                 char load_string[1000] = "none";
                 string contents="";
                 if( file == 0 ) {cerr<<"File with prefered integrals could not be opened, exiting"<<endl;return -1;}
