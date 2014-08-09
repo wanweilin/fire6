@@ -299,6 +299,7 @@ void open_database(KCDB** db,int msiz,int number) {
 	
 	if (common::memory_db) {
 	    kyotocabinet::CacheDB* ldb=new kyotocabinet::CacheDB();
+	    ldb->tune_buckets((long long int)pow(2,common::buckets[number]));
 	    ldb->tune_options(kyotocabinet::HashDB::TLINEAR | kyotocabinet::HashDB::TCOMPRESS);
 	    ldb->tune_compressor(new SnappyCompressor());
 	    if (!ldb->open("*",KCOWRITER | KCOCREATE)) {
