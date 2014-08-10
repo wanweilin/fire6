@@ -800,7 +800,8 @@ common::global_pn=i;
                 throw 1;
             }
        }
-       const char* c=  (folder+(string)(cc+move)).c_str();
+       const char* c;  
+       if (*cc=='/') c=cc; else c=(folder+(string)(cc+move)).c_str();
 
 
         FILE *file;
@@ -1552,7 +1553,8 @@ file = fopen(filename,"r");
                 while(str[pos]==' ') pos++;
                 str=str.substr(pos);
                 str.erase(str.find('\n'));
-                const char* r=(folder+str).data();
+                const char* r;
+		 if (str.data()[0]=='/') r=str.data(); else r=(folder+str).data();
                 if (!add_rules(r)) return 1;
             }
             if (str.substr(0,7)=="#lbases") {
@@ -1560,7 +1562,8 @@ file = fopen(filename,"r");
                 while(str[pos]==' ') pos++;
                 str=str.substr(pos);
                 str.erase(str.find('\n'));
-                const char* r=(folder+str).data();
+		const char* r;
+                if (str.data()[0]=='/') r=str.data(); else r=(folder+str).data();
                 if (!add_lbases(r)) return 1;
             }
             if (str.substr(0,7)=="#output") {
@@ -1568,7 +1571,7 @@ file = fopen(filename,"r");
                 while(str[pos]==' ') pos++;
                 str=str.substr(pos);
                 if (str.find('\n')!=string::npos) str.erase(str.find('\n'));
-                output=folder+str;
+                if (str.data()[0]=='/') output=str; else output=folder+str;		
                 common::only_masters=false;
             }
             if (str.substr(0,8)=="#masters") {
@@ -1576,7 +1579,7 @@ file = fopen(filename,"r");
                 while(str[pos]==' ') pos++;
                 str=str.substr(pos);
                 if (str.find('\n')!=string::npos) str.erase(str.find('\n'));
-                output=folder+str;
+                if (str.data()[0]=='/') output=str; else output=folder+str;		
                 common::only_masters=true;
             }
             if ((str.substr(0,9)=="#prefered ") || (str.substr(0,10)=="#preferred")) {
@@ -1585,7 +1588,7 @@ file = fopen(filename,"r");
                 str=str.substr(pos);
                 if (str.find('\n')!=string::npos) str.erase(str.find('\n'));
                 FILE *file;
-		file = fopen((folder+str).c_str(),"r");
+		if (str.data()[0]=='/') file = fopen((str).c_str(),"r"); else file = fopen((folder+str).c_str(),"r");
                 char load_string[1000] = "none";
                 string contents="";
                 if( file == 0 ) {cerr<<"File with prefered integrals could not be opened, exiting"<<endl;return -1;}
@@ -1637,7 +1640,7 @@ file = fopen(filename,"r");
                 str=str.substr(pos);
                 if (str.find('\n')!=string::npos) str.erase(str.find('\n'));
                 FILE *file;
-                file = fopen((folder+str).c_str(),"r");
+                if (str.data()[0]=='/') file = fopen((str).c_str(),"r"); else file = fopen((folder+str).c_str(),"r");
                 char load_string[1000] = "none";
                 string contents="";
                 if( file == 0 ) {cerr<<"File with integral list could not be opened, exiting"<<endl;return -1;}
