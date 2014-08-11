@@ -45,6 +45,8 @@ cleanbak:
 	rm -f FLink/*backup
 	rm -f FLink/*bak
 	rm -f *~
+	rm -f *backup
+	rm -f *bak
 
 .PHONY: cleantemp
 cleantemp:
