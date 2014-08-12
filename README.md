@@ -6,7 +6,7 @@ FIRE stands for Feynman Integral REduction
 
 * [FIRE3](http://arxiv.org/abs/0807.3243)
 * [FIRE4](http://arxiv.org/abs/1302.5885)
-* FIRE5 - in preparation
+* [FIRE5](http://arxiv.org/abs/1408.2372)
 
 ### Installation ###
 
