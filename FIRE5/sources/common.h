@@ -1,13 +1,18 @@
+/* common.h by Alexander Smirnov
+ * This file is a part of the FIRE package
+ * It contains multiple definitions of static variables
+ * (class common)
+ */
+
 #ifndef COMMON_H_INCLUDED
 #define COMMON_H_INCLUDED
 #define MAX_THREADS 64
 #define _XOPEN_SOURCE 600
 #include <unistd.h>
 #include <fcntl.h>
-//#include <atomic>
+
 #define MAX_SECTORS 128*256
-//#define __GXX_EXPERIMENTAL_CXX0X__ 1
-// the sector bytes allow up to
+
 
 
 #include <iostream>
@@ -41,11 +46,11 @@
 
 using namespace std;
 
-static bool TCDEBUG=false;
-//static int needed_up_to[MAX_IND+1];
-static set<unsigned short> needed_in[MAX_SECTORS+1];
+
+// sectors that use the given sector in tables
 static set<unsigned short> needed_for[MAX_SECTORS+1];
 
+// snappy compressor extension for the kyotocabinet
 class SnappyCompressor : public kyotocabinet::Compressor {
 private:
   char* compress(const void* buf, size_t size, size_t* sp) {
@@ -73,63 +78,81 @@ private:
 
 
 
+  // declarations of functions
+  int positive_index(vector<t_index>);
+  bool over(const vector<t_index>&,const vector<t_index>&);
+  vector<t_index> sector(const vector<t_index>&);
+  vector<t_index> corner(const vector<t_index>&);
+  vector<t_index> degree(const vector<t_index>&);
+  vector<t_index> sector_degree(const vector<t_index>&,const vector<t_index>&,const vector<t_index>&);
+  vector<unsigned int> level(const vector<t_index>&);
+  void print_vector(const vector<t_index>& v);
+  void print_vector(const vector<unsigned int>& v);
+  void print_2vector(const vector<vector<t_index> >& v);
+  void Orbit(const vector<t_index>& v2,vector<vector<t_index> >& orbit,vector<vector<vector<t_index> > >&);
+  vector<vector<t_index> > make_ordering(vector<t_index>&);
+  vector<vector<t_index> > all_sectors(unsigned int d,int positive,int positive_start);
+  vector<vector<t_index> >& ordering(vector<t_index>&);
+  unsigned short sector_number(const vector<t_index>&);
+  vector<t_index> make_vector(t_index const *);
+  void make_array(vector<t_index>&,t_index*);
+  string int2string(int);
 
-int positive_index(vector<t_index>);
-        bool over(const vector<t_index>&,const vector<t_index>&);
-        vector<t_index> sector(const vector<t_index>&);
-        vector<t_index> corner(const vector<t_index>&);
-        vector<t_index> degree(const vector<t_index>&);
-        vector<t_index> sector_degree(const vector<t_index>&,const vector<t_index>&,const vector<t_index>&);
-        vector<unsigned int> level(const vector<t_index>&);
-        void print_vector(const vector<t_index>& v);
-        void print_vector(const vector<unsigned int>& v);
-        void print_2vector(const vector<vector<t_index> >& v);
-    void Orbit(const vector<t_index>& v2,vector<vector<t_index> >& orbit,vector<vector<vector<t_index> > >&);
-    vector<vector<t_index> > make_ordering(vector<t_index>&);
-    vector<vector<t_index> > all_sectors(unsigned int d,int positive,int positive_start);
-    vector<vector<t_index> >& ordering(vector<t_index>&);
-    unsigned short sector_number(const vector<t_index>&);
-    vector<t_index> make_vector(t_index const *);
-    void make_array(vector<t_index>&,t_index*);
-string int2string(int);
+    
+  // common class - only static members
+  class common{
+  public:
 
-class common{
-public:
+    // the number of a non-sector - the highest one that is used for all global symmetry mappings
+    static int virtual_sector;
 
-static int virtual_sector;
+    // debug tuning for autoopening databases
+    static bool autoopen;
+    static int autoopen_counter;
 
-static bool autoopen;
-static int autoopen_counter;
+    // maximal and minimal levels and sectors encountered 
+    static int abs_max_level;
+    static int abs_min_level;
+    static int max_level;
+    static int abs_min_sector;
+    static int abs_max_sector;
+    static int max_sector;
 
-static int64_t total_realsize;
+    // the current level during reduction
+    static int current_level;
 
-static int abs_max_level;
-static int abs_min_level;
+    //whether to save only masters
+    static bool only_masters;
 
-static int max_level;
+    //database handlers
+    static KCDB *points[MAX_SECTORS+1];
 
-static int abs_min_sector;
-static int abs_max_sector;
-static int max_sector;
+    // lists open databases
+    static bool points_open[MAX_SECTORS+1];
+    
+    // sizes of databases at different stages
+    static int64_t db_size1[MAX_SECTORS+1];
+    static int64_t db_size2[MAX_SECTORS+1];
+    static int64_t db_size3[MAX_SECTORS+1];
 
-static int current_level;
-static bool only_masters;
-static KCDB *points[MAX_SECTORS+1];
-static bool points_open[MAX_SECTORS+1];
-static int64_t db_size1[MAX_SECTORS+1];
-static int64_t db_size2[MAX_SECTORS+1];
-static int64_t db_size3[MAX_SECTORS+1];
-static int buckets[MAX_SECTORS+1];
-static int64_t buckets_full[MAX_SECTORS+1];
-static int64_t entries[MAX_SECTORS+1];
-static bool memory_db;
+    // database bucket settings and sizes
+    static int buckets[MAX_SECTORS+1];
+    static int64_t buckets_full[MAX_SECTORS+1];
+    static int64_t entries[MAX_SECTORS+1];
 
-static string FIRE_folder;
-//static map<char,KCDB *> points;
-static int msiz;
+    // whether it is a RAM database
+    static bool memory_db;
 
+    // folder with input and output
+    static string FIRE_folder;
+
+    // database tuning
+    static int msiz;
+
+    // whether there's something in a given sector
     static map<unsigned short,vector<bool> > ehandle_has;
 
+    // variables for statistics
     static uint64_t c_time;
     static uint64_t thread_time;
     static unsigned long points_total;
@@ -142,22 +165,33 @@ static int msiz;
     static unsigned long eqs_cur;
     static unsigned long eqs_max;
 
+    // databse path
     static string path;
 
-
-
-
+    // integration by part relations (without substituting indices)
     static map<unsigned short,vector<pair<string,vector<vector<t_index> > > > > ibps;
+    
+    // sbases (the groebner approach)
     static map<pair<unsigned short,vector<t_index> >,vector<pair<pair<pair<string,vector<vector<t_index> > > ,vector<vector<t_index> > >,pair<vector<t_index>,vector<vector<t_index> > > > > > sbases;
+    
+    // orderings in sectors and their inverse
     static map<pair<unsigned short,vector<t_index> >,vector<vector<t_index> > >  orderings;
     static map<pair<unsigned short,unsigned short>,vector<vector<t_index> > >  iorderings;
+    
+    // maps sectors (as vectors) to numbers) and backwards
     static map<pair<unsigned short,vector<t_index> >,unsigned short> sector_numbers;
     static map<unsigned short,vector<vector<t_index> > > sectors;
+    
+    // global symmetries
     static map<unsigned short,vector<vector<vector<t_index> > > > symmetries;
 
-    static set<pair<unsigned short,vector<t_index> > > lsectors; //lower than others in their level
+    //lower than others in their level
+    static set<pair<unsigned short,vector<t_index> > > lsectors; 
 
+    // lists IBP complexities, that were uses
     static set<pair<pair<unsigned short,vector<t_index> >,pair<int,int> > > used_ibps;
+    
+    // Lee bases
     static map<pair<unsigned short,unsigned short>,
             vector<
                 pair<vector<
@@ -176,6 +210,8 @@ static int msiz;
                 >
             >
            > lbases;
+	   
+    // Lee symmetries
     static map<pair<unsigned short,unsigned short>,
              pair<vector<t_index>,
                 vector<
@@ -188,20 +224,22 @@ static int msiz;
               >
            > dbases;
 
+    // the diagram number in use
     static unsigned short global_pn;
+    
+    // the number of threads
     static int threads_number;
+    
+    // the number of fermat processes
     static int f_number;
 };
 
+
+// some more function declarations
 void clear_database(int number);
-
 void open_database(KCDB** db,int msiz,int number);
-
 void reopen_database(KCDB** db,int msiz,int number);
-
 void close_database(KCDB** db,int number);
-
-
 bool in_lsectors(unsigned short test_sector);
 
 

@@ -22,7 +22,6 @@ int64_t common::entries[MAX_SECTORS+1];
 bool common::only_masters=false;
 map<unsigned short,vector<bool> > common::ehandle_has;
 
-int64_t common::total_realsize=0;
 int common::abs_min_sector=2;
 int common::abs_max_sector=3;
 int common::max_sector=3;
