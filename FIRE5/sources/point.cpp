@@ -1,62 +1,55 @@
 #include "point.h"
 #include "common.h"
 
+/* point.cpp by Alexander Smirnov
+ * This file is a part of the FIRE package
+ * It contains the basic point class corresponding to a Feynman integral
+ */
 
-//point* point::p_counter=0;
-//set<point*> point::masters;
-
-//map<pair<int,vector<t_index> >,point*> point::p2i;
-//vector<point* > point::points;
-//TCHDB* point::phandle;
+// separate handler for database 0
 KCDB* point::pdbhandle;
+
+/* a global static variable used at point generation and changed only by the parser
+ * a shift equal to zero make the point have a smaller weight and hence it is more prefferable
+ * as a master
+ */
 unsigned char point::shift=1;
 
+// no, we do not need copy constructors or similar
 point::point(const point& p) {
     throw 1;
 }
-
 point& point::operator=(const point& p) {
+    throw 1;
+}
+point::point() {
+    cout<<"Empty point constructor"<<endl;
     throw 1;
 }
 
 
-
-
-// if v is longer, ther sector_number can't find it and returns 1, hence it is a special point
-
+/* main point constructor by a vector v 
+ * if v is longer, ther sector_number can't find it and returns 1, hence it is a special point
+ */
 point::point(const vector<t_index>& v,virt_t virt) {
 
-        unsigned int size=v.size();
+    unsigned int size=v.size();
 
-        unsigned int i;
+    unsigned int i;
 
     vector<t_index> s=sector(v);
     unsigned short sn=sector_number(s);
     h1=(((uint64_t) sn) << 1);
 
-
-
     if (sn==0) {
         print_vector(s);
         cout<<endl<<"Sector 0"<<endl<<"Possible error in symmetries"<<endl;
-        throw 1;//{
+        throw 1;
     }
-
-//    length=0;
-//    empty=true;
 
     __sync_fetch_and_add(&common::points_cur,1);
     __sync_fetch_and_add(&common::points_total,1);
     common::points_max=max(common::points_max,common::points_cur);
-
-/*
-    uint64_t virt_here=(uint64_t) virt;
-    if (virt_here==0) virt_here=( (((uint64_t)1)<<31)-1); else virt_here=1;
-    virt_here=virt_here<<1;
-
-    h1=h1 | virt_here;
-    //h2=virt;
-*/
 
     if (virt!=0) {
 
@@ -64,11 +57,8 @@ point::point(const vector<t_index>& v,virt_t virt) {
         __sync_fetch_and_add(&common::virt_total,1);
         common::virt_max=max(common::virt_max,common::virt_cur);
         ww[0]=-126;
-        //cout<<(int)ww[0]<<endl;
-        //throw 1;
         *((virt_t *)(ww+1))=virt;
         ww[5]=127;
-        //cout<<((virt_t *)(ww+1))[0]<<endl;
         needed_and_level=positive_index(common::sectors.find(common::global_pn)->second[s_number()]);
         if (needed_and_level>=16) {
             cout<<"Level too big!"<<endl;
@@ -117,13 +107,9 @@ point::point(const vector<t_index>& v,virt_t virt) {
  }
 
 
-point::point() {
-    cout<<"Empty point constructor"<<endl;
-    throw 1;
-}
 
 
-
+// equal points
 bool operator==(const point &p1,const point &p2) {
 
     if (p1.h1!=p2.h1) return false;
@@ -134,41 +120,26 @@ bool operator==(const point &p1,const point &p2) {
 }
 
 
-
+// we compare points first by h1, then by virtuality, then by the ww vector
 bool operator<(const point &p1,const point &p2) {
-if (p1.h1<p2.h1) {//point::comparecounter+=(clock()-start);point::comparetimes+=1;
-    return(true);}
-if (p1.h1>p2.h1) {//point::comparecounter+=(clock()-start);point::comparetimes+=1;
-    return(false);}
+    if (p1.h1<p2.h1) {return(true);}
+    if (p1.h1>p2.h1) {return(false);}
 
+    if ((p1.virt()) && (!p2.virt())) return true;
+    if ((p2.virt()) && (!p1.virt())) return false;
 
-
-if ((p1.virt()) && (!p2.virt())) return true;
-if ((p2.virt()) && (!p1.virt())) return false;
-
-if (p1.virt() && p2.virt()) {
-          virt_t v1=(*((virt_t*)(p1.ww+1)));
-            virt_t v2=(*((virt_t*)(p2.ww+1)));
-            return (v1<v2);
-
-}
-
-
-
-
-
-
+    if (p1.virt() && p2.virt()) {
+       virt_t v1=(*((virt_t*)(p1.ww+1)));
+       virt_t v2=(*((virt_t*)(p2.ww+1)));
+       return (v1<v2);
+    }
 
     for (unsigned int i=0;((i!=MAX_IND) && (p1.ww[i]!=127) && (p2.ww[i]!=127));++i) {
-        if (p1.ww[i]<p2.ww[i]) {
-            //point::comparecounter+=(clock()-start);point::comparetimes+=1;
-            return(true);}
-        if (p1.ww[i]>p2.ww[i]) {
-            //point::comparecounter+=(clock()-start);point::comparetimes+=1;
-            return(false);}
+        if (p1.ww[i]<p2.ww[i]) {return(true);}
+        if (p1.ww[i]>p2.ww[i]) {return(false);}
     };
-return false;
-    //{point::comparecounter+=(clock()-start);point::comparetimes+=1;return(false);}
+    
+    return false;
 }
 
 bool operator<=(const point &p1,const point &p2) {
@@ -177,7 +148,7 @@ bool operator<=(const point &p1,const point &p2) {
 
 
 
-
+// output
 ostream& operator << (ostream& out,const point& p) {
 
               out << "{" << common::global_pn << ",{";
@@ -197,13 +168,14 @@ ostream& operator << (ostream& out,const point& p) {
               return out;
 }
 
+// destructor for statistics
 point::~point() {
     __sync_fetch_and_add(&common::points_cur,-1);
     if (virt()) __sync_fetch_and_add(&common::virt_cur,-1);
 }
 
 
-
+// get the real coordinates (here we use the inverse ordering)
 vector<t_index> point::get_vector() const {
     unsigned short sn=s_number();
     vector<t_index> result;
@@ -231,8 +203,7 @@ vector<t_index> point::get_vector() const {
             result.push_back(z);
         }
     }
-    return result;
-    //return make_vector(vv);
+    return result;    
 }
 
 
