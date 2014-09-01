@@ -1,5 +1,15 @@
 #include "common.h"
 
+/* common.h by Alexander Smirnov
+ * This file is a part of the FIRE package
+ * It contains the initializations of static variables in the common class
+ * and a number of general functions used in other parts of the program
+ */
+
+
+/* initializations of static variables 
+ * refer to common.h for details
+ */
 
 int common::virtual_sector=0;
 bool common::autoopen=true;
@@ -62,36 +72,41 @@ map<pair<unsigned short,unsigned short>,pair<vector<t_index>,vector<pair<vector<
 //           pn             sector           permutation    product     sum         coefficient   indices       powers
 
 
-
+// the sector corresponding the current integral
 vector<t_index> sector(const vector<t_index>& v){
     vector<t_index> result;
     for (vector<t_index>::const_iterator i=v.begin();i!=v.end();i++) if (*i > 0) result.push_back(1); else result.push_back(-1);
     return(result);
 }
 
+// the corner integral corresponding the current integral
 vector<t_index> corner(const vector<t_index>& v){
     vector<t_index> result;
     for (vector<t_index>::const_iterator i=v.begin();i!=v.end();i++) if (*i > 0) result.push_back(1); else result.push_back(0);
     return(result);
 }
 
+// the shift from the corner integral
 vector<t_index> degree(const vector<t_index>& v){
     vector<t_index> result;
     for (vector<t_index>::const_iterator i=v.begin();i!=v.end();i++) if ((*i) > 0) result.push_back((*i)-1); else result.push_back(-(*i));
     return(result);
 }
 
+// the shift from a specified corner integral
 vector<t_index> sector_degree(const vector<t_index>& v,const vector<t_index>& v0,const vector<t_index>& s){
     vector<t_index> result;
     for (unsigned int i=0;i<v.size();++i) result.push_back((max((t_index)((v[i]-v0[i])*s[i]),(t_index)0)*s[i])+min((t_index)(s[i]+1),(t_index)1));
     return(degree(result));
 }
 
+// whether one vector is over the other
 bool over(const vector<t_index>& l,const vector<t_index>& r) {
     for(unsigned int i=0;i!=l.size();++i) if (l[i]<r[i]) return false;
     return true;
 }
 
+// a complexity of a point - the number of dots and the number of irreducible denominators
 vector<unsigned int> level(const vector<t_index>& v){
     vector<unsigned int> result;
     unsigned int p=0;
@@ -102,7 +117,7 @@ vector<unsigned int> level(const vector<t_index>& v){
     return(result);
 }
 
-
+// output routines for vectors and double vectors
 void print_vector(const vector<unsigned int>& v) {
  vector<unsigned int>::const_iterator it = v.begin();
               cout<<"{" <<(int)(*it);
@@ -110,7 +125,6 @@ void print_vector(const vector<unsigned int>& v) {
              cout << "}";
 
 }
-
 
 void print_vector(const vector<t_index>& v) {
  vector<t_index>::const_iterator it = v.begin();
@@ -128,18 +142,16 @@ void print_2vector(const vector<vector<t_index> >& v) {
 
 }
 
-
+// symmetry orbit of a point
 void Orbit(const vector<t_index>& v,vector<vector<t_index> >& orbit,vector<vector<vector<t_index> > >& sym) {
-    //vector<t_index> v=v2;
-for(vector<vector<vector<t_index> > >::iterator itr=sym.begin();itr!=sym.end();++itr) {
-                //cout<<(*itr).size();
+    
+	    for(vector<vector<vector<t_index> > >::iterator itr=sym.begin();itr!=sym.end();++itr) {
+            
                 if ((*itr).size()==4) {
                     vector<t_index>& restrictions=(*itr)[2];
                     for (int i=0;i!=v.size();++i) {
-//                        if(restrictions[i]!=0) {
                             if ((restrictions[i]==1) && (v[i]<=0)) continue;
                             if ((restrictions[i]==-1) && (v[i]>0)) continue;
-  //                      }
                     }
                 }
                 vector<t_index>& permutation=(*itr)[0];
@@ -149,24 +161,24 @@ for(vector<vector<vector<t_index> > >::iterator itr=sym.begin();itr!=sym.end();+
                 for (int i=(*((*itr).rbegin()))[0];i!=result.size();++i) if(result[i]>0)  to_add=false;
 
                 if (to_add) orbit.push_back(result);
-                //print_vector(result);
             }
 }
 
 
-
+// retrievs the ordering in the given sector
 vector<vector<t_index> >& ordering(vector<t_index>& vv) {
     map<pair<unsigned short,vector<t_index> >,vector<vector<t_index> > >::iterator iter=common::orderings.find(pair<unsigned short,vector<t_index> >(common::global_pn,vv));
     return(iter->second);
 }
 
+// sector number (all sectors are enumerated)
 unsigned short sector_number(const vector<t_index>& v) {
     map<pair<unsigned short,vector<t_index> >,unsigned short>::iterator iter=common::sector_numbers.find(pair<unsigned short,vector<t_index> >(common::global_pn,v));
     if (iter==common::sector_numbers.end()) return 1;
     return(iter->second);
 }
 
-
+// creates an ordering for the sector (called in the initialization stage)
 vector<vector<t_index> > make_ordering(vector<t_index>& sector) {
     vector<vector<t_index> > result;
     result.reserve(sector.size());
@@ -234,7 +246,7 @@ vector<vector<t_index> > make_ordering(vector<t_index>& sector) {
     return(result);
 }
 
-
+// lists all sectors that have to be considered
 vector<vector<t_index> >  all_sectors(unsigned int d,int positive,int positive_start)  {
 
 
@@ -256,41 +268,39 @@ vector<vector<t_index> >  all_sectors(unsigned int d,int positive,int positive_s
     return(vv);
 };
 
+// a vector out of an array
 vector<t_index> make_vector(t_index const* c) {
     vector<t_index> res;
     for(int i=0;((i!=MAX_IND) && (c[i]!=127));++i) res.push_back(c[i]);
     return res;
 }
 
+// an array from a vector
 void make_array(vector<t_index>& v,t_index* c) {
     for(int i=0;i!=v.size();++i) c[i]=v[i];
     c[v.size()]=127;
 }
 
 
+// remove the database by its number
 void clear_database(int number) {
     if (number!=0) {
         remove((common::path+int2string(number)+".kch").c_str());
     } else {
         remove((common::path+int2string(number)+".kct").c_str());
     }
-
 }
 
-
+// open a database (either on disk, or in RAM)
 void open_database(KCDB** db,int msiz,int number) {
     if (common::points_open[number]) {
         cout<<"Attempt to open already open database:"<<number<<endl;
         throw 1;
     }
     
-//    if (common::memory_db) 
-//      common::buckets_full[number] = pow((int64_t)2,63)-1;
-//    else  
       common::buckets_full[number]=pow(2,common::buckets[number]);
       if (common::memory_db) common::buckets_full[number]*=2;  //we need less buckets for memory_db
       
-//cout<<"Setting "<<common::buckets_full[number]<<" for "<<number<<endl;
         common::points_open[number]=true;
         *db=kcdbnew();
         kyotocabinet::PolyDB* pdb = (kyotocabinet::PolyDB*)*db;
@@ -351,7 +361,7 @@ void open_database(KCDB** db,int msiz,int number) {
     common::entries[number]=kcdbcount(*db);
 }
 
-
+// an instruction to the operating system to stop caching the file
 void file_not_needed(string path) {
     int fd;
     fd = open(path.c_str(), O_RDONLY);
@@ -364,8 +374,8 @@ void file_not_needed(string path) {
     close(fd);
 }
 
+// reopen database by number
 void reopen_database(KCDB** db,int msiz,int number) {
-
     cout<<"Reopening database "<<number<<" with bucket="<<common::buckets[number]<<endl;
     string path=common::path+int2string(number)+".tmp";
     if (!common::memory_db) kcdbdumpsnap(*db,path.c_str());
@@ -377,6 +387,7 @@ void reopen_database(KCDB** db,int msiz,int number) {
     file_not_needed(path);
 }
 
+// close database by number
 void close_database(KCDB** db,int number) {
     if (!common::points_open[number]) {
         cout<<"Attempt to close already closed database:"<<number<<endl;
@@ -396,13 +407,15 @@ void close_database(KCDB** db,int number) {
 }
 
 
+// whether a sector is in the list of sectors with Lee rules
 bool in_lsectors(unsigned short test_sector) {
     return (common::lsectors.find(pair<unsigned short,vector<t_index> >(common::global_pn,common::sectors.find(common::global_pn)->second[test_sector]))!=common::lsectors.end());
 }
 
+// the number of positive indices in a sector
 int positive_index(vector<t_index> v) {int res=0;for (int i=0;i!=v.size();++i) if(v[i]==1) res++;return res;}
 
-
+// my version of printing an int with leading zeros
 string int2string(int i) {
     stringstream ss (stringstream::out);
     if (i<1000) ss<<0;
