@@ -13,24 +13,17 @@ INCDIR = ${CADDSDIR}
 LIBDIR = ${CADDSDIR}
 MPREP = ${CADDSDIR}/mprep
 
-
 ifeq ($(SYSID), Linux)
 	BIT := 32
-#	libs_for_mathlink = -lML32i3 -lm -lpthread -lrt -lstdc++ 
-	static_libs_for_mathlink = -Wl, -Bstatic -lML32i3 -lstdc++ 
-	dynamic_libs_for_mathlink = -Wl, -Bdynamic -lm -lrt 
 endif
-
 ifeq ($(SYSID), Linux-x86-64) 
 	BIT := 64
-#	libs_for_mathlink = -lML64i3 -lm -lpthread -lrt -lstdc++  
-	static_libs_for_mathlink = -Wl,-Bstatic -lML64i3 -lstdc++ 
-	dynamic_libs_for_mathlink = -Wl,-Bdynamic -lm -lrt 
 endif
+MLIB = ${CADDSDIR}/libML${BIT}i3.a
 
 
 FLink : FLink.o gateToMath.o  gateToFermat.o
-	${CC} -I${INCDIR} FLink.o gateToMath.o gateToFermat.o -L${LIBDIR} -lpthread $(static_libs_for_mathlink) $(dynamic_libs_for_mathlink) -o $@
+	${CC} FLink.o gateToMath.o gateToFermat.o ${MLIB} -pthread -lstdc++ -lrt -lz -lm -o $@
 
 
 .c.o :
