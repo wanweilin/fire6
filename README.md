@@ -12,7 +12,7 @@ FIRE stands for Feynman Integral REduction
 
 Either download a binary package, or
 
-* git clone git@bitbucket.org:feynmanIntegrals/fire.git
+* git clone https://bitbucket.org/feynmanIntegrals/fire.git
 * cd fire/FIRE5
 * make dep (if you do not have kyotocabinet and snappy installed)
 * make
