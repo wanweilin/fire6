@@ -1,32 +1,29 @@
+/* parser.cpp by Alexander Smirnov
+ * This file is a part of the FIRE package
+ */
+
+
 #include "parser.h"
 #include "common.h"
 #include "point.h"
 #include "equation.h"
 #include <sys/stat.h>
 
+#define _NaN() (double&)*"Implementation dependent";
+
+// folder other paths can use as relative
 string folder="";
 
+
+// the followin is used to invert the ordering matrix. called only during parsing
 int gaus_ostatok;
-// дефект линейного преобразования
-// 0 == ОК
-
 long gaus_deter;
-//  в случае успешного обращения детерминант
-
 double gaus_minved;
-//  минимальный ведущий элемент
-//  можно использовать для оценки точности
-
-
-#define _NaN() (double&)*"Implementation dependent";
-//  заполнитель для неразрешенных измерений
-//  при невозможности обращения
-
      template<int M>
      inline static  void  invers(double m[M][M],int N)
      {
          int det=1;
-//cout<<N;throw 1;
+
        int rn[N],cn[N];
        int j,k;
 
@@ -78,28 +75,26 @@ double gaus_minved;
           {  if(j==kt)
                continue;
              double mul=m[j][jt]/vved;
-             //double mul=m[j][jt]; //my
+
              m[j][jt]=0;
              for(k=N;k--;)
                m[j][k]-=m[kt][k]*mul;
-//               m[j][k]*=vved;
-               //m[j][k]*=vved;//my
-               //m[j][k]-=m[kt][k]*mul;//my
-               // самый внутренний цикл ровно N^3 операций
           }
           for(k=N;k--;)
               m[kt][k]/=vved;
-          //  det*=vved;
        }
-      // cerr<<det<<endl;
      }
 
 
-
+/* compares sector priority
+ * 1) total number of positive entries
+ * 2) existance of an sbasis
+ * 3) lsectors - make sectors without Lee symmetries lower
+ * 4) just some way to compare
+ */
 bool sector_sort_function(const vector<t_index>& v1,const vector<t_index>& v2)
 {
 
-//    vector<vector<t_index> > orbit;
 
    unsigned int l=v1.size();
    int c=0;
@@ -109,9 +104,6 @@ bool sector_sort_function(const vector<t_index>& v1,const vector<t_index>& v2)
    }
    if(c<0) return(true);
     if(c>0) return(false);
-
-//if (common::sector_numbers.find(pair<unsigned short,vector<t_index> >(common::global_pn,v1))!=common::sector_numbers.end()) return true;
-//if (common::sector_numbers.find(pair<unsigned short,vector<t_index> >(common::global_pn,v2))!=common::sector_numbers.end()) return false;
 
 
         int l1=0;
@@ -123,7 +115,7 @@ bool sector_sort_function(const vector<t_index>& v1,const vector<t_index>& v2)
         if(l1<l2) return false;
         if(l2<l1) return true;
 
-//inserting comparing by SBasisN - some sectors should be lower than others in their level - those in lsectors set
+
 
     set<pair<unsigned short,vector<t_index> > >::iterator it1 = common::lsectors.find(pair<unsigned short,vector<t_index> >(common::global_pn,v1));
     set<pair<unsigned short,vector<t_index> > >::iterator it2 = common::lsectors.find(pair<unsigned short,vector<t_index> >(common::global_pn,v2));
@@ -143,18 +135,19 @@ bool sector_sort_function(const vector<t_index>& v1,const vector<t_index>& v2)
 
 
 
+// the following functions read an integer, a vector, a double vector or a tripple vector from a string
+
 
 int s2i(const char* digit, int& result) {
     int sign=1;
    result = 0;
-int move=0;
+    int move=0;
    //--- Convert each digit char and add into result.
    while ((*(digit+move) >= '0' && *(digit+move) <='9') || *(digit+move) == '-') {
        //cout<<*digit<<endl;
         if (*(digit+move) == '-') sign=-1; else {
             result = (result * 10) + (*(digit+move) - '0');
         }
-            //digit++;
             move++;
 
    }
@@ -174,7 +167,7 @@ int s2v(const char* digit, vector<t_index>& result) {
         int move_now=s2i(digit+move,number);
         result.push_back(number);
         {move+=move_now;}
-        //cerr<<(string)(digit)<<endl;
+        
         while(*(digit+move)==' ') {move++;}
         if (*(digit+move)=='}') {move++;break;}
         if (*(digit+move)!=',') {cerr<<"!"<<(string)(digit)<<"!"<<endl;cerr<<endl;throw 1;}
@@ -187,32 +180,27 @@ int s2v(const char* digit, vector<t_index>& result) {
 
 int s2vv(const char* digit, vector<vector<t_index> >& result) {
     result.clear();
-    //cout<<(string)digit<<endl;
+    
     int move=0;
     while(*(digit+move)==' ') {move++;}
-    //cout<<(string)(digit+move)<<endl;
-    //exit;
     if (*(digit+move)!='{') throw 1;
     move++;
     if (*(digit+move)=='}') return 2;
     while(*digit!='}') {
 
-        //cout<<(string)(digit+move)<<endl;;
+    
         vector<t_index> small;
         int move_now=s2v(digit+move,small);
 
         result.push_back(small);
         {move+=move_now;}
-        //cerr<<*(digit+move)<<endl;
+    
         while(*(digit+move)==' ') {move++;}
         if (*(digit+move)=='}') {move++;break;}
         if (*(digit+move)!=',') {cerr<<*(digit+move)<<endl;throw 1;}
         {move++;}
         while(*(digit+move)==' ') {move++;}
     }
-
-  //  equation::print_2vector(result);
-    //    cout<<endl;
 
     return move;
 }
@@ -229,7 +217,7 @@ int s2vvv(const char* digit, vector<vector<vector<t_index> > >& result) {
         int move_now=s2vv(digit+move,small);
         result.push_back(small);
         {move+=move_now;}
-        //cerr<<*(digit+move)<<endl;
+
         while(*(digit+move)==' ') {move++;}
         if (*(digit+move)=='}') {move++;break;}
         if (*(digit+move)!=',') {cerr<<*(digit+move)<<endl;throw 1;}
@@ -241,7 +229,7 @@ int s2vvv(const char* digit, vector<vector<vector<t_index> > >& result) {
 
 
 
-
+// parser of an lbases (Lee rules and symmetries) file
 bool add_lbases(const char* c) {
     FILE *file;
     char load_string[1000] = "none";
@@ -258,14 +246,10 @@ bool add_lbases(const char* c) {
         for(int j=0;j!=1000;++j) if(load_string[j]=='\r') load_string[j]=' ';
         for(int j=0;j!=1000;++j) if(load_string[j]=='\n') load_string[j]=' ';
         for(int j=0;j!=1000;++j) if(load_string[j]=='\\') load_string[j]=' ';
-//        if (load_string[1]=='\n' || load_string[0]=='\n') {
- //           cout<<"Strange new lines in lbases file"<<endl;
-   //         throw 1;
-     //   } else {str+=load_string;
-       // if (str==string("Null\n")) str=string("");}
+
        str+=load_string;
     }
- //  cout<<str.length()<<endl;
+
     const char* it=str.data();
     if(*it!='{') {cout<<"wrong start (should be a pair)"<<endl;throw 1;}
     it++;
@@ -569,45 +553,7 @@ bool add_lbases(const char* c) {
     it++;
     if(*it!='}') {cout<<"wrong end"<<endl;throw 1;}
 
-    //checks
-    /*
-    for (map<pair<unsigned short,unsigned short>,vector<pair<vector<pair<vector<t_index>,pair<short,bool> > >,vector<pair<string,vector<pair<vector<t_index>, short> > > > > > >::iterator it0=common::lbases.begin();it0!=common::lbases.end();it0++) {
-        print_vector(common::sectors.find(it0->first.first)->second[it0->first.second]);
-        cout<<": "<<it0->second.size()<<endl;
-        for (vector<pair<vector<pair<vector<t_index>,pair<short,bool> > >,vector<pair<string,vector<pair<vector<t_index>, short> > > > > >::iterator it00=it0->second.begin();it00!=it0->second.end();it00++) {
-            for (vector<pair<vector<t_index>,pair<short,bool> > >::iterator it1=it00->first.begin();it1!=it00->first.end();it1++) {
-                print_vector(it1->first);
-                cout<<endl<<it1->second.first<<endl<<it1->second.second<<endl;
-            }
-            for (vector<pair<string,vector<pair<vector<t_index>, short> > > >::iterator it1=it00->second.begin();it1!=it00->second.end();it1++) {
-                cout<<it1->first<<endl;
-                for (vector<pair<vector<t_index>, short> >::iterator it2=it1->second.begin();it2!=it1->second.end();it2++) {
-                    print_vector(it2->first);
-                    cout<<endl<<it2->second<<endl;
-                }
-            }
-        }
-    }
-    */
-/*
-    for (map<pair<unsigned short,unsigned short>,pair<vector<t_index>,vector<pair<vector<pair<string,vector<t_index> > >,t_index> > > >::iterator it0=common::dbases.begin();it0!=common::dbases.end();it0++) {
-        print_vector(common::sectors.find(it0->first.first)->second[it0->first.second]);
-        cout<<": ";
-        print_vector(it0->second.first);
-        cout<<endl;
-        for(vector<pair<vector<pair<string,vector<t_index> > >,t_index> >::iterator it1=it0->second.second.begin();it1!=it0->second.second.end();it1++) {
-            cout<<"("<<endl;
-            for(vector<pair<string,vector<t_index> > >::iterator it2=it1->first.begin();it2!=it1->first.end();it2++) {
-                cout<<it2->first;
-                print_vector(it2->second);
-                cout<<endl;
-            }
-            cout<<")^"<<(int)it1->second<<endl;
-        }
-    }
-
-    throw 1;
-    */
+   
 fclose(file);
     return true;
 }
@@ -616,7 +562,7 @@ fclose(file);
 
 
 
-//bool add_rules(const char* c,set<point*,indirect_more>&points) {
+// parser of rules (master integral mappings)
 bool add_rules(const char* c) {
        FILE *file;
         char load_string[1000] = "none";
@@ -630,7 +576,7 @@ bool add_rules(const char* c) {
 
         str="";
 
-int rule_counter=0;
+    int rule_counter=0;
 
     while (fgets( load_string, 1000 , file )) {
             for(int j=0;j!=1000;++j) if(load_string[j]=='\r') load_string[j]='\n';
@@ -638,7 +584,7 @@ int rule_counter=0;
 
         if (load_string[1]=='\n' || load_string[0]=='\n') {
             string::iterator it;
-           // cout<<str<<'\n';
+
             for (it=str.begin();it<str.end();it++)
                 if (*it=='\n') *it=' ';
 
@@ -648,18 +594,16 @@ int rule_counter=0;
                 int found=str.find("G");
                 str=str.substr(found+2);
                 int move=s2i(str.data(),n);
-             //   cout<<n<<endl;
+
                 str=str.substr(move+2);
                 vector<t_index> v;
                 s2v(str.data(),v);
                 found=str.find("->");
                 str=str.substr(found+2);
-            //    print_vector(v);
-             //   cout<<endl;
+
                 char kbuf[MAX_IND+2];
 
                 point::shift=0;
-//cout<<"?"<<endl;
 
                 point* p=point_reference(v);
                 if (!p) {
@@ -677,7 +621,7 @@ int rule_counter=0;
 		    rule_counter--;
                     continue;
                 }
-          //      cout<<"out"<<*p<<endl;
+
 
 
                 vector<pair<point*,string> > mon;
@@ -692,7 +636,7 @@ int rule_counter=0;
                     string current_coeff;
                     if (found==0) current_coeff="1"; else current_coeff=str.substr(0,found);
                     if (current_coeff.find(',')!=string::npos) current_coeff=current_coeff.substr(0,current_coeff.find(','));
-                    //cout<<current_coeff<<endl;
+
                     str=str.substr(found+2);
                     move=s2i(str.data(),n2);
                     str=str.substr(move+2);
@@ -709,17 +653,10 @@ int rule_counter=0;
                     string coeff="1|-1|";
                     p_set(p2,coeff,mr1);
 
-                    //mr1.push_back(p2);
+
 
                     mon.push_back(pair<point*,string> (p3,current_coeff));
-/*
-                    if (*p<*p2) {
-                        cout<<"Incorrect rule"<<endl;
-                        cout<<*p<<endl;
-                        cout<<*p2<<endl;
-                        throw 1;
-                    }
-*/
+
                 }
 
                 sort(mon.begin(),mon.end(),Sort6);
@@ -748,12 +685,6 @@ int rule_counter=0;
 
                 normalize(coeff,mr1,0);
 
-/*
-cout<<coeff<<endl;
-for (vector<point*>::iterator itr=mr1.begin();itr!=mr1.end();++itr) {
-    cout<<**itr<<endl;
-}
-*/
 
                 p_set(p,coeff,mr1);
 
@@ -769,20 +700,18 @@ for (vector<point*>::iterator itr=mr1.begin();itr!=mr1.end();++itr) {
 
     }
     cout<<"Loaded "<<rule_counter<<" rules."<<endl;
-fclose(file);
-//    throw 1;
+    fclose(file);
+
         return true;
 }
 
 
 
-
+// parser of start or sbases file
 bool add_problem(const unsigned short i,const char* cc) {
-//    if (problem::problems.find(i)==problem::problems.end()) {
-//        problem p;
-       // p.number=i;
 
-common::global_pn=i;
+
+      common::global_pn=i;
 
        int positive=0;
        int positive_start=1;
@@ -834,26 +763,17 @@ int dimension;
             string::iterator it;
             for (it=str.begin();it<str.end();it++)
                 if (*it=='\n') *it=' ';
-            //cout<< "load_string = " <<str<<endl;
-            //e=co(str,all);
-                //;;cout<< "load_string = " <<str<<endl;
-                //n=numeric(str.data());
-                //cout<< "load_string = " <<e<<endl;
+
 
             found=str.find("ExampleDimension");
             if (found!=string::npos) {
-                //throw 1;
+
                 found=str.find("=");
-                //cout<<found<<endl;
-                //cout<<str.c_str()[0]<<str.c_str()[1]<<str.c_str()[2]<<str.c_str()[3]<<endl;
-                //cout<<str<<endl;
                 str=str.substr(found+2);
                 s2i(str.data(),n);
-               // p.d=n;
                 dimension=n;
                 if (positive==0) positive=dimension;
-                //cout<<positive<<endl;
-               //cout<<n<<endl;
+
                 vector<vector<t_index> > all=all_sectors(n,positive,positive_start);
                 for(vector<vector<t_index> >::iterator ii=all.begin();ii!=all.end();ii++) {
                     common::orderings.insert(pair<pair<unsigned short,vector<t_index> >,vector<vector<t_index> > >(pair<unsigned short,vector<t_index> >(i,*ii),make_ordering(*ii)));
@@ -876,38 +796,11 @@ int dimension;
                 if (found!=string::npos) {
                     found=str.find(",");
                     str_p=str.substr(found+2);
-                    //found=str.find("]");
-                    //str_p=str.substr(0,found-1);
                     vector<t_index> v;
                     s2v(str_p.data(),v);
-                    //print_vector(v);cout<<endl;throw 1;
-                    /*
-                    while(found!=string::npos) {
-                        int move=0;
-                        //while (str_p[move]=' ') move++;
-                        s2i(str_p.data()+move,n);
-                        v.push_back(n);
-                        found=str_p.find(",");
-                        str_p=str_p.substr(found+2);
-                    }*/
-                    /*
-                    if ((v[0]==1) && (v[1]==1) && (v[2]==-1) && (v[3]==-1) && (v[4]==1) && (v[5]==1) && (v[6]==1) && (v[7]==1)
-                    && (v[8]==1)
-                    && (v[9]==-1)
-                        && (v[10]==1) && (v[11]==-1)
-                        && (v[12]==-1) && (v[13]==-1)
-                        && (v[14]==-1) && (v[15]==-1)
-                        //&& (v[16]==-1)
-                        // && (v[17]==-1)
-                        )
-                    //cout<<"!!!!!!!!!!!!!!!";
-                    //{1,1,-1,-1,1,1,1,1,1,1,-1,-1,-1,-1,-1,-1,-1,-1}
-                 {   print_vector(v);
-                    cout<<endl;}
-                    */
+
                     common::sector_numbers.insert(pair<pair<unsigned short,vector<t_index> >,unsigned short>(pair<unsigned short,vector<t_index> >(i,v),0));
-                  //  map<pair<unsigned short,vector<t_index> >,unsigned int>::iterator itr=common::sector_numbers.find(pair<unsigned short,vector<t_index> >(i,v));
-                    //itr->second=0;
+
                 }
             }
             found=str.find("SBasis0C");
@@ -915,7 +808,7 @@ int dimension;
                 found=str.find(",");
                 str=str.substr(found+2);
                 s2i(str.data(),m);
-                //cout<< "ibp number = " <<m<<endl;
+
                 found=str.find(",");
                 str=str.substr(found+3);
                 found=str.find("]");
@@ -935,7 +828,7 @@ int dimension;
                 }
                 is[m-1]+=(str+"|");
                 im[m-1].push_back(v);
-                //ibps[m-1]->push_back_monom(p,str);
+
             }
             found=str.find("SBasisS");
             if (found!=string::npos) {
@@ -952,26 +845,22 @@ int dimension;
                 int move=s2v(str.data(),sec);
                 common::lsectors.insert(pair<unsigned short,vector<t_index> >(i,sec));
             }
-                //cout<<str.data()<<endl;
+
 
             found=str.find("SBasisO");
             if (found!=string::npos) {
                 found=str.find(",");
                 str=str.substr(found+2);
                 vector<t_index> sec;
-                //cout<<str.data()<<endl;
-                int move=s2v(str.data(),sec);
-                //cout<<iis.find(sec)->second.size();
-                //if (iis.find(sec)->second.size()==0) throw 1;
 
-                //equation::print_vector(sec);cout<<endl;
+                int move=s2v(str.data(),sec);
+
                 found=str.find("{",move);
                 str=str.substr(found);
-      //          cout<<str<<endl;
+
                 vector<vector<t_index> > ord;
                 s2vv(str.data(),ord);
 
-                //print_vector(sec);cout<<endl;
                 map<vector<t_index>,vector<vector<t_index> > >::iterator itr2=iih.find(sec);
                 if (itr2!=iih.end()) {
                      map<pair<unsigned short,vector<t_index> >,vector<vector<t_index> > >::iterator itr=common::orderings.find(pair<unsigned short,vector<t_index> >(i,sec));
@@ -987,14 +876,14 @@ int dimension;
                 str=str.substr(found+2);
                 vector<t_index> sec;
                 s2v(str.data(),sec);
-                //equation::print_vector(sec);
+
                 found=str.find("=");
                 str=str.substr(found+2);
                 move=0;
                 while(str[move]==' ') move++;
                 str=str.substr(move);
                 s2i(str.data(),n);
-                //.cout<<n<<endl;
+
                 vector<string> is1;
                 vector<vector<vector<t_index> > > im1;
                 vector<vector<t_index> > ih1;
@@ -1007,9 +896,7 @@ int dimension;
                         ia1.push_back(vector<vector<t_index> >());
                         iu1.push_back(vector<vector<t_index> >());
                 }
-                //equation::print_vector(sec);
-                //cout<<n<<endl;
-                //equation::print_vector(sec);
+
                 iis.insert(pair<vector<t_index>,vector<string> >(sec,is1));
                 iim.insert(pair<vector<t_index>,vector<vector<vector<t_index > > > >(sec,im1));
                 iih.insert(pair<vector<t_index>,vector<vector<t_index> > >(sec,ih1));
@@ -1018,7 +905,7 @@ int dimension;
             }
             found=str.find("SBasisD");
             if (found!=string::npos) {
-                //cerr<<str<<endl;
+
                 found=str.find(",");
                 str=str.substr(found+2);
                 vector<t_index> sec;
@@ -1036,15 +923,11 @@ int dimension;
                 if (str[0]!='}') {
                     vector<t_index> v;
                     s2v(str.data(),v);
-//                print_vector(sec);
-  //              cout<<endl;
-
-                //cout<<endl<<m-1<<endl;
 
                     {
                     map<vector<t_index>,vector<vector<t_index> > >::iterator itr=iih.find(sec);
                     if (itr!=iih.end())
-                //cout<<(itr==iih.end())<<endl;
+
                     (itr->second)[m-1]=v;
                     }
                 }
@@ -1106,11 +989,9 @@ int dimension;
                 str=str.substr(move);
                 int shift;
                 s2i(str.data(),shift);
-                //cout<<shift;throw 1;
+
                 for(int k=0;k!=vv[0].size();++k) vv[0][k]=vv[0][k]+(shift*vv[1][k]);
-                //equation::print_2vector(vv);
-                //equation::print_2vector(v);
-                //equation::print_vector(v);
+
 
 
                 {
@@ -1134,37 +1015,22 @@ int dimension;
                 while(str[move]==' ') move++;
                 str=str.substr(move);
                 s2i(str.data(),m);
-                //cout<< "ibp number = " <<m<<endl;
+
                 found=str.find(",");
                 str=str.substr(found+2);
                 vector<t_index> v;
                 move=s2v(str.data(),v);
 
                 found=str.find("]");
-                //str_p=str.substr(0,found-1);
+
                 str=str.substr(found+4);
-                //vector<t_index> v;
-                /*while(found!=string::npos) {
-                    s2i(str_p.data(),n);
-                    v.push_back(n);
-                    found=str_p.find(",");
-                    str_p=str_p.substr(found+2);
-                }*/
+
 
                 for (it=str.begin();it<str.end();it++) {
                     if (*it=='[') *it='(';
                     if (*it==']') *it=')';
                 }
-/*
 
-                cout<<m<<endl;
-                equation::print_vector(sec);
-                equation::print_vector(v);
-                cout<<str<<endl;
-                throw 1;
-*/
-                //equation::print_vector(sec);
-                //cout<<m<<endl;
                 {
                 map<vector<t_index>,vector<string> >::iterator itr=iis.find(sec);
                 if (itr!=iis.end())
@@ -1183,7 +1049,7 @@ int dimension;
         if (str==string("Null\n")) str=string("");}
     }
 
-    //throw 1;
+
 
 
     vector<pair<string,vector<vector<t_index> > > >  ibps;
@@ -1193,14 +1059,14 @@ int dimension;
         map<vector<t_index>,vector<vector<t_index> > >::iterator itr3=iih.find(itr->first);
         map<vector<t_index>,vector<vector<vector<t_index> > > >::iterator itr4=iia.find(itr->first);
         map<vector<t_index>,vector<vector<vector<t_index> > > >::iterator itr5=iiu.find(itr->first);
-        //if ((itr3->second).size()!=(itr->second).size()) throw 1;
+
         vector<pair<pair<pair<string,vector<vector<t_index> > > ,vector<vector<t_index> > >,pair<vector<t_index>,vector<vector<t_index> > > > > sector_sbases;
         for (unsigned int ii=0;ii<itr->second.size();++ii) {
 
 
-            //equation* pr=new equation((itr->second)[ii],temp);
+
             pair<string,vector<vector<t_index> > > pr((itr->second)[ii],(itr2->second)[ii]);
-            //vector<t_index> aaa=(itr3->second)[i];
+
             sector_sbases.push_back(pair<pair<pair<string,vector<vector<t_index> > > ,vector<vector<t_index> > >,pair<vector<t_index>,vector<vector<t_index> > > >
                (pair<pair<string,vector<vector<t_index> > > ,vector<vector<t_index> > >(pr,(itr5->second)[ii]),
                 pair<vector<t_index>,vector<vector<t_index> > >((itr3->second)[ii],(itr4->second)[ii])));
@@ -1212,14 +1078,11 @@ int dimension;
                          > >
                     >
                 (pair<unsigned short,vector<t_index> >(i,itr->first),sector_sbases));
-                  /*vector<pair<
-                         pair<equation*,vector<vector<t_index> > >,
-                         pair<vector<t_index>,vector<vector<t_index> > >
-                   > >(sector_sbases)));*/
+
     }
 
     common::ibps.insert(pair<unsigned short,vector<pair<string,vector<vector<t_index> > > > >(i,ibps));
-    //cerr<<"!"<<endl;
+
     vector<t_index> uuuu;
     uuuu.push_back(positive);
     for (vector<vector<vector<t_index> > >::iterator itr=local_symmetries.begin();itr!=local_symmetries.end();++itr) itr->push_back(uuuu);
@@ -1258,7 +1121,7 @@ int dimension;
                             if (sector_sort_function(*itr,*lowest)) lowest=&(*itr);
                             itr++;
                         }
-                     //   lowest=&(*ii);
+
                         if (common::sector_numbers.find(pair<unsigned short,vector<t_index> >(i,*lowest))==common::sector_numbers.end()) {
                             common::sector_numbers.insert(pair<pair<unsigned short,vector<t_index> >,unsigned short>(pair<unsigned short,vector<t_index> >(i,*lowest),j));
                             local_sectors.push_back(*lowest);
@@ -1297,39 +1160,35 @@ int dimension;
                     cout<<"Non-zero zero sector";
                     throw 1;
                 }
-                //cout<<j<<"|"<<common::sector_numbers.size()<<endl;
-                //throw 1;
+
                 common::ehandle_has.insert(pair<unsigned short,vector<bool> >(i,ehandle_has_local));
                 common::sectors.insert(pair<unsigned short,vector<vector<t_index> > >(i,local_sectors) );
-            //TCHDB** evp=(TCHDB**)malloc(sizeof(TCHDB)*(local_sectors.size()));
-//            for (int iii=0;iii!=local_sectors.size();++iii) evp[iii]=tchdbnew();
 
 
+    // invert orderings
     for (map<pair<unsigned short,vector<t_index> >,vector<vector<t_index> > >::iterator itr=common::orderings.begin();itr!=common::orderings.end();++itr) {
         if (itr->first.first==i) {
             int sn=sector_number(itr->first.second);
            if (sn!=0) {
                 double matrix[MAX_IND][MAX_IND];
                 for (int ii=0;ii!=dimension;++ii) for (int jj=0;jj!=dimension;++jj) matrix[ii][jj]=itr->second[ii][jj];
-                //for (int ii=0;ii!=dimension;++ii) {for (int jj=0;jj!=dimension;++jj) cout<<matrix[ii][jj]<<' ';cout<<"\n";}
-             //   print_2vector(itr->second);
-             //   cout<<endl;
+
                 invers(matrix,dimension);
-            //    cout<<"!"<<endl;
+
                 vector<vector<t_index> > iord;
                 for (int ii=0;ii!=dimension;++ii) {
                     vector<t_index> temp;
                     for (int jj=0;jj!=dimension;++jj) {
                                 if ((double)(t_index)matrix[ii][jj]!=matrix[ii][jj]) {cout<<"bad inverse"<<endl;throw 1;}
                                 temp.push_back((t_index)matrix[ii][jj]);
-                        //cout<<matrix[ii][jj]<<' ';
+
                     }
                         iord.push_back(temp);
-                        //cout<<"\n";
+
                 }
                 common::iorderings.insert(pair<pair<unsigned short,unsigned short>,vector<vector<t_index> > >
                         (pair<unsigned short,unsigned short>(itr->first.first,sn),iord));
-                //cout<<sn;
+
             }
         }
     }
@@ -1341,12 +1200,11 @@ int dimension;
 
 
 
-return true;
-    //    problems.insert(pair<int,problem>(i,p));
+  return true;
 
-  //  }
 }
 
+// advanced recursive mkdir
 int mkpath(std::string s,mode_t mode)
 {
     size_t pre=0,pos;
@@ -1369,6 +1227,7 @@ int mkpath(std::string s,mode_t mode)
     return mdret;
 }
 
+// parses the config file and calls other parsers
 int parse_config(const char* filename,set<point*,indirect_more>&points,string& output) {
 
 FILE* file;
@@ -1384,11 +1243,7 @@ file = fopen(filename,"r");
     char load_string[1000] = "none";
     int bucket_value=20;
     
-    //default value
-   /*  char* current = get_current_dir_name();
-     fermat = (string)current+"/extra/ferl64/feris64";
-     free(current);
-    cout<<fermat<<endl;*/
+
    fermat=common::FIRE_folder+"../extra/ferl64/fer64";
    
     while (fgets( load_string, 1000 , file )) {
@@ -1405,14 +1260,12 @@ file = fopen(filename,"r");
             str=str.substr(pos);
             s2i(str.data(),common::threads_number);
             if (common::f_number==0) common::f_number=common::threads_number;
-            //cout<<threads;
         } else
         if (str.substr(0,9)=="#fthreads") {
             int pos=9;
             while(str[pos]==' ') pos++;
             str=str.substr(pos);
             s2i(str.data(),common::f_number);
-            //cout<<threads;
         } else
         if (str.substr(0,10)=="#variables") {
             int pos=10;
@@ -1420,7 +1273,6 @@ file = fopen(filename,"r");
             variables=str.substr(pos);
             pos=0;
             while(pos!=variables.size()) {if(variables[pos]==',') variables[pos]='\n';pos++;}
-            //variables[variables.find('\n')]='\0';
         } else
         if (str.substr(0,9)=="#database") {
             int pos=9;
@@ -1436,8 +1288,6 @@ file = fopen(filename,"r");
             cout<<"Bucket: "<<bucket_value<<" for coordinates database and "<<bucket_value-4<<" for sector databases"<<endl;            
         } else
         if (str.substr(0,7)=="#memory") {
-          //  bucket_value = 104;
-	    //common::buckets[0]=bucket_value;
 	    common::memory_db=true;
 	    cout<<"Active databases will be stored in RAM"<<endl;
         } else
@@ -1449,8 +1299,7 @@ file = fopen(filename,"r");
 
                 if(bucket_value<=0) {cerr<<"No proper #bucket setting, exiting"<<endl;return 1;}
                 if(common::threads_number<=0) {cerr<<"No proper #threads setting, exiting"<<endl;return 1;}
-                //if (ini_calc(threads,fermat.c_str(),variables.c_str(),'|')!=0) {cerr<<"Error starting fermat, exiting"<<endl;return 1;}
-                //cout<<fermat.c_str()<<endl;
+
                 if (iniCalc(fermat.c_str(),variables.c_str(),common::f_number)!=0) {cerr<<"Error starting fermat, exiting"<<endl;return 1;}
 
 
@@ -1458,7 +1307,7 @@ file = fopen(filename,"r");
                 for (int i=0;i!=common::f_number;++i) {
                     sem_init(equation::f_submit_sem+i, 0, 0);
                     sem_init(equation::f_receive_sem+i, 0, 0);
-                    //params2[i].thread_number=i;
+
                     params2[i].fermat_number=i;
                     pthread_create( &(equation::f_threads[i]), NULL, f_worker, (void*) (&(params2[i])));
                 }
@@ -1519,7 +1368,7 @@ file = fopen(filename,"r");
 	      int pos=7;
 	      while(str[pos]==' ') pos++;
               str=str.substr(pos);
-                //cout<<str<<endl;
+
               str.erase(str.find('\n'));
 	      folder = str;
 	    }
@@ -1528,15 +1377,14 @@ file = fopen(filename,"r");
                 int pn;
                 while(str[pos]==' ') pos++;
                 str=str.substr(pos);
-                //cout<<str<<endl;
+
                 str.erase(str.find('\n'));
                 const char* r=str.data();
-                //cout<<r<<endl;
+
                 int move=s2i(r,pn);
                 if (((int) (unsigned short) pn)!=pn) {cerr<<"Incorrect problem number, exiting"<<endl;return 1;}
                 while (*(r+move)==' ') move++;
-                //cout<<r+move<<1<<endl;
-                //cout<<move<<endl;
+
                 if (!add_problem(pn,(const char*)(((string)(r+move))).c_str())) return 1;
 		
                 for (int i=common::abs_min_sector;i!=common::abs_max_sector+1;i++) {
@@ -1544,7 +1392,7 @@ file = fopen(filename,"r");
                     common::points_open[i]=false;
                     common::buckets[i]=bucket_value-4;
 		    if (common::memory_db) remove((common::path+int2string(i)+".tmp").c_str());
-                    //open_database(common::points+i,common::msiz,i);
+
                 }
 
             }
@@ -1582,6 +1430,7 @@ file = fopen(filename,"r");
                 if (str.data()[0]=='/') output=str; else output=folder+str;		
                 common::only_masters=true;
             }
+// parse preferred right here
             if ((str.substr(0,9)=="#prefered ") || (str.substr(0,10)=="#preferred")) {
                 int pos=10;
                 while(str[pos]==' ') pos++;
@@ -1615,14 +1464,11 @@ file = fopen(filename,"r");
                     while(all[move]==' ') move++;
                     vector<t_index> v;
                     move+=s2v(all+move,v);
-                    //equation::print_vector(v);
-                    //if (sector_number(i,sector(v))==0) cout<<"!!!!!!!!!!!!"; else {
+
                         point::shift=0;
                         point* p=point_reference(v);
                         point::shift=1;
-//                        p->set_needed();
-                        //if (p!=NULL) points.insert(p);
-                    //}
+
                     while(all[move]==' ') move++;
                     if(all[move]!='}') throw 1;
                     move++;
@@ -1632,6 +1478,7 @@ file = fopen(filename,"r");
                     move++;
                 }
             }
+// parse integrals right here            
             if (str.substr(0,10)=="#integrals") {
                 common::max_level=common::abs_min_level;
                 common::max_sector=common::abs_max_sector;
@@ -1660,15 +1507,14 @@ file = fopen(filename,"r");
                     int i;
                     move+=s2i(all+move,i);
                     if (common::symmetries.find(i)==common::symmetries.end()) {cerr<<"Unknown problem number "<<i<<endl;return -1;}
-                    //cout<<i<<endl;
+
                     while(all[move]==' ') move++;
                     if(all[move]!=',') throw 1;
                     move++;
                     while(all[move]==' ') move++;
                     vector<t_index> v;
                     move+=s2v(all+move,v);
-                    //equation::print_vector(v);
-                    //if (sector_number(i,sector(v))==0) cout<<"!!!!!!!!!!!!"; else {
+
                         point* p=point_reference(v);
                     if (p!=NULL) {
                         points.insert(p);
@@ -1678,7 +1524,7 @@ file = fopen(filename,"r");
                         if (sector>common::max_sector) common::max_sector=sector;
                     }
                     equation::initial.insert(pair<vector<t_index>,point*>(v,p)); //mapping from requested vectors to our points
-                    //}
+
                     while(all[move]==' ') move++;
                     if(all[move]!='}') throw 1;
                     move++;
@@ -1697,7 +1543,7 @@ file = fopen(filename,"r");
                     common::db_size1[i]=0;
                     common::db_size2[i]=0;
                     common::db_size3[i]=0;
-                    //close_database(common::points+i,i);
+
                 }
 
 return 0;
