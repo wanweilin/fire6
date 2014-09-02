@@ -1,6 +1,10 @@
+/* equation.h by Alexander Smirnov
+ * This file is a part of the FIRE package
+ */
+
 #include "equation.h"
 
-//vector<equation* > equation::equations;
+//initialization of static class members
 map<vector<t_index>,point*> equation::initial;
 
 pthread_mutex_t equation::f_submit_mutex[MAX_THREADS]=PTHREAD_MUTEX_INITIALIZER;
@@ -11,36 +15,28 @@ list<pair<int,pair<point*,string> > > equation::f_jobs[MAX_THREADS];
 bool equation::f_stop=false;
 list<pair<point*,string> > equation::f_result[MAX_THREADS];
 pthread_t equation::f_threads[MAX_THREADS];
-//bool equation::use_symmetries_in_point_reference=true;
 
+// empty constructor
 equation::equation() {
-//monoms=NULL;
-
 }
 
-
-
-
-
+// get the vector and the coefficient string from the equation or set them pack
 void eq_get(const equation* eq,string& s,vector<point*>& m) {
       s=eq->coeff;
       m=eq->vmonoms;
 }
-
-
 void eq_set(equation* eq,const string& s,const vector<point*>& m) {
     eq->coeff=s;
     eq->vmonoms=m;
     eq->length=m.size();
 }
 
+//cleanup
 void eq_free(equation* eq) {
     delete eq;
 }
 
-
-
-
+// get monoms from a point (Feynman integral). database access used
 vector<point*> p_get_monoms(point* p) {
     vector<point*> result;
     if (p->is_empty()) {return result;}
@@ -84,12 +80,11 @@ vector<point*> p_get_monoms(point* p) {
 
 }
 
-
+// get monoms and coefficients from a point (Feynman integral). database access used
 void p_get(point* p,string& s,vector<point*>& m) {
     if (p->is_empty()) {m.clear();s="";return;}
     bool was_closed=false;
     if (!(common::points_open[p->s_number()])) {
-      //  cout<<"Database for sector "<<p->s_number()<<" is closed!"<<endl;
         open_database(common::points+p->s_number(),common::msiz,p->s_number());
         was_closed=true;
         if ((!common::autoopen) && (common::autoopen_counter>=0)) {
@@ -110,7 +105,6 @@ void p_get(point* p,string& s,vector<point*>& m) {
         for (unsigned int i=0;i!=len;++i) {m.push_back(((point **)(res+2))[i]);}
         char* buf=res+2+(len*sizeof(point*));
         s=(string)buf;
-      //  cout<<s<<endl;
         kcfree(res);
         if (p!=m.back()) {
             cerr<<"p_get error"<<endl;
@@ -124,12 +118,10 @@ void p_get(point* p,string& s,vector<point*>& m) {
         }
 }
 
-
+// set monoms and coefficients for a point (Feynman integral). database access used
 void p_set(point* p,const string& s,const vector<point*>& m) {
-    //bool wa
     bool was_closed=false;
     if (!(common::points_open[p->s_number()])) {
-      //  cout<<"Database for sector "<<p->s_number()<<" is closed!"<<endl;
         open_database(common::points+p->s_number(),common::msiz,p->s_number());
         was_closed=true;
         if ((!common::autoopen) && (common::autoopen_counter>=0)) {
@@ -137,28 +129,16 @@ void p_set(point* p,const string& s,const vector<point*>& m) {
             common::autoopen_counter--;
         }
     }
-    //if (p->is_needed()) {
-      //  for(vector<point*>::const_iterator itr=m.begin();itr!=m.end();++itr) (*itr)->set_needed(p->level());
-    //}
-
-
-
+    
         if (p->is_empty()) {
             __sync_fetch_and_add(&common::eqs_cur,1);
             __sync_fetch_and_add(&common::eqs_total,1);
             common::eqs_max=max(common::eqs_max,common::eqs_cur);
-            __sync_fetch_and_add(common::entries+p->s_number(),1);
-           // common::entries[p->s_number()]++;
+            __sync_fetch_and_add(common::entries+p->s_number(),1);    
         }
-//cout<<m.size()<<endl;
-        //if (m.size()==0) throw 1;
         if (m.size()==0) {
-            //p->length=0;
-            //p->empty=true;
             p->needed_and_level=  (p->needed_and_level&(unsigned char)127)|((unsigned char)128);
         } else {
-            //p->length=m.size();
-            //p->empty=false;
             p->needed_and_level=  (p->needed_and_level&(unsigned char)127);
             char* buf=(char *)malloc(2+(m.size()*sizeof(point*))+s.size()+1);
             unsigned int i=0;
@@ -182,10 +162,6 @@ void p_set(point* p,const string& s,const vector<point*>& m) {
                     cerr<<"Can't write"<<endl;
                     throw 1;
             }
-            /*if (kcdbcount(common::points[p->s_number()])!=common::entries[p->s_number()]) {
-                    cout<<"STRANGE!"<<kcdbcount(common::points[p->s_number()])<<endl<<common::entries[p->s_number()]<<endl<<p->s_number()<<endl;
-                    throw 1;
-            }*/
             if (2*common::entries[p->s_number()]>common::buckets_full[p->s_number()]) {
                 common::buckets[p->s_number()]++;
                 reopen_database(common::points+p->s_number(),common::msiz,p->s_number());
@@ -198,6 +174,7 @@ void p_set(point* p,const string& s,const vector<point*>& m) {
         }
 }
 
+// remove point data
 void p_free(point* p) {
   if (p!=NULL) {
         if (!p->is_empty()) {
@@ -216,7 +193,7 @@ void p_free(point* p) {
 
 
 
-
+// a special sort function choosing the lowest vector in its symmetry orbit
 bool Sort7(const vector<t_index>& lhs, const vector<t_index>& rhs)
 {   if (lhs==rhs) return false;
     vector<t_index> s1=sector(lhs);
@@ -244,7 +221,7 @@ bool Sort7(const vector<t_index>& lhs, const vector<t_index>& rhs)
 
 }
 
-
+//get the point by its coordinates from the database
 bool p2iput(const vector<t_index>& v,char* kbuf,point* p) {
                         for (int i=0;i!=MAX_IND+1;++i) if(i<v.size()) kbuf[i]=v[i]; else kbuf[i]=127;
 
@@ -255,33 +232,15 @@ bool p2iput(const vector<t_index>& v,char* kbuf,point* p) {
 
 }
 
+// set point coordinates 
 point** p2iget(const vector<t_index>& v,char* kbuf) {
-                        size_t size;
-                        for (int i=0;i!=MAX_IND+1;++i) if(i<v.size()) kbuf[i]=v[i]; else kbuf[i]=127;
-
-
-                //char buf[8];
-
-                //return (point**) buf;
-
-
+                size_t size;
+                for (int i=0;i!=MAX_IND+1;++i) if(i<v.size()) kbuf[i]=v[i]; else kbuf[i]=127;
                 return (point**)kcdbget(point::pdbhandle, (const char*)kbuf, MAX_IND+1, &size);
-
-                //point* result2=*result1;
-                //delete result1;
-                //point** result3=&result2;
-                //return result3;
-
 }
 
 
-// if v is longer, then sn=1, so we do not search for symmetries; there should be no collisions since this can happen only on rule creation
-
-
-
-
-
-
+// get the reference pointer to a point by the vector of coordinates
 point* point_reference(const vector<t_index>& v) {
 char kbuf[MAX_IND+1];
 point** value;
@@ -294,6 +253,7 @@ point** value;
             return p;
         } else {               // time to look for symmetries
             unsigned short sn=sector_number(sector(v));
+	    // if v is longer, then sn=1, so we do not search for symmetries; there should be no collisions since this can happen only on rule creation
             if (sn==0) return NULL;
             if (sn==1) {
                 point* new_p=new point(v);
@@ -323,14 +283,6 @@ point** value;
                     {itr++;pos++;}
                 }
 
-                /* determination of sign, but it should be completely rewritten
-
-                    for (int i=0;i!=v.size();++i) {
-                            if (sym[lowest_number][1][i]==-1) {
-                                    if (abs(v[i])%2==1) *sign=-*sign;
-                            }
-                    }
-                */
                 if (*lowest!=v) {
 
                     value = p2iget(*lowest,kbuf);
@@ -340,7 +292,7 @@ point** value;
                         point* p=*value;
                         kcfree(value);
                         return p;
-                        //return pitr->second;
+
                     } else {
 
                         point* new_p=new point(*lowest);
@@ -383,12 +335,9 @@ point** value;
             }
         }
 
-    //} else {
-
-
-
 }
 
+// sort pairs of points and coefficients using only points
 bool Sort6(const pair<point*,string>& lhs, const pair<point*,string>& rhs)
 {
   return (*(lhs.first))<(*(rhs.first));
@@ -397,7 +346,9 @@ bool Sort6(const pair<point*,string>& lhs, const pair<point*,string>& rhs)
 
 
 
-
+/* time to normalize an equation - to use the GCD everywhere and throw away zero members
+ * calls to fermat come from here
+ */
 
 void normalize(string& s,vector<point*>& m,unsigned short thread_number) {
 
@@ -463,7 +414,7 @@ void normalize(string& s,vector<point*>& m,unsigned short thread_number) {
 
 }
 
-
+// submit to fermat evaluation queue and wait for the result
 void calc_wrapper(string& ss,unsigned short thread_number) {
 
 
@@ -471,7 +422,7 @@ void calc_wrapper(string& ss,unsigned short thread_number) {
         equation::f_jobs[0].push_back(pair<int,pair<point*,string> >(thread_number,pair<point*,string>(NULL,ss)));
       pthread_mutex_unlock(equation::f_submit_mutex+0);
 
-      sem_post(equation::f_submit_sem+0); //
+      sem_post(equation::f_submit_sem+0); 
 
       sem_wait(equation::f_receive_sem+thread_number);
 
@@ -485,11 +436,11 @@ void calc_wrapper(string& ss,unsigned short thread_number) {
 
 }
 
-
+// fermat worker thread
 
 void* f_worker(void * par) {
 
-    //unsigned short num=((pass_back_wrapper_params*) par)->thread_number;
+
     unsigned short fnum=((pass_back_wrapper_params*) par)->fermat_number;
 
     while (true) {
@@ -509,10 +460,9 @@ void* f_worker(void * par) {
             f_submit.second.erase(std::remove(f_submit.second.begin(), f_submit.second.end(), ' '), f_submit.second.end());
             f_submit.second=calc(f_submit.second.c_str(),fnum);
             if ((f_submit.second.c_str()[0]=='0') && (f_submit.second.c_str()[1]=='/')) f_submit.second="0";
-            //cout<<f_submit.second<<endl;
         gettimeofday(&stop_time,NULL);
 
-      //  increase_atomic_double(&common::c_time,((double)(stop_time.tv_sec-start_time.tv_sec)+((double)(stop_time.tv_usec-start_time.tv_usec)/1000000.0)));
+
         __sync_fetch_and_add_8(&common::c_time,1000000*(stop_time.tv_sec-start_time.tv_sec)+(stop_time.tv_usec-start_time.tv_usec));
 
         pthread_mutex_lock(equation::f_receive_mutex+t_number);
@@ -524,16 +474,6 @@ void* f_worker(void * par) {
 
     }
 
-    //cout<<"Fermat worker "<<num<<" finished"<<endl;
+
 }
 
-
-/*
-void increase_atomic_double(atomic<double>* current,double shift) {
-        double expected = current->load();
-        double desired;
-        do {
-            desired = expected+shift;
-        } while (!current->compare_exchange_weak(expected, desired));
-}
-*/
