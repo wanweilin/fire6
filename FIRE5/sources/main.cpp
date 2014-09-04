@@ -1,12 +1,15 @@
+/* main.cpp by Alexander Smirnov
+ * This file is a part of the FIRE package
+ */
+
+
 #include "functions.h"
 
-
+// routines to save and load temporary tables
 map<point*,pair<vector<point*>,string> > temp;
 map<vector<t_index>,point*> temp_back;
 
 void p_set_temp(point* p,string &s,vector<point*> &v) {
-    //map<point*,pair<vector<point*>,string> >::iterator itr=temp.lower_bound(p);
-    //if (itr!=p)
     temp.insert(pair<point*,pair<vector<point*>,string> >(p,pair<vector<point*>,string> (v,s)));
 }
 
@@ -25,6 +28,8 @@ void p_get_temp(point* p,string &s,vector<point*> &v) {
 
 string common::FIRE_folder;
 
+
+//main
 int main(int argc, char *argv[])
 
 
@@ -36,14 +41,14 @@ cout<<"FIRE 5.1.dev"<<endl;
       return 0;
   }
 
-//char* current = get_current_dir_name();
+
 char current[PATH_MAX];
 if (!getcwd(current,PATH_MAX)) {
     cout<<"Can't get current dir name"<<endl;
     return 1;
 }
 string scurrent = (string)current;
-//free(current);
+
 string srun=(string)argv[0];
 srun = srun.substr(0,srun.length()-5);
 
@@ -53,41 +58,7 @@ if (srun[0]=='/') {  // running with full path
     common::FIRE_folder=scurrent+"/"+srun;
 }
 
-//cout<<common::FIRE_folder<<endl;
-//cout<<srun<<endl<<scurrent<<endl;;
 
-//common::FIRE_folder
-
-//common::c_time.store(0);
-//common::thread_time.store(0);
-
-/*
-point ** v;
-if (v==NULL) cout<<1<<endl;
-point ** u = (point* *)malloc(0);
-if (u==NULL) cout<<2<<endl;
-throw 1;
-*/
-/*
-cout<<sizeof(short)<<endl;
-cout<<sizeof(int)<<endl;
-cout<<sizeof(long int)<<endl;
-cout<<sizeof(long long int)<<endl;
-cout<<sizeof(unsigned int)<<endl;
-cout<<sizeof(unsigned long int)<<endl;
-cout<<sizeof(unsigned long long int)<<endl;
-throw 1;
-*/
-/*
-{
-        set<point*,indirect_more> points;
-    cerr<<points.max_size()<<endl;
-    throw 1;
-}*/
-
-
-
-//for (int i=0;i!=MAX_IND+1;++i) needed_up_to[i]=i+1;
 for (int i=0;i!=MAX_IND+1;++i) common::points_open[i]=false;
 
 if (sizeof(point)!=24) {
@@ -104,23 +75,23 @@ if (sizeof(point)!=24) {
 
     set<point*,indirect_more> points;
     string output;
+
+    //parsing input
     if (parse_config((in+".config").c_str(),points,output)!=0) return -1;
-//parsing input
 
 
 
-{
+
+
 common::db_size1[0]=0;
 
-/*
-for (set<point*,indirect_more>::iterator itr=points.begin();itr!=points.end();++itr) {
-    cout<<**itr<<endl;
-    cout<<(*itr)->s_number()<<endl;
-}*/
+
 
 common::autoopen=false;
+
+// the main call t reduction in functions.cpp
 if (!points.empty()) Evaluate(points);
-//common::autoopen=true;
+
 
 
 
@@ -137,8 +108,7 @@ int last_s_number=-1;
 vector<point*> empty_vector;
 string empty_string="";
 for (set<point*,indirect_more>::iterator itr=points.begin();itr!=points.end();++itr) {
-   // cout<<**itr<<endl;
-    //cout<<(*itr)->s_number()<<endl;
+
     if ((*itr)->is_empty()) {
         masters.insert(*itr);
     } else {
@@ -151,7 +121,7 @@ for (set<point*,indirect_more>::iterator itr=points.begin();itr!=points.end();++
             }
             last_s_number=s_number;
         }
-      //  cout<<"opened"<<endl;
+
         string s;
         vector<point*> m;
         p_get(*itr,s,m);
@@ -163,7 +133,7 @@ for (set<point*,indirect_more>::iterator itr=points.begin();itr!=points.end();++
             }
         }
     }
-    //cout<<"next cycle"<<endl;
+
 }
 
 
@@ -206,10 +176,6 @@ if (!common::only_masters) {
                 points.insert(p);
             }
         } else {  // it is a zero point, mapping it to zero
-            //vector<t_index> ss=sector(itr->first);
-            //map<pair<unsigned short,vector<t_index> >,unsigned short>::iterator iter=common::sector_numbers.find(pair<unsigned short,vector<t_index> >(common::global_pn,ss));
-            //if (iter->second==0) iter->second=1;
-            //common::sector_numbers.insert(pair<pair<unsigned short,vector<t_index> >,unsigned short>(pair<unsigned short,vector<t_index> >(common::global_pn,ss),1));
             vector<t_index> vv=itr->first;
             vv.push_back(1);
             point* new_p=new point(vv);
@@ -224,7 +190,7 @@ if (!common::only_masters) {
 
 
 
-
+// everything done, saving tables
 
 cout<<"Saving tables"<<endl;
 
@@ -236,24 +202,11 @@ out<<"{"<<endl<<"    {"<<endl;
 
 for(set<point*>::iterator itr=points.begin();itr!=points.end();++itr) {
 
-/*
-    cout<<*((__uint64_t*)&*itr)<<endl;
-    cout<<**itr<<endl;
-    cout<<(*itr)->length<<endl;
-    string s;
-    vector<point*> m;
-    p_get(*itr,s,m);
-    if (m.size()>0) {
-        cout<<*((__uint64_t*)&*(m.begin()))<<endl;
-        cout<<*((__uint64_t*)&*(m.rbegin()))<<endl;
-    }
-*/
+
 
         out<<"        {"<<*((__uint64_t*)&*itr)<<","<<endl;
         out<<"            {"<<endl;
-        //if ((*itr)->is_empty()) {
-        //    out<<"{"<<*((__uint64_t*)&*itr)<<",\"1\"}}}";
-        //} else {
+
 
             string s;
             vector<point*> m;
@@ -263,7 +216,7 @@ for(set<point*>::iterator itr=points.begin();itr!=points.end();++itr) {
             }
             else
             {
-                //cout<<"!!!!!!!"<<endl;
+
                 int pos=0;
                 int pos2=s.rfind("|",s.length()-2);
                 string highest=s.substr(pos2+1,s.length()-pos2-2);
@@ -271,8 +224,8 @@ for(set<point*>::iterator itr=points.begin();itr!=points.end();++itr) {
                 for(int i=0;i!=m.size()-1;++i) {
                     int next=s.find("|",pos);
                     string coeff=s.substr(pos,next-pos);
-//                cout<<m.size()<<endl;
-                    out<<"                {"<<*((__uint64_t*)&m[i])<<","<<"\"-";//&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&7
+
+                    out<<"                {"<<*((__uint64_t*)&m[i])<<","<<"\"-";
 
                     out<<"("<<coeff<<")/("<<highest<<")\""<<"}";
                     if (i!=m.size()-2) out<<",";
@@ -283,16 +236,11 @@ for(set<point*>::iterator itr=points.begin();itr!=points.end();++itr) {
                 out<<"        }";
             }
 
-        //}
+
             itr++;
             if (itr!=points.end()) out<<","<<endl;
             itr--;
 
-            //vector<point*> vv;
-            //vv.push_back(*itr);
-            //equation eq("1|",vv);
-            //apply_table(eq);
-            //cout<<eq;
 
 }
 out<<endl<<"    },"<<endl;
@@ -308,19 +256,8 @@ for(set<point*>::iterator itr=points.begin();itr!=points.end();++itr) {
 }
 out<<"    }"<<endl<<"}"<<endl;
 out.close();
-//vector<point*> vv;
-//vv.push_back(p2);
-//equation eq("1|",vv);
-//apply_table(eq);
-//cout<<eq;
-}
 
-
-//int uuu;
-//cin>>uuu;
-//close_calc();
-
-
+//close databases
 for (int i=common::abs_min_sector;i!=common::abs_max_sector+1;i++) {
     if (common::points_open[i]) {
         close_database(common::points+i,i);
@@ -335,8 +272,3 @@ return 0;
 
 }
 
-
-
-
-
-//нужно в read_config увеличить длину строк
