@@ -335,15 +335,7 @@ for (int thread_number=0;thread_number!=g_fermatExecNum;++thread_number) {
       g_from[thread_number]=NULL;
       g_childpid[thread_number]=0;
       g_fbuf[thread_number]=(char*)malloc(FROMFERMATBUFSIZE);
-//        g_baseout.push_back(NULL);
-//        g_fullout.push_back(NULL);
-//        g_stopout.push_back(NULL);
-//        g_to.push_back(NULL);
-//        g_from.push_back(NULL);
-//        g_childpid.push_back(NULL);
-        //char buf[1024]=new char[1024];
-  //      char* buf= (char*)malloc(FROMFERMATBUFSIZE);
-    //    g_fbuf.push_back(buf);
+
 
 
    if( (g_childpid[thread_number]=initFermat(&g_to[thread_number], &g_from[thread_number], pvars,thread_number))<0 ) /*Error?*/
