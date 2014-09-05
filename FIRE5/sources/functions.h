@@ -1,48 +1,38 @@
+/* functions.h by Alexander Smirnov
+ * This file is a part of the FIRE package
+ */
+
+
 #ifndef FUNCTIONS_H_INCLUDED
 #define FUNCTIONS_H_INCLUDED
 
 #include "equation.h"
 
-/*
-class MyDB : public kyotocabinet::PolyDB {
-    private:
-        kyotocabinet::BasicDB* db__;
-    public:
-        kyotocabinet::BasicDB* getDB() {
-            db__=db_;
-            return db__;
-        }
-};
-*/
 
-
+// params to pass to the reduction threads
 struct Laporta_params {
         unsigned short sector_number;
         unsigned short thread_number;
         set<point*> needed;
 };
 
-
+//compare point pointers by their values
 struct indirect_less
 {
   bool operator()(point* lhs, point* rhs) const
   {
-//    return *(point::points[lhs])<*(point::points[rhs]);
     return (*lhs)<(*rhs);
   }
 };
 
+// for function implementations see functions.cpp
 
 
+	void* pass_back_wrapper(void* par);
 
-
-
-
-void* pass_back_wrapper(void* par);
-
-string GBsize(int64_t size);
-int64_t realsize(KCDB* db);
-void process_mem_usage(double& vm_usage, double& resident_set);
+	string GBsize(int64_t size);
+	int64_t realsize(KCDB* db);
+	void process_mem_usage(double& vm_usage, double& resident_set);
 
         bool add_problem(const unsigned short,const char*);
         void normalize(string&,vector<point*>&,unsigned short thread_number);
@@ -57,17 +47,16 @@ void process_mem_usage(double& vm_usage, double& resident_set);
         void add_to(string& s1,vector<point*>& m1,const string& s2,const vector<point*> m2,const string& coeff,bool skip_last=false);
 
         void apply(const string& s,const vector<vector<t_index> >& m,const vector<t_index>&,const vector<t_index>& ssector,string& ss,vector<point*>& mm,bool no_symmetries,unsigned short thread_number);
-  //      void Laporta(point*);
-//        void Laporta(const set<point*,indirect_more>&);
-void* Laporta(void*);
+
+	void* Laporta(void*);
 
         void Evaluate(point*);
         void Evaluate(set<point*,indirect_more>&);
 
-int s2i(const char* digit, int& result);
-int s2v(const char* digit, vector<t_index>& result);
-int s2vv(const char* digit, vector<vector<t_index> >& result);
-int s2vvv(const char* digit, vector<vector<vector<t_index> > >& result);
+	int s2i(const char* digit, int& result);
+	int s2v(const char* digit, vector<t_index>& result);
+	int s2vv(const char* digit, vector<vector<t_index> >& result);
+	int s2vvv(const char* digit, vector<vector<vector<t_index> > >& result);
 
 
         set<point*> level_points(point*,const unsigned int,const unsigned int);
@@ -77,31 +66,17 @@ int s2vvv(const char* digit, vector<vector<vector<t_index> > >& result);
         vector<unsigned int> needed_level(const unsigned int, const unsigned int);
 
 
-int parse_config(const char* filename,set<point*,indirect_more>&,string&);
+	int parse_config(const char* filename,set<point*,indirect_more>&,string&);
 
 
 
 
-//double CalcDeterminant( float **mat, int order);
-// calculate the cofactor of element (row,col)
-//int GetMinor(float **src, float **dest, int row, int col, int order);
-
-// matrix inversioon
-// the result is put in Y
-//void MatrixInversion(float **A, int order, float **Y);
+	void clear_garbage(set<unsigned short> this_sectors);
+	void clear_sector(unsigned short sn);
 
 
-//int detrm(int[MAX_IND][MAX_IND],int);  //to find the determinant of the matrix
-//void cofact(int[MAX_IND][MAX_IND],int); //to find the cofactors of the matrix
-//void trans(int[MAX_IND][MAX_IND],int[MAX_IND][MAX_IND],int); /*to find the transpose of the cofactors of the matrix*/
+	bool optimize_database(bool optimize_now,bool *needs_restart2);
 
-
-void clear_garbage(set<unsigned short> this_sectors);
-void clear_sector(unsigned short sn);
-
-
-bool optimize_database(bool optimize_now,bool *needs_restart2);
-
-void sync_test(int i,bool finished);
+	void sync_test(int i,bool finished);
 
 #endif // FUNCTIONS_H_INCLUDED
