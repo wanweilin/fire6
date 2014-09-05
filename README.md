@@ -22,3 +22,8 @@ Either download a binary package, or
 * make test (just to get sure that the binaries work)
 * Follow the instuctions in the articles
 * There are some examples in the examples folder
+
+### More information ###
+
+* For the package structure see FIRE5/README
+* For examples listing see FIRE5/examples/README
