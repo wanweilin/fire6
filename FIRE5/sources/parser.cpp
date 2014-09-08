@@ -730,8 +730,12 @@ bool add_problem(const unsigned short i,const char* cc) {
             }
        }
        const char* c;  
-       if (*cc=='/') c=cc; else c=(folder+(string)(cc+move)).c_str();
-
+       string tmp;
+       if (*cc=='/') c = cc; else {
+           tmp = folder+(string)(cc+move);
+           c = tmp.c_str();
+       }
+//
 
         FILE *file;
         char load_string[1000] = "none";
@@ -1402,7 +1406,12 @@ file = fopen(filename,"r");
                 str=str.substr(pos);
                 str.erase(str.find('\n'));
                 const char* r;
-		 if (str.data()[0]=='/') r=str.data(); else r=(folder+str).data();
+                string tmp;
+                if (str.data()[0]=='/') r=str.data(); else {
+                tmp = folder+str;
+                r = tmp.data();
+                }
+//
                 if (!add_rules(r)) return 1;
             }
             if (str.substr(0,7)=="#lbases") {
@@ -1411,7 +1420,12 @@ file = fopen(filename,"r");
                 str=str.substr(pos);
                 str.erase(str.find('\n'));
 		const char* r;
-                if (str.data()[0]=='/') r=str.data(); else r=(folder+str).data();
+                string tmp;
+                if (str.data()[0]=='/') r=str.data(); else {
+                tmp = folder+str;
+                r = tmp.data();
+                }
+//
                 if (!add_lbases(r)) return 1;
             }
             if (str.substr(0,7)=="#output") {
