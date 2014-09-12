@@ -382,9 +382,17 @@ const char *c;
       into the output buffer:*/
    /*Ignore leading empty lines:*/
    do{
-      for(c=fgets(g_fbuf[thread_number],FROMFERMATBUFSIZE,g_from[thread_number]); *c<=' ' ; c++)
-          if(*c == '\0')break;
+      c=fgets(g_fbuf[thread_number],FROMFERMATBUFSIZE,g_from[thread_number]);
+      if (c==NULL) {
+	  fprintf(stderr,"Fermat crash!\n");
+	  throw 1;
+      }; 
+      while (*c<=' ') {
+	if(*c == '\0')break;
+	c++;
+      }
    }while(*c<=' ');
+
 
    /*initialize the output buffer:*/
    g_fullout[thread_number]=g_baseout[thread_number];
