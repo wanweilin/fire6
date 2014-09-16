@@ -3400,37 +3400,52 @@ UF[ks_,ds_,cs_,opt___Rule] :=
 (*******************************************************************************)
 (* p: polynomial, return orderings of variables so that p is in canonical form *)
 
-PolyOrdering[p_,xs_List] :=
-Module[{nx,rr,cc,rs,rst,ns,ncol,temp},
-  nx = Length[xs];
-  rr = CoefficientRules[p,xs]; (* polynomial -> rules *)
-  cc = PolynomialGCD @@ (#[[2]]& /@ rr); (* common factor *)
-  rs = Prepend[#[[1]],Simplify[#[[2]]/cc]] & /@ rr; (* rules -> matrix *)
-  rst = Transpose @ Sort[rs];
-  ns = Range[nx + 1]; (* prepare row numbers *)
-
-
-  (* aux function *)
-  ncol[sel_List] :=
-  Module[{com,app,ord,can},
-    If[Length[sel] == nx + 1, Return[temp @@ sel]]; (* done *)
-    com = Complement[ns,sel]; (* possible next elements in sel *)
-    (* for each candidate, find sorted row, discard rest of table *)
-    app = (Append[rst[[sel]],#] // Transpose //
-           Sort // Transpose // Last)& /@ rst[[com]];
-    ord = Ordering[app]; (* lexicographically order these rows *)
-    (* take rows with same largest measure *)
-    can = com[[Select[ord,app[[#]] == app[[First[ord]]]&]]];
-
-  can=Take[Sort[can],-1];  (* addition by A.Smirnov *)
-
-    Flatten[ncol[Append[sel,#]]& /@ can]]; (* extend sel *)
-  (* remove coefficient row, invert permutation *)
-  ncol[{1}] /. temp[n__] :> Ordering[Rest[{n}] - 1]]
-
-
-
-
+PolynomialOrderings[
+  pn_, vs_List:{}, n_Integer:-1] :=
+  Module[
+    {vt, crs, gcd, cmx, cns, cas, cps, cvs, ord, max},
+    (* check: variables *)
+    vt = vs;
+    If[vt === {}, vt = Variables[pn]];
+    (* -- (1) -- *)
+    (* polynomial -> coefficient rules *)
+    crs = CoefficientRules[pn, vt];
+    (* possible common factor *)
+    gcd = PolynomialGCD @@ (Last /@ crs);
+    (* rules -> matrix of exponents, coefficients *)
+    cmx = Append[First[#], Simplify[Last[#]/gcd]] & /@ crs;
+    (* operate on the transposed *)
+    cmx = Transpose[Sort[cmx]];
+    (* -- (2) -- *)
+    (* initialize list of column numbers, permutations *)
+    cns = Range[Length[vt]];
+    cas = {{}};
+    (* iterate until all variables ordered *)
+    While[
+      Length[First[cas]] < Length[vt],
+      (* -- (3) -- *)
+      (* extended permutations *)
+      cps = Join @@
+        (Function[ca, Append[ca, #] & /@ Complement[cns, ca]] /@ cas);
+      (* -- (4) -- *)
+      (* candidate vectors *)
+      cvs = (cmx[[Prepend[#, -1]]]  (* coefficients, swap rows *)
+             // Transpose           (* -> columns *)
+             // Sort                (* sort rows *)
+             // Transpose           (* -> columns *)
+             // Last) & /@ cps;     (* extract vector *)
+      (* -- (5) -- *)
+      (* lexicographical ordering *)
+      ord = Ordering[cvs];
+      (* maximum vector *)
+      max = cvs[[Last[ord]]];
+      (* -- (6) -- *)
+      (* select (maximum number of) candidate permutations *)
+      cas = Part[cps, Select[ord, cvs[[#]] === max & ]];
+      cas = If[n >= 0 && n < Length[cas], Take[cas, n], cas]];
+    (* -- (7) -- *)
+    (* result: canonical orderings *)
+    cas];
 
 MyInversePermutation[x_] := 
  Table[Position[x, i][[1]][[1]], {i, Length[x]}]
@@ -3470,21 +3485,15 @@ If[Head[Problems]===Symbol,
 
 rep=(x[ind_]:>If[##[[2]][[ind]]===1,x[ind],AAA[##[[2]][[ind]]]*x[ind]]);
 If[Or[vs==={},up*fp===0],Print["Zero integral: ",temp];H[0,0,0],  
-       op = PolyOrdering[Expand[(up*fp)/.rep], vs];
+       op = PolynomialOrderings[Expand[(up*fp)/.rep], vs];
 
 
 
 {upc, fpc} = {up, fp} /. 
-         Table[vs[[i]] -> vs[[op[[1, i]]]], {i, Length[vs]}];
-       temp = MyInversePermutation[op[[1]]];
+         Table[vs[[op[[1, i]]]]->vs[[i]], {i, Length[vs]}];
 
-
-
-(*Expand[upc],Expand[fpc],
-Times@@(Table[If[##[[2]][[i]]>=0,1,x[i]^(-##[[2]][[i]])],{i,1,Length[##[[2]]]}])/.Table[vs[[i]] -> vs[[op[[1, i]]]], {i, Length[vs]}], 
-{##[[1]], 
-         Table[##[[2]](*vector*)[[temp[[i]]]], {i, Length[vs]}]}]
-*)
+         temp = op[[1]];
+       (*MyInversePermutation[op[[1]]];*)
 
 
        H[Expand[upc],Expand[fpc],Table[##[[2]][[temp[[i]]]], {i, Length[vs]}]]
