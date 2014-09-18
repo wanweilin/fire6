@@ -3483,8 +3483,9 @@ If[Head[Problems]===Symbol,
 	  {up, fp, vs} = UF[Internal[pn], Propagators[pn] * vector, Replacements[pn]];
       ];
 
-rep=(x[ind_]:>If[##[[2]][[ind]]===1,x[ind],AAA[##[[2]][[ind]]]*x[ind]]);
-If[Or[vs==={},up*fp===0],Print["Zero integral: ",temp];H[0,0,0],  
+      vs=Array[x,Max@@(First/@vs)];
+      rep=(x[ind_]:>If[##[[2]][[ind]]===1,x[ind],AAA[##[[2]][[ind]]]*x[ind]]);
+      If[Or[vs==={},up*fp===0],Print["Zero integral: ",temp];H[0,0,0],  
        op = PolynomialOrderings[Expand[(up*fp)/.rep], vs];
 
 
