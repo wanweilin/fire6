@@ -131,6 +131,7 @@ Internal;
 External;
 Propagators;
 Replacements;
+Problems;
 Prepare;
 PrepareIBP;
 IBP;
@@ -3362,7 +3363,7 @@ IBP[x_, y_] := Module[{kk},
           Table[Y[kk]*Ym[kk] -> 1, {kk, 1, Length[Propagators]}]) + D[y, x]*d
     ]
 
-ClearIBP[];
+(*ClearIBP[];*)
 On[General::spell1];
 On[General::spell];
 
