@@ -1855,7 +1855,23 @@ for (set<point*>::iterator itr=s.begin();itr!=s.end();++itr) {
       gettimeofday(&subst_time,NULL);
   
 
-
+if ((common::only_masters) && (s.size()>0)) {
+// we need to locate masters and add them to the final list
+    cout<<"Identifying master-integrals"<<endl;
+    set<point*,indirect_more> masters;
+    set<point*> no;
+    masters = expressed_by(s,no,false,NULL,NULL);
+    for (set<point*,indirect_more>::iterator itr = masters.begin();itr!=masters.end();itr++) {
+	if (s.find(*itr)==s.end()) {
+	  s.insert(*itr);
+	  //cout<<"We need to add "<<*itr<<endl; 
+	}
+    }    
+}
+      
+      
+      
+      
 
 // backward substitutions level by level
 
@@ -1997,7 +2013,8 @@ set<point*,indirect_more> expressed_by(const set<point*,indirect_more>& in,const
         if (has_high!=NULL) *has_high=false;
         set<point*,indirect_more> tested;
         set<point*,indirect_more> out;
-
+    
+	int last_s_number=-1;
 
         set<point*,indirect_more> to_test;
         for(set<point*,indirect_more>::const_iterator itr=in.begin();itr!=in.end();++itr) {
@@ -2015,6 +2032,17 @@ set<point*,indirect_more> expressed_by(const set<point*,indirect_more>& in,const
             if (!p->is_empty()) {
 
                 if (return_all) tested.insert(p);
+		
+		if (!return_all) {
+		   int s_number=p->s_number();
+		   if (s_number!=last_s_number) {
+		      if (last_s_number!=-1) close_database(common::points+last_s_number,last_s_number);
+		      if (!(common::points_open[s_number])) open_database(common::points+s_number,common::msiz,s_number);
+		      last_s_number=s_number;
+		   }
+		}  
+		
+		
                 vector<point *> monoms=p_get_monoms(p);
                 for (vector<point *>::iterator mitr=monoms.begin();mitr!=monoms.end();++mitr) {
                     if ((*mitr)!=p) {
@@ -2032,6 +2060,8 @@ set<point*,indirect_more> expressed_by(const set<point*,indirect_more>& in,const
             ++itr;
         }
 
+        if (last_s_number!=-1) close_database(common::points+last_s_number,last_s_number);
+        
         if (return_all) {return tested;} else return out;
 
 }
