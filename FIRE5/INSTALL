@@ -17,6 +17,22 @@ make dep
 
 The libraries are compiled and "installed" in the usr subfolder
 
+If there is something wrong with snappy compilation (libtool version)
+
+libtool: Version mismatch error.  This is libtool 2.4.2 
+Debian-2.4.2-1ubuntu1, but the
+libtool: definition of this LT_INIT comes from libtool 2.2.6b.
+libtool: You should recreate aclocal.m4 with macros from libtool 2.4.2 
+Debian-2.4.2-1ubuntu1
+libtool: and run autoconf again.
+
+the solution is to run
+
+cd extra/snappy-1.1.1/
+autoreconf -fvi
+cd ../..
+
+
 Then just run
 
 make
