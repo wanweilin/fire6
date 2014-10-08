@@ -368,7 +368,12 @@ void file_not_needed(string path) {
         cout<<"File open error";
         throw 1;
     }
-    fdatasync(fd);
+#ifdef F_FULLFSYNC
+// OS X
+  fcntl(file, F_FULLFSYNC);
+#else  
+  fdatasync(fd);
+#endif
     posix_fadvise64(fd, 0,0,POSIX_FADV_DONTNEED);
     close(fd);
 }
