@@ -7,8 +7,8 @@
 //initialization of static class members
 map<vector<t_index>,point*> equation::initial;
 
-pthread_mutex_t equation::f_submit_mutex[MAX_THREADS]=PTHREAD_MUTEX_INITIALIZER;
-pthread_mutex_t equation::f_receive_mutex[MAX_THREADS]={PTHREAD_MUTEX_INITIALIZER};
+pthread_mutex_t equation::f_submit_mutex[MAX_THREADS];
+pthread_mutex_t equation::f_receive_mutex[MAX_THREADS];
 sem_t equation::f_submit_sem[MAX_THREADS];
 sem_t equation::f_receive_sem[MAX_THREADS];
 list<pair<int,pair<point*,string> > > equation::f_jobs[MAX_THREADS];

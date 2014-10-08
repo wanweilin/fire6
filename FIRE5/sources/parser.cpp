@@ -1309,6 +1309,8 @@ file = fopen(filename,"r");
 
 
                 for (int i=0;i!=common::f_number;++i) {
+		    pthread_mutex_init (equation::f_submit_mutex+i, NULL);
+		    pthread_mutex_init (equation::f_receive_mutex+i, NULL);
                     sem_init(equation::f_submit_sem+i, 0, 0);
                     sem_init(equation::f_receive_sem+i, 0, 0);
 
