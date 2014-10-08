@@ -122,6 +122,7 @@ LoadRules;
 LoadSBases;
 SaveSBases;
 WriteRules;
+SaveRulesToFile;
 FindRules;
 MasterIntegrals;
 startinglist;
