@@ -370,11 +370,17 @@ void file_not_needed(string path) {
     }
 #ifdef F_FULLFSYNC
 // OS X
-  fcntl(file, F_FULLFSYNC);
+  fcntl(fd, F_FULLFSYNC);
 #else  
   fdatasync(fd);
 #endif
-    posix_fadvise64(fd, 0,0,POSIX_FADV_DONTNEED);
+
+#ifdef F_NOCACHE
+// OS X
+  fcntl(fd, F_NOCACHE);
+#else
+  posix_fadvise64(fd, 0,0,POSIX_FADV_DONTNEED);
+#endif
     close(fd);
 }
 
