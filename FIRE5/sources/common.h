@@ -7,7 +7,7 @@
 #ifndef COMMON_H_INCLUDED
 #define COMMON_H_INCLUDED
 #define MAX_THREADS 64
-#define _XOPEN_SOURCE 700
+//#define _XOPEN_SOURCE 700
 #include <unistd.h>
 #include <fcntl.h>
 
