@@ -377,7 +377,7 @@ void file_not_needed(string path) {
 
 #ifdef F_NOCACHE
 // OS X
-  fcntl(fd, F_NOCACHE);
+  fcntl(fd, F_NOCACHE, 1);
 #else
   posix_fadvise64(fd, 0,0,POSIX_FADV_DONTNEED);
 #endif
