@@ -1322,13 +1322,13 @@ file = fopen(filename,"r");
                     sem_unlink(sname);
                     equation::f_submit_sem[i] = sem_open(sname, O_CREAT|O_EXCL, 0666, 0);
                 }
-                cout<<sname<<"|"<<errno<<"?"<<EINVAL<<endl;
+    
                 equation::f_receive_sem[i] = sem_open(rname, O_CREAT|O_EXCL,0666,0);
                 if(errno == EEXIST) {
                     sem_unlink(rname);
                     equation::f_receive_sem[i] = sem_open(rname, O_CREAT|O_EXCL,0666,0);
                 }
-                cout<<errno<<endl;
+
 
                     params2[i].fermat_number=i;
                     pthread_create( &(equation::f_threads[i]), NULL, f_worker, (void*) (&(params2[i])));
