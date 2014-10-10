@@ -27,9 +27,16 @@ ifeq ($(SYSID), Linux-x86-64)
 endif
 MLIB = ${CADDSDIR}/libML${BIT}i3.a
 
+ifeq ($(UNAME_S),Darwin)
+LIBS=${CADDSDIR}/libML${BIT}i3.a -lstdc++ -lz -lm 
+else
+LIBS=${CADDSDIR}/libML${BIT}i3.a -pthread -lstdc++ -lrt -lz -lm 
+endif
+
+
 
 FLink : FLink.o gateToMath.o  gateToFermat.o
-	${CC} FLink.o gateToMath.o gateToFermat.o ${MLIB} -pthread -lstdc++ -lrt -lz -lm -o $@
+	${CC} FLink.o gateToMath.o gateToFermat.o ${LIBS} -o $@
 
 
 .c.o :
