@@ -369,16 +369,16 @@ void file_not_needed(string path) {
         throw 1;
     }
 #ifdef F_FULLFSYNC
-// OS X
+// OS X 
   fcntl(fd, F_FULLFSYNC);
 #else  
   fdatasync(fd);
 #endif
 
-#ifdef F_NOCACHE
-// OS X
+#ifndef POSIX_FADV_DONTNEED
   fcntl(fd, F_NOCACHE, 1);
 #else
+  // the preferred old way
   posix_fadvise64(fd, 0,0,POSIX_FADV_DONTNEED);
 #endif
     close(fd);
