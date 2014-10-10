@@ -1,6 +1,12 @@
 #################
 # Name of Mathematica executable
+
+UNAME_S := $(shell uname -s)
+ifeq ($(UNAME_S),Darwin)
+MATHEXE=/Applications/Mathematica.app/Contents/MacOS/MathKernel
+else
 MATHEXE=math
+endif
 #################
 SHELL=/bin/bash
 VERSION := $(shell echo -e $$ Version | tr -d " " | $(MATHEXE) -noprompt | tr -d "\"\n" )
