@@ -8,6 +8,7 @@ endif
 
 
 SHELL=/bin/bash
+VERSION := $(shell echo -e $$ VersionNumber | tr -d " " | $(MATHEXE) -noprompt | tr -d ".\"\n" )
 MBASE := $(shell echo -e $$ InstallationDirectory | tr -d " " | $(MATHEXE) -noprompt | tr -d "\"\n")
 SYSID :=  $(shell echo -e $$ SystemID | tr -d " " | $(MATHEXE) -noprompt | tr -d "\"\n" )
 MLINKDIR = ${MBASE}/SystemFiles/Links/MathLink/DeveloperKit
@@ -17,12 +18,20 @@ endif
 ifeq ($(SYSID), Linux-x86-64) 
 	BIT := 64
 endif
+
+ifeq ($(shell echo "$(VERSION)>=10" | bc), 1)
+MLIBVERSION=4
+else
+MLIBVERSION=3
+endif
+
+
 CADDSDIR = ${MLINKDIR}/${SYSID}/CompilerAdditions
-MLIB = ${CADDSDIR}/libML${BIT}i3.a
+MLIB = ${CADDSDIR}/libML${BIT}i${MLIBVERSION}.a
 MPREP = ${CADDSDIR}/mprep
 
 ifeq ($(UNAME_S),Darwin)
-LIBS=-L${CADDSDIR} -lkyotocabinet -lMLi4 -lstdc++ -framework Foundation -lz -lm 
+LIBS=-L${CADDSDIR} -lkyotocabinet -lMLi${MLIBVERSION} -lstdc++ -framework Foundation -lz -lm 
 else
 LIBS=${MLIB} -Wl,-Bstatic -lkyotocabinet -Wl,-Bdynamic -pthread -lstdc++ -lrt -lz -lm
 endif

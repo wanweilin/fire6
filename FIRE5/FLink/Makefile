@@ -9,7 +9,7 @@ MATHEXE=math
 endif
 #################
 SHELL=/bin/bash
-VERSION := $(shell echo -e $$ Version | tr -d " " | $(MATHEXE) -noprompt | tr -d "\"\n" )
+VERSION := $(shell echo -e $$ VersionNumber | tr -d " " | $(MATHEXE) -noprompt | tr -d ".\"\n" )
 MLINKBASE := $(shell echo -e $$ InstallationDirectory | tr -d " " | $(MATHEXE) -noprompt | tr -d "\"\n")
 MLINKDEVKIT := $(MLINKBASE)/SystemFiles/Links/MathLink/DeveloperKit
 SYSID :=  $(shell echo -e $$ SystemID | tr -d " " | $(MATHEXE) -noprompt | tr -d "\"\n" )
@@ -19,18 +19,25 @@ INCDIR = ${CADDSDIR}
 LIBDIR = ${CADDSDIR}
 MPREP = ${CADDSDIR}/mprep
 
+ifeq ($(shell echo "$(VERSION)>=10" | bc), 1)
+MLIBVERSION=4
+else
+MLIBVERSION=3
+endif
+
 ifeq ($(SYSID), Linux)
 	BIT := 32
 endif
 ifeq ($(SYSID), Linux-x86-64) 
 	BIT := 64
 endif
-MLIB = ${CADDSDIR}/libML${BIT}i3.a
+
+MLIB = ${CADDSDIR}/libML${BIT}i${MLIBVERSION}.a
 
 ifeq ($(UNAME_S),Darwin)
-LIBS=-L${CADDSDIR} -lMLi4 -lstdc++ -framework Foundation -lz -lm 
+LIBS=-L${CADDSDIR} -lMLi${MLIBVERSION} -lstdc++ -framework Foundation -lz -lm 
 else
-LIBS=${CADDSDIR}/libML${BIT}i3.a -pthread -lstdc++ -lrt -lz -lm 
+LIBS=${MLIB} -pthread -lstdc++ -lrt -lz -lm 
 endif
 
 CC=gcc
