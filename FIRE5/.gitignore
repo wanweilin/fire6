@@ -40,6 +40,9 @@ extra/kyotocabinet-1.2.76/libkyotocabinet.a
 extra/kyotocabinet-1.2.76/libkyotocabinet.so
 extra/kyotocabinet-1.2.76/libkyotocabinet.so.16
 extra/kyotocabinet-1.2.76/libkyotocabinet.so.16.13.0
+extra/kyotocabinet-1.2.76/libkyotocabinet.so.dylib
+extra/kyotocabinet-1.2.76/libkyotocabinet.so.16.dylib
+extra/kyotocabinet-1.2.76/libkyotocabinet.so.16.13.0.dylib
 extra/snappy-1.1.1/.deps/
 extra/snappy-1.1.1/.libs/
 extra/snappy-1.1.1/Makefile
