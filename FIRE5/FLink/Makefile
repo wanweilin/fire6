@@ -28,7 +28,7 @@ endif
 MLIB = ${CADDSDIR}/libML${BIT}i3.a
 
 ifeq ($(UNAME_S),Darwin)
-LIBS=${CADDSDIR}/libML${BIT}i3.a -lstdc++ -lz -lm 
+-L${CADDSDIR} -lMLi4 -lstdc++ -framework Foundation -lz -lm 
 else
 LIBS=${CADDSDIR}/libML${BIT}i3.a -pthread -lstdc++ -lrt -lz -lm 
 endif
