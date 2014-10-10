@@ -30,6 +30,8 @@ endif
 
 OBJ = KLink.o MathSide.o
 
+CC=gcc
+
 KLink: $(OBJ)
 	$(CC) $(OBJ) -L../usr/lib/ -L../usr/lib64/ ${LIBS} -o $@
 
