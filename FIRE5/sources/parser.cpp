@@ -1247,9 +1247,12 @@ file = fopen(filename,"r");
     char load_string[1000] = "none";
     int bucket_value=20;
     
-
-   fermat=common::FIRE_folder+"../extra/ferl64/fer64";
-   
+#ifdef __APPLE__
+    fermat=common::FIRE_folder+"../extra/ferm64/fer64";
+#else
+    fermat=common::FIRE_folder+"../extra/ferl64/fer64";
+#endif
+    
     while (fgets( load_string, 1000 , file )) {
         string str=load_string;
         if (str.substr(0,7)=="#fermat") {
