@@ -15,9 +15,10 @@
 
 
 #include <stdio.h>
-
+#include <string.h>
 #include "gateToFermat.h"
 #include "mathlink.h"
+
 
 extern char* feval(char* s);
 extern void finit(char* path,char* s);
