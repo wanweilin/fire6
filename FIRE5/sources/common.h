@@ -126,6 +126,9 @@ private:
     //whether to save only masters
     static bool only_masters;
 
+    //whether not to lock the database
+    static bool nolock;
+    
     //database handlers
     static KCDB *points[MAX_SECTORS+1];
 

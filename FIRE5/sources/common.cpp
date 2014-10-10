@@ -11,6 +11,8 @@
  * refer to common.h for details
  */
 
+bool common::nolock=false;
+
 int common::virtual_sector=0;
 bool common::autoopen=true;
 int common::autoopen_counter=100;
@@ -304,6 +306,9 @@ void open_database(KCDB** db,int msiz,int number) {
         *db=kcdbnew();
         kyotocabinet::PolyDB* pdb = (kyotocabinet::PolyDB*)*db;
 
+	int flags = KCOWRITER | KCOCREATE;
+	
+	if (common::nolock) flags |= KCONOLOCK;
 	
 	
 	if (common::memory_db) {
@@ -330,7 +335,7 @@ void open_database(KCDB** db,int msiz,int number) {
             ldb->tune_map((long long int)pow(2,msiz));
             ldb->tune_options(kyotocabinet::HashDB::TLINEAR | kyotocabinet::HashDB::TCOMPRESS);
             ldb->tune_compressor(new SnappyCompressor());
-            if (!ldb->open((common::path+int2string(number)+".kch").c_str(),KCOWRITER | KCOCREATE)) {
+            if (!ldb->open((common::path+int2string(number)+".kch").c_str(),flags)) {
                 cerr<<"Error opening database, exiting"<<endl;
                 throw 1;
             }
@@ -349,7 +354,7 @@ void open_database(KCDB** db,int msiz,int number) {
             ldb->tune_page(8192);
             ldb->tune_page_cache(32LL<<20);
 
-            if (!ldb->open((common::path+int2string(number)+".kct").c_str(),KCOWRITER | KCOCREATE )) {
+            if (!ldb->open((common::path+int2string(number)+".kct").c_str(),flags)) {
                 cerr<<"Error opening database, exiting"<<endl;
                 throw 1;
             }

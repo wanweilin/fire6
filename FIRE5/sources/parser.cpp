@@ -1298,6 +1298,10 @@ file = fopen(filename,"r");
 	    common::memory_db=true;
 	    cout<<"Active databases will be stored in RAM"<<endl;
         } else
+	if (str.substr(0,7)=="#nolock") {
+	    common::nolock=true;
+	    cout<<"The database will not be locked"<<endl;
+        } else        
         if (str.substr(0,6)=="#start") {
             if (started) {cerr<<"extra #start directive, exiting"<<endl;return 1;}
                 if(fermat=="") {cerr<<"No proper #fermat setting, exiting"<<endl;return 1;}
