@@ -262,8 +262,20 @@ bool file_not_needed(char* path) {
     if (fd==-1) {
 	return 0;      
     }
-    fdatasync(fd);
-    posix_fadvise(fd, 0,0,POSIX_FADV_DONTNEED);
+#ifdef F_FULLFSYNC
+// OS X 
+  fcntl(fd, F_FULLFSYNC);
+#else  
+  fdatasync(fd);
+#endif
+
+#ifndef POSIX_FADV_DONTNEED
+  fcntl(fd, F_NOCACHE, 1);
+#else
+  // the preferred old way
+  posix_fadvise64(fd, 0,0,POSIX_FADV_DONTNEED);
+#endif
+
     close(fd);
     return 1;
 }

@@ -1,4 +1,12 @@
+UNAME_S := $(shell uname -s)
+ifeq ($(UNAME_S),Darwin)
+MATHEXE=/Applications/Mathematica.app/Contents/MacOS/MathKernel
+else
 MATHEXE=math
+endif
+
+
+
 SHELL=/bin/bash
 MBASE := $(shell echo -e $$ InstallationDirectory | tr -d " " | $(MATHEXE) -noprompt | tr -d "\"\n")
 SYSID :=  $(shell echo -e $$ SystemID | tr -d " " | $(MATHEXE) -noprompt | tr -d "\"\n" )
@@ -13,10 +21,17 @@ CADDSDIR = ${MLINKDIR}/${SYSID}/CompilerAdditions
 MLIB = ${CADDSDIR}/libML${BIT}i3.a
 MPREP = ${CADDSDIR}/mprep
 
+ifeq ($(UNAME_S),Darwin)
+LIBS=-L${CADDSDIR} -lkyotocabinet -lMLi4 -lstdc++ -framework Foundation -lz -lm 
+else
+LIBS=${MLIB} -Wl,-Bstatic -lkyotocabinet -Wl,-Bdynamic -pthread -lstdc++ -lrt -lz -lm
+endif
+
+
 OBJ = KLink.o MathSide.o
 
 KLink: $(OBJ)
-	$(CC) $(OBJ) ${MLIB} -L../usr/lib/ -L../usr/lib64/ -Wl,-Bstatic -lkyotocabinet -Wl,-Bdynamic -pthread -lstdc++ -lrt -lz -lm -o $@
+	$(CC) $(OBJ) -L../usr/lib/ -L../usr/lib64/ ${LIBS} -o $@
 
 .c.o:
 	$(CC) -c -I${CADDSDIR} -I../usr/include/ -O2 -c $<
@@ -24,6 +39,10 @@ KLink: $(OBJ)
 MathSide.c : MathSide.tm
 	${MPREP} -o MathSide.c MathSide.tm
 
+clean:
+	rm -f KLink.o MathSide.c MathSide.o
+
+	
 dep: depend
 
 depend:
