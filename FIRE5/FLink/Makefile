@@ -33,7 +33,7 @@ else
 LIBS=${CADDSDIR}/libML${BIT}i3.a -pthread -lstdc++ -lrt -lz -lm 
 endif
 
-
+CC=gcc
 
 FLink : FLink.o gateToMath.o  gateToFermat.o
 	${CC} FLink.o gateToMath.o gateToFermat.o ${LIBS} -o $@
