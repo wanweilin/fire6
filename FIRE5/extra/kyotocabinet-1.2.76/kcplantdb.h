@@ -2731,7 +2731,7 @@ class PlantDB : public BasicDB {
       Record* rec = *rit;
       char* kbuf = (char*)rec + sizeof(*rec);
       size_t ksiz = rec->ksiz;
-      size_t vsiz;
+      size_t vsiz = 0;  // to remove warnings;
       const char* vbuf = visitor->visit_full(kbuf, ksiz, kbuf + ksiz, rec->vsiz, &vsiz);
       if (vbuf == Visitor::REMOVE) {
         size_t rsiz = sizeof(*rec) + rec->ksiz + rec->vsiz;
