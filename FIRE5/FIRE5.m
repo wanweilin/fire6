@@ -94,7 +94,11 @@ If[Not[ValueQ[FLinkPath]],
 ];
 (*path to FLink*)
 If[Not[ValueQ[FermatPath]],
-    FermatPath=FIREPath<>"/extra/ferl64/fer64";
+    If[$OperatingSystem==="MacOSX",
+      FermatPath=FIREPath<>"/extra/ferm64/fer64";
+    ,
+      FermatPath=FIREPath<>"/extra/ferl64/fer64";
+    ];
 ];
 (*path to Fermat*)
 
