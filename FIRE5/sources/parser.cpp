@@ -1306,17 +1306,33 @@ file = fopen(filename,"r");
 
                 if (iniCalc(fermat.c_str(),variables.c_str(),common::f_number)!=0) {cerr<<"Error starting fermat, exiting"<<endl;return 1;}
 
+	    char sname[20];
+	    char rname[20];
+                
+            for (int i=0;i<common::f_number;++i) {
 
-
-                for (int i=0;i!=common::f_number;++i) {
-		    pthread_mutex_init (equation::f_submit_mutex+i, NULL);
-		    pthread_mutex_init (equation::f_receive_mutex+i, NULL);
-                    sem_init(equation::f_submit_sem+i, 0, 0);
-                    sem_init(equation::f_receive_sem+i, 0, 0);
+	        pthread_mutex_init (equation::f_submit_mutex+i, NULL);
+		pthread_mutex_init (equation::f_receive_mutex+i, NULL);
+                
+		sprintf(sname,"fs%d",i);
+		sprintf(rname,"fr%d",i);
+		
+                equation::f_submit_sem[i] = sem_open(sname, O_CREAT|O_EXCL, 0666, 0);
+                if(errno == EEXIST) {
+                    sem_unlink(sname);
+                    equation::f_submit_sem[i] = sem_open(sname, O_CREAT|O_EXCL, 0666, 0);
+                }
+                cout<<sname<<"|"<<errno<<"?"<<EINVAL<<endl;
+                equation::f_receive_sem[i] = sem_open(rname, O_CREAT|O_EXCL,0666,0);
+                if(errno == EEXIST) {
+                    sem_unlink(rname);
+                    equation::f_receive_sem[i] = sem_open(rname, O_CREAT|O_EXCL,0666,0);
+                }
+                cout<<errno<<endl;
 
                     params2[i].fermat_number=i;
                     pthread_create( &(equation::f_threads[i]), NULL, f_worker, (void*) (&(params2[i])));
-                }
+           }
 
 
                 umask(0);

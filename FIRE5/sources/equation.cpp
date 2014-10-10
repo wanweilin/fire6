@@ -9,8 +9,8 @@ map<vector<t_index>,point*> equation::initial;
 
 pthread_mutex_t equation::f_submit_mutex[MAX_THREADS];
 pthread_mutex_t equation::f_receive_mutex[MAX_THREADS];
-sem_t equation::f_submit_sem[MAX_THREADS];
-sem_t equation::f_receive_sem[MAX_THREADS];
+sem_t* equation::f_submit_sem[MAX_THREADS];
+sem_t* equation::f_receive_sem[MAX_THREADS];
 list<pair<int,pair<point*,string> > > equation::f_jobs[MAX_THREADS];
 bool equation::f_stop=false;
 list<pair<point*,string> > equation::f_result[MAX_THREADS];
@@ -373,7 +373,7 @@ void normalize(string& s,vector<point*>& m,unsigned short thread_number) {
         for (list<pair<int,pair<point*,string> > >::iterator itr=to_submit.begin();itr!=to_submit.end();++itr) equation::f_jobs[0].push_back(*itr);
     pthread_mutex_unlock(equation::f_submit_mutex+0);
 
-    for (int i=0;i!=submitted;++i) sem_post(equation::f_submit_sem+0);
+    for (int i=0;i!=submitted;++i) sem_post(equation::f_submit_sem[0]);
 
     to_submit.clear();
     vector<pair<point*,string> > mon;
@@ -382,7 +382,7 @@ void normalize(string& s,vector<point*>& m,unsigned short thread_number) {
     while (submitted!=0) {
         timeval start_timeA,stop_timeA;
         gettimeofday(&start_timeA,NULL);
-        sem_wait(equation::f_receive_sem+thread_number);
+        sem_wait(equation::f_receive_sem[thread_number]);
         pthread_mutex_lock(equation::f_receive_mutex+thread_number);
             pair<point*,string> res=*(equation::f_result[thread_number].begin());
             equation::f_result[thread_number].pop_front();
@@ -422,9 +422,9 @@ void calc_wrapper(string& ss,unsigned short thread_number) {
         equation::f_jobs[0].push_back(pair<int,pair<point*,string> >(thread_number,pair<point*,string>(NULL,ss)));
       pthread_mutex_unlock(equation::f_submit_mutex+0);
 
-      sem_post(equation::f_submit_sem+0); 
+      sem_post(equation::f_submit_sem[0]);
 
-      sem_wait(equation::f_receive_sem+thread_number);
+      sem_wait(equation::f_receive_sem[thread_number]);
 
       pthread_mutex_lock(equation::f_receive_mutex+thread_number);
         pair<point*,string> res=*(equation::f_result[thread_number].begin());
@@ -445,7 +445,7 @@ void* f_worker(void * par) {
 
     while (true) {
 
-        sem_wait(equation::f_submit_sem+0);
+        sem_wait(equation::f_submit_sem[0]);
 
         if(equation::f_stop) break;
 
@@ -469,7 +469,7 @@ void* f_worker(void * par) {
             equation::f_result[t_number].push_back(f_submit);
         pthread_mutex_unlock(equation::f_receive_mutex+t_number);
 
-        sem_post(equation::f_receive_sem+t_number);
+        sem_post(equation::f_receive_sem[t_number]);
 
 
     }

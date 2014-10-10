@@ -25,8 +25,8 @@ class equation{
     // mutexes, semaphores and threads
     static pthread_mutex_t f_submit_mutex[MAX_THREADS];
     static pthread_mutex_t f_receive_mutex[MAX_THREADS];
-    static sem_t f_submit_sem[MAX_THREADS];
-    static sem_t f_receive_sem[MAX_THREADS];
+    static sem_t* f_submit_sem[MAX_THREADS];
+    static sem_t* f_receive_sem[MAX_THREADS];
     static pthread_t f_threads[MAX_THREADS];
     
     //sector jobs
