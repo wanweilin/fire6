@@ -373,9 +373,18 @@ char *calc(const char *buf,int thread_number)
     //int thread_number=0;
 const char *c;
    /*Feed the buffer to Fermat:*/
-   for(c=buf; *c!='\0';c++)
-      putc(*c,g_to[thread_number]);
-   putc('\n',g_to[thread_number]);/*stroke the line*/
+   for(c=buf; *c!='\0';c++) {     
+      if (putc(*c,g_to[thread_number])!=*c) {
+	  fprintf(stderr,"\n!\n%s\nFermat crash on fputc!\n",buf);
+	  printf("\n!\n%s\nFermat crash on fputc!\n",buf);	  	  
+	  throw 1;
+      }      
+   }
+   if (putc('\n',g_to[thread_number])!='\n') {
+    	  fprintf(stderr,"\n!\n%s\nFermat crash on fputc 2!\n",buf);
+	  printf("\n!\n%s\nFermat crash on fputc 2!\n",buf);	  	  
+	  throw 1;     
+   };/*stroke the line*/
    fflush(g_to[thread_number]);/*Now Fermat starts to work*/
 
    /*Read the Fermat answer (up to "\n\n") and collect everything
@@ -384,7 +393,8 @@ const char *c;
    do{
       c=fgets(g_fbuf[thread_number],FROMFERMATBUFSIZE,g_from[thread_number]);
       if (c==NULL) {
-	  fprintf(stderr,"Fermat crash!\n");
+	  fprintf(stderr,"\n!\n%s\nFermat crash on fgets!\n",buf);
+	  printf("\n!\n%s\nFermat crash on fgets!\n",buf);	  	  
 	  throw 1;
       }; 
       while (*c<=' ') {
@@ -397,15 +407,28 @@ const char *c;
    /*initialize the output buffer:*/
    g_fullout[thread_number]=g_baseout[thread_number];
 
-   do{
-      /*ignore '`' and spaces:*/
-      for(;*c!='\n';c++)switch(*c){
-         case ' ':case '`':continue;
-         default:addtoout(*c,thread_number);
-      }/*for(;*c!='\n';c++)switch(*c)*/
-   }while( *(c=fgets(g_fbuf[thread_number],FROMFERMATBUFSIZE,g_from[thread_number]))!='\n' );
+   
+   do{      
+      while (*c!='\n') {
+	if(*c == '\0')break;
+	/*ignore '`' and spaces:*/	
+	if ((*c != ' ') && (*c != '`')) addtoout(*c,thread_number);
+	c++;
+      }
+      
+      if(*c == '\0')break;
+      
+      c=fgets(g_fbuf[thread_number],FROMFERMATBUFSIZE,g_from[thread_number]);
+      
+      if (c==NULL) {
+	  fprintf(stderr,"\n!\n%s\nFermat crash on fgets 2!\n",buf);
+	  printf("\n!\n%s\nFermat crash on fgets 2!\n",buf);	  	  
+	  throw 1;
+      }; 
+            
+   }while(*c!='\n');
    /*the empty line is the Fermat prompt*/
-
+   
    addtoout('\0',thread_number);/*Complete the line*/
    return(g_baseout[thread_number]);
 }/*calc*/
