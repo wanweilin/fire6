@@ -35,7 +35,7 @@ endif
 MLIB = ${CADDSDIR}/libML${BIT}i${MLIBVERSION}.a
 
 ifeq ($(UNAME_S),Darwin)
-LIBS=-L${CADDSDIR} -lMLi${MLIBVERSION} -lstdc++ -framework Foundation -lz -lm 
+LIBS=-L${CADDSDIR} -lMLi${MLIBVERSION} -lstdc++ -framework Foundation -lz -lm -mmacosx-version-min=10.5
 else
 LIBS=${MLIB} -pthread -lstdc++ -lrt -lz -lm 
 endif
