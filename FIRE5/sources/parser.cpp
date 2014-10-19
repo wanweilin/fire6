@@ -1321,21 +1321,14 @@ file = fopen(filename,"r");
 	        pthread_mutex_init (equation::f_submit_mutex+i, NULL);
 		pthread_mutex_init (equation::f_receive_mutex+i, NULL);
                 
-		sprintf(sname,"fs%d",i);
-		sprintf(rname,"fr%d",i);
+		int pid = (int) getpid();
+		
+		sprintf(sname,"FIRE_fs%d:%d",i,pid);
+		sprintf(rname,"FIRE_fr%d:%d",i,pid);
 		
                 equation::f_submit_sem[i] = sem_open(sname, O_CREAT|O_EXCL, 0666, 0);
-                if(errno == EEXIST) {
-                    sem_unlink(sname);
-                    equation::f_submit_sem[i] = sem_open(sname, O_CREAT|O_EXCL, 0666, 0);
-                }
-    
                 equation::f_receive_sem[i] = sem_open(rname, O_CREAT|O_EXCL,0666,0);
-                if(errno == EEXIST) {
-                    sem_unlink(rname);
-                    equation::f_receive_sem[i] = sem_open(rname, O_CREAT|O_EXCL,0666,0);
-                }
-
+    
 
                     params2[i].fermat_number=i;
                     pthread_create( &(equation::f_threads[i]), NULL, f_worker, (void*) (&(params2[i])));
