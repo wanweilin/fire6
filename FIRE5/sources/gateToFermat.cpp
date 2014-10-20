@@ -310,11 +310,12 @@ char *ch;
          readup(*from,"0",1,thread_number);
 	 
    // turn off the new fast multiplication method
+	 /*
    fprintf(*to,"&_o=0\n");
    fflush(*to);
    readup(*from,"0",1,thread_number);
    res=fgets(g_fbuf[thread_number],FROMFERMATBUFSIZE,*from);
-	 
+	 */
 	 
    return childpid;
 }/*initFermat*/
