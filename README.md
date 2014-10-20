@@ -27,3 +27,8 @@ Either download a binary package, or
 
 * For the package structure see FIRE5/README
 * For examples listing see FIRE5/examples/README
+
+### External packages ###
+
+* Most of the packages that FIRE uses are open-source, so they are included in the FIRE distribution
+* FIRE relies on the [Fermat](https://home.bway.net/lewis/) program by Robert Lewis. Fermat is free-ware, but has some restrictions for organizations. Fermat is shipped in the FIRE package, however it is the user responsibility to check, whether his use of Fermat is legal. If one does not accept the Fermat license, he should not use the C++ FIRE as well.
