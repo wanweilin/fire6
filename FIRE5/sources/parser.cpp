@@ -1266,8 +1266,15 @@ file = fopen(filename,"r");
             while(str[pos]==' ') pos++;
             str=str.substr(pos);
             s2i(str.data(),common::threads_number);
+	    if (common::sthreads_number==0) common::sthreads_number=common::threads_number;
             if (common::f_number==0) common::f_number=common::threads_number;
         } else
+        if (str.substr(0,9)=="#sthreads") {
+            int pos=9;
+            while(str[pos]==' ') pos++;
+            str=str.substr(pos);
+            s2i(str.data(),common::sthreads_number);
+	} else
         if (str.substr(0,9)=="#fthreads") {
             int pos=9;
             while(str[pos]==' ') pos++;
