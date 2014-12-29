@@ -1153,9 +1153,9 @@ int dimension;
                 }
 
                 //virtual
-                v=&(*all.rbegin());
+                if (all.size()>0) v=&(*all.rbegin()); else v=&(*all0.rbegin());
+		
                 local_sectors.push_back(*v);
-
 
                 ehandle_has_local.push_back(false);
 
