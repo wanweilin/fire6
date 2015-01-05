@@ -55,6 +55,7 @@ int common::current_level=0;
 
 unsigned short common::global_pn=0;
 int common::threads_number=0;
+int common::sthreads_number=0;
 int common::f_number=0;
 
 map<unsigned short,vector<pair<string,vector<vector<t_index> > > >  > common::ibps;

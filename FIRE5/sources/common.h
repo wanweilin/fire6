@@ -235,6 +235,11 @@ private:
     // the number of threads
     static int threads_number;
     
+    // substitution threads; should be decreased in case of 
+    // terminate called after throwing an instance of 'std::runtime_error'
+    // what():  pthread_key_create
+    static int sthreads_number;
+    
     // the number of fermat processes
     static int f_number;
 };

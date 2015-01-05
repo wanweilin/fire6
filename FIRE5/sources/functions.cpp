@@ -1533,7 +1533,7 @@ void* substitution_thread(void* par)  {
             needed_for[test_sector].insert(test_sector);
             for (set<unsigned short>::iterator itr=needed_for[test_sector].begin();itr!=needed_for[test_sector].end();++itr) {
                 if (!common::points_open[*itr]) {
-
+		    //cout<<"DATABASE "<<*itr<<" opened."<<endl;
                     open_database(common::points+*itr,common::msiz,*itr);
                 }
             }
@@ -1599,6 +1599,7 @@ void* substitution_thread(void* par)  {
                     }
                 }
                 if (!needed) {
+		    //cout<<"DATABASE "<<*itr<<" closed."<<endl;
                     close_database(common::points+*itr,*itr);
                 }
             }
@@ -1908,11 +1909,11 @@ if ((not common::only_masters) && (s.size()>0)) {
             if (!inlsectorsbool) cout<<"STARTING HIGHER SECTORS OF SAME LEVEL"<<endl;
 
 
-            for (int i=0;i!=common::threads_number;++i) params2[i].thread_number=i;
+            for (int i=0;i!=common::sthreads_number;++i) params2[i].thread_number=i;
 
-            for (int i=0;i!=common::threads_number;++i) pthread_create( &(threads[i]), NULL, substitution_thread, (void*) (&(params2[i])));
+            for (int i=0;i!=common::sthreads_number;++i) pthread_create( &(threads[i]), NULL, substitution_thread, (void*) (&(params2[i])));
 
-            for (int i=0;i!=common::threads_number;++i) pthread_join( threads[i], NULL);
+            for (int i=0;i!=common::sthreads_number;++i) pthread_join( threads[i], NULL);
 
         }  //while (inlsectors!=2)
 
@@ -1937,6 +1938,8 @@ if ((not common::only_masters) && (s.size()>0)) {
             static_last_level=last_level;
             static_needed_sectors_itr=static_needed_sectors.begin();
 
+	    // we can stay with threads not sthreads here since here we open exactly that number of databases
+	    
             for (int i=0;i!=common::threads_number;++i) pthread_create( &(threads[i]), NULL, clear_on_substitutions_thread, NULL);
 
             for (int i=0;i!=common::threads_number;++i) pthread_join( threads[i], NULL);
