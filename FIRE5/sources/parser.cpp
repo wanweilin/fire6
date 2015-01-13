@@ -346,6 +346,7 @@ bool add_lbases(const char* c) {
                 if (*sit==']') *sit=')';
                 if (*sit=='x') *sit='a';
             }
+            term.first.erase(remove(term.first.begin(), term.first.end(), ' '), term.first.end());
             it+=move;
             it++;
             while (*it==' ') it++;
