@@ -227,8 +227,6 @@ int s2vvv(const char* digit, vector<vector<vector<t_index> > >& result) {
     return move;
 }
 
-
-
 // parser of an lbases (Lee rules and symmetries) file
 bool add_lbases(const char* c) {
     FILE *file;
@@ -497,6 +495,7 @@ bool add_lbases(const char* c) {
                     if (*sit==']') *sit=')';
                     if (*sit=='x') *sit='a';
                 }
+                term.first.erase(remove(term.first.begin(), term.first.end(), ' '), term.first.end());
                 it+=move;
                 it++;
                 while (*it==' ') it++;
