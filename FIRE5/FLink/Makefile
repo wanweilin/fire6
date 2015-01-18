@@ -20,6 +20,7 @@ LIBDIR = ${CADDSDIR}
 MPREP = ${CADDSDIR}/mprep
 
 ifeq ($(shell echo "$(VERSION)>=10" | bc), 1)
+EXTRALIBS= -luuid -ldl
 MLIBVERSION=4
 else
 MLIBVERSION=3
@@ -37,7 +38,7 @@ MLIB = ${CADDSDIR}/libML${BIT}i${MLIBVERSION}.a
 ifeq ($(UNAME_S),Darwin)
 LIBS=-L${CADDSDIR} -lMLi${MLIBVERSION} -lstdc++ -framework Foundation -lz -lm -mmacosx-version-min=10.5
 else
-LIBS=${MLIB} -pthread -lstdc++ -lrt -lz -lm 
+LIBS=${MLIB} ${EXTRALIBS} -pthread -lstdc++ -lrt -lz -lm 
 endif
 
 CC=gcc
