@@ -3856,6 +3856,9 @@ TransformRules[directory_String,output_String,pn_Integer] := Module[{temp,files,
     temp[[i]]=AnalyzeRules[files[[i]],pn];
   ];
   (*temp comes as a list of pairs*)
+  If[temp=={},
+    temp={{},{}};
+  ];
   temp=Transpose[temp];
   temp=Flatten[##,1]&/@temp;
 (*  temp = Flatten[AnalyzeRules[##,pn]& /@ FileNames[], 1];*)
