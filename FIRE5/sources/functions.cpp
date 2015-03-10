@@ -547,8 +547,9 @@ void generate_ibps(point* p,const unsigned int pos,const unsigned int neg,vector
 
                     r.push_back(pr);
                 }
-
-                if (over(degree((*itr)->get_vector()),IBPdegree[i])) break;
+		
+		if (!common::all_ibps)
+		  if (over(degree((*itr)->get_vector()),IBPdegree[i])) break;
             }
         }
 

@@ -1305,6 +1305,10 @@ file = fopen(filename,"r");
 	    common::memory_db=true;
 	    cout<<"Active databases will be stored in RAM"<<endl;
         } else
+	if (str.substr(0,7)=="#allIBP") {
+	    common::all_ibps=true;
+	    cout<<"Using all IBPs"<<endl;
+        } else
 	if (str.substr(0,7)=="#nolock") {
 	    common::nolock=true;
 	    cout<<"The database will not be locked"<<endl;

@@ -12,6 +12,8 @@
  */
 
 bool common::nolock=false;
+bool common::all_ibps=false;
+
 
 int common::virtual_sector=0;
 bool common::autoopen=true;
