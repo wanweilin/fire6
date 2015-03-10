@@ -141,7 +141,7 @@ Prepare;
 PrepareIBP;
 IBP;
 Burn;
-a;
+a;Y;Ym;
 G;
 ClearTables;
 AutoDetectRestrictions;
