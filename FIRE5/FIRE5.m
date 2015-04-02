@@ -148,6 +148,7 @@ AutoDetectRestrictions;
 Parallel;
 TransformRules;j;jRules;xxx;
 SaveTables;LoadTables;SaveData;DumpSaveData;LoadData;
+IBPSector;
 
 {ProblemNumber,ExampleDimension, SBasis0L, SBasis0D, SBasis0C, SBasisL, SBasisD,
           SBasisA, SBasisH, SBasisO, SBasisC, SBasisS, SBasisR, 
