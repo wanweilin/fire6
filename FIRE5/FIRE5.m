@@ -3458,7 +3458,7 @@ MyInversePermutation[x_] :=
  Table[Position[x, i][[1]][[1]], {i, Length[x]}]
 
 
-
+MyPermutationProduct[x_, y_] := Table[y[[x[[i]]]], {i, Length[x]}]
 
 
 
@@ -3507,7 +3507,7 @@ If[Head[Problems]===Symbol,
        H[Expand[upc],Expand[fpc],Table[##[[2]][[temp[[i]]]], {i, Length[vs]}]]
 
 ]
-       ), ##})&,corners];
+       ), {##,temp}})&,corners];
 (*Print[functions];*)
 result=  Reap[Sow[##[[2]], ##[[1]]] & /@ functions, _, If[({##}[[1]])===H[0,0,0],Append[({##}[[2]]),G[Infinity]],({##}[[2]])] &][[2]];
 Print["Input: ",Length[listt],", output: ",Length[DeleteCases[result,{__,G[Infinity]}]]];
@@ -3515,16 +3515,26 @@ result
   ]
 
 
-FindRules[listt_] := Module[{temp},
+FindRules[listt_,permutation_:False] := Module[{temp},
   temp = FindEquivalents[listt];
   temp = Select[temp, (Length[##] > 1) &];
-  temp = Sort[##, HigherPair] & /@ temp;
+  temp = Sort[##, HigherPair[{##}[[1,1]],{##}[[2,1]]]&] & /@ temp;
   temp = {Drop[##, -1], Table[Last[##], {Length[##] - 1}]} & /@ temp;
   temp = Transpose /@ temp;
   temp = Flatten[temp, 1];
-  temp = Apply[Rule, temp, {1}];
-  temp = Apply[G, temp, {2}];
-  Replace[temp,G[Infinity]->0,{2}]
+  temp = Apply[Append, temp, {2}];
+  If[permutation,
+  Print[temp];
+    temp = Map[{Drop[##[[1]],-1],Append[Drop[##[[2]],-1],MyPermutationProduct[MyInversePermutation[##[[2,3]]],##[[1,3]]]]}&,temp,{1}];    
+    temp = Apply[Rule, temp, {1}];
+    temp = Apply[G, temp, {2}];
+    Replace[temp,G[Infinity]->0,{2}]  
+  ,
+    temp = Map[{Drop[##[[1]],-1],Drop[##[[2]],-1]}&,temp,{1}];
+    temp = Apply[Rule, temp, {1}];
+    temp = Apply[G, temp, {2}];
+    Replace[temp,G[Infinity]->0,{2}]
+  ]
 ]
 
   
