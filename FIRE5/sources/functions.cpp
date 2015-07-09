@@ -606,7 +606,7 @@ void mark_master_integrals(point* Corner,const unsigned int pos,const unsigned i
                 set<point*> p_refs=level_points(Corner,pos-1,neg-1);
 
                 for (set<point*>::iterator pitr=p_refs.begin();pitr!=p_refs.end();++pitr) {
-                    if (((*pitr)->is_empty()) && (masters.find(*pitr)==masters.end())) {
+                    if ((p_is_empty(*pitr)) && (masters.find(*pitr)==masters.end())) {
 
                         masters.insert(*pitr);
                     }
@@ -743,7 +743,7 @@ if (common::threads_number==1) {
         vector<pair<vector<pair<vector<t_index>,pair<short,bool> > >,vector<pair<string,vector<pair<vector<t_index>, short> > > > > > lbasis=litr->second;
         for (ivpl_counter=ivpl.begin();ivpl_counter!=ivpl.end();++ivpl_counter) {
             point* p=*ivpl_counter;
-            if ((!p->is_empty()) || (masters.find(p)!=masters.end())) continue;
+            if ((!p_is_empty(p)) || (masters.find(p)!=masters.end())) continue;
             vector<t_index> y=p->get_vector();
             bool made_table=false;
             for (vector<pair<vector<pair<vector<t_index>,pair<short,bool> > >,vector<pair<string,vector<pair<vector<t_index>, short> > > > > >::iterator ritr=lbasis.begin();ritr!=lbasis.end();++ritr) {
@@ -874,7 +874,7 @@ map<pair<unsigned short,unsigned short>,pair<vector<t_index>,vector<pair<vector<
         for (ivpl_counter=ivpl.begin();ivpl_counter!=ivpl.end();++ivpl_counter) {
             point* p=*ivpl_counter;
        //     cout<<*p<<endl;
-            if ((!p->is_empty()) || (masters.find(p)!=masters.end())) continue;
+            if ((!p_is_empty(p)) || (masters.find(p)!=masters.end())) continue;
             //point* p=*it;
             //cout<<*p<<endl;
             //cout<<working.size()<<endl;
@@ -1047,7 +1047,7 @@ map<pair<unsigned short,unsigned short>,pair<vector<t_index>,vector<pair<vector<
         }
          for (ivpl_counter=ivpl.begin();ivpl_counter!=ivpl.end();++ivpl_counter) {
             point* p=*ivpl_counter;
-            if ((!p->is_empty()) || (masters.find(p)!=masters.end())) continue;
+            if ((!p_is_empty(p)) || (masters.find(p)!=masters.end())) continue;
             bool made_table=false;
             vector<t_index> y=p->get_vector();
 
@@ -1255,8 +1255,8 @@ map<pair<unsigned short,unsigned short>,pair<vector<t_index>,vector<pair<vector<
                 bool done=true;
                 for (ivpl_counter=ivpl.begin();ivpl_counter!=ivpl.end();++ivpl_counter) {
                     point* p =*ivpl_counter;
-                    if (!p->is_empty()) {
-                        vector<point *> monoms=p_get_monoms(p);
+		    vector<point *> monoms=p_get_monoms(p);
+		    if (!monoms.empty()) {                        
                         for (vector<point *>::iterator mitr=monoms.begin();mitr!=monoms.end();++mitr) if((*mitr)->s_number()==ssector_number) ivpl.insert(ivpl_counter,(*mitr));
                     } else
                     if (masters.find(p)==masters.end()) {
@@ -1271,8 +1271,9 @@ map<pair<unsigned short,unsigned short>,pair<vector<t_index>,vector<pair<vector<
                     bool done=true;
                     for (ivpl_counter=ivpl.begin();ivpl_counter!=ivpl.end();++ivpl_counter) {
                         point* p =*ivpl_counter;
-                        if (!p->is_empty()) {
-                            vector<point *> monoms=p_get_monoms(p);
+			vector<point *> monoms=p_get_monoms(p);
+                        if (!monoms.empty()) {
+                            
                             for (vector<point *>::iterator mitr=monoms.begin();mitr!=monoms.end();++mitr) {
 
                                 if((*mitr)->s_number()==ssector_number) ivpl.insert(ivpl_counter,(*mitr));
@@ -1312,8 +1313,9 @@ map<pair<unsigned short,unsigned short>,pair<vector<t_index>,vector<pair<vector<
                 bool done=true;
                 for (ivpl_counter=ivpl.begin();ivpl_counter!=ivpl.end();++ivpl_counter) {
                     point* p =*ivpl_counter;
-                    if (!p->is_empty()) {
-                        vector<point *> monoms=p_get_monoms(p);
+		    vector<point *> monoms=p_get_monoms(p);
+                    if (!monoms.empty()) {
+                        
                         for (vector<point *>::iterator mitr=monoms.begin();mitr!=monoms.end();++mitr) if((*mitr)->s_number()==ssector_number) ivpl.insert(ivpl_counter,(*mitr));
                     } else
                     if (masters.find(p)==masters.end()) {
@@ -1480,7 +1482,8 @@ void clear_on_substitutions(int clev,int last_level) {
                                             // call back function for an existing record
                                             const char* visit_full(const char* kbuf, size_t ksiz, const char* vbuf, size_t vsiz, size_t *sp) {
                                                 point* test= *((point **) kbuf);
-                                                if ((!test->is_empty())
+						
+						if ((vsiz!=0) && (((unsigned short *)vbuf)[0]!=0) 
                                                     //&& (static_s.find(test)==static_s.end())
                                                     && (test->needed_up_to_level()<=visitor_last_level)) {
                                                     delete test;
@@ -2033,21 +2036,21 @@ set<point*,indirect_more> expressed_by(const set<point*,indirect_more>& in,const
                 break;
             }
 
-            if (!p->is_empty()) {
-
-                if (return_all) tested.insert(p);
-		
-		if (!return_all) {
+            if (!return_all) {
 		   int s_number=p->s_number();
 		   if (s_number!=last_s_number) {
 		      if (last_s_number!=-1) close_database(common::points+last_s_number,last_s_number);
 		      if (!(common::points_open[s_number])) open_database(common::points+s_number,common::msiz,s_number);
 		      last_s_number=s_number;
 		   }
-		}  
+	    }  
 		
-		
-                vector<point *> monoms=p_get_monoms(p);
+	    vector<point *> monoms=p_get_monoms(p);	
+            
+            if (!p_is_empty(p)) {
+
+                if (return_all) tested.insert(p);		
+                
                 for (vector<point *>::iterator mitr=monoms.begin();mitr!=monoms.end();++mitr) {
                     if ((*mitr)!=p) {
                         if ((sector==NULL) || !(*((*mitr))<**sector)) {
@@ -2152,7 +2155,7 @@ point* apply_table(int thread_number,string& s,vector<point*>& m,bool* changed,p
                 point* p=*itr;
 
 
-                if (((pp!=NULL) && *(p)<*(*pp)) || p->is_empty() || ((save!=NULL) && p==*save)) {
+                if (((pp!=NULL) && *(p)<*(*pp)) || p_is_empty(p) || ((save!=NULL) && p==*save)) {
                     s1+=s.substr(pos,next-pos+1);
                     m1.push_back(p);
                 }
@@ -2214,10 +2217,12 @@ void pass_back(int thread_number,const set<point*,indirect_more>& cur_set,point*
     for (set<point*,indirect_more>::reverse_iterator itr=cur_set.rbegin();itr!=cur_set.rend();++itr) {
         point* p=*itr;
         if ((pp!=NULL) && *(p)<*(*pp)) continue;
-        if (!p->is_empty()) {
-            string s;
-            vector<point*> m;
-            p_get(p,s,m);
+	
+	string s;
+        vector<point*> m;
+        p_get(p,s,m);
+            	
+        if (!m.empty()) {
             bool changed=false;
             apply_table(thread_number,s,m,&changed,pp,&p,virts_number,ivpl,ivpl_counter);
             if (changed) p_set(p,s,m);

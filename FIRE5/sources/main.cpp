@@ -109,25 +109,27 @@ vector<point*> empty_vector;
 string empty_string="";
 for (set<point*,indirect_more>::iterator itr=points.begin();itr!=points.end();++itr) {
 
-    if ((*itr)->is_empty()) {
-        masters.insert(*itr);
-    } else {
-        int s_number=(*itr)->s_number();
-        if (s_number!=last_s_number) {
+  
+    int s_number=(*itr)->s_number();
+    if (s_number!=last_s_number) {
             if (last_s_number!=-1)
                 close_database(common::points+last_s_number,last_s_number);
             if (!(common::points_open[s_number])) {
                 open_database(common::points+s_number,common::msiz,s_number);
             }
             last_s_number=s_number;
-        }
+    }
 
-        string s;
-        vector<point*> m;
-        p_get(*itr,s,m);
+    string s;
+    vector<point*> m;
+    p_get(*itr,s,m);
+       
+    if (m.empty()) {
+        masters.insert(*itr);
+    } else {        
         p_set_temp(*itr,s,m);
         for (vector<point*>::iterator itr2=m.begin();itr2!=m.end();++itr2) {
-            if ((*itr2)->is_empty()) {
+            if (!((**itr2)==(**itr))) {
                 masters.insert(*itr2);
                 p_set_temp(*itr2,empty_string,empty_vector);
             }

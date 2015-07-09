@@ -56,6 +56,7 @@ void eq_set(equation*,const string&,const vector<point*>&);
 
 
 void p_free(point*);
+bool p_is_empty(point*);
 void p_get(point*,string&,vector<point*>&);
 void p_set(point*,const string&,const vector<point*>&);
 vector<point*> p_get_monoms(point *);

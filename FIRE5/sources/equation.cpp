@@ -38,8 +38,7 @@ void eq_free(equation* eq) {
 
 // get monoms from a point (Feynman integral). database access used
 vector<point*> p_get_monoms(point* p) {
-    vector<point*> result;
-    if (p->is_empty()) {return result;}
+    vector<point*> result;    
 
     bool was_closed=false;
     if (!(common::points_open[p->s_number()])) {
@@ -56,13 +55,20 @@ vector<point*> p_get_monoms(point* p) {
 
     size_t size;
     char* res=(char *)kcdbget(common::points[p->s_number()],(const char*)&p,8,&size);
+    
+    if (res==NULL) {
+        if (kcdbecode(common::points[p->s_number()])!=KCENOREC) {
+                cerr<<p->s_number()<<*p<<((string)kcdbemsg(common::points[p->s_number()]))<<endl;
+	      throw 1;
+	}
+	return result;
+              
+    }
+    
     unsigned short len=((unsigned short *)res)[0];
     result.reserve(len);
 
-    if (res==NULL) {
-        cerr<<*p<<(kcdbecode(common::points[p->s_number()]))<<endl;
-        throw 1;
-    }
+    
     for (unsigned int i=0;i!=len;++i) {result.push_back(((point **)(res+2))[i]);}
     kcfree(res);
     if (p!=result.back()) {
@@ -80,9 +86,43 @@ vector<point*> p_get_monoms(point* p) {
 
 }
 
+
+//checks whether a point is empty in the database (no entry or 0-length monom)
+bool p_is_empty(point* p) {
+    bool was_closed=false;
+    if (!(common::points_open[p->s_number()])) {
+        open_database(common::points+p->s_number(),common::msiz,p->s_number());
+        was_closed=true;
+        if ((!common::autoopen) && (common::autoopen_counter>=0)) {
+            cout<<"WARNING: HAD TO AUTOOPEN DATABASE "<<p->s_number()<<endl;
+            common::autoopen_counter--;
+	}
+    }
+    
+        size_t size;
+        char* res=(char *)kcdbget(common::points[p->s_number()],(const char*)&p,8,&size);
+        if (res==NULL) {
+	  if (kcdbecode(common::points[p->s_number()])!=KCENOREC) {
+                cerr<<p->s_number()<<*p<<((string)kcdbemsg(common::points[p->s_number()]))<<endl;
+	      throw 1;
+	  }
+	  return true;
+        }
+        unsigned short len=((unsigned short *)res)[0];
+	
+	kcfree(res);
+	
+	if (len==0) return true;
+	
+	return false;
+  
+	
+}
+
+
 // get monoms and coefficients from a point (Feynman integral). database access used
 void p_get(point* p,string& s,vector<point*>& m) {
-    if (p->is_empty()) {m.clear();s="";return;}
+    
     bool was_closed=false;
     if (!(common::points_open[p->s_number()])) {
         open_database(common::points+p->s_number(),common::msiz,p->s_number());
@@ -97,10 +137,16 @@ void p_get(point* p,string& s,vector<point*>& m) {
            size_t size;
         char* res=(char *)kcdbget(common::points[p->s_number()],(const char*)&p,8,&size);
         if (res==NULL) {
+	  if (kcdbecode(common::points[p->s_number()])!=KCENOREC) {
                 cerr<<p->s_number()<<*p<<((string)kcdbemsg(common::points[p->s_number()]))<<endl;
-            throw 1;
+	      throw 1;
+	  }
+	  m.clear();s="";return;
         }
         unsigned short len=((unsigned short *)res)[0];
+	
+	if (len==0) {m.clear();s="";kcfree(res);return;} // empty point
+	
         m.reserve(len);
         for (unsigned int i=0;i!=len;++i) {m.push_back(((point **)(res+2))[i]);}
         char* buf=res+2+(len*sizeof(point*));
@@ -130,14 +176,13 @@ void p_set(point* p,const string& s,const vector<point*>& m) {
         }
     }
     
-        if (p->is_empty()) {
-            __sync_fetch_and_add(&common::eqs_cur,1);
-            __sync_fetch_and_add(&common::eqs_total,1);
-            common::eqs_max=max(common::eqs_max,common::eqs_cur);
-            __sync_fetch_and_add(common::entries+p->s_number(),1);    
-        }
+
         if (m.size()==0) {
             p->needed_and_level=  (p->needed_and_level&(unsigned char)127)|((unsigned char)128);
+	    // I think this should not happen (setting with an empty monom)
+	    cout<<"Point became empty!"<<endl;
+	    throw 1;
+	    
         } else {
             p->needed_and_level=  (p->needed_and_level&(unsigned char)127);
             char* buf=(char *)malloc(2+(m.size()*sizeof(point*))+s.size()+1);
@@ -154,11 +199,15 @@ void p_set(point* p,const string& s,const vector<point*>& m) {
             strncpy(buf+2+(m.size()*sizeof(point*)),s.c_str(),s.size());
             buf[2+m.size()*sizeof(point*)+s.size()]='\0';
 
+            // bad solution. can't we really get and set???
+            if (p_is_empty(p)) {
+	      __sync_fetch_and_add(&common::eqs_cur,1);
+	      __sync_fetch_and_add(&common::eqs_total,1);
+	      common::eqs_max=max(common::eqs_max,common::eqs_cur);
+	      __sync_fetch_and_add(common::entries+p->s_number(),1);    
+	    }
+            
             if (!kcdbset(common::points[p->s_number()],(const char*)&p,8,buf,2+m.size()*sizeof(point*)+s.size())) {
-                if (kcdbecode(common::points[p->s_number()])==KCEDUPREC) {
-                    cerr<<"Unexpected database entry!"<<endl;
-                    throw 1;
-                }
                     cerr<<"Can't write"<<endl;
                     throw 1;
             }
@@ -177,15 +226,22 @@ void p_set(point* p,const string& s,const vector<point*>& m) {
 // remove point data
 void p_free(point* p) {
   if (p!=NULL) {
-        if (!p->is_empty()) {
-            if (!(common::points_open[p->s_number()])) {
+	if (!(common::points_open[p->s_number()])) {
                 cout<<"Database for sector "<<p->s_number()<<" is closed!"<<endl;
                 throw 1;
-            }
-            if (!kcdbremove(common::points[p->s_number()],(const char*)&p,8)) {cerr<<"Can't remove"<<endl;throw 1;}
-            __sync_fetch_and_add(&common::eqs_cur,-1);
-            __sync_fetch_and_add(common::entries+p->s_number(),-1);
         }
+            
+        if (!kcdbremove(common::points[p->s_number()],(const char*)&p,8)) {
+	
+	      if (kcdbecode(common::points[p->s_number()])!=KCENOREC) {
+		 cerr<<"Can't remove"<<endl;throw 1;
+	      } 	    	      
+	      
+	} else {
+	      __sync_fetch_and_add(&common::eqs_cur,-1);
+	      __sync_fetch_and_add(common::entries+p->s_number(),-1);
+	}
+        
         delete p;
         p=NULL;
   }
