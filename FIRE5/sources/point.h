@@ -95,7 +95,7 @@ class point{
     }
     
     // the level of the point
-    int level() {return (needed_and_level&(unsigned char)15);}
+    int level(); //{return (needed_and_level&(unsigned char)15);}
 
     // get the real point indices
     vector<t_index> get_vector() const;

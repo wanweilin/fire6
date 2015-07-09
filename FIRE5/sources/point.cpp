@@ -28,6 +28,10 @@ point::point() {
 }
 
 
+int point::level() {
+    return positive_index(common::sectors.find(common::global_pn)->second[s_number()]);
+}
+
 /* main point constructor by a vector v 
  * if v is longer, ther sector_number can't find it and returns 1, hence it is a special point
  */
