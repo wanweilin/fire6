@@ -41,6 +41,15 @@ int static_last_level;
 set<point*,indirect_more> set_this_level;
 set<point*,indirect_more>::iterator set_this_level_itr;
 
+
+// !!!!!!!!!!!!!!!!!
+// we will be using this set instead now
+set<unsigned short> sector_set_this_level;
+set<unsigned short>::reverse_iterator sector_set_this_level_itr;
+
+
+
+
 // counts substitution points
 int64_t total_substituted=0;
 
@@ -1860,6 +1869,28 @@ for (map<unsigned short,set<point*> >::iterator itr=needed_lower.begin();itr!=ne
             bool inlsectorsbool=(inlsectors==0);
             inlsectors--;
 
+	    
+	    //  !!!!!!!!!!!!!!!!!!!
+	    //  here we have to prepare the list of sectors in current level
+	    
+	    sector_set_this_level.clear();
+	    
+	    map<unsigned short,vector<vector<t_index> > >::iterator local_sectors=common::sectors.find(common::global_pn);
+	    
+	    for (unsigned short test_sector = 2; test_sector <= common::max_sector; ++ test_sector) {
+		vector<t_index> ssector=local_sectors->second[test_sector];
+		unsigned short current_level = 0;
+		for (vector<t_index>::iterator itr = ssector.begin(); itr!=ssector.end(); ++itr) {
+		  if (*itr==1) ++current_level;
+		}
+		if ((inlsectorsbool==in_lsectors(test_sector)) && (current_level == last_level)) {   // we need to check sector level here
+		   sector_set_this_level.insert(test_sector);		  
+		}	      
+	    }
+	    
+	    
+	    sector_set_this_level_itr = sector_set_this_level.rbegin();
+	    
 
          //   cout<<"Preparing set for this level"<<endl;
             kyotocabinet::PolyDB* pdb = (kyotocabinet::PolyDB*)point::pdbhandle;
