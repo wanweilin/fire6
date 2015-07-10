@@ -697,7 +697,37 @@ map<unsigned short,set<point*> > Laporta(void* par) {
 
         unsigned short ssector_number=((Laporta_params*) par)->sector_number;
 
-        set<point*>* needed=&(((Laporta_params*) par)->needed);
+        //set<point*>* needed=&(((Laporta_params*) par)->needed);
+	
+		
+
+	kyotocabinet::PolyDB* pdb = (kyotocabinet::PolyDB*)common::points[ssector_number];
+        kyotocabinet::HashDB* hdb = (kyotocabinet::HashDB*)pdb->db_;
+
+
+        class VisitorImpl : public kyotocabinet::DB::Visitor {
+              // call back function for an existing record
+              const char* visit_full(const char* kbuf, size_t ksiz, const char* vbuf, size_t vsiz, size_t *sp) {
+                     point* test= *((point **) kbuf);
+		     needed.insert(test);
+		     return NOP;
+               }
+               // call back function for an empty record space
+               const char* visit_empty(const char* kbuf, size_t ksiz, size_t *sp) {
+                     return NOP;
+               }
+	       public:                                            
+                  set<point*> needed;
+         } visitor;
+
+         if (!pdb->iterate(&visitor, false)) {
+               cerr << "Iterate error on Laporta start: " << ssector_number << endl;
+               throw 1;
+         }
+	
+	 set<point*>* needed = &visitor.needed;
+	
+	
         set<point*> masters;
 
        map<unsigned short,vector<vector<t_index> > >::iterator local_sectors=common::sectors.find(common::global_pn);

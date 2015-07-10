@@ -198,6 +198,9 @@ void p_set(point* p,const string& s,const vector<point*>& m) {
             buf[2+m.size()*sizeof(point*)+s.size()]='\0';
 
             // bad solution. can't we really get and set???
+            
+            // need cursor here!!!!!!
+            
             if (p_is_empty(p) && (m.size()!=0)) {
 	      __sync_fetch_and_add(&common::eqs_cur,1);
 	      __sync_fetch_and_add(&common::eqs_total,1);
