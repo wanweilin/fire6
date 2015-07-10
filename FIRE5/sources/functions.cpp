@@ -37,13 +37,9 @@ set<unsigned short>::iterator static_needed_sectors_itr;
 // lowest level
 int static_last_level;
 
-// points needed in the current sector
-set<point*,indirect_more> set_this_level;
-set<point*,indirect_more>::iterator set_this_level_itr;
 
 
-// !!!!!!!!!!!!!!!!!
-// we will be using this set instead now
+// list of sectors of this level
 set<unsigned short> sector_set_this_level;
 set<unsigned short>::reverse_iterator sector_set_this_level_itr;
 
@@ -1718,9 +1714,10 @@ void* Laporta_wrapper(void * par) {
 
     while (true) {
         pthread_mutex_lock(&main_mutex);
-            if (set_this_level_itr==set_this_level.end()) break;
-            test_sector=(*set_this_level_itr)->s_number();
-
+	    if (sector_set_this_level_itr==sector_set_this_level.rend()) break;
+	    test_sector=(*sector_set_this_level_itr);
+	
+            
             cout<<"STARTING THREAD "<<thread_ready<<" for {"<<common::global_pn<<",";
             print_vector(common::sectors.find(common::global_pn)->second[test_sector]);
                     cout<<"} "<<test_sector<<endl;
@@ -1730,16 +1727,8 @@ void* Laporta_wrapper(void * par) {
 
             params[thread_ready].sector_number=test_sector;
             params[thread_ready].thread_number=thread_ready;
-            params[thread_ready].needed.clear();
-
-            set<point*,indirect_more>::iterator llitr2=set_this_level_itr;
-            while (llitr2!=set_this_level.end()) {
-                if ((*llitr2)->s_number()==test_sector) ++llitr2; else break;
-            }
-
-            params[thread_ready].needed.insert(set_this_level_itr,llitr2);
-
-            set_this_level_itr=llitr2;
+            
+	    ++sector_set_this_level_itr;
 
         pthread_mutex_unlock(&main_mutex);
 
@@ -1883,7 +1872,7 @@ for (map<unsigned short,set<point*> >::iterator itr=needed_lower.begin();itr!=ne
 		for (vector<t_index>::iterator itr = ssector.begin(); itr!=ssector.end(); ++itr) {
 		  if (*itr==1) ++current_level;
 		}
-		if ((inlsectorsbool==in_lsectors(test_sector)) && (current_level == last_level)) {   // we need to check sector level here
+		if ((inlsectorsbool==in_lsectors(test_sector)) && (current_level == last_level) && ehandle_has_local[test_sector]) { 
 		   sector_set_this_level.insert(test_sector);		  
 		}	      
 	    }
@@ -1892,45 +1881,7 @@ for (map<unsigned short,set<point*> >::iterator itr=needed_lower.begin();itr!=ne
 	    sector_set_this_level_itr = sector_set_this_level.rbegin();
 	    
 
-         //   cout<<"Preparing set for this level"<<endl;
-            kyotocabinet::PolyDB* pdb = (kyotocabinet::PolyDB*)point::pdbhandle;
-
-            class VisitorImpl : public kyotocabinet::DB::Visitor {
-                const char* visit_full(const char* kbuf, size_t ksiz, const char* vbuf, size_t vsiz, size_t *sp) {
-                    point** pppoint= ((point **) vbuf);
-                    if ((level==(*pppoint)->level()) &&
-                        (inlsectorsbool==in_lsectors((*pppoint)->s_number()) ) &&
-                        ((*pppoint)->is_needed())
-                    ) {
-                        set_this_level.insert(*pppoint);
-                    }
-                    return NOP;
-                }
-                const char* visit_empty(const char* kbuf, size_t ksiz, size_t *sp) {
-                    return NOP;
-                }
-                public:
-                set<point*,indirect_more> set_this_level;
-                unsigned short level;
-                bool inlsectorsbool;
-            } visitor;
-
-            visitor.level=last_level;
-            visitor.inlsectorsbool=inlsectorsbool;
-
-
-            if (!pdb->iterate(&visitor, false)) {
-                cerr << "iterate error: " << 0 << endl;
-                throw 1;
-            }
-            set_this_level.clear();
-            set_this_level.insert(visitor.set_this_level.begin(),visitor.set_this_level.end());
-            visitor.set_this_level.clear();
-
-            if (set_this_level.empty()) continue;
-
-            set_this_level_itr=set_this_level.begin();
-            cout<<"Prepared set for level "<<last_level<<"."<<inlsectors+1<<" ("<<set_this_level.size()<<")"<<endl;
+	    cout<<"Prepared set for level "<<last_level<<"."<<inlsectors+1<<" ("<<"?"<<")"<<endl;
 
 
 
