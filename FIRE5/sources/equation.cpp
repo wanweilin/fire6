@@ -71,7 +71,7 @@ vector<point*> p_get_monoms(point* p) {
     
     for (unsigned int i=0;i!=len;++i) {result.push_back(((point **)(res+2))[i]);}
     kcfree(res);
-    if (p!=result.back()) {
+    if ((len!=0) && (p!=result.back())) {
         cerr<<"get_monoms error"<<endl;
         cerr<<*p<<endl;
         cerr<<result.size()<<endl;
@@ -152,7 +152,7 @@ void p_get(point* p,string& s,vector<point*>& m) {
         char* buf=res+2+(len*sizeof(point*));
         s=(string)buf;
         kcfree(res);
-        if (p!=m.back()) {
+        if ((len!=0) && (p!=m.back())) {
             cerr<<"p_get error"<<endl;
             cerr<<*p<<endl;
             cerr<<m.size()<<endl;
@@ -179,17 +179,15 @@ void p_set(point* p,const string& s,const vector<point*>& m) {
 
         if (m.size()==0) {
             p->needed_and_level=  (p->needed_and_level&(unsigned char)127)|((unsigned char)128);
-	    // I think this should not happen (setting with an empty monom)
-	    cout<<"Point became empty!"<<endl;
-	    throw 1;
-	    
         } else {
             p->needed_and_level=  (p->needed_and_level&(unsigned char)127);
+	}    
+	    
             char* buf=(char *)malloc(2+(m.size()*sizeof(point*))+s.size()+1);
             unsigned int i=0;
             ((unsigned int*)buf)[0]=m.size();
             for(vector<point*>::const_iterator itr=m.begin();itr!=m.end();++itr) {((point **)(buf+2))[i]=*itr;++i;}
-            if (p!=m.back()) {
+            if ((m.size()!=0) && (p!=m.back())) {
                 cerr<<"p_set error"<<endl;
                 cerr<<*p<<endl;
                 cerr<<m.size()<<endl;
@@ -200,7 +198,7 @@ void p_set(point* p,const string& s,const vector<point*>& m) {
             buf[2+m.size()*sizeof(point*)+s.size()]='\0';
 
             // bad solution. can't we really get and set???
-            if (p_is_empty(p)) {
+            if (p_is_empty(p) && (m.size()!=0)) {
 	      __sync_fetch_and_add(&common::eqs_cur,1);
 	      __sync_fetch_and_add(&common::eqs_total,1);
 	      common::eqs_max=max(common::eqs_max,common::eqs_cur);
@@ -216,7 +214,7 @@ void p_set(point* p,const string& s,const vector<point*>& m) {
                 reopen_database(common::points+p->s_number(),common::msiz,p->s_number());
             }
             free(buf);
-        }
+        
 
         if (was_closed) {
             close_database(common::points+p->s_number(),p->s_number());

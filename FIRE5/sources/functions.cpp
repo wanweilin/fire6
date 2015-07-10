@@ -657,15 +657,35 @@ int timeval_subtract (timeval *result,timeval* x,timeval* y)
      }
 
 
+     
+     
+     
+// adding the point to the list of needed in lower sectors     
+void add_needed_lower(map<unsigned short,set<point*> >& needed_lower,point* p,unsigned short current_sector) {
+    unsigned short new_sector = p->s_number();
+    if (new_sector == current_sector) return;
+    map<unsigned short,set<point*> >::iterator itr = needed_lower.find(new_sector);
+    if (itr==needed_lower.end()) {
+	set<point*> s;
+	s.insert(p);
+	needed_lower.insert(make_pair<unsigned short,set<point*> >(new_sector,s));
+    } else {
+        itr->second.insert(p);               
+    }
+  
+}
+     
+     
+     
 /* main worker in a sector
  * tries different methods
  * such as searching for an sbasis or lbases
  * if nothing uses Laporta
  */
 
-void* Laporta(void* par) {
+map<unsigned short,set<point*> > Laporta(void* par) {
 
-
+	map<unsigned short,set<point*> > needed_lower;
 
 
 
@@ -700,8 +720,7 @@ void* Laporta(void* par) {
         }
 
         needed->insert(Corner);
- //       Corner->set_needed();
-
+ 
 
 
         set<point*,indirect_more> ivpl;
@@ -837,6 +856,7 @@ if (common::threads_number==1) {
                     for (int j=0;j!=mr1.size();++j) {
                         point* new_p=mr1[j];
                         (mr1[j])->set_needed(p->level(),p->s_number());
+			add_needed_lower(needed_lower,mr1[j],p->s_number());
                         ehandle_has_local[mr1[j]->s_number()]=true;
                         if ((mr1[j]!=p) && (mr1[j]->s_number()==ssector_number)) {
                             ivpl.insert(ivpl_counter,mr1[j]);
@@ -863,7 +883,7 @@ if (common::threads_number==1) {
         sync_test(thread_number,true);
 
 
-        return NULL;
+        return needed_lower;
     }
 
 
@@ -1008,6 +1028,7 @@ map<pair<unsigned short,unsigned short>,pair<vector<t_index>,vector<pair<vector<
             for (int j=0;j!=mr1.size();++j) {
                 point* new_p=mr1[j];
                 (mr1[j])->set_needed(p->level(),p->s_number());
+		add_needed_lower(needed_lower,mr1[j],p->s_number());
                 ehandle_has_local[mr1[j]->s_number()]=true;
                 if ((mr1[j]!=p) && (mr1[j]->s_number()==ssector_number)) {
                     ivpl.insert(ivpl_counter,mr1[j]);
@@ -1019,7 +1040,7 @@ map<pair<unsigned short,unsigned short>,pair<vector<t_index>,vector<pair<vector<
         clear_sector(ssector_number);
         sync_test(thread_number,true);
 
-        return NULL;
+        return needed_lower;
     }
     //cout<<"Going on"<<endl;
 
@@ -1109,6 +1130,7 @@ map<pair<unsigned short,unsigned short>,pair<vector<t_index>,vector<pair<vector<
                     p_set(p,sr1,mr1);
                     for (int j=0;j!=mr1.size();++j) {
                         (mr1[j])->set_needed(p->level(),p->s_number());
+			add_needed_lower(needed_lower,mr1[j],p->s_number());
                         ehandle_has_local[mr1[j]->s_number()]=true;
                         if ((mr1[j]!=p) && (mr1[j]->s_number()==ssector_number)) {
                             //ivpl.push_back(mr1[j]);
@@ -1129,7 +1151,7 @@ map<pair<unsigned short,unsigned short>,pair<vector<t_index>,vector<pair<vector<
         clear_sector(ssector_number);
         sync_test(thread_number,true);
 
-        return NULL;
+        return needed_lower;
     }
 // ok, back to Laporta
 
@@ -1156,7 +1178,7 @@ map<pair<unsigned short,unsigned short>,pair<vector<t_index>,vector<pair<vector<
         common::db_size1[ssector_number]=realsize(common::points[ssector_number]);
         sync_test(thread_number,true);
 
-        return NULL;
+        return needed_lower;
     }
 
     int max_sum=(*levels.rbegin())[0]+(*levels.rbegin())[1];
@@ -1278,6 +1300,7 @@ map<pair<unsigned short,unsigned short>,pair<vector<t_index>,vector<pair<vector<
 
                                 if((*mitr)->s_number()==ssector_number) ivpl.insert(ivpl_counter,(*mitr));
                                 (*mitr)->set_needed(p->level(),p->s_number());
+				add_needed_lower(needed_lower,*mitr,p->s_number());
                                 ehandle_has_local[(*mitr)->s_number()]=true;
                             }
                         } else {
@@ -1291,7 +1314,7 @@ map<pair<unsigned short,unsigned short>,pair<vector<t_index>,vector<pair<vector<
                     clear_sector(ssector_number);
                     sync_test(thread_number,true);
 
-                    return NULL;
+                    return needed_lower;
                 }
 
 
@@ -1685,7 +1708,7 @@ void* Laporta_wrapper(void * par) {
         timeval start_timeA,stop_timeA;
         gettimeofday(&start_timeA,NULL);
 
-        Laporta((void*) (&(params[thread_ready])));
+        map<unsigned short,set<point*> > needed_lower = Laporta((void*) (&(params[thread_ready])));
 
         gettimeofday(&stop_timeA,NULL);
 
@@ -1698,6 +1721,26 @@ void* Laporta_wrapper(void * par) {
             to_remove.insert(params[thread_ready].sector_number);
             set<unsigned short> to_remove_now;
             to_remove_now.insert(to_remove.begin(),to_remove.end());
+	    
+	    
+	    
+	    
+	    for (map<unsigned short,set<point*> >::iterator itr=needed_lower.begin();itr!=needed_lower.end();++itr) {      
+	      //cout<<itr->first<<endl;
+	      open_database(common::points+(itr->first),common::msiz,(itr->first));
+	      string s="";
+	      vector<point*> m;
+	      for (set<point*>::iterator itr2 = itr->second.begin(); itr2 != itr->second.end(); ++itr2) {
+		p_set(*itr2,s,m); 	    
+	      }      
+	      close_database(common::points+(itr->first),(itr->first));
+	    }
+	
+	    
+	    
+	    
+	    
+	    
         pthread_mutex_unlock(&main_mutex);
 
         if (pthread_mutex_trylock(&clearing_mutex)==0) {  //nobody else is clearing
@@ -1758,15 +1801,24 @@ double start=clock();
 
 threads_running=0;
 
-
+map<unsigned short,set<point*> > needed_lower;
 
 vector<bool>& ehandle_has_local=common::ehandle_has.find(common::global_pn)->second;
 for (set<point*>::iterator itr=s.begin();itr!=s.end();++itr) {
         (*itr)->set_needed((*itr)->level()+6,(*itr)->s_number());
+	add_needed_lower(needed_lower,*itr,0);
         ehandle_has_local[(*itr)->s_number()]=true;
 }
 
-
+for (map<unsigned short,set<point*> >::iterator itr=needed_lower.begin();itr!=needed_lower.end();++itr) {      
+      open_database(common::points+(itr->first),common::msiz,(itr->first));
+      string s="";
+      vector<point*> m;
+	  for (set<point*>::iterator itr2 = itr->second.begin(); itr2 != itr->second.end(); ++itr2) {
+	    p_set(*itr2,s,m); 	    
+	  }      
+      close_database(common::points+(itr->first),(itr->first));
+}
 
 
 
