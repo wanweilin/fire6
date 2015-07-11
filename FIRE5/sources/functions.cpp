@@ -920,6 +920,9 @@ if (common::threads_number==1) {
             if (!made_table) {
                 cout<<"New master integral: "<<*(p)<<endl;
                 masters.insert(p);
+		vector<point*> m;
+		string s;
+		p_set(p,s,m,255);
             }
             //working.pop_front();                                          !!!!!!!!!!!! should be put here, but after iteration ++
            // throw 1;
@@ -1190,6 +1193,9 @@ map<pair<unsigned short,unsigned short>,pair<vector<t_index>,vector<pair<vector<
             if (!made_table) {
                 cout<<"New master integral: "<<*(p)<<endl;
                 masters.insert(p);
+		vector<point*> m;
+		string s;
+		p_set(p,s,m,255);
             }
         }
 
@@ -1354,6 +1360,9 @@ map<pair<unsigned short,unsigned short>,pair<vector<t_index>,vector<pair<vector<
 
                                 if (common::threads_number!=1) cout<<"Thread "<<thread_number<<": ";
                                 cout<<"New master integral: "<<*((p))<<endl;
+				vector<point*> m;
+				string s;
+				p_set(p,s,m,255);
                         }
                     }
 
