@@ -73,7 +73,7 @@ struct indirect_less
 
 
 	void clear_garbage(set<unsigned short> this_sectors);
-	void clear_sector(unsigned short sn);
+	void clear_sector(unsigned short sn,set<point*,indirect_more>* ivpl);
 
 
 	bool optimize_database(bool optimize_now,bool *needs_restart2);

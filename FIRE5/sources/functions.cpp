@@ -914,7 +914,7 @@ if (common::threads_number==1) {
         }
 
         common::db_size1[ssector_number]=realsize(common::points[ssector_number]);
-        clear_sector(ssector_number);
+        clear_sector(ssector_number,NULL);
         sync_test(thread_number,true);
 
 
@@ -1072,7 +1072,7 @@ map<pair<unsigned short,unsigned short>,pair<vector<t_index>,vector<pair<vector<
 
         }
         common::db_size1[ssector_number]=realsize(common::points[ssector_number]);
-        clear_sector(ssector_number);
+        clear_sector(ssector_number,NULL);
         sync_test(thread_number,true);
 
         return needed_lower;
@@ -1183,7 +1183,7 @@ map<pair<unsigned short,unsigned short>,pair<vector<t_index>,vector<pair<vector<
 
 
         common::db_size1[ssector_number]=realsize(common::points[ssector_number]);
-        clear_sector(ssector_number);
+        clear_sector(ssector_number,NULL);
         sync_test(thread_number,true);
 
         return needed_lower;
@@ -1346,7 +1346,7 @@ map<pair<unsigned short,unsigned short>,pair<vector<t_index>,vector<pair<vector<
                     }
 
                     common::db_size1[ssector_number]=realsize(common::points[ssector_number]);
-                    clear_sector(ssector_number);
+                    clear_sector(ssector_number,&ivpl);
                     sync_test(thread_number,true);
 
                     return needed_lower;
@@ -1398,7 +1398,7 @@ void Evaluate(point* p) {
 }
 
 // remove unneeded integrals after the sector is over
-void clear_sector(unsigned short sn) {
+void clear_sector(unsigned short sn,set<point*,indirect_more>* ivpl) {
 
 
                             int64_t records2;
@@ -1407,7 +1407,7 @@ void clear_sector(unsigned short sn) {
                             records2log=log2(records2);
                             cout<<"Database "<<sn<<" has size "<<GBsize(realsize(common::points[sn]))<<" and "<<records2<<" entries (log = "<<records2log<<")"<<endl;
 
-
+  if (ivpl!=NULL) {
 
                         kyotocabinet::PolyDB* pdb = (kyotocabinet::PolyDB*)common::points[sn];
                         class VisitorImpl : public kyotocabinet::DB::Visitor {
@@ -1426,8 +1426,7 @@ void clear_sector(unsigned short sn) {
                                             throw 1;
                                     }
                                 }
-                                if (!(test->is_needed())) {
-                                    //p_free(test);
+                                if (ivpl->find(test)==ivpl->end()) {
                                     __sync_fetch_and_add(&common::eqs_cur,-1);
                                     __sync_fetch_and_add(common::entries+sn,-1);
                                     delete test;
@@ -1440,14 +1439,18 @@ void clear_sector(unsigned short sn) {
                             }
                             public:
                             unsigned short sn;
+			    set<point*,indirect_more>* ivpl;
+			    
                         } visitor;
 
                         visitor.sn=sn;
+			visitor.ivpl=ivpl;
+			
                         if (!pdb->iterate(&visitor, false)) {
                             cerr << "iterate error: " << sn << endl;
                             throw 1;
                         }
-
+  };
                         close_database(common::points+sn,sn);
 
 
