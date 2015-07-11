@@ -63,12 +63,6 @@ point::point(const vector<t_index>& v,virt_t virt) {
         ww[0]=-126;
         *((virt_t *)(ww+1))=virt;
         ww[5]=127;
-        needed_and_level=positive_index(common::sectors.find(common::global_pn)->second[s_number()]);
-        if (needed_and_level>=16) {
-            cout<<"Level too big!"<<endl;
-            throw 1;
-        }
-        needed_and_level+=128;
         return;
     }
 
@@ -82,8 +76,6 @@ point::point(const vector<t_index>& v,virt_t virt) {
             ww[i]=v[i];
         }
         if (n!=MAX_IND) ww[n]=127;
-        needed_and_level=0;
-        needed_and_level+=128;
     } else {
         vector<vector<t_index> >& ordering_now=ordering(s);
         vector<t_index> d=degree(v);
@@ -99,13 +91,7 @@ point::point(const vector<t_index>& v,virt_t virt) {
         }
         if (!all_zero) h1=h1 | ((unsigned short)  point::shift);
 
-        if (n!=MAX_IND) ww[n]=127;
-        needed_and_level=positive_index(common::sectors.find(common::global_pn)->second[s_number()]);
-        if (needed_and_level>=15) {  //15 is ok, but we do not enumerate those
-            cout<<"Level too big!"<<endl;
-            throw 1;
-        }
-        needed_and_level+=128;
+        if (n!=MAX_IND) ww[n]=127;        
     }
 
  }

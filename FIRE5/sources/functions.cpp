@@ -50,8 +50,6 @@ set<unsigned short>::reverse_iterator sector_set_this_level_itr;
 int64_t total_substituted=0;
 
 
-// list of sectors to be cleared
-set<unsigned short> to_remove;
 
 // formatting size for output
 string GBsize(int64_t size) {
@@ -1477,38 +1475,6 @@ void clear_sector(unsigned short sn,set<point*,indirect_more>* ivpl) {
 
 }
 
-// clear garbage at forward stage
-void clear_garbage(set<unsigned short> this_sectors) {
-
-
-
-    KCCUR* cur=kcdbcursor(point::pdbhandle);
-    kccurjump(cur);
-
-    point** value;
-    size_t size;
-    while (true) {
-        point* test;
-        value=(point **) kccurgetvalue(cur, &size, 0);
-        if (value==NULL) break;
-        test=*value;
-        kcfree(value);
-
-        if (test==NULL)  kccurremove(cur);
-        else {
-            unsigned short sn=test->s_number();
-            if (this_sectors.find(sn)!=this_sectors.end()) {
-                // if it's not needed for substitutions
-                if (!(test->is_needed())) delete test;
-                // but we do not need it's coordinates any way
-                kccurremove(cur);
-            }  else kccurstep(cur);
-        }
-    }
-    kccurdel(cur);
-
-    cout<<"Clearing done"<<endl;
-}
 
 /* if database 0 has to be optimized (low bucket),
  * all threads have to be stopped
@@ -1778,13 +1744,7 @@ void* Laporta_wrapper(void * par) {
         //increase_atomic_double(&common::thread_time,((double)(stop_timeA.tv_sec-start_timeA.tv_sec)+((double)(stop_timeA.tv_usec-start_timeA.tv_usec)/1000000.0)));
 
 
-        pthread_mutex_lock(&main_mutex);
-            to_remove.insert(params[thread_ready].sector_number);
-            set<unsigned short> to_remove_now;
-            to_remove_now.insert(to_remove.begin(),to_remove.end());
-	    
-
-	    
+        pthread_mutex_lock(&clearing_mutex);            	    
 	    
 	    for (map<unsigned short,set<point*> >::iterator itr=needed_lower.begin();itr!=needed_lower.end();++itr) {      
 	      //cout<<itr->first<<endl;
@@ -1796,25 +1756,10 @@ void* Laporta_wrapper(void * par) {
 	      }      
 	      close_database(common::points+(itr->first),(itr->first));
 	    }
-	
-	    
-	    
-	    
-	    
-	    
-        pthread_mutex_unlock(&main_mutex);
-
-        if (pthread_mutex_trylock(&clearing_mutex)==0) {  //nobody else is clearing
-            //wait(1);
-            clear_garbage(to_remove_now); //clear
-            pthread_mutex_lock(&main_mutex);  //go for removing those sectors from the needed lists
-                for (set<unsigned short>::iterator ditr=to_remove_now.begin();ditr!=to_remove_now.end();++ditr) {
-                    to_remove.erase(to_remove.find(*ditr));
-                }
-            pthread_mutex_unlock(&main_mutex);
-            pthread_mutex_unlock(&clearing_mutex);
-        } else cout<<"Not clearing"<<endl;
-
+		    	    	  	                 
+        pthread_mutex_unlock(&clearing_mutex);
+      
+	    //&clearing_mutex used for adding entries to lower databases
 
 
     }

@@ -177,12 +177,6 @@ void p_set(point* p,const string& s,const vector<point*>& m,unsigned char level)
     }
     
 
-        if (m.size()==0) {
-            p->needed_and_level=  (p->needed_and_level&(unsigned char)127)|((unsigned char)128);
-        } else {
-            p->needed_and_level=  (p->needed_and_level&(unsigned char)127);
-	}    
-	    
             char* buf=(char *)malloc(3+(m.size()*sizeof(point*))+s.size()+1);
             unsigned int i=0;
             ((unsigned int*)buf)[0]=m.size();
