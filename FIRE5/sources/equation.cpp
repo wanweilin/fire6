@@ -200,23 +200,41 @@ void p_set(point* p,const string& s,const vector<point*>& m) {
             // bad solution. can't we really get and set???
             
             // need cursor here!!!!!!
+            KCCUR* cur=kcdbcursor(common::points[p->s_number()]);
+	    bool found = kccurjumpkey(cur,(const char*)&p,8);
             
-            if (p_is_empty(p) && (m.size()!=0)) {
+	    unsigned short len=0;
+	    if (found) {
+		size_t sp;
+		char* res = kccurgetvalue(cur,&sp,false);	
+	        len = ((unsigned short *)res)[0];
+	        kcfree(res);
+	    }
+            
+            if ((len==0) && (m.size()!=0)) {
 	      __sync_fetch_and_add(&common::eqs_cur,1);
 	      __sync_fetch_and_add(&common::eqs_total,1);
 	      common::eqs_max=max(common::eqs_max,common::eqs_cur);
 	      __sync_fetch_and_add(common::entries+p->s_number(),1);    
 	    }
             
-            if (!kcdbset(common::points[p->s_number()],(const char*)&p,8,buf,2+m.size()*sizeof(point*)+s.size())) {
+            if (found) {
+	      if (!kccursetvalue(cur,buf,2+m.size()*sizeof(point*)+s.size(),false)) {
+                    cerr<<"Can't write (cursor value)"<<endl;
+                    throw 1;
+	      }
+	    } else {
+	      if (!kcdbset(common::points[p->s_number()],(const char*)&p,8,buf,2+m.size()*sizeof(point*)+s.size())) {
                     cerr<<"Can't write"<<endl;
                     throw 1;
-            }
+	      }
+	    }
             if (2*common::entries[p->s_number()]>common::buckets_full[p->s_number()]) {
                 common::buckets[p->s_number()]++;
                 reopen_database(common::points+p->s_number(),common::msiz,p->s_number());
             }
             free(buf);
+	    kccurdel(cur);
         
 
         if (was_closed) {
