@@ -49,12 +49,7 @@ class point{
     
     // whether the point is virtual
     bool virt() const {return (ww[0]==-126);}
- 
-    // set the needed up to value
-    void set_needed(int level_from,unsigned short sec) {
-        if (sec!=0) needed_for[sec].insert(s_number());
-    }
-    
+   
     // the level of the point
     int level(); 
 

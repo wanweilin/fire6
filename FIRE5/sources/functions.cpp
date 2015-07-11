@@ -666,6 +666,7 @@ int timeval_subtract (timeval *result,timeval* x,timeval* y)
 // adding the point to the list of needed in lower sectors     
 void add_needed_lower(map<unsigned short,set<point*> >& needed_lower,point* p,unsigned short current_sector) {
     unsigned short new_sector = p->s_number();
+    if (current_sector!=0) needed_for[current_sector].insert(new_sector);
     if (new_sector == current_sector) return;
     map<unsigned short,set<point*> >::iterator itr = needed_lower.find(new_sector);
     if (itr==needed_lower.end()) {
@@ -899,8 +900,7 @@ if (common::threads_number==1) {
                     made_table=true;
                     p_set(p,ss,mr1,sector_level);
                     for (int j=0;j!=mr1.size();++j) {
-                        point* new_p=mr1[j];
-                        (mr1[j])->set_needed(p->level(),p->s_number());
+                        point* new_p=mr1[j];                        
 			add_needed_lower(needed_lower,mr1[j],p->s_number());
                         ehandle_has_local[mr1[j]->s_number()]=true;
                         if ((mr1[j]!=p) && (mr1[j]->s_number()==ssector_number)) {
@@ -1074,8 +1074,7 @@ map<pair<unsigned short,unsigned short>,pair<vector<t_index>,vector<pair<vector<
             p_set(p,ss,mr1,ssector_number);
 
             for (int j=0;j!=mr1.size();++j) {
-                point* new_p=mr1[j];
-                (mr1[j])->set_needed(p->level(),p->s_number());
+                point* new_p=mr1[j];                
 		add_needed_lower(needed_lower,mr1[j],p->s_number());
                 ehandle_has_local[mr1[j]->s_number()]=true;
                 if ((mr1[j]!=p) && (mr1[j]->s_number()==ssector_number)) {
@@ -1176,8 +1175,7 @@ map<pair<unsigned short,unsigned short>,pair<vector<t_index>,vector<pair<vector<
                     made_table=true;
                     //equation::equations[p]=new equation();
                     p_set(p,sr1,mr1,sector_level);
-                    for (int j=0;j!=mr1.size();++j) {
-                        (mr1[j])->set_needed(p->level(),p->s_number());
+                    for (int j=0;j!=mr1.size();++j) {                        
 			add_needed_lower(needed_lower,mr1[j],p->s_number());
                         ehandle_has_local[mr1[j]->s_number()]=true;
                         if ((mr1[j]!=p) && (mr1[j]->s_number()==ssector_number)) {
@@ -1349,8 +1347,7 @@ map<pair<unsigned short,unsigned short>,pair<vector<t_index>,vector<pair<vector<
                             
                             for (vector<point *>::iterator mitr=monoms.begin();mitr!=monoms.end();++mitr) {
 
-                                if((*mitr)->s_number()==ssector_number) ivpl.insert(ivpl_counter,(*mitr));
-                                (*mitr)->set_needed(p->level(),p->s_number());
+                                if((*mitr)->s_number()==ssector_number) ivpl.insert(ivpl_counter,(*mitr));                                
 				add_needed_lower(needed_lower,*mitr,p->s_number());
                                 ehandle_has_local[(*mitr)->s_number()]=true;
                             }
@@ -1810,8 +1807,7 @@ threads_running=0;
 map<unsigned short,set<point*> > needed_lower;
 
 vector<bool>& ehandle_has_local=common::ehandle_has.find(common::global_pn)->second;
-for (set<point*>::iterator itr=s.begin();itr!=s.end();++itr) {
-        (*itr)->set_needed((*itr)->level()+6,(*itr)->s_number());
+for (set<point*>::iterator itr=s.begin();itr!=s.end();++itr) {        
 	add_needed_lower(needed_lower,*itr,0);
         ehandle_has_local[(*itr)->s_number()]=true;
 }
