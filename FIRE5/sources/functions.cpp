@@ -1567,7 +1567,7 @@ void clear_on_substitutions(int clev,int last_level) {
 						
 						if ((vsiz!=0) && (((unsigned short *)vbuf)[0]!=0) 
                                                     //&& (static_s.find(test)==static_s.end())
-                                                    && (test->needed_up_to_level()<=visitor_last_level)) {
+                                                    && (((unsigned char *)vbuf)[2]<=visitor_last_level)) {
                                                     delete test;
                                                     return REMOVE;
                                                 }
