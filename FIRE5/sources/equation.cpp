@@ -204,13 +204,19 @@ void p_set(point* p,const string& s,const vector<point*>& m,unsigned char level)
 	    bool found = kccurjumpkey(cur,(const char*)&p,8);
             
 	    unsigned short len=0;
+	    unsigned char old_level=0;
 	    if (found) {
 		size_t sp;
 		char* res = kccurgetvalue(cur,&sp,false);	
 	        len = ((unsigned short *)res)[0];
+		old_level = ((unsigned char *)res)[2];  // third byte
 	        kcfree(res);
 	    }
             
+            unsigned char new_level = old_level;
+	    if (level>new_level) new_level = level;
+            buf[2]=new_level;
+	    
             if ((len==0) && (m.size()!=0)) {
 	      __sync_fetch_and_add(&common::eqs_cur,1);
 	      __sync_fetch_and_add(&common::eqs_total,1);
