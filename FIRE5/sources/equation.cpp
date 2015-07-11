@@ -69,7 +69,7 @@ vector<point*> p_get_monoms(point* p) {
     result.reserve(len);
 
     
-    for (unsigned int i=0;i!=len;++i) {result.push_back(((point **)(res+2))[i]);}
+    for (unsigned int i=0;i!=len;++i) {result.push_back(((point **)(res+3))[i]);}
     kcfree(res);
     if ((len!=0) && (p!=result.back())) {
         cerr<<"get_monoms error"<<endl;
@@ -148,8 +148,8 @@ void p_get(point* p,string& s,vector<point*>& m) {
 	if (len==0) {m.clear();s="";kcfree(res);return;} // empty point
 	
         m.reserve(len);
-        for (unsigned int i=0;i!=len;++i) {m.push_back(((point **)(res+2))[i]);}
-        char* buf=res+2+(len*sizeof(point*));
+        for (unsigned int i=0;i!=len;++i) {m.push_back(((point **)(res+3))[i]);}
+        char* buf=res+3+(len*sizeof(point*));
         s=(string)buf;
         kcfree(res);
         if ((len!=0) && (p!=m.back())) {
@@ -183,10 +183,10 @@ void p_set(point* p,const string& s,const vector<point*>& m,unsigned char level)
             p->needed_and_level=  (p->needed_and_level&(unsigned char)127);
 	}    
 	    
-            char* buf=(char *)malloc(2+(m.size()*sizeof(point*))+s.size()+1);
+            char* buf=(char *)malloc(3+(m.size()*sizeof(point*))+s.size()+1);
             unsigned int i=0;
             ((unsigned int*)buf)[0]=m.size();
-            for(vector<point*>::const_iterator itr=m.begin();itr!=m.end();++itr) {((point **)(buf+2))[i]=*itr;++i;}
+            for(vector<point*>::const_iterator itr=m.begin();itr!=m.end();++itr) {((point **)(buf+3))[i]=*itr;++i;}
             if ((m.size()!=0) && (p!=m.back())) {
                 cerr<<"p_set error"<<endl;
                 cerr<<*p<<endl;
@@ -194,8 +194,8 @@ void p_set(point* p,const string& s,const vector<point*>& m,unsigned char level)
                 for(vector<point*>::const_iterator itr=m.begin();itr!=m.end();++itr) {cerr<<**itr<<endl;}
                 throw 1;
             }
-            strncpy(buf+2+(m.size()*sizeof(point*)),s.c_str(),s.size());
-            buf[2+m.size()*sizeof(point*)+s.size()]='\0';
+            strncpy(buf+3+(m.size()*sizeof(point*)),s.c_str(),s.size());
+            buf[3+m.size()*sizeof(point*)+s.size()]='\0';
 
             // bad solution. can't we really get and set???
             
@@ -219,12 +219,12 @@ void p_set(point* p,const string& s,const vector<point*>& m,unsigned char level)
 	    }
             
             if (found) {
-	      if (!kccursetvalue(cur,buf,2+m.size()*sizeof(point*)+s.size(),false)) {
+	      if (!kccursetvalue(cur,buf,3+m.size()*sizeof(point*)+s.size(),false)) {
                     cerr<<"Can't write (cursor value)"<<endl;
                     throw 1;
 	      }
 	    } else {
-	      if (!kcdbset(common::points[p->s_number()],(const char*)&p,8,buf,2+m.size()*sizeof(point*)+s.size())) {
+	      if (!kcdbset(common::points[p->s_number()],(const char*)&p,8,buf,3+m.size()*sizeof(point*)+s.size())) {
                     cerr<<"Can't write"<<endl;
                     throw 1;
 	      }
