@@ -690,6 +690,9 @@ void add_needed_lower(map<unsigned short,set<point*> >& needed_lower,point* p,un
 
 map<unsigned short,set<point*> > Laporta(void* par) {
 
+		
+  
+  
 	map<unsigned short,set<point*> > needed_lower;
 
 
@@ -702,7 +705,16 @@ map<unsigned short,set<point*> > Laporta(void* par) {
 
         unsigned short ssector_number=((Laporta_params*) par)->sector_number;
 
-        //set<point*>* needed=&(((Laporta_params*) par)->needed);
+        
+	map<unsigned short,vector<vector<t_index> > >::iterator local_sectors=common::sectors.find(common::global_pn);
+	vector<t_index> ssector=local_sectors->second[ssector_number];
+	unsigned short sector_level = 0;
+	for (vector<t_index>::iterator itr = ssector.begin(); itr!=ssector.end(); ++itr) {
+		  if (*itr==1) ++sector_level;
+	}
+	
+	
+	//set<point*>* needed=&(((Laporta_params*) par)->needed);
 	
 		
 
@@ -735,8 +747,8 @@ map<unsigned short,set<point*> > Laporta(void* par) {
 	
         set<point*> masters;
 
-       map<unsigned short,vector<vector<t_index> > >::iterator local_sectors=common::sectors.find(common::global_pn);
-        vector<t_index> ssector=local_sectors->second[ssector_number];
+       //map<unsigned short,vector<vector<t_index> > >::iterator local_sectors=common::sectors.find(common::global_pn);
+        //vector<t_index> ssector=local_sectors->second[ssector_number];
         vector<t_index> c=corner(ssector);
 
         point* Corner=point_reference(c);
@@ -887,7 +899,7 @@ if (common::threads_number==1) {
                         throw 1;
                     }
                     made_table=true;
-                    p_set(p,ss,mr1);
+                    p_set(p,ss,mr1,sector_level);
                     for (int j=0;j!=mr1.size();++j) {
                         point* new_p=mr1[j];
                         (mr1[j])->set_needed(p->level(),p->s_number());
@@ -1058,7 +1070,7 @@ map<pair<unsigned short,unsigned short>,pair<vector<t_index>,vector<pair<vector<
                     throw 1;
             }
 
-            p_set(p,ss,mr1);
+            p_set(p,ss,mr1,ssector_number);
 
             for (int j=0;j!=mr1.size();++j) {
                 point* new_p=mr1[j];
@@ -1162,7 +1174,7 @@ map<pair<unsigned short,unsigned short>,pair<vector<t_index>,vector<pair<vector<
                     }
                     made_table=true;
                     //equation::equations[p]=new equation();
-                    p_set(p,sr1,mr1);
+                    p_set(p,sr1,mr1,sector_level);
                     for (int j=0;j!=mr1.size();++j) {
                         (mr1[j])->set_needed(p->level(),p->s_number());
 			add_needed_lower(needed_lower,mr1[j],p->s_number());
@@ -1277,7 +1289,7 @@ map<pair<unsigned short,unsigned short>,pair<vector<t_index>,vector<pair<vector<
                 bool changed=false;
                 point* after=apply_table(thread_number,s,m,&changed,&Corner,NULL,&virts_number,&ivpl,&ivpl_counter);
                 if ((after!=NULL) && ((*Corner)<=(*after))) {
-                    p_set(after,s,m);
+                    p_set(after,s,m,sector_level);
                 }
                 eq_free(current);
 
@@ -1728,6 +1740,15 @@ void* Laporta_wrapper(void * par) {
 	    
             open_database(common::points+test_sector,common::msiz,test_sector);
 
+	    
+	    map<unsigned short,vector<vector<t_index> > >::iterator local_sectors=common::sectors.find(common::global_pn);
+	    vector<t_index> ssector=local_sectors->second[test_sector];
+	    unsigned short sector_level = 0;
+	    for (vector<t_index>::iterator itr = ssector.begin(); itr!=ssector.end(); ++itr) {
+		  if (*itr==1) ++sector_level;
+	    }
+	
+	    
             params[thread_ready].sector_number=test_sector;
             params[thread_ready].thread_number=thread_ready;
             
@@ -1753,7 +1774,7 @@ void* Laporta_wrapper(void * par) {
             set<unsigned short> to_remove_now;
             to_remove_now.insert(to_remove.begin(),to_remove.end());
 	    
-	    
+
 	    
 	    
 	    for (map<unsigned short,set<point*> >::iterator itr=needed_lower.begin();itr!=needed_lower.end();++itr) {      
@@ -1762,7 +1783,7 @@ void* Laporta_wrapper(void * par) {
 	      string s="";
 	      vector<point*> m;
 	      for (set<point*>::iterator itr2 = itr->second.begin(); itr2 != itr->second.end(); ++itr2) {
-		p_set(*itr2,s,m); 	    
+		p_set(*itr2,s,m,sector_level); 	    
 	      }      
 	      close_database(common::points+(itr->first),(itr->first));
 	    }
@@ -1846,7 +1867,7 @@ for (map<unsigned short,set<point*> >::iterator itr=needed_lower.begin();itr!=ne
       string s="";
       vector<point*> m;
 	  for (set<point*>::iterator itr2 = itr->second.begin(); itr2 != itr->second.end(); ++itr2) {
-	    p_set(*itr2,s,m); 	    
+	    p_set(*itr2,s,m,255); 	    
 	  }      
       close_database(common::points+(itr->first),(itr->first));
 }
@@ -2292,7 +2313,7 @@ void pass_back(int thread_number,const set<point*,indirect_more>& cur_set,point*
         if (!m.empty()) {
             bool changed=false;
             apply_table(thread_number,s,m,&changed,pp,&p,virts_number,ivpl,ivpl_counter);
-            if (changed) p_set(p,s,m);
+            if (changed) p_set(p,s,m,0); // 0 means keep old value since we take max
 
 
         }
@@ -2339,7 +2360,7 @@ void split(string& s,vector<point*>& m,point* pp,unsigned int* virts_number,set<
         while(itr2!=itr) {ms.push_back(*itr2);++itr2;}
         ms.push_back(p);
 
-        p_set(p,s.substr(0,pos)+"-1|",ms);
+        p_set(p,s.substr(0,pos)+"-1|",ms,pp->level());
 
 
         mb.push_back(p);

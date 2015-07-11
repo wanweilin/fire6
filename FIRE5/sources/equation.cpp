@@ -165,7 +165,7 @@ void p_get(point* p,string& s,vector<point*>& m) {
 }
 
 // set monoms and coefficients for a point (Feynman integral). database access used
-void p_set(point* p,const string& s,const vector<point*>& m) {
+void p_set(point* p,const string& s,const vector<point*>& m,unsigned char level) {
     bool was_closed=false;
     if (!(common::points_open[p->s_number()])) {
         open_database(common::points+p->s_number(),common::msiz,p->s_number());

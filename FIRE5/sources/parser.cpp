@@ -651,7 +651,7 @@ bool add_rules(const char* c) {
                     mr1.push_back(p3);
                     mr1.push_back(p2);
                     string coeff="1|-1|";
-                    p_set(p2,coeff,mr1);
+                    p_set(p2,coeff,mr1,255);
 
 
 
@@ -686,7 +686,7 @@ bool add_rules(const char* c) {
                 normalize(coeff,mr1,0);
 
 
-                p_set(p,coeff,mr1);
+                p_set(p,coeff,mr1,255);
 
 
                 point::shift=1;

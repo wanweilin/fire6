@@ -58,7 +58,7 @@ void eq_set(equation*,const string&,const vector<point*>&);
 void p_free(point*);
 bool p_is_empty(point*);
 void p_get(point*,string&,vector<point*>&);
-void p_set(point*,const string&,const vector<point*>&);
+void p_set(point*,const string&,const vector<point*>&,unsigned char level);  // we will be storing the level, we need it up to
 vector<point*> p_get_monoms(point *);
 
 bool p2iput(const vector<t_index>& v,char* kbuf,point* p);
@@ -68,7 +68,7 @@ point** p2iget(const vector<t_index>& v,char* kbuf);
 point* point_reference(const vector<t_index>& v);
 
 bool Sort6(const pair<point*,string>& lhs, const pair<point*,string>& rhs);
-void calc_wrapper(string& s,unsigned short thread_number);
+void calc_wrapper(string& s,unsigned short thread_number);// if null, not clearing
 void normalize(string& s,vector<point*>& m,unsigned short thread_number);
 
 // a way to compare point pointers by their values
