@@ -6,16 +6,16 @@
 #include "functions.h"
 
 // routines to save and load temporary tables
-map<point*,pair<vector<point*>,string> > temp;
-map<vector<t_index>,point*> temp_back;
+map<point,pair<vector<point>,string> > temp;
+map<vector<t_index>,point> temp_back;
 
-void p_set_temp(point* p,string &s,vector<point*> &v) {
-    temp.insert(pair<point*,pair<vector<point*>,string> >(p,pair<vector<point*>,string> (v,s)));
+void p_set_temp(point p,string &s,vector<point> &v) {
+    temp.insert(pair<point,pair<vector<point>,string> >(p,pair<vector<point>,string> (v,s)));
 }
 
 
-void p_get_temp(point* p,string &s,vector<point*> &v) {
-    map<point*,pair<vector<point*>,string> >::iterator itr=temp.find(p);
+void p_get_temp(point p,string &s,vector<point> &v) {
+    map<point,pair<vector<point>,string> >::iterator itr=temp.find(p);
     if (itr==temp.end()) {
         v.clear();
         //v.push_back(p);
@@ -34,7 +34,7 @@ int main(int argc, char *argv[])
 
 
 {
-cout<<"FIRE 5.2.dev"<<endl;
+cout<<"FIRE 5.3.dev"<<endl;
 
   if ((argc==2) && !strcmp(argv[1],"-test")) {
       printf("Ok\n");
@@ -95,19 +95,19 @@ if (!points.empty()) Evaluate(points);
 
 
 
-set<point*> more_points;
+set<point> more_points;
 
 char kbuf[MAX_IND+2];
 
-set<point*,indirect_more> masters;
+set<point,indirect_more> masters;
 
 int last_s_number=-1;
 
 
 //reading expressions from all databases, filling temporary tables, creating list of masters;
-vector<point*> empty_vector;
+vector<point> empty_vector;
 string empty_string="";
-for (set<point*,indirect_more>::iterator itr=points.begin();itr!=points.end();++itr) {
+for (set<point,indirect_more>::iterator itr=points.begin();itr!=points.end();++itr) {
 
   
     int s_number=(*itr)->s_number();
@@ -121,14 +121,14 @@ for (set<point*,indirect_more>::iterator itr=points.begin();itr!=points.end();++
     }
 
     string s;
-    vector<point*> m;
+    vector<point> m;
     p_get(*itr,s,m);
        
     if (m.empty()) {
         masters.insert(*itr);
     } else {        
         p_set_temp(*itr,s,m);
-        for (vector<point*>::iterator itr2=m.begin();itr2!=m.end();++itr2) {
+        for (vector<point>::iterator itr2=m.begin();itr2!=m.end();++itr2) {
             if (!((**itr2)==(**itr))) {
                 masters.insert(*itr2);
                 p_set_temp(*itr2,empty_string,empty_vector);
@@ -148,21 +148,21 @@ points.clear();
 
 
 //inserting masters into the list to be saved
-for(set<point*,indirect_more>::iterator itr=masters.begin();itr!=masters.end();++itr) {
-        set<point*>::iterator itr2=points.lower_bound(*itr);
+for(set<point,indirect_more>::iterator itr=masters.begin();itr!=masters.end();++itr) {
+        set<point>::iterator itr2=points.lower_bound(*itr);
         if (*itr2!=*itr) points.insert(itr2,*itr);
 }
 
 
 //replacing vectors in points with their original vectors in orbits
 if (!common::only_masters) {
-    for (map<vector<t_index>,point*>::iterator itr=equation::initial.begin();itr!=equation::initial.end();++itr) {
-        point*p=itr->second;
-        if (p!=NULL) {  // the original vector was not mapped into zero
-            if (itr->first!=p->get_vector()) { // the vectors differ. we do not have such a point
-                point* new_p=new point(itr->first);
+    for (map<vector<t_index>,point>::iterator itr=equation::initial.begin();itr!=equation::initial.end();++itr) {
+        point p=itr->second;
+        if (p!=point()) {  // the original vector was not mapped into zero
+            if (itr->first!=p.get_vector()) { // the vectors differ. we do not have such a point
+                point new_p(itr->first);
                 string s;
-                vector<point*> v;
+                vector<point> v;
                 p_get_temp(p,s,v);
                 if (v.size()!=0) {   // there is some table entry for our point, we are making a copy
                     v.pop_back();
@@ -180,9 +180,9 @@ if (!common::only_masters) {
         } else {  // it is a zero point, mapping it to zero
             vector<t_index> vv=itr->first;
             vv.push_back(1);
-            point* new_p=new point(vv);
+            point new_p(vv);
             string s="1|";
-            vector<point*> v;
+            vector<point> v;
             v.push_back(new_p);
             p_set_temp(new_p,s,v);
             points.insert(new_p);
@@ -221,7 +221,7 @@ out.open(output.c_str(),fstream::out);
 
 out<<"{"<<endl<<"    {"<<endl;
 
-for(set<point*>::iterator itr=points.begin();itr!=points.end();++itr) {
+for(set<point>::iterator itr=points.begin();itr!=points.end();++itr) {
 
 
 
@@ -230,7 +230,7 @@ for(set<point*>::iterator itr=points.begin();itr!=points.end();++itr) {
 
 
             string s;
-            vector<point*> m;
+            vector<point> m;
             p_get_temp(*itr,s,m);
             if (m.size()==0) {
                 out<<"{"<<*((__uint64_t*)&*itr)<<",\"1\"}}}";
@@ -268,7 +268,7 @@ out<<endl<<"    },"<<endl;
 out<<"    {"<<endl;
 
 
-for(set<point*>::iterator itr=points.begin();itr!=points.end();++itr) {
+for(set<point>::iterator itr=points.begin();itr!=points.end();++itr) {
         out<<"        {"<<*((__uint64_t*)&*itr)<<","<<**itr<<"}";
         itr++;
         if (itr!=points.end()) out<<",";

@@ -6,8 +6,6 @@
  * It contains the basic point class corresponding to a Feynman integral
  */
 
-// separate handler for database 0
-KCDB* point::pdbhandle;
 
 /* a global static variable used at point generation and changed only by the parser
  * a shift equal to zero make the point have a smaller weight and hence it is more prefferable
@@ -17,14 +15,16 @@ unsigned char point::shift=1;
 
 // no, we do not need copy constructors or similar
 point::point(const point& p) {
-    throw 1;
+    h1 = p.h1;
+    strncpy(ww,p.ww,21);
 }
 point& point::operator=(const point& p) {
-    throw 1;
+    h1 = p.h1;
+    strncpy(ww,p.ww,21);
 }
 point::point() {
-    cout<<"Empty point constructor"<<endl;
-    throw 1;
+    h1 = 0;
+    memset(ww,0,21);
 }
 
 
@@ -107,6 +107,11 @@ bool operator==(const point &p1,const point &p2) {
         if (p1.ww[i]!=p2.ww[i]) return false;
     }
     return true;
+}
+
+// unequal points
+bool operator==(const point &p1,const point &p2) {
+    return (!(p1==p2));
 }
 
 

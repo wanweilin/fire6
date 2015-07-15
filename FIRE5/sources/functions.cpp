@@ -83,57 +83,43 @@ void wait ( int seconds )
 }
 
 
-// output some database information
-void db_info() {
 
-                int64_t records2;
-                records2=kcdbcount(point::pdbhandle);
-
-                double records2log;
-                records2log=log2(records2);
-                    cout<<"Records: "<<records2<<endl;
-                    cout<<"Log: "<<records2log<<endl;
-                    cout<<"Buckets: "<<common::buckets[0]<<endl;
-
-
-
-}
 
 // find all points corresponding to the current complexity level
-set<point*> level_points(point* s,const unsigned int pos,const unsigned int neg){
+set<point> level_points(point& s,const unsigned int pos,const unsigned int neg){
 
     if ((pos==0) && (neg==0)) {
-        set<point*> r;
+        set<point> r;
         r.insert(s);
         return(r);
     }
     if (neg>0) {
-        set<point*> old=level_points(s,pos,neg-1);
-        set<point*> r;
-        for (set<point*>::const_iterator itr=old.begin();itr!=old.end();++itr) {
-                point* p=*itr;
+        set<point> old=level_points(s,pos,neg-1);
+        set<point> r;
+        for (set<point>::const_iterator itr=old.begin();itr!=old.end();++itr) {
+                point p=*itr;
                 const vector<t_index> v=p->get_vector();
                 for (unsigned int i=0;i<v.size();++i) {
                     if(v[i]<=0) {
                         vector<t_index> new_v=v;
                         new_v[i]=new_v[i]-1;
-                        point* p2=point_reference(new_v);
+                        point p2=point_reference(new_v);
                         r.insert(p2);
                     }
                 }
         }
         return r;
     }
-        set<point*> old=level_points(s,pos-1,neg);
-        set<point*> r;
-        for (set<point*>::const_iterator itr=old.begin();itr!=old.end();++itr) {
-                point* p=*itr;
+        set<point> old=level_points(s,pos-1,neg);
+        set<point> r;
+        for (set<point>::const_iterator itr=old.begin();itr!=old.end();++itr) {
+                point p=*itr;
                 const vector<t_index> v=p->get_vector();
                 for (unsigned int i=0;i<v.size();++i) {
                     if(v[i]>0) {
                         vector<t_index> new_v=v;
                         new_v[i]=new_v[i]+1;
-                        point* p2=point_reference(new_v);
+                        point p2=point_reference(new_v);
 
                         r.insert(p2);
                     }
@@ -307,13 +293,13 @@ unsigned int length=str.size();
 
 
 // applies an IBP (index substitution)
-void apply (const string& s,const vector<vector<t_index> >& m,const vector<t_index>& v,const vector<t_index>& ssector,string& ss,vector<point*>& mm,bool no_symmetries,unsigned short thread_number){
+void apply (const string& s,const vector<vector<t_index> >& m,const vector<t_index>& v,const vector<t_index>& ssector,string& ss,vector<point>& mm,bool no_symmetries,unsigned short thread_number){
 
 
 
 
 int pos=0;
-    vector<pair<point*,string> > mon;
+    vector<pair<point,string> > mon;
 
 
     for(vector<vector<t_index> >::const_iterator read=m.begin();read!=m.end();++read) {
@@ -327,14 +313,14 @@ int pos=0;
             pos=next+1;
             if ((s1!=ssector) && !over(ssector,s1)) continue;
 
-            point* new_p=point_reference(new_v);
-            if (new_p==NULL) continue;
+            point new_p=point_reference(new_v);
+	    if (new_p==point()) continue;
 
 
                 c=subs(c,v);
 
                 if (c!="0") {
-                    mon.push_back(pair<point*,string>(new_p,c));
+                    mon.push_back(pair<point,string>(new_p,c));
                 }
 
     }
@@ -347,10 +333,10 @@ int pos=0;
 
 
 
-    for(vector<pair<point*,string> >::iterator read=mon.begin();read!=mon.end();++read) {
+    for(vector<pair<point,string> >::iterator read=mon.begin();read!=mon.end();++read) {
 
         ss+=read->second;
-        vector<pair<point*,string> >::iterator read2=read;
+        vector<pair<point,string> >::iterator read2=read;
         read2++;
         while ((read2!=mon.end()) && (read2->first==read->first)) {
 
@@ -456,10 +442,10 @@ bool Smaller2(const equation* lhs, const equation* rhs)
 	int i1=lhs->length-1;
 	int i2=rhs->length-1;
 	while ((i1>0) && (i2>0)) {
-		point* p1=lhs->vmonoms[i1];
-		point* p2=rhs->vmonoms[i2];
-		if ((*p1)<(*p2)) return true;
-		if ((*p2)<(*p1)) return false;
+		point p1=lhs->vmonoms[i1];
+		point p2=rhs->vmonoms[i2];
+		if ((p1)<(p2)) return true;
+		if ((p2)<(p1)) return false;
 		i2--;i1--;
 	}
 	if (i2>0) return true;
@@ -470,23 +456,23 @@ bool Smaller2(const equation* lhs, const equation* rhs)
 
 // generates IBPs with the given complexity level
 
-void generate_ibps(point* p,const unsigned int pos,const unsigned int neg,vector<equation* >& r,unsigned short thread_number) {
+void generate_ibps(point& p,const unsigned int pos,const unsigned int neg,vector<equation* >& r,unsigned short thread_number) {
 
 
 	map<unsigned short,vector<vector<t_index> > >::iterator local_sectors=common::sectors.find(common::global_pn);
-        vector<t_index> Sector=local_sectors->second[p->s_number()];
-        set<point*> s=level_points(p,pos,neg);
+        vector<t_index> Sector=local_sectors->second[p.s_number()];
+        set<point> s=level_points(p,pos,neg);
         if (neg==1) {
-            set<point*> s2=level_points(p,pos,0);
-            for(set<point*>::iterator itr=s2.begin();itr!=s2.end();++itr) s.insert(*itr);
+            set<point> s2=level_points(p,pos,0);
+            for(set<point>::iterator itr=s2.begin();itr!=s2.end();++itr) s.insert(*itr);
         }
         if (pos==1) {
-            set<point*> s2=level_points(p,0,neg);
-            for(set<point*>::iterator itr=s2.begin();itr!=s2.end();++itr) s.insert(*itr);
+            set<point> s2=level_points(p,0,neg);
+            for(set<point>::iterator itr=s2.begin();itr!=s2.end();++itr) s.insert(*itr);
         }
         if ((neg==1) && (pos==1)) {
-            set<point*> s2=level_points(p,0,0);
-            for(set<point*>::iterator itr=s2.begin();itr!=s2.end();++itr) s.insert(*itr);
+            set<point> s2=level_points(p,0,0);
+            for(set<point>::iterator itr=s2.begin();itr!=s2.end();++itr) s.insert(*itr);
         }
 
 
@@ -534,14 +520,14 @@ void generate_ibps(point* p,const unsigned int pos,const unsigned int neg,vector
 
 
 
-        for(set<point*>::iterator itr=s.begin();itr!=s.end();++itr){
+        for(set<point>::iterator itr=s.begin();itr!=s.end();++itr){
             for(unsigned int i=0;i!=ibps.size();++i) {
-                point* p2=*itr;
+                point p2=*itr;
 
                 string sr1;
-                vector<point*> mr1;
+                vector<point> mr1;
 
-                apply(ss[i],mm[i],p2->get_vector(),Sector,sr1,mr1,false,thread_number);
+                apply(ss[i],mm[i],p2.get_vector(),Sector,sr1,mr1,false,thread_number);
 
                 if (!mr1.empty()) {
                     equation* pr(new equation());
@@ -552,7 +538,7 @@ void generate_ibps(point* p,const unsigned int pos,const unsigned int neg,vector
                 }
 		
 		if (!common::all_ibps)
-		  if (over(degree((*itr)->get_vector()),IBPdegree[i])) break;
+		  if (over(degree((*itr).get_vector()),IBPdegree[i])) break;
             }
         }
 
@@ -603,12 +589,12 @@ vector<vector<unsigned int> > under_levels(const unsigned int p0,const unsigned 
 }
 
 // adds encountered masters in a sector to the list
-void mark_master_integrals(point* Corner,const unsigned int pos,const unsigned int neg,set<point*>& masters,unsigned short thread_number) {
+void mark_master_integrals(point& Corner,const unsigned int pos,const unsigned int neg,set<point>& masters,unsigned short thread_number) {
 
             if ((pos>0) && (neg>0)) {
-                set<point*> p_refs=level_points(Corner,pos-1,neg-1);
+                set<point> p_refs=level_points(Corner,pos-1,neg-1);
 
-                for (set<point*>::iterator pitr=p_refs.begin();pitr!=p_refs.end();++pitr) {
+                for (set<point>::iterator pitr=p_refs.begin();pitr!=p_refs.end();++pitr) {
                     if ((p_is_empty(*pitr)) && (masters.find(*pitr)==masters.end())) {
 
                         masters.insert(*pitr);
@@ -664,15 +650,15 @@ int timeval_subtract (timeval *result,timeval* x,timeval* y)
      
      
 // adding the point to the list of needed in lower sectors     
-void add_needed_lower(map<unsigned short,set<point*> >& needed_lower,point* p,unsigned short current_sector) {
-    unsigned short new_sector = p->s_number();
+void add_needed_lower(map<unsigned short,set<point> >& needed_lower,point& p,unsigned short current_sector) {
+    unsigned short new_sector = p.s_number();
     if (current_sector!=0) needed_for[current_sector].insert(new_sector);
     if (new_sector == current_sector) return;
-    map<unsigned short,set<point*> >::iterator itr = needed_lower.find(new_sector);
+    map<unsigned short,set<point> >::iterator itr = needed_lower.find(new_sector);
     if (itr==needed_lower.end()) {
-	set<point*> s;
+	set<point> s;
 	s.insert(p);
-	needed_lower.insert(make_pair<unsigned short,set<point*> >(new_sector,s));
+	needed_lower.insert(make_pair<unsigned short,set<point> >(new_sector,s));
     } else {
         itr->second.insert(p);               
     }
@@ -687,19 +673,18 @@ void add_needed_lower(map<unsigned short,set<point*> >& needed_lower,point* p,un
  * if nothing uses Laporta
  */
 
-map<unsigned short,set<point*> > Laporta(void* par) {
+map<unsigned short,set<point> > Laporta(void* par) {
 
 		
   
   
-	map<unsigned short,set<point*> > needed_lower;
+	map<unsigned short,set<point> > needed_lower;
 
 
 
         unsigned short thread_number=((Laporta_params*) par)->thread_number;
 
-
-        sync_test(thread_number,false);
+        
 
 
         unsigned short ssector_number=((Laporta_params*) par)->sector_number;
@@ -712,10 +697,7 @@ map<unsigned short,set<point*> > Laporta(void* par) {
 		  if (*itr==1) ++sector_level;
 	}
 	
-	
-	//set<point*>* needed=&(((Laporta_params*) par)->needed);
-	
-		
+
 
 	kyotocabinet::PolyDB* pdb = (kyotocabinet::PolyDB*)common::points[ssector_number];
         kyotocabinet::HashDB* hdb = (kyotocabinet::HashDB*)pdb->db_;
@@ -724,7 +706,7 @@ map<unsigned short,set<point*> > Laporta(void* par) {
         class VisitorImpl : public kyotocabinet::DB::Visitor {
               // call back function for an existing record
               const char* visit_full(const char* kbuf, size_t ksiz, const char* vbuf, size_t vsiz, size_t *sp) {
-                     point* test= *((point **) kbuf);
+                     point test= *((point *) kbuf);
 		     needed.insert(test);
 		     return NOP;
                }
@@ -733,7 +715,7 @@ map<unsigned short,set<point*> > Laporta(void* par) {
                      return NOP;
                }
 	       public:                                            
-                  set<point*> needed;
+                  set<point> needed;
          } visitor;
 
          if (!pdb->iterate(&visitor, false)) {
@@ -741,16 +723,14 @@ map<unsigned short,set<point*> > Laporta(void* par) {
                throw 1;
          }
 	
-	 set<point*>* needed = &visitor.needed;
+	 set<point>* needed = &visitor.needed;
 	
 	
-        set<point*> masters;
+        set<point> masters;
 
-       //map<unsigned short,vector<vector<t_index> > >::iterator local_sectors=common::sectors.find(common::global_pn);
-        //vector<t_index> ssector=local_sectors->second[ssector_number];
         vector<t_index> c=corner(ssector);
 
-        point* Corner=point_reference(c);
+        point Corner=point_reference(c);
         int n=ssector.size();
 
         unsigned int virts_number=1;
@@ -769,19 +749,19 @@ map<unsigned short,set<point*> > Laporta(void* par) {
  
 
 
-        set<point*,indirect_more> ivpl;
+        set<point,indirect_more> ivpl;
 
         set<vector<unsigned int> > input_levels;
 
-        set<point*>::iterator ivpl_counter;
-        //list<point*>::iterator ivpl_counter=ivpl.begin();
+        set<point>::iterator ivpl_counter;
+        
 
         vector<bool>& ehandle_has_local=common::ehandle_has.find(common::global_pn)->second;
 
 
 
-        for (set<point*>::iterator read=needed->begin();read!=needed->end();++read) {
-                    const vector<t_index> v=(**read).get_vector();
+        for (set<point>::iterator read=needed->begin();read!=needed->end();++read) {
+                    const vector<t_index> v=(*read).get_vector();
                     vector<unsigned int> l=level(v);
                     l=needed_level(l[0],l[1]);
                     input_levels.insert(l);
@@ -807,7 +787,7 @@ if (common::threads_number==1) {
         cout<<"L-basis found."<<endl;
         vector<pair<vector<pair<vector<t_index>,pair<short,bool> > >,vector<pair<string,vector<pair<vector<t_index>, short> > > > > > lbasis=litr->second;
         for (ivpl_counter=ivpl.begin();ivpl_counter!=ivpl.end();++ivpl_counter) {
-            point* p=*ivpl_counter;
+            point p=*ivpl_counter;
             if ((!p_is_empty(p)) || (masters.find(p)!=masters.end())) continue;
             vector<t_index> y=p->get_vector();
             bool made_table=false;
@@ -829,7 +809,7 @@ if (common::threads_number==1) {
                     }
                 }
                 if (satisfies) { //rule satisfies all conditions
-                    vector<pair<point*,string> > mon;
+                    vector<pair<point,string> > mon;
                     vector<pair<string,vector<pair<vector<t_index>, short> > > > terms=ritr->second;
                     mon.reserve(terms.size());
                     int titrc=0;
@@ -862,48 +842,48 @@ if (common::threads_number==1) {
                         string &ss=local_coeffs_itr->second;
                         calc_wrapper(ss,thread_number);
                         if (ss!="0") {
-                            point* new_p=point_reference(local_coeffs_itr->first);
-                            if (new_p==NULL) continue;
-                            if (new_p->s_number()==1) {
-                                cout<<"Incorrect l-rule for "<<*p<<endl;
-                                cout<<"Sending to "<<*new_p<<endl;
+                            point new_p=point_reference(local_coeffs_itr->first);
+                            if (new_p==point()) continue;
+                            if (new_p.s_number()==1) {
+                                cout<<"Incorrect l-rule for "<<p<<endl;
+                                cout<<"Sending to "<<new_p<<endl;
                                 throw 1;
                             }
-                            if (new_p->s_number()!=p->s_number()) {
-                                if (new_p->level()>=p->level()) {
-                                    cout<<"Incorrect l-rule for "<<*p<<endl;
-                                    cout<<"Sending to "<<*new_p<<endl;
+                            if (new_p.s_number()!=p.s_number()) {
+                                if (new_p.level()>=p.level()) {
+                                    cout<<"Incorrect l-rule for "<<p<<endl;
+                                    cout<<"Sending to "<<new_p<<endl;
                                     throw 1;
                                 }
                             }
-                            mon.push_back(pair<point*,string>(new_p,ss));
+                            mon.push_back(pair<point,string>(new_p,ss));
                         }
                     }
 
-                    mon.push_back(pair<point*,string>(p,"-1"));
+                    mon.push_back(pair<point,string>(p,"-1"));
                     sort(mon.begin(),mon.end(),Sort6);
                     string ss;
-                    vector<point*> mr1;
+                    vector<point> mr1;
 
-                    for(vector<pair<point*,string> >::iterator read=mon.begin();read!=mon.end();++read) {
+                    for(vector<pair<point,string> >::iterator read=mon.begin();read!=mon.end();++read) {
                         ss+=read->second;
                         ss+="|";
                         mr1.push_back(read->first);
                     }
 
                     if ((mr1.empty()) || mr1[mr1.size()-1]!=p) {
-                        cout<<"LBasis ordering error: "<<*p<<" -> "<<endl;
-                        for(vector<point*>::iterator it=mr1.begin();it!=mr1.end();++it)
-                            cout<<**it<<", "<< endl;
+                        cout<<"LBasis ordering error: "<<p<<" -> "<<endl;
+                        for(vector<point>::iterator it=mr1.begin();it!=mr1.end();++it)
+                            cout<<*it<<", "<< endl;
                         throw 1;
                     }
                     made_table=true;
                     p_set(p,ss,mr1,sector_level);
                     for (int j=0;j!=mr1.size();++j) {
-                        point* new_p=mr1[j];                        
-			add_needed_lower(needed_lower,mr1[j],p->s_number());
+                        point new_p=mr1[j];                        
+			add_needed_lower(needed_lower,mr1[j],p.s_number());
                         ehandle_has_local[mr1[j]->s_number()]=true;
-                        if ((mr1[j]!=p) && (mr1[j]->s_number()==ssector_number)) {
+                        if ((mr1[j]!=p) && (mr1[j].s_number()==ssector_number)) {
                             ivpl.insert(ivpl_counter,mr1[j]);
                         }
                     }
@@ -916,19 +896,19 @@ if (common::threads_number==1) {
 
             } // rule cycle
             if (!made_table) {
-                cout<<"New master integral: "<<*(p)<<endl;
+                cout<<"New master integral: "<<(p)<<endl;
                 masters.insert(p);
-		vector<point*> m;
+		vector<point> m;
 		string s;
 		p_set(p,s,m,255);
             }
-            //working.pop_front();                                          !!!!!!!!!!!! should be put here, but after iteration ++
-           // throw 1;
+            
+           
         }
 
         common::db_size1[ssector_number]=realsize(common::points[ssector_number]);
         clear_sector(ssector_number,NULL);
-        sync_test(thread_number,true);
+        
 
 
         return needed_lower;
@@ -940,14 +920,9 @@ map<pair<unsigned short,unsigned short>,pair<vector<t_index>,vector<pair<vector<
         pair<vector<t_index>,vector<pair<vector<pair<string,vector<t_index> > >,t_index> > > dbasis=ditr->second;
         cout<<"L-symmetry found."<<endl;
         for (ivpl_counter=ivpl.begin();ivpl_counter!=ivpl.end();++ivpl_counter) {
-            point* p=*ivpl_counter;
-       //     cout<<*p<<endl;
+            point p=*ivpl_counter;
             if ((!p_is_empty(p)) || (masters.find(p)!=masters.end())) continue;
-            //point* p=*it;
-            //cout<<*p<<endl;
-            //cout<<working.size()<<endl;
             vector<t_index> y=p->get_vector();
-            //cout<<2<<endl;
             vector<vector<pair<string,vector<t_index> > > > product;
             vector<t_index> new_y;
             for (int j=0;j!=y.size();j++) {
@@ -1002,34 +977,34 @@ map<pair<unsigned short,unsigned short>,pair<vector<t_index>,vector<pair<vector<
 
 
 
-            vector<pair<point*,string> > mon;
+            vector<pair<point,string> > mon;
 
             for (map<vector<t_index>,string>::iterator local_coeffs_itr=local_coeffs.begin();local_coeffs_itr!=local_coeffs.end();++local_coeffs_itr) {
                 string &ss=local_coeffs_itr->second;
                 //calc_wrapper(ss,thread_number);
                 if (ss!="0") {
-                    point* new_p=point_reference(local_coeffs_itr->first);
-                    if (new_p==NULL) continue;
-                    if (new_p->s_number()==1) {
-                        cout<<"Incorrect l-rule for "<<*p<<endl;
-                        cout<<"Sending to "<<*new_p<<endl;
+                    point new_p=point_reference(local_coeffs_itr->first);
+                    if (new_p==point()) continue;
+                    if (new_p.s_number()==1) {
+                        cout<<"Incorrect l-rule for "<<p<<endl;
+                        cout<<"Sending to "<<new_p<<endl;
                         throw 1;
                     }
-                    if ((new_p->s_number()==p->s_number()) && (new_p!=p)) {
-                        cout<<"Incorrect l-rule for "<<*p<<endl;
-                        cout<<"Sending to "<<*new_p<<endl;
+                    if ((new_p.s_number()==p.s_number()) && (new_p!=p)) {
+                        cout<<"Incorrect l-rule for "<<p<<endl;
+                        cout<<"Sending to "<<new_p<<endl;
                         throw 1;
                     }
-                    if (new_p->s_number()!=p->s_number()) {
-                        if (new_p->level()>p->level()) {
-                            cout<<"Incorrect l-rule for "<<*p<<endl;
-                            cout<<"Sending to "<<*new_p<<endl;
+                    if (new_p.s_number()!=p.s_number()) {
+                        if (new_p.level()>p.level()) {
+                            cout<<"Incorrect l-rule for "<<p<<endl;
+                            cout<<"Sending to "<<new_p<<endl;
                             throw 1;
                         }
-                        if (new_p->level()==p->level()) {
-                            if (common::lsectors.find(pair<unsigned short,vector<t_index> >(common::global_pn,sector(new_p->get_vector())))==common::lsectors.end()) {
-                            cout<<"Incorrect l-rule for "<<*p<<endl;
-                            cout<<"Sending to "<<*new_p<<endl;
+                        if (new_p.level()==p.level()) {
+                            if (common::lsectors.find(pair<unsigned short,vector<t_index> >(common::global_pn,sector(new_p.get_vector())))==common::lsectors.end()) {
+                            cout<<"Incorrect l-rule for "<<p<<endl;
+                            cout<<"Sending to "<<new_p<<endl;
                             throw 1;
                             }
                         }
@@ -1037,21 +1012,21 @@ map<pair<unsigned short,unsigned short>,pair<vector<t_index>,vector<pair<vector<
 
 
 
-                    mon.push_back(pair<point*,string>(new_p,ss));
+                    mon.push_back(pair<point,string>(new_p,ss));
                 }
             }
 
 
 
-            mon.push_back(pair<point*,string>(p,"-1"));
+            mon.push_back(pair<point,string>(p,"-1"));
             // product ready, now sorting, joining, evaluating
 
             sort(mon.begin(),mon.end(),Sort6);
             string ss;
-            vector<point*> mr1;
-            for(vector<pair<point*,string> >::iterator read=mon.begin();read!=mon.end();++read) {
+            vector<point> mr1;
+            for(vector<pair<point,string> >::iterator read=mon.begin();read!=mon.end();++read) {
                 ss+=read->second;
-                vector<pair<point*,string> >::iterator read2=read;
+                vector<pair<point,string> >::iterator read2=read;
                 read2++;
                 while ((read2!=mon.end()) && (read2->first==read->first)) {
                     ss+="+("+read2->second+")";
@@ -1065,19 +1040,19 @@ map<pair<unsigned short,unsigned short>,pair<vector<t_index>,vector<pair<vector<
 
 
             if ((mr1.empty()) || mr1[mr1.size()-1]!=p) {
-                cout<<"LSymmetry ordering error: "<<*p<<" -> "<<endl;
-                for(vector<point*>::iterator it=mr1.begin();it!=mr1.end();++it)
-                    cout<<**it<<", "<< endl;
+                cout<<"LSymmetry ordering error: "<<p<<" -> "<<endl;
+                for(vector<point>::iterator it=mr1.begin();it!=mr1.end();++it)
+                    cout<<*it<<", "<< endl;
                     throw 1;
             }
 
             p_set(p,ss,mr1,ssector_number);
 
             for (int j=0;j!=mr1.size();++j) {
-                point* new_p=mr1[j];                
-		add_needed_lower(needed_lower,mr1[j],p->s_number());
-                ehandle_has_local[mr1[j]->s_number()]=true;
-                if ((mr1[j]!=p) && (mr1[j]->s_number()==ssector_number)) {
+                point new_p=mr1[j];                
+		add_needed_lower(needed_lower,mr1[j],p.s_number());
+                ehandle_has_local[mr1[j].s_number()]=true;
+                if ((mr1[j]!=p) && (mr1[j].s_number()==ssector_number)) {
                     ivpl.insert(ivpl_counter,mr1[j]);
                 }
             }
@@ -1085,7 +1060,7 @@ map<pair<unsigned short,unsigned short>,pair<vector<t_index>,vector<pair<vector<
         }
         common::db_size1[ssector_number]=realsize(common::points[ssector_number]);
         clear_sector(ssector_number,NULL);
-        sync_test(thread_number,true);
+        
 
         return needed_lower;
     }
@@ -1114,10 +1089,10 @@ map<pair<unsigned short,unsigned short>,pair<vector<t_index>,vector<pair<vector<
             uu.push_back(basis[i].first.second);
         }
          for (ivpl_counter=ivpl.begin();ivpl_counter!=ivpl.end();++ivpl_counter) {
-            point* p=*ivpl_counter;
+            point p=*ivpl_counter;
             if ((!p_is_empty(p)) || (masters.find(p)!=masters.end())) continue;
             bool made_table=false;
-            vector<t_index> y=p->get_vector();
+            vector<t_index> y=p.get_vector();
 
             for (int i=0;i!=l;++i) {
                 string& s=ss[i];
@@ -1166,7 +1141,7 @@ map<pair<unsigned short,unsigned short>,pair<vector<t_index>,vector<pair<vector<
                     vector<t_index> diff;
                     for (int j=0;j!=y.size();++j) diff.push_back(y[j]-h[j]);
                     string sr1;
-                    vector<point*> mr1;
+                    vector<point> mr1;
                     apply(s,m,diff,ssector,sr1,mr1,false,thread_number);
 
                     if ((mr1.empty()) || (mr1[mr1.size()-1]!=p)) {
@@ -1177,8 +1152,8 @@ map<pair<unsigned short,unsigned short>,pair<vector<t_index>,vector<pair<vector<
                     p_set(p,sr1,mr1,sector_level);
                     for (int j=0;j!=mr1.size();++j) {                        
 			add_needed_lower(needed_lower,mr1[j],p->s_number());
-                        ehandle_has_local[mr1[j]->s_number()]=true;
-                        if ((mr1[j]!=p) && (mr1[j]->s_number()==ssector_number)) {
+                        ehandle_has_local[mr1[j].s_number()]=true;
+                        if ((mr1[j]!=p) && (mr1[j].s_number()==ssector_number)) {
                             //ivpl.push_back(mr1[j]);
                             ivpl.insert(ivpl_counter,mr1[j]);
                         }
@@ -1187,9 +1162,9 @@ map<pair<unsigned short,unsigned short>,pair<vector<t_index>,vector<pair<vector<
                 }
             }
             if (!made_table) {
-                cout<<"New master integral: "<<*(p)<<endl;
+                cout<<"New master integral: "<<(p)<<endl;
                 masters.insert(p);
-		vector<point*> m;
+		vector<point> m;
 		string s;
 		p_set(p,s,m,255);
             }
@@ -1198,7 +1173,7 @@ map<pair<unsigned short,unsigned short>,pair<vector<t_index>,vector<pair<vector<
 
         common::db_size1[ssector_number]=realsize(common::points[ssector_number]);
         clear_sector(ssector_number,NULL);
-        sync_test(thread_number,true);
+        
 
         return needed_lower;
     }
@@ -1225,7 +1200,7 @@ map<pair<unsigned short,unsigned short>,pair<vector<t_index>,vector<pair<vector<
     if (levels.size()==0) {cerr<<"No levels"<<endl;//throw 1;
 
         common::db_size1[ssector_number]=realsize(common::points[ssector_number]);
-        sync_test(thread_number,true);
+        
 
         return needed_lower;
     }
@@ -1251,7 +1226,7 @@ map<pair<unsigned short,unsigned short>,pair<vector<t_index>,vector<pair<vector<
         if (current_levels.size()==0) continue;
 
 
-        sync_test(thread_number,false);
+        
 
         if (common::threads_number!=1) cout<<"Thread "<<thread_number<<": ";
         for (set<vector<unsigned int> >::const_iterator litr=current_levels.begin();litr!=current_levels.end();++litr) {
@@ -1277,20 +1252,20 @@ map<pair<unsigned short,unsigned short>,pair<vector<t_index>,vector<pair<vector<
             for(vector<equation* >::iterator itr2=eqs.begin();itr2!=eqs.end();++itr2) {
 
                 equation* current=*itr2;
-                set<point*,indirect_more> needed;
+                set<point,indirect_more> needed;
                 for(int l=0;l!=current->length;++l) {
                     needed.insert(current->vmonoms[l]);
                 };
                 bool has_high;
-                set<point*,indirect_more> current_set=expressed_by(needed,masters,true,&Corner,&has_high);
+                set<point,indirect_more> current_set=expressed_by(needed,masters,true,&Corner,&has_high);
                 if (!(has_high)) {eq_free(current);continue;}
                 pass_back(thread_number,current_set,&Corner,&virts_number,&ivpl,&ivpl_counter);
                     string s;
-                    vector<point*> m;
+                    vector<point> m;
                     eq_get(current,s,m);
                 bool changed=false;
-                point* after=apply_table(thread_number,s,m,&changed,&Corner,NULL,&virts_number,&ivpl,&ivpl_counter);
-                if ((after!=NULL) && ((*Corner)<=(*after))) {
+                point after=apply_table(thread_number,s,m,&changed,&Corner,NULL,&virts_number,&ivpl,&ivpl_counter);
+                if ((after!=point()) && ((Corner)<=(after))) {
                     p_set(after,s,m,sector_level);
                 }
                 eq_free(current);
@@ -1322,13 +1297,13 @@ map<pair<unsigned short,unsigned short>,pair<vector<t_index>,vector<pair<vector<
             }
 
                 ivpl.clear();
-                for (set<point*>::iterator read=needed->begin();read!=needed->end();++read) ivpl.insert(*read);
+                for (set<point>::iterator read=needed->begin();read!=needed->end();++read) ivpl.insert(*read);
                 bool done=true;
                 for (ivpl_counter=ivpl.begin();ivpl_counter!=ivpl.end();++ivpl_counter) {
-                    point* p =*ivpl_counter;
-		    vector<point *> monoms=p_get_monoms(p);
+                    point p =*ivpl_counter;
+		    vector<point> monoms=p_get_monoms(p);
 		    if (!monoms.empty()) {                        
-                        for (vector<point *>::iterator mitr=monoms.begin();mitr!=monoms.end();++mitr) if((*mitr)->s_number()==ssector_number) ivpl.insert(ivpl_counter,(*mitr));
+                        for (vector<point>::iterator mitr=monoms.begin();mitr!=monoms.end();++mitr) if((*mitr).s_number()==ssector_number) ivpl.insert(ivpl_counter,(*mitr));
                     } else
                     if (masters.find(p)==masters.end()) {
                             done=false;
@@ -1338,16 +1313,16 @@ map<pair<unsigned short,unsigned short>,pair<vector<t_index>,vector<pair<vector<
 
                 if (done) {
                     ivpl.clear();
-                    for (set<point*>::iterator read=needed->begin();read!=needed->end();++read) ivpl.insert(*read);
+                    for (set<point>::iterator read=needed->begin();read!=needed->end();++read) ivpl.insert(*read);
                     bool done=true;
                     for (ivpl_counter=ivpl.begin();ivpl_counter!=ivpl.end();++ivpl_counter) {
-                        point* p =*ivpl_counter;
-			vector<point *> monoms=p_get_monoms(p);
+                        point p =*ivpl_counter;
+			vector<point> monoms=p_get_monoms(p);
                         if (!monoms.empty()) {
                             
-                            for (vector<point *>::iterator mitr=monoms.begin();mitr!=monoms.end();++mitr) {
+                            for (vector<point>::iterator mitr=monoms.begin();mitr!=monoms.end();++mitr) {
 
-                                if((*mitr)->s_number()==ssector_number) ivpl.insert(ivpl_counter,(*mitr));                                
+                                if((*mitr).s_number()==ssector_number) ivpl.insert(ivpl_counter,(*mitr));                                
 				add_needed_lower(needed_lower,*mitr,p->s_number());
                                 ehandle_has_local[(*mitr)->s_number()]=true;
                             }
@@ -1355,7 +1330,7 @@ map<pair<unsigned short,unsigned short>,pair<vector<t_index>,vector<pair<vector<
 
                                 if (common::threads_number!=1) cout<<"Thread "<<thread_number<<": ";
                                 cout<<"New master integral: "<<*((p))<<endl;
-				vector<point*> m;
+				vector<point> m;
 				string s;
 				p_set(p,s,m,255);
                         }
@@ -1363,7 +1338,7 @@ map<pair<unsigned short,unsigned short>,pair<vector<t_index>,vector<pair<vector<
 
                     common::db_size1[ssector_number]=realsize(common::points[ssector_number]);
                     clear_sector(ssector_number,&ivpl);
-                    sync_test(thread_number,true);
+                    
 
                     return needed_lower;
                 }
@@ -1377,7 +1352,7 @@ map<pair<unsigned short,unsigned short>,pair<vector<t_index>,vector<pair<vector<
             cout<<"FAILED TO RESOLVE ALL INTEGRALS, STARTING NEW PASS."<<endl;
 
             ivpl.clear();
-                for (set<point*>::iterator read=needed->begin();read!=needed->end();++read)
+                for (set<point>::iterator read=needed->begin();read!=needed->end();++read)
                 {
                 ivpl.insert(*read);
 
@@ -1386,11 +1361,11 @@ map<pair<unsigned short,unsigned short>,pair<vector<t_index>,vector<pair<vector<
 
                 bool done=true;
                 for (ivpl_counter=ivpl.begin();ivpl_counter!=ivpl.end();++ivpl_counter) {
-                    point* p =*ivpl_counter;
-		    vector<point *> monoms=p_get_monoms(p);
+                    point p =*ivpl_counter;
+		    vector<point> monoms=p_get_monoms(p);
                     if (!monoms.empty()) {
                         
-                        for (vector<point *>::iterator mitr=monoms.begin();mitr!=monoms.end();++mitr) if((*mitr)->s_number()==ssector_number) ivpl.insert(ivpl_counter,(*mitr));
+                        for (vector<point>::iterator mitr=monoms.begin();mitr!=monoms.end();++mitr) if((*mitr).s_number()==ssector_number) ivpl.insert(ivpl_counter,(*mitr));
                     } else
                     if (masters.find(p)==masters.end()) {
                             needed->insert(p);
@@ -1407,14 +1382,14 @@ map<pair<unsigned short,unsigned short>,pair<vector<t_index>,vector<pair<vector<
 }
 
 
-void Evaluate(point* p) {
-    set<point*,indirect_more> s;
+void Evaluate(point& p) {
+    set<point,indirect_more> s;
     s.insert(p);
     Evaluate(s);
 }
 
 // remove unneeded integrals after the sector is over
-void clear_sector(unsigned short sn,set<point*,indirect_more>* ivpl) {
+void clear_sector(unsigned short sn,set<point,indirect_more>* ivpl) {
 
 
                             int64_t records2;
@@ -1429,23 +1404,10 @@ void clear_sector(unsigned short sn,set<point*,indirect_more>* ivpl) {
                         class VisitorImpl : public kyotocabinet::DB::Visitor {
                             // call back function for an existing record
                             const char* visit_full(const char* kbuf, size_t ksiz, const char* vbuf, size_t vsiz, size_t *sp) {
-                                point* test= *((point **) kbuf);
-                                if (!(test->virt())) {
-                                    size_t size;
-                                    char kbuf2[MAX_IND+1];
-                                    vector<t_index> v=test->get_vector();
-                                    for (int i=0;i!=MAX_IND+1;++i) if(i<v.size()) kbuf2[i]=v[i]; else kbuf2[i]=127;
-
-                                    if (!kcdbremove(point::pdbhandle,(const char*)kbuf2,MAX_IND+1)) {
-                                        cout<<"CAN'T REMOVE IN CLEAR SECTOR !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!"<<endl
-                                            <<kcdbecode(point::pdbhandle)<<endl<<kcdbemsg(point::pdbhandle)<<endl<<*test<<endl;
-                                            throw 1;
-                                    }
-                                }
+                                point test= *((point *) kbuf);
                                 if (ivpl->find(test)==ivpl->end()) {
                                     __sync_fetch_and_add(&common::eqs_cur,-1);
                                     __sync_fetch_and_add(common::entries+sn,-1);
-                                    delete test;
                                     return REMOVE;
                                 } else return NOP;
                             }
@@ -1455,7 +1417,7 @@ void clear_sector(unsigned short sn,set<point*,indirect_more>* ivpl) {
                             }
                             public:
                             unsigned short sn;
-			    set<point*,indirect_more>* ivpl;
+			    set<point,indirect_more>* ivpl;
 			    
                         } visitor;
 
@@ -1473,48 +1435,6 @@ void clear_sector(unsigned short sn,set<point*,indirect_more>* ivpl) {
 }
 
 
-/* if database 0 has to be optimized (low bucket),
- * all threads have to be stopped
- * this procedure waits for all of them to stop,
- * optimizes the database and releases threads
- */
-void sync_test(int i,bool finished) {
-
-    pthread_mutex_lock(&pause_mutex);
-
-    working_threads--;
-
-    if (finished) cout<<"THREAD "<<i<<" FINISHED"<<endl;
-
-
-    if (needs_pause) {
-        pthread_cond_signal(&waiting_for_other_threads);
-        pthread_cond_wait(&waiting_for_main_thread,&pause_mutex);
-    } else {
-
-        bool needs_restart2=false;
-        if (optimize_database(false,&needs_restart2)) {
-            needs_pause=true;
-            cout<<"Synchronizing threads"<<endl;
-            while (working_threads>0) {
-                cout<<"Remaining: "<<working_threads<<endl;
-                pthread_cond_wait(&waiting_for_other_threads,&pause_mutex);
-            }
-            cout<<"Threads synchronised"<<endl;
-            db_info();
-            optimize_database(true,&needs_restart2);
-            cout<<"Threads released"<<endl;
-            needs_pause=false;
-            pthread_cond_broadcast(&waiting_for_main_thread);
-        }
-    }
-
-    working_threads++;
-    pthread_mutex_unlock(&pause_mutex);
-}
-
-
-
 // clear garbage at backward stage
 void clear_on_substitutions(int clev,int last_level) {
 
@@ -1526,12 +1446,12 @@ void clear_on_substitutions(int clev,int last_level) {
                                         class VisitorImpl : public kyotocabinet::DB::Visitor {
                                             // call back function for an existing record
                                             const char* visit_full(const char* kbuf, size_t ksiz, const char* vbuf, size_t vsiz, size_t *sp) {
-                                                point* test= *((point **) kbuf);
+                                                //point test= *((point *) kbuf);
 						
 						if ((vsiz!=0) && (((unsigned short *)vbuf)[0]!=0) 
                                                     //&& (static_s.find(test)==static_s.end())
                                                     && (((unsigned char *)vbuf)[2]<=visitor_last_level)) {
-                                                    delete test;
+                                                    
                                                     return REMOVE;
                                                 }
                                                 else return NOP;
@@ -1601,7 +1521,7 @@ void* substitution_thread(void* par)  {
         class VisitorImpl : public kyotocabinet::DB::Visitor {
             // call back function for an existing record
             const char* visit_full(const char* kbuf, size_t ksiz, const char* vbuf, size_t vsiz, size_t *sp) {
-                point* test= *((point **) kbuf);
+                point test= *((point *) kbuf);
                 s.insert(test);
                 return NOP;
             }
@@ -1609,14 +1529,14 @@ void* substitution_thread(void* par)  {
                 return NOP;
             }
             public:
-            set<point*,indirect_more> s;
+            set<point,indirect_more> s;
         } visitor;
 
         if (!pdb->iterate(&visitor, false)) {
             cerr << "iterate error: " << ssector_number << endl;
             throw 1;
         }
-        set<point*,indirect_more>&needed=visitor.s;
+        set<point,indirect_more>&needed=visitor.s;
 
         if (common::threads_number!=1) cout<<"THREAD "<<thread_number<<": ";
         cout<<"Substituting in {"<<common::global_pn<<",";
@@ -1732,23 +1652,21 @@ void* Laporta_wrapper(void * par) {
         timeval start_timeA,stop_timeA;
         gettimeofday(&start_timeA,NULL);
 
-        map<unsigned short,set<point*> > needed_lower = Laporta((void*) (&(params[thread_ready])));
+        map<unsigned short,set<point> > needed_lower = Laporta((void*) (&(params[thread_ready])));
 
         gettimeofday(&stop_timeA,NULL);
 
         __sync_fetch_and_add_8(&common::thread_time,1000000*(stop_timeA.tv_sec-start_timeA.tv_sec)+(stop_timeA.tv_usec-start_timeA.tv_usec));
 
-        //increase_atomic_double(&common::thread_time,((double)(stop_timeA.tv_sec-start_timeA.tv_sec)+((double)(stop_timeA.tv_usec-start_timeA.tv_usec)/1000000.0)));
-
 
         pthread_mutex_lock(&clearing_mutex);            	    
 	    
-	    for (map<unsigned short,set<point*> >::iterator itr=needed_lower.begin();itr!=needed_lower.end();++itr) {      
+	    for (map<unsigned short,set<point> >::iterator itr=needed_lower.begin();itr!=needed_lower.end();++itr) {      
 	      //cout<<itr->first<<endl;
 	      open_database(common::points+(itr->first),common::msiz,(itr->first));
 	      string s="";
-	      vector<point*> m;
-	      for (set<point*>::iterator itr2 = itr->second.begin(); itr2 != itr->second.end(); ++itr2) {
+	      vector<point> m;
+	      for (set<point>::iterator itr2 = itr->second.begin(); itr2 != itr->second.end(); ++itr2) {
 		p_set(*itr2,s,m,sector_level); 	    
 	      }      
 	      close_database(common::points+(itr->first),(itr->first));
@@ -1778,9 +1696,9 @@ void* Laporta_wrapper(void * par) {
 
 
 
-// mane evaluation routine
+// main evaluation routine
 
-void Evaluate(set<point*,indirect_more>& s) {
+void Evaluate(set<point,indirect_more>& s) {
 
 
 
@@ -1804,19 +1722,19 @@ double start=clock();
 
 threads_running=0;
 
-map<unsigned short,set<point*> > needed_lower;
+map<unsigned short,set<point> > needed_lower;
 
 vector<bool>& ehandle_has_local=common::ehandle_has.find(common::global_pn)->second;
-for (set<point*>::iterator itr=s.begin();itr!=s.end();++itr) {        
+for (set<point>::iterator itr=s.begin();itr!=s.end();++itr) {        
 	add_needed_lower(needed_lower,*itr,0);
-        ehandle_has_local[(*itr)->s_number()]=true;
+        ehandle_has_local[(*itr).s_number()]=true;
 }
 
-for (map<unsigned short,set<point*> >::iterator itr=needed_lower.begin();itr!=needed_lower.end();++itr) {      
+for (map<unsigned short,set<point> >::iterator itr=needed_lower.begin();itr!=needed_lower.end();++itr) {      
       open_database(common::points+(itr->first),common::msiz,(itr->first));
       string s="";
-      vector<point*> m;
-	  for (set<point*>::iterator itr2 = itr->second.begin(); itr2 != itr->second.end(); ++itr2) {
+      vector<point> m;
+	  for (set<point>::iterator itr2 = itr->second.begin(); itr2 != itr->second.end(); ++itr2) {
 	    p_set(*itr2,s,m,255); 	    
 	  }      
       close_database(common::points+(itr->first),(itr->first));
@@ -1873,9 +1791,7 @@ for (map<unsigned short,set<point*> >::iterator itr=needed_lower.begin();itr!=ne
         cout<<"FINISHED LEVEL "<<last_level<<endl;
         process_mem_usage(vm, rss);
         cout<<"Total memory: "<<vm<<" | "<<rss<<" kb"<<endl;
-        common::db_size1[0]=max(common::db_size1[0],realsize(point::pdbhandle));
-        cout<<"Database "<<0<<" has size "<<GBsize(realsize(point::pdbhandle))<<endl;
-
+       
 
         last_level--;
 
@@ -1884,8 +1800,7 @@ for (map<unsigned short,set<point*> >::iterator itr=needed_lower.begin();itr!=ne
 
 
 
-     cout<<"Closing database 0"<<endl;
-
+     
      for (int i=common::abs_min_sector;i!=common::max_sector;i++) {
                if (common::points_open[i]) close_database(common::points+i,i);
       }
@@ -1893,7 +1808,7 @@ for (map<unsigned short,set<point*> >::iterator itr=needed_lower.begin();itr!=ne
 
 
 
-      close_database(&point::pdbhandle,0);
+      
 
       gettimeofday(&subst_time,NULL);
   
@@ -1901,10 +1816,10 @@ for (map<unsigned short,set<point*> >::iterator itr=needed_lower.begin();itr!=ne
 if ((common::only_masters) && (s.size()>0)) {
 // we need to locate masters and add them to the final list
     cout<<"Identifying master-integrals"<<endl;
-    set<point*,indirect_more> masters;
-    set<point*> no;
+    set<point,indirect_more> masters;
+    set<point> no;
     masters = expressed_by(s,no,false,NULL,NULL);
-    for (set<point*,indirect_more>::iterator itr = masters.begin();itr!=masters.end();itr++) {
+    for (set<point,indirect_more>::iterator itr = masters.begin();itr!=masters.end();itr++) {
 	if (s.find(*itr)==s.end()) {
 	  s.insert(*itr);
 	  //cout<<"We need to add "<<*itr<<endl; 
@@ -2053,29 +1968,29 @@ for (int i=0;i!=common::f_number;++i) pthread_join( equation::f_threads[i], NULL
 
 
 // the whole list of integrals "recursevly" obtained by table forward pass from a given integral
-set<point*,indirect_more> expressed_by(const set<point*,indirect_more>& in,const set<point*>& no,bool return_all, point** sector,bool* has_high) {
+set<point,indirect_more> expressed_by(const set<point,indirect_more>& in,const set<point>& no,bool return_all, point* sector,bool* has_high) {
 
         if (has_high!=NULL) *has_high=false;
-        set<point*,indirect_more> tested;
-        set<point*,indirect_more> out;
+        set<point,indirect_more> tested;
+        set<point,indirect_more> out;
     
 	int last_s_number=-1;
 
-        set<point*,indirect_more> to_test;
-        for(set<point*,indirect_more>::const_iterator itr=in.begin();itr!=in.end();++itr) {
+        set<point,indirect_more> to_test;
+        for(set<point,indirect_more>::const_iterator itr=in.begin();itr!=in.end();++itr) {
             to_test.insert(*itr);
         }
-        for(set<point*,indirect_more>::iterator itr=to_test.begin();itr!=to_test.end();itr) {
+        for(set<point,indirect_more>::iterator itr=to_test.begin();itr!=to_test.end();itr) {
 
-            point* p=*itr;
+            point p=*itr;
 
 
-            if ((sector!=NULL) && (*(p)<**sector)) {
+            if ((sector!=NULL) && ((p)<*sector)) {
                 break;
             }
 
             if (!return_all) {
-		   int s_number=p->s_number();
+		   int s_number=p.s_number();
 		   if (s_number!=last_s_number) {
 		      if (last_s_number!=-1) close_database(common::points+last_s_number,last_s_number);
 		      if (!(common::points_open[s_number])) open_database(common::points+s_number,common::msiz,s_number);
@@ -2083,15 +1998,15 @@ set<point*,indirect_more> expressed_by(const set<point*,indirect_more>& in,const
 		   }
 	    }  
 		
-	    vector<point *> monoms=p_get_monoms(p);	
+	    vector<point> monoms=p_get_monoms(p);	
             
             if (!p_is_empty(p)) {
 
                 if (return_all) tested.insert(p);		
                 
-                for (vector<point *>::iterator mitr=monoms.begin();mitr!=monoms.end();++mitr) {
+                for (vector<point>::iterator mitr=monoms.begin();mitr!=monoms.end();++mitr) {
                     if ((*mitr)!=p) {
-                        if ((sector==NULL) || !(*((*mitr))<**sector)) {
+                        if ((sector==NULL) || !(((*mitr))<*sector)) {
                             to_test.insert(itr,(*mitr));
                         }
                     }
@@ -2112,27 +2027,27 @@ set<point*,indirect_more> expressed_by(const set<point*,indirect_more>& in,const
 }
 
 // adds an equation to another one
-void add_to(string& s1,vector<point*>& m1,const string& s2,const vector<point*> m2,const string& coeff,bool skip_last) {
+void add_to(string& s1,vector<point>& m1,const string& s2,const vector<point> m2,const string& coeff,bool skip_last) {
     int pos1=0;
     int pos2=0;
     string result;
-    vector<point*> r_monoms;
+    vector<point> r_monoms;
 
-    vector<point*>::const_iterator eq2end=m2.end();
+    vector<point>::const_iterator eq2end=m2.end();
     if (skip_last) eq2end--;
-    vector<point*>::const_iterator itr1;
-    vector<point*>::const_iterator itr2;
+    vector<point>::const_iterator itr1;
+    vector<point>::const_iterator itr2;
     itr1=m1.begin();
     itr2=m2.begin();
     while (itr2!=eq2end) {
-        if ((itr1!=m1.end()) && (**itr1<**itr2)) {
+        if ((itr1!=m1.end()) && (*itr1<*itr2)) {
                 int next1=s1.find("|",pos1);
                 result+=s1.substr(pos1,next1-pos1+1);
                 r_monoms.push_back(*itr1);
                 pos1=next1+1;
             ++itr1;
         } else
-        if ((itr1==m1.end()) || (**itr2<**itr1)) {
+        if ((itr1==m1.end()) || (*itr2<*itr1)) {
                 int next2=s2.find("|",pos2);
                 result+=coeff;
                 result+="*(";
@@ -2168,32 +2083,29 @@ void add_to(string& s1,vector<point*>& m1,const string& s2,const vector<point*> 
 }
 
 
-// this is a substitition of lower table values into a given table expression
-point* apply_table(int thread_number,string& s,vector<point*>& m,bool* changed,point** pp,point** save,unsigned int* virts_number,set<point*,indirect_more>* ivpl,set<point*,indirect_more>::iterator* ivpl_counter) {
+// this is a substitution of lower table values into a given table expression
+point apply_table(int thread_number,string& s,vector<point>& m,bool* changed,point* pp,point* save,unsigned int* virts_number,set<point,indirect_more>* ivpl,set<point,indirect_more>::iterator* ivpl_counter) {
 
 
             *changed=false;
             int pos = 0;
 
             string s1;
-            vector<point*> m1;
+            vector<point> m1;
 
 
-            KCSTR* keys=(KCSTR *)malloc(sizeof(KCSTR)*m.size());
-            KCREC* recs=(KCREC *)malloc(sizeof(KCREC)*m.size());
-            point **points=(point **)malloc(sizeof(point*)*m.size());
-
+       
             size_t j=0;
-            map<int64_t,string> coeffs;
-            for (vector<point*>::const_iterator itr=m.begin();itr!=m.end();++itr) {
+            map<point,string> coeffs;
+            for (vector<point>::const_iterator itr=m.begin();itr!=m.end();++itr) {
                 int next=s.find("|",pos);
 
 
 
-                point* p=*itr;
+                point p=*itr;
 
 
-                if (((pp!=NULL) && *(p)<*(*pp)) || p_is_empty(p) || ((save!=NULL) && p==*save)) {
+                if (((pp!=NULL) && (p)<*(pp)) || p_is_empty(p) || ((save!=NULL) && p==*save)) {
                     s1+=s.substr(pos,next-pos+1);
                     m1.push_back(p);
                 }
@@ -2201,7 +2113,7 @@ point* apply_table(int thread_number,string& s,vector<point*>& m,bool* changed,p
                     *changed=true;
                     points[j]=p;
                     ++j;
-                    coeffs.insert(pair<int64_t,string>(*((int64_t*) &p),s.substr(pos,next-pos)));
+                    coeffs.insert(pair<point,string>(p,s.substr(pos,next-pos)));
                 }
                 pos=next+1;
             }
@@ -2215,23 +2127,19 @@ point* apply_table(int thread_number,string& s,vector<point*>& m,bool* changed,p
                 p_get(p,s2,m2);
 
                 int pos2=s2.rfind("|",s2.length()-2);
-                map<int64_t,string>::iterator coeffs_iterator=coeffs.find(*((int64_t*) &p));
+                map<point,string>::iterator coeffs_iterator=coeffs.find(p);
                 if (coeffs_iterator==coeffs.end()) {
                     cerr<<"Error in apply table"<<endl;
                 }
                 add_to(s1,m1,s2,m2,"-("+coeffs_iterator->second+")/("+s2.substr(pos2+1,s2.length()-pos2-2)+")",true);
             }
 
-            free(keys);
-            free(recs);
-            free(points);
-
-
+           
             if (!*changed) {return m1[m1.size()-1];}
             normalize(s1,m1,thread_number);
 
 
-            if (!m1.empty() && (pp!=NULL) && !(*(*m1.rbegin())<*(*pp))) split(s1,m1,*pp,virts_number,ivpl,ivpl_counter);
+            if (!m1.empty() && (pp!=NULL) && !((*m1.rbegin())<(*pp))) split(s1,m1,*pp,virts_number,ivpl,ivpl_counter);
 
 	    if (m1.empty()) return NULL;
 
@@ -2249,15 +2157,15 @@ point* apply_table(int thread_number,string& s,vector<point*>& m,bool* changed,p
 /* this is a backward reduction stage, either for a single integral, or after the whole reduction
  * only substitutions are made but they have to be done from lowest integrals upwards
  */
-void pass_back(int thread_number,const set<point*,indirect_more>& cur_set,point** pp,unsigned int* virts_number,set<point*,indirect_more>* ivpl,set<point*,indirect_more>::iterator* ivpl_counter) {
+void pass_back(int thread_number,const set<point,indirect_more>& cur_set,point* pp,unsigned int* virts_number,set<point,indirect_more>* ivpl,set<point,indirect_more>::iterator* ivpl_counter) {
 
 
-    for (set<point*,indirect_more>::reverse_iterator itr=cur_set.rbegin();itr!=cur_set.rend();++itr) {
-        point* p=*itr;
-        if ((pp!=NULL) && *(p)<*(*pp)) continue;
+    for (set<point,indirect_more>::reverse_iterator itr=cur_set.rbegin();itr!=cur_set.rend();++itr) {
+        point p=*itr;
+        if ((pp!=NULL) && (p)<*(pp)) continue;
 	
 	string s;
-        vector<point*> m;
+        vector<point> m;
         p_get(p,s,m);
             	
         if (!m.empty()) {
@@ -2278,14 +2186,14 @@ void pass_back(int thread_number,const set<point*,indirect_more>& cur_set,point*
  * a new virtual integral is introduces ans its table is set to be equal to the tail
  * the tail in the original expression is replaced by this new integral
  */
-void split(string& s,vector<point*>& m,point* pp,unsigned int* virts_number,set<point*,indirect_more>* ivpl,set<point*,indirect_more>::iterator* ivpl_counter) {
+void split(string& s,vector<point>& m,point& pp,unsigned int* virts_number,set<point,indirect_more>* ivpl,set<point,indirect_more>::iterator* ivpl_counter) {
 
     int pos=0;
     if (m.empty()) return;
 
 
-    vector<point*>::iterator itr=m.begin();
-    while(*((*itr))<*(pp)) {
+    vector<point>::iterator itr=m.begin();
+    while(((*itr))<(pp)) {
         pos=s.find("|",pos)+1;
         ++itr;
     }
@@ -2293,7 +2201,7 @@ void split(string& s,vector<point*>& m,point* pp,unsigned int* virts_number,set<
 
 
 
-        point* p=new point(common::sectors.find(common::global_pn)->second[pp->s_number()],(*virts_number)+1);
+        point p(common::sectors.find(common::global_pn)->second[pp.s_number()],(*virts_number)+1);
 
         int size;
 
@@ -2303,9 +2211,9 @@ void split(string& s,vector<point*>& m,point* pp,unsigned int* virts_number,set<
         (*virts_number)++;
 
 
-        vector<point*> ms;
-        vector<point*> mb;
-        vector<point*>::iterator itr2=m.begin();
+        vector<point> ms;
+        vector<point> mb;
+        vector<point>::iterator itr2=m.begin();
 
         while(itr2!=itr) {ms.push_back(*itr2);++itr2;}
         ms.push_back(p);
@@ -2365,39 +2273,3 @@ void process_mem_usage(double& vm_usage, double& resident_set)
 }
 
 
-
-
-/* database optimization (bucket increase)
- * if optimize_now passed as true, it will do it directly if needed
- * if false, only checks whether there is need for restart
- */
-bool optimize_database(bool optimize_now,bool *needs_restart2) {
-
-                int64_t records2;
-                int64_t size2;
-                double records2log;
-
-
-                records2=kcdbcount(point::pdbhandle);
-                size2=realsize(point::pdbhandle);
-                records2log=log2(records2);
-
-
-                if (optimize_now) {
-                    *needs_restart2=(*needs_restart2) || (records2log+1-3>common::buckets[0]);
-                } else {
-                    *needs_restart2=(*needs_restart2) || (records2log+0.5-3>common::buckets[0]);
-                }
-
-                if (optimize_now) {
-                    if (*needs_restart2) {
-                        common::buckets[0]=max((int) ceil(records2log+1-3),common::buckets[0]);
-                        reopen_database(&point::pdbhandle,common::msiz,0);
-                        size2=realsize(point::pdbhandle);
-                        cout<<"Size: "<<size2<<endl;
-                    }
-                    return false;
-                } else return *needs_restart2;
-
-
-}

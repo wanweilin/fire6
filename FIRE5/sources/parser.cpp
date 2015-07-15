@@ -605,8 +605,8 @@ bool add_rules(const char* c) {
 
                 point::shift=0;
 
-                point* p=point_reference(v);
-                if (!p) {
+                point p=point_reference(v);
+                if (p==point()) {		    
                     cout<<"Attempt to create a rule for {"<<n<<", ";
                     print_vector(v);
                     cout<<"} ignored"<<endl;
@@ -614,7 +614,7 @@ bool add_rules(const char* c) {
                     continue;
                 }
 
-                if (p->s_number()==1) {
+                if (p.s_number()==1) {
                     cout<<"Attempt to create a rule for {"<<n<<", ";
                     print_vector(v);
                     cout<<"} ignored"<<endl;
@@ -624,7 +624,7 @@ bool add_rules(const char* c) {
 
 
 
-                vector<pair<point*,string> > mon;
+                vector<pair<point,string> > mon;
 
                 if (str.find("{")<str.find("G")) {
                     str=str.substr(str.find("{")+1);
@@ -643,11 +643,11 @@ bool add_rules(const char* c) {
                     vector<t_index> v2;
                     move=s2v(str.data(),v2);
                     str=str.substr(move+2);
-                    point* p2=point_reference(v2);
+                    point p2=point_reference(v2);
                     v2.push_back(1);
-                    point* p3=point_reference(v2);
+                    point p3=point_reference(v2);
 
-                    vector<point*>mr1;
+                    vector<point>mr1;
                     mr1.push_back(p3);
                     mr1.push_back(p2);
                     string coeff="1|-1|";
@@ -655,21 +655,21 @@ bool add_rules(const char* c) {
 
 
 
-                    mon.push_back(pair<point*,string> (p3,current_coeff));
+                    mon.push_back(pair<point,string> (p3,current_coeff));
 
                 }
 
                 sort(mon.begin(),mon.end(),Sort6);
 
 
-                vector<point*>mr1;
+                vector<point>mr1;
                 string coeff="";
 
 
 
-                for(vector<pair<point*,string> >::iterator read=mon.begin();read!=mon.end();++read) {
+                for(vector<pair<point,string> >::iterator read=mon.begin();read!=mon.end();++read) {
                     coeff+=read->second;
-                    vector<pair<point*,string> >::iterator read2=read;
+                    vector<pair<point,string> >::iterator read2=read;
                     read2++;
                     while ((read2!=mon.end()) && (read2->first==read->first)) {
                         coeff+="+("+read2->second+")";
@@ -1232,7 +1232,7 @@ int mkpath(std::string s,mode_t mode)
 }
 
 // parses the config file and calls other parsers
-int parse_config(const char* filename,set<point*,indirect_more>&points,string& output) {
+int parse_config(const char* filename,set<point,indirect_more>&points,string& output) {
 
 FILE* file;
 
@@ -1390,7 +1390,7 @@ file = fopen(filename,"r");
                 clear_database(0);
 		if (common::memory_db) remove((common::path+int2string(0)+".tmp").c_str());
                common::buckets[0]=bucket_value;		
-		open_database(&point::pdbhandle,common::msiz,0);
+		
 
 
 
@@ -1509,7 +1509,7 @@ file = fopen(filename,"r");
                     move+=s2v(all+move,v);
 
                         point::shift=0;
-                        point* p=point_reference(v);
+                        point p=point_reference(v);
                         point::shift=1;
 
                     while(all[move]==' ') move++;
@@ -1558,7 +1558,7 @@ file = fopen(filename,"r");
                     vector<t_index> v;
                     move+=s2v(all+move,v);
 
-                        point* p=point_reference(v);
+                        point p=point_reference(v);
                     if (p!=NULL) {
                         points.insert(p);
                         int level=positive_index(common::sectors.find(common::global_pn)->second[p->s_number()]);
@@ -1566,7 +1566,7 @@ file = fopen(filename,"r");
                         if (level>common::max_level) common::max_level=level;
                         if (sector>common::max_sector) common::max_sector=sector;
                     }
-                    equation::initial.insert(pair<vector<t_index>,point*>(v,p)); //mapping from requested vectors to our points
+                    equation::initial.insert(pair<vector<t_index>,point>(v,p)); //mapping from requested vectors to our points
 
                     while(all[move]==' ') move++;
                     if(all[move]!='}') throw 1;

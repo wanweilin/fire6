@@ -17,7 +17,7 @@
 class point{
  public:
 
-    static KCDB* pdbhandle;
+    
     static unsigned char shift;
 
 
@@ -57,6 +57,7 @@ class point{
     vector<t_index> get_vector() const;
 
     friend bool operator==(const point&,const point&);
+    friend bool operator!=(const point&,const point&);
     friend bool operator<=(const point&,const point&);
     friend bool operator<(const point&,const point&);
     friend ostream & operator << (ostream &,const point &);

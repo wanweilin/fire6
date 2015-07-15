@@ -20,7 +20,7 @@ class equation{
     public:
 
     // used to store requested initial integrals
-    static map<vector<t_index>,point*> initial;
+    static map<vector<t_index>,point> initial;
     
     // mutexes, semaphores and threads
     static pthread_mutex_t f_submit_mutex[MAX_THREADS];
@@ -30,19 +30,19 @@ class equation{
     static pthread_t f_threads[MAX_THREADS];
     
     //sector jobs
-    static list<pair<int,pair<point*,string> > > f_jobs[MAX_THREADS];
+    static list<pair<int,pair<point,string> > > f_jobs[MAX_THREADS];
     
     // indication to stop fermas
     static bool f_stop;
     
     //results from fermat
-    static list<pair<point*,string> >f_result[MAX_THREADS];
+    static list<pair<point,string> >f_result[MAX_THREADS];
     
 
     equation();
 
     // the list of points in the equation
-    vector<point*> vmonoms;
+    vector<point> vmonoms;
     // all coefficients with separators
     string coeff;
     // the size of the equation
@@ -51,32 +51,28 @@ class equation{
 
 // for function implementations see equation.cpp
 void eq_free(equation*);
-void eq_get(const equation*,string&,vector<point*>&);
-void eq_set(equation*,const string&,const vector<point*>&);
+void eq_get(const equation*,string&,vector<point>&);
+void eq_set(equation*,const string&,const vector<point>&);
 
 
-void p_free(point*);
-bool p_is_empty(point*);
-void p_get(point*,string&,vector<point*>&);
-void p_set(point*,const string&,const vector<point*>&,unsigned char level);  // we will be storing the level, we need it up to
-vector<point*> p_get_monoms(point *);
-
-bool p2iput(const vector<t_index>& v,char* kbuf,point* p);
-point** p2iget(const vector<t_index>& v,char* kbuf);
+bool p_is_empty(point&);
+void p_get(point&,string&,vector<point>&);
+void p_set(point&,const string&,const vector<point>&,unsigned char level);  // we will be storing the level, we need it up to
+vector<point> p_get_monoms(point&);
 
 
-point* point_reference(const vector<t_index>& v);
-
-bool Sort6(const pair<point*,string>& lhs, const pair<point*,string>& rhs);
+bool Sort6(const pair<point,string>& lhs, const pair<point,string>& rhs);
 void calc_wrapper(string& s,unsigned short thread_number);// if null, not clearing
-void normalize(string& s,vector<point*>& m,unsigned short thread_number);
+void normalize(string& s,vector<point>& m,unsigned short thread_number);
+
+point point_reference(const vector<t_index>& v);
 
 // a way to compare point pointers by their values
 struct indirect_more
 {
-  bool operator()(point* lhs, point* rhs) const
+  bool operator()(point& lhs, point& rhs) const
   {
-    return (*rhs)<(*lhs);
+    return (rhs)<(lhs);
   }
 };
 
