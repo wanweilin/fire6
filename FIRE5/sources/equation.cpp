@@ -37,7 +37,7 @@ void eq_free(equation* eq) {
 }
 
 // get monoms from a point (Feynman integral). database access used
-vector<point> p_get_monoms(point p&) {
+vector<point> p_get_monoms(point p) {
     vector<point> result;    
 
     bool was_closed=false;
@@ -87,7 +87,7 @@ vector<point> p_get_monoms(point p&) {
 
 
 //checks whether a point is empty in the database (no entry or 0-length monom)
-bool p_is_empty(point& p) {
+bool p_is_empty(point p) {
     bool was_closed=false;
     if (!(common::points_open[p.s_number()])) {
         open_database(common::points+p.s_number(),common::msiz,p.s_number());
@@ -120,7 +120,7 @@ bool p_is_empty(point& p) {
 
 
 // get monoms and coefficients from a point (Feynman integral). database access used
-void p_get(point& p,string& s,vector<point>& m) {
+void p_get(point p,string& s,vector<point>& m) {
     
     bool was_closed=false;
     if (!(common::points_open[p.s_number()])) {
@@ -164,7 +164,7 @@ void p_get(point& p,string& s,vector<point>& m) {
 }
 
 // set monoms and coefficients for a point (Feynman integral). database access used
-void p_set(point& p,const string& s,const vector<point>& m,unsigned char level) {
+void p_set(point p,const string& s,const vector<point>& m,unsigned char level) {
     bool was_closed=false;
     if (!(common::points_open[p.s_number()])) {
         open_database(common::points+p.s_number(),common::msiz,p.s_number());
@@ -381,7 +381,7 @@ void calc_wrapper(string& ss,unsigned short thread_number) {
 
 
       pthread_mutex_lock(equation::f_submit_mutex+0);
-        equation::f_jobs[0].push_back(pair<int,pair<point,string> >(thread_number,pair<point,string>(NULL,ss)));
+        equation::f_jobs[0].push_back(pair<int,pair<point,string> >(thread_number,pair<point,string>(point(),ss)));
       pthread_mutex_unlock(equation::f_submit_mutex+0);
 
       sem_post(equation::f_submit_sem[0]);

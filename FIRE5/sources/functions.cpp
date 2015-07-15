@@ -98,7 +98,7 @@ set<point> level_points(point& s,const unsigned int pos,const unsigned int neg){
         set<point> r;
         for (set<point>::const_iterator itr=old.begin();itr!=old.end();++itr) {
                 point p=*itr;
-                const vector<t_index> v=p->get_vector();
+                const vector<t_index> v=p.get_vector();
                 for (unsigned int i=0;i<v.size();++i) {
                     if(v[i]<=0) {
                         vector<t_index> new_v=v;
@@ -114,7 +114,7 @@ set<point> level_points(point& s,const unsigned int pos,const unsigned int neg){
         set<point> r;
         for (set<point>::const_iterator itr=old.begin();itr!=old.end();++itr) {
                 point p=*itr;
-                const vector<t_index> v=p->get_vector();
+                const vector<t_index> v=p.get_vector();
                 for (unsigned int i=0;i<v.size();++i) {
                     if(v[i]>0) {
                         vector<t_index> new_v=v;
@@ -650,7 +650,7 @@ int timeval_subtract (timeval *result,timeval* x,timeval* y)
      
      
 // adding the point to the list of needed in lower sectors     
-void add_needed_lower(map<unsigned short,set<point> >& needed_lower,point& p,unsigned short current_sector) {
+void add_needed_lower(map<unsigned short,set<point> >& needed_lower,point p,unsigned short current_sector) {
     unsigned short new_sector = p.s_number();
     if (current_sector!=0) needed_for[current_sector].insert(new_sector);
     if (new_sector == current_sector) return;
@@ -789,7 +789,7 @@ if (common::threads_number==1) {
         for (ivpl_counter=ivpl.begin();ivpl_counter!=ivpl.end();++ivpl_counter) {
             point p=*ivpl_counter;
             if ((!p_is_empty(p)) || (masters.find(p)!=masters.end())) continue;
-            vector<t_index> y=p->get_vector();
+            vector<t_index> y=p.get_vector();
             bool made_table=false;
             for (vector<pair<vector<pair<vector<t_index>,pair<short,bool> > >,vector<pair<string,vector<pair<vector<t_index>, short> > > > > >::iterator ritr=lbasis.begin();ritr!=lbasis.end();++ritr) {
                 //cout<<"starting rule"<<endl;
@@ -882,7 +882,7 @@ if (common::threads_number==1) {
                     for (int j=0;j!=mr1.size();++j) {
                         point new_p=mr1[j];                        
 			add_needed_lower(needed_lower,mr1[j],p.s_number());
-                        ehandle_has_local[mr1[j]->s_number()]=true;
+                        ehandle_has_local[mr1[j].s_number()]=true;
                         if ((mr1[j]!=p) && (mr1[j].s_number()==ssector_number)) {
                             ivpl.insert(ivpl_counter,mr1[j]);
                         }
@@ -922,7 +922,7 @@ map<pair<unsigned short,unsigned short>,pair<vector<t_index>,vector<pair<vector<
         for (ivpl_counter=ivpl.begin();ivpl_counter!=ivpl.end();++ivpl_counter) {
             point p=*ivpl_counter;
             if ((!p_is_empty(p)) || (masters.find(p)!=masters.end())) continue;
-            vector<t_index> y=p->get_vector();
+            vector<t_index> y=p.get_vector();
             vector<vector<pair<string,vector<t_index> > > > product;
             vector<t_index> new_y;
             for (int j=0;j!=y.size();j++) {
@@ -1151,7 +1151,7 @@ map<pair<unsigned short,unsigned short>,pair<vector<t_index>,vector<pair<vector<
                     //equation::equations[p]=new equation();
                     p_set(p,sr1,mr1,sector_level);
                     for (int j=0;j!=mr1.size();++j) {                        
-			add_needed_lower(needed_lower,mr1[j],p->s_number());
+			add_needed_lower(needed_lower,mr1[j],p.s_number());
                         ehandle_has_local[mr1[j].s_number()]=true;
                         if ((mr1[j]!=p) && (mr1[j].s_number()==ssector_number)) {
                             //ivpl.push_back(mr1[j]);
@@ -1323,13 +1323,13 @@ map<pair<unsigned short,unsigned short>,pair<vector<t_index>,vector<pair<vector<
                             for (vector<point>::iterator mitr=monoms.begin();mitr!=monoms.end();++mitr) {
 
                                 if((*mitr).s_number()==ssector_number) ivpl.insert(ivpl_counter,(*mitr));                                
-				add_needed_lower(needed_lower,*mitr,p->s_number());
-                                ehandle_has_local[(*mitr)->s_number()]=true;
+				add_needed_lower(needed_lower,*mitr,p.s_number());
+                                ehandle_has_local[(*mitr).s_number()]=true;
                             }
                         } else {
 
                                 if (common::threads_number!=1) cout<<"Thread "<<thread_number<<": ";
-                                cout<<"New master integral: "<<*((p))<<endl;
+                                cout<<"New master integral: "<<((p))<<endl;
 				vector<point> m;
 				string s;
 				p_set(p,s,m,255);
@@ -2093,7 +2093,7 @@ point apply_table(int thread_number,string& s,vector<point>& m,bool* changed,poi
             string s1;
             vector<point> m1;
 
-
+	    point *points=(point *)malloc(sizeof(point)*m.size());
        
             size_t j=0;
             map<point,string> coeffs;
@@ -2122,8 +2122,8 @@ point apply_table(int thread_number,string& s,vector<point>& m,bool* changed,poi
 
             for (int64_t k=0;k!=j;++k) {
                 string s2;
-                vector<point*> m2;
-                point* p=points[k];
+                vector<point> m2;
+                point p=points[k];
                 p_get(p,s2,m2);
 
                 int pos2=s2.rfind("|",s2.length()-2);
@@ -2134,6 +2134,7 @@ point apply_table(int thread_number,string& s,vector<point>& m,bool* changed,poi
                 add_to(s1,m1,s2,m2,"-("+coeffs_iterator->second+")/("+s2.substr(pos2+1,s2.length()-pos2-2)+")",true);
             }
 
+	    free(points);
            
             if (!*changed) {return m1[m1.size()-1];}
             normalize(s1,m1,thread_number);
@@ -2141,7 +2142,7 @@ point apply_table(int thread_number,string& s,vector<point>& m,bool* changed,poi
 
             if (!m1.empty() && (pp!=NULL) && !((*m1.rbegin())<(*pp))) split(s1,m1,*pp,virts_number,ivpl,ivpl_counter);
 
-	    if (m1.empty()) return NULL;
+	    if (m1.empty()) return point();
 
 
 	    s=s1;
@@ -2218,7 +2219,7 @@ void split(string& s,vector<point>& m,point& pp,unsigned int* virts_number,set<p
         while(itr2!=itr) {ms.push_back(*itr2);++itr2;}
         ms.push_back(p);
 
-        p_set(p,s.substr(0,pos)+"-1|",ms,pp->level());
+        p_set(p,s.substr(0,pos)+"-1|",ms,pp.level());
 
 
         mb.push_back(p);

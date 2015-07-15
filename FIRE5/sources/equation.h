@@ -55,10 +55,10 @@ void eq_get(const equation*,string&,vector<point>&);
 void eq_set(equation*,const string&,const vector<point>&);
 
 
-bool p_is_empty(point&);
-void p_get(point&,string&,vector<point>&);
-void p_set(point&,const string&,const vector<point>&,unsigned char level);  // we will be storing the level, we need it up to
-vector<point> p_get_monoms(point&);
+bool p_is_empty(point);
+void p_get(point,string&,vector<point>&);
+void p_set(point,const string&,const vector<point>&,unsigned char level);  // we will be storing the level, we need it up to
+vector<point> p_get_monoms(point);
 
 
 bool Sort6(const pair<point,string>& lhs, const pair<point,string>& rhs);
@@ -70,7 +70,7 @@ point point_reference(const vector<t_index>& v);
 // a way to compare point pointers by their values
 struct indirect_more
 {
-  bool operator()(point& lhs, point& rhs) const
+  bool operator()(point lhs, point rhs) const
   {
     return (rhs)<(lhs);
   }

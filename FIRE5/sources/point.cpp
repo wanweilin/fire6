@@ -110,7 +110,7 @@ bool operator==(const point &p1,const point &p2) {
 }
 
 // unequal points
-bool operator==(const point &p1,const point &p2) {
+bool operator!=(const point &p1,const point &p2) {
     return (!(p1==p2));
 }
 

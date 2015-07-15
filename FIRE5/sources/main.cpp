@@ -73,7 +73,7 @@ if (sizeof(point)!=24) {
     }
 
 
-    set<point*,indirect_more> points;
+    set<point,indirect_more> points;
     string output;
 
     //parsing input
@@ -110,7 +110,7 @@ string empty_string="";
 for (set<point,indirect_more>::iterator itr=points.begin();itr!=points.end();++itr) {
 
   
-    int s_number=(*itr)->s_number();
+    int s_number=(*itr).s_number();
     if (s_number!=last_s_number) {
             if (last_s_number!=-1)
                 close_database(common::points+last_s_number,last_s_number);
@@ -129,7 +129,7 @@ for (set<point,indirect_more>::iterator itr=points.begin();itr!=points.end();++i
     } else {        
         p_set_temp(*itr,s,m);
         for (vector<point>::iterator itr2=m.begin();itr2!=m.end();++itr2) {
-            if (!((**itr2)==(**itr))) {
+            if (!((*itr2)==(*itr))) {
                 masters.insert(*itr2);
                 p_set_temp(*itr2,empty_string,empty_vector);
             }
@@ -269,7 +269,7 @@ out<<"    {"<<endl;
 
 
 for(set<point>::iterator itr=points.begin();itr!=points.end();++itr) {
-        out<<"        {"<<*((__uint64_t*)&*itr)<<","<<**itr<<"}";
+        out<<"        {"<<*((__uint64_t*)&*itr)<<","<<*itr<<"}";
         itr++;
         if (itr!=points.end()) out<<",";
         itr--;

@@ -1559,10 +1559,10 @@ file = fopen(filename,"r");
                     move+=s2v(all+move,v);
 
                         point p=point_reference(v);
-                    if (p!=NULL) {
+                    if (p!=point()) {
                         points.insert(p);
-                        int level=positive_index(common::sectors.find(common::global_pn)->second[p->s_number()]);
-                        int sector=p->s_number();
+                        int level=positive_index(common::sectors.find(common::global_pn)->second[p.s_number()]);
+                        int sector=p.s_number();
                         if (level>common::max_level) common::max_level=level;
                         if (sector>common::max_sector) common::max_sector=sector;
                     }
