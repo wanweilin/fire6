@@ -37,6 +37,8 @@ int point::level() {
  */
 point::point(const vector<t_index>& v,virt_t virt) {
 
+    memset(ww,0,MAX_IND);
+  
     unsigned int size=v.size();
 
     unsigned int i;
