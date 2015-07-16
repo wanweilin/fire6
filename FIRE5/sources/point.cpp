@@ -16,15 +16,15 @@ unsigned char point::shift=1;
 // no, we do not need copy constructors or similar
 point::point(const point& p) {
     h1 = p.h1;
-    strncpy(ww,p.ww,21);
+    memcpy(ww,p.ww,MAX_IND);
 }
 point& point::operator=(const point& p) {
     h1 = p.h1;
-    strncpy(ww,p.ww,21);
+    memcpy(ww,p.ww,MAX_IND);
 }
 point::point() {
     h1 = 0;
-    memset(ww,0,21);
+    memset(ww,0,MAX_IND);
 }
 
 
