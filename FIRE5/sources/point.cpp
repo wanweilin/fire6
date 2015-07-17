@@ -105,7 +105,7 @@ point::point(const vector<t_index>& v,virt_t virt) {
 bool operator==(const point &p1,const point &p2) {
 
     if (p1.h1!=p2.h1) return false;
-    for (int i=0;((i!=MAX_IND) && (p1.ww[i]!=127) && (p2.ww[i]!=127)) ;++i) {
+    for (int i=0;((i!=MAX_IND)) ;++i) {
         if (p1.ww[i]!=p2.ww[i]) return false;
     }
     return true;
@@ -131,7 +131,7 @@ bool operator<(const point &p1,const point &p2) {
        return (v1<v2);
     }
 
-    for (unsigned int i=0;((i!=MAX_IND) && (p1.ww[i]!=127) && (p2.ww[i]!=127));++i) {
+    for (unsigned int i=0;((i!=MAX_IND));++i) {
         if (p1.ww[i]<p2.ww[i]) {return(true);}
         if (p1.ww[i]>p2.ww[i]) {return(false);}
     };
