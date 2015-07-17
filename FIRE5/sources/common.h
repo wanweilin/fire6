@@ -37,7 +37,7 @@
 #include <kcutil.h>
 
 #define t_index char
-#define MAX_IND 21
+#define MAX_IND 22
 // 5-loop propagator = 20
 // 6-loop bubble = 21
 // max_level is set to 15 - this is the maximum for the 6-loop bubble
