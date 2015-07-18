@@ -99,6 +99,18 @@ point::point(const vector<t_index>& v,virt_t virt) {
  }
 
 
+string point::number() const {
+    stringstream ss (stringstream::out);
+ 
+    ss  << h1;
+    
+    for (int i=0;((i!=MAX_IND)&&(ww[i]!=127));++i) {
+	ss << std::setfill('0') << std::setw(3) << (int)((unsigned char *)ww)[i];
+    }
+
+    return ss.str();
+}
+
 
 
 // equal points

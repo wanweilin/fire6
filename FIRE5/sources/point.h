@@ -11,7 +11,7 @@
 
 #define virt_t uint32_t
 #include <semaphore.h>
-
+#include <iomanip>
 
 
 class point{
@@ -40,9 +40,14 @@ class point{
  * the terminator is 127
  * for virtual points it starts with -126, then has 4 bits for the virtual number, then has 127 as a separator
  */    
-    t_index ww[MAX_IND];   //21
+    t_index ww[MAX_IND];   //22
 
     // only 24 bytes now!!!
+    
+    
+    
+    // output number for tables
+    string number() const;
     
     // retriev the sector number from h1
     unsigned short s_number() const {return (h1>>1);}

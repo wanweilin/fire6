@@ -225,7 +225,7 @@ for(set<point>::iterator itr=points.begin();itr!=points.end();++itr) {
 
 
 
-        out<<"        {"<<*((__uint64_t*)&*itr)<<","<<endl;
+        out<<"        {"<<itr->number()<<","<<endl;
         out<<"            {"<<endl;
 
 
@@ -233,7 +233,7 @@ for(set<point>::iterator itr=points.begin();itr!=points.end();++itr) {
             vector<point> m;
             p_get_temp(*itr,s,m);
             if (m.size()==0) {
-                out<<"{"<<*((__uint64_t*)&*itr)<<",\"1\"}}}";
+                out<<"{"<<itr->number()<<",\"1\"}}}";
             }
             else
             {
@@ -246,7 +246,7 @@ for(set<point>::iterator itr=points.begin();itr!=points.end();++itr) {
                     int next=s.find("|",pos);
                     string coeff=s.substr(pos,next-pos);
 
-                    out<<"                {"<<*((__uint64_t*)&m[i])<<","<<"\"-";
+                    out<<"                {"<<m[i].number()<<","<<"\"-";
 
                     out<<"("<<coeff<<")/("<<highest<<")\""<<"}";
                     if (i!=m.size()-2) out<<",";
@@ -269,7 +269,7 @@ out<<"    {"<<endl;
 
 
 for(set<point>::iterator itr=points.begin();itr!=points.end();++itr) {
-        out<<"        {"<<*((__uint64_t*)&*itr)<<","<<*itr<<"}";
+        out<<"        {"<<itr->number()<<","<<*itr<<"}";
         itr++;
         if (itr!=points.end()) out<<",";
         itr--;
