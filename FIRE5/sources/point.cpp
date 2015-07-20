@@ -7,11 +7,9 @@
  */
 
 
-/* a global static variable used at point generation and changed only by the parser
- * a shift equal to zero make the point have a smaller weight and hence it is more prefferable
- * as a master
- */
-unsigned char point::shift=1;
+set<vector<t_index> > point::preferred;
+
+
 
 // no, we do not need copy constructors or similar
 point::point(const point& p) {
@@ -91,7 +89,7 @@ point::point(const vector<t_index>& v,virt_t virt) {
             ww[i]=pr;
             if (pr!=0) all_zero=false;
         }
-        if (!all_zero) h1=h1 | ((unsigned short)  point::shift);
+        if ((!all_zero) && (preferred.find(v) == preferred.end())) h1=h1 | ((unsigned short) 1);
 
         if (n!=MAX_IND) ww[n]=127;        
     }

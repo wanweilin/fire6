@@ -38,6 +38,7 @@ class equation{
     //results from fermat
     static list<pair<point,string> >f_result[MAX_THREADS];
     
+    
 
     equation();
 

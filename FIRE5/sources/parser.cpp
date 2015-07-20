@@ -603,8 +603,10 @@ bool add_rules(const char* c) {
 
                 char kbuf[MAX_IND+2];
 
-                point::shift=0;
+               // point::shift=0;
 
+		point::preferred.insert(v);
+		
                 point p=point_reference(v);
                 if (p==point()) {		    
                     cout<<"Attempt to create a rule for {"<<n<<", ";
@@ -643,8 +645,10 @@ bool add_rules(const char* c) {
                     vector<t_index> v2;
                     move=s2v(str.data(),v2);
                     str=str.substr(move+2);
+		    point::preferred.insert(v2);
                     point p2=point_reference(v2);
                     v2.push_back(1);
+		    point::preferred.insert(v2);
                     point p3=point_reference(v2);
 
                     vector<point>mr1;
@@ -689,7 +693,7 @@ bool add_rules(const char* c) {
                 p_set(p,coeff,mr1,255);
 
 
-                point::shift=1;
+                //point::shift=1;
 
 
         str="";
@@ -1508,9 +1512,10 @@ file = fopen(filename,"r");
                     vector<t_index> v;
                     move+=s2v(all+move,v);
 
-                        point::shift=0;
+                        //point::shift=0;
+			point::preferred.insert(v);
                         point p=point_reference(v);
-                        point::shift=1;
+                        //point::shift=1;
 
                     while(all[move]==' ') move++;
                     if(all[move]!='}') throw 1;

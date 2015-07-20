@@ -16,6 +16,8 @@ bool equation::f_stop=false;
 list<pair<point,string> > equation::f_result[MAX_THREADS];
 pthread_t equation::f_threads[MAX_THREADS];
 
+
+
 // empty constructor
 equation::equation() {
 }
@@ -207,6 +209,7 @@ void p_set(point p,const string& s,const vector<point>& m,unsigned char level) {
             unsigned char new_level = old_level;
 	    if (level>new_level) new_level = level;
             buf[2]=new_level;
+
 	    
             if ((len==0) && (m.size()!=0)) {
 	      __sync_fetch_and_add(&common::eqs_cur,1);
