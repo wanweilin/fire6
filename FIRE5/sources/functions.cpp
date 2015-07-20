@@ -1947,9 +1947,7 @@ cout<<"Clock time: "<<(double)(clock()-start)/CLOCKS_PER_SEC<<endl;
 
 cout<<"Fermat time: "<<c_time_here<<endl;
 cout<<"Non-fermat time: "<< thread_time_here<<endl;
-cout<<"Points   (max|total): "<<common::points_max<<" | "<<common::points_total<<endl;
-cout<<"Virt     (max|total): "<<common::virt_max<<" | "<<common::virt_total<<endl;
-cout<<"With eqs (max|total): "<<common::eqs_max<<" | "<<common::eqs_total<<endl;
+cout<<"Points with eqs (max|total): "<<common::eqs_max<<" | "<<common::eqs_total<<endl;
 cout<<"Total memory: "<<vm<<" | "<<rss<<" kb"<<endl;
 if (!common::memory_db) {
 cout<<"Database "<<0<<" had max size "<<GBsize(common::db_size1[0])<<endl;

@@ -51,15 +51,10 @@ point::point(const vector<t_index>& v,virt_t virt) {
         throw 1;
     }
 
-    __sync_fetch_and_add(&common::points_cur,1);
-    __sync_fetch_and_add(&common::points_total,1);
-    common::points_max=max(common::points_max,common::points_cur);
+
 
     if (virt!=0) {
 
-        __sync_fetch_and_add(&common::virt_cur,1);
-        __sync_fetch_and_add(&common::virt_total,1);
-        common::virt_max=max(common::virt_max,common::virt_cur);
         ww[0]=-126;
         *((virt_t *)(ww+1))=virt;
         ww[5]=127;
@@ -177,8 +172,6 @@ ostream& operator << (ostream& out,const point& p) {
 
 // destructor for statistics
 point::~point() {
-    __sync_fetch_and_add(&common::points_cur,-1);
-    if (virt()) __sync_fetch_and_add(&common::virt_cur,-1);
 }
 
 

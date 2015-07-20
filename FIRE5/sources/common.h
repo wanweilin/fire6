@@ -162,16 +162,10 @@ private:
     // variables for statistics
     static uint64_t c_time;
     static uint64_t thread_time;
-    static unsigned long points_total;
-    static unsigned long points_cur;
-    static unsigned long points_max;
-    static unsigned long virt_total;
-    static unsigned long virt_cur;
-    static unsigned long virt_max;
     static unsigned long eqs_total;
     static unsigned long eqs_cur;
     static unsigned long eqs_max;
-
+    
     // databse path
     static string path;
 

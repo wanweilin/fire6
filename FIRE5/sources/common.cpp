@@ -44,12 +44,6 @@ uint64_t common::c_time;
 uint64_t common::thread_time;
 int common::current_level=0;
 
-    unsigned long common::points_total=0;
-    unsigned long common::points_cur=0;
-    unsigned long common::points_max=0;
-    unsigned long common::virt_total=0;
-    unsigned long common::virt_cur=0;
-    unsigned long common::virt_max=0;
     unsigned long common::eqs_total=0;
     unsigned long common::eqs_cur=0;
     unsigned long common::eqs_max=0;
