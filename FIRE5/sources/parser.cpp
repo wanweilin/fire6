@@ -1303,7 +1303,7 @@ file = fopen(filename,"r");
             while(str[pos]==' ') pos++;
             str=str.substr(pos);
             s2i(str.data(),bucket_value);
-            cout<<"Bucket: "<<bucket_value<<" for coordinates database and "<<bucket_value-4<<" for sector databases"<<endl;            
+            cout<<"Bucket: "<<bucket_value-4<<" for sector databases"<<endl;            
         } else
         if (str.substr(0,7)=="#memory") {
 	    common::memory_db=true;

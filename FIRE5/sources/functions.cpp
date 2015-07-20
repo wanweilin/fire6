@@ -1773,7 +1773,7 @@ for (map<unsigned short,set<point> >::iterator itr=needed_lower.begin();itr!=nee
 	    sector_set_this_level_itr = sector_set_this_level.rbegin();
 	    
 
-	    cout<<"Prepared set for level "<<last_level<<"."<<inlsectors+1<<" ("<<"?"<<")"<<endl;
+	    cout<<"STARTING LEVEL "<<last_level<<"."<<inlsectors+1<<endl;
 
 
 
@@ -1950,8 +1950,7 @@ cout<<"Non-fermat time: "<< thread_time_here<<endl;
 cout<<"Points with eqs (max|total): "<<common::eqs_max<<" | "<<common::eqs_total<<endl;
 cout<<"Total memory: "<<vm<<" | "<<rss<<" kb"<<endl;
 if (!common::memory_db) {
-cout<<"Database "<<0<<" had max size "<<GBsize(common::db_size1[0])<<endl;
-cout<<"Maximum total size of other databases: "<<GBsize(total_size)<<endl;
+cout<<"Maximum total size of databases: "<<GBsize(total_size)<<endl;
 }
 
 
