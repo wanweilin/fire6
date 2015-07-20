@@ -202,13 +202,24 @@ void p_set(point p,const string& s,const vector<point>& m,unsigned char level) {
 		size_t sp;
 		char* res = kccurgetvalue(cur,&sp,false);	
 	        len = ((unsigned short *)res)[0];
-		old_level = ((unsigned char *)res)[2];  // third byte
-	        kcfree(res);
+		old_level = ((unsigned char *)res)[2];  // third byte	 
+		if ((len!=0) && (m.size()==0)) {
+		    // this normally happens only if points were in rules, and now we are adding them.
+		    if (level>old_level) ((unsigned char *)res)[2]=level;
+		    if (!kccursetvalue(cur,res,sp,false)) {
+			cerr<<"Can't write (cursor value)"<<endl;
+			throw 1;
+		    }		  
+		    kcfree(res);
+		    return;
+		}		
+		kcfree(res);
 	    }
             
             unsigned char new_level = old_level;
 	    if (level>new_level) new_level = level;
             buf[2]=new_level;
+	    
 
 	    
             if ((len==0) && (m.size()!=0)) {
@@ -223,6 +234,7 @@ void p_set(point p,const string& s,const vector<point>& m,unsigned char level) {
                     cerr<<"Can't write (cursor value)"<<endl;
                     throw 1;
 	      }
+	      
 	    } else {
 	      if (!kcdbset(common::points[p.s_number()],(const char*)&p,sizeof(point),buf,3+m.size()*sizeof(point)+s.size())) {
                     cerr<<"Can't write"<<endl;
