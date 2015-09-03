@@ -1437,7 +1437,7 @@ void clear_sector(unsigned short sn,set<point,indirect_more>* ivpl) {
 
 // clear garbage at backward stage
 void clear_on_substitutions(int clev,int last_level) {
-
+cout<<"Clearing in "<<clev<<" started"<<endl;
                                     open_database(common::points+clev,common::msiz,clev);
                                         kyotocabinet::PolyDB* pdb = (kyotocabinet::PolyDB*)common::points[clev];
                                         kyotocabinet::HashDB* hdb = (kyotocabinet::HashDB*)pdb->db_;
@@ -1482,6 +1482,7 @@ if (!common::memory_db)                                        hdb->defrag(0);
                                         common::db_size3[clev]=realsize(common::points[clev]);
 
 
+cout<<"Clearing in "<<clev<<" done"<<endl;
 
 	  close_database(common::points+clev,clev);
 
