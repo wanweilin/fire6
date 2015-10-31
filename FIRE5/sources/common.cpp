@@ -308,6 +308,11 @@ void open_database(KCDB** db,int msiz,int number) {
 	if (common::nolock) flags |= KCONOLOCK;
 	
 	
+	if (number==0) {
+	    cout<<"We should not be opening database 0 here!"<<endl;
+	    throw 1;
+	 }
+	
 	if (common::memory_db) {
 	    kyotocabinet::CacheDB* ldb=new kyotocabinet::CacheDB();
 	    ldb->tune_buckets((long long int)pow(2.0,common::buckets[number]));
@@ -320,10 +325,7 @@ void open_database(KCDB** db,int msiz,int number) {
 	    pdb->type_=kyotocabinet::BasicDB::TYPECACHE;
 	    pdb->db_=(kyotocabinet::BasicDB*)ldb;
 	    kcdbloadsnap(*db,(common::path+int2string(number)+".tmp").c_str());    
-        } else
-	
-	
-        if (number!=0) {
+        } else  {
             kyotocabinet::HashDB* ldb=new kyotocabinet::HashDB();
             ldb->tune_buckets((long long int)pow(2.0,common::buckets[number]));
             ldb->tune_defrag(1);
@@ -339,26 +341,7 @@ void open_database(KCDB** db,int msiz,int number) {
             pdb->type_=kyotocabinet::BasicDB::TYPEHASH;
             pdb->db_=(kyotocabinet::BasicDB*)ldb;
         }
-     else {
-            kyotocabinet::TreeDB* ldb=new kyotocabinet::TreeDB();
-
-            ldb->tune_options(kyotocabinet::HashDB::TLINEAR);
-            //ldb->tune_compressor(new SnappyCompressor());
-            ldb->tune_buckets((long long int)pow(2.0,common::buckets[number]));
-            ldb->tune_defrag(1);
-            ldb->tune_fbp(10);
-            ldb->tune_alignment(8);
-            ldb->tune_page(8192);
-            ldb->tune_page_cache(32LL<<20);
-
-            if (!ldb->open((common::path+int2string(number)+".kct").c_str(),flags)) {
-                cerr<<"Error opening database, exiting"<<endl;
-                throw 1;
-            }
-            pdb->type_=kyotocabinet::BasicDB::TYPETREE;
-            pdb->db_=(kyotocabinet::BasicDB*)ldb;
-        }
-
+     
     common::entries[number]=kcdbcount(*db);
 }
 
