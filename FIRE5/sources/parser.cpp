@@ -1410,6 +1410,7 @@ file = fopen(filename,"r");
 
                 started=true;
         } else {
+	    bool loaded_rules = false; // we should not load rules before preferred
             if (!started) {cerr<<"#start directive missing, exiting"<<endl;return 1;}
             if (str.substr(0,7)=="#folder") {
 	      int pos=7;
@@ -1456,6 +1457,7 @@ file = fopen(filename,"r");
                 }
 //
                 if (!add_rules(r)) return 1;
+		loaded_rules = true;
             }
             if (str.substr(0,7)=="#lbases") {
                 int pos=7;
@@ -1489,6 +1491,10 @@ file = fopen(filename,"r");
             }
 // parse preferred right here
             if ((str.substr(0,9)=="#prefered ") || (str.substr(0,10)=="#preferred")) {
+		if (loaded_rules) {
+		    cout<<"List of preferred master-integrals should be loaded before rules!";
+		    return 1;
+		}
                 int pos=10;
                 while(str[pos]==' ') pos++;
                 str=str.substr(pos);
