@@ -107,6 +107,9 @@ private:
   class common{
   public:
 
+    // deflate compression instead of snappy
+    static bool deflate;
+    
     // the number of a non-sector - the highest one that is used for all global symmetry mappings
     static int virtual_sector;
 

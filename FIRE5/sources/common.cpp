@@ -11,6 +11,7 @@
  * refer to common.h for details
  */
 
+bool common::deflate=false;
 bool common::nolock=false;
 bool common::all_ibps=false;
 
@@ -312,12 +313,19 @@ void open_database(KCDB** db,int msiz,int number) {
 	    cout<<"We should not be opening database 0 here!"<<endl;
 	    throw 1;
 	 }
+	 
+	
+	 
 	
 	if (common::memory_db) {
 	    kyotocabinet::CacheDB* ldb=new kyotocabinet::CacheDB();
 	    ldb->tune_buckets((long long int)pow(2.0,common::buckets[number]));
 	    ldb->tune_options(kyotocabinet::HashDB::TLINEAR | kyotocabinet::HashDB::TCOMPRESS);
-	    ldb->tune_compressor(new SnappyCompressor());
+	    if (common::deflate) {
+		//ldb->tune_compressor(new kyotocabinet::ZLIBCompressor<kyotocabinet::ZLIB::DEFLATE>);
+	    } else {
+		ldb->tune_compressor(new SnappyCompressor());
+	    }
 	    if (!ldb->open("*",KCOWRITER | KCOCREATE)) {
 	      cerr<<"Error opening database, exiting"<<endl;
 	      throw 1;
@@ -333,9 +341,13 @@ void open_database(KCDB** db,int msiz,int number) {
             ldb->tune_alignment(8);
             ldb->tune_map((long long int)pow(2.0,msiz));
             ldb->tune_options(kyotocabinet::HashDB::TLINEAR | kyotocabinet::HashDB::TCOMPRESS);
-            ldb->tune_compressor(new SnappyCompressor());
-            if (!ldb->open((common::path+int2string(number)+".kch").c_str(),flags)) {
-                cerr<<"Error opening database, exiting"<<endl;
+            if (common::deflate) {
+		//ldb->tune_compressor(new kyotocabinet::ZLIBCompressor<kyotocabinet::ZLIB::DEFLATE>);
+	    } else {
+		ldb->tune_compressor(new SnappyCompressor());
+	    }	    
+            if (!ldb->open((common::path+int2string(number)+".kch").c_str(),flags)) {	      
+                cerr<<"Error opening database ("<<ldb->error().message()<<"), exiting"<<endl;
                 throw 1;
             }
             pdb->type_=kyotocabinet::BasicDB::TYPEHASH;

@@ -1275,6 +1275,9 @@ file = fopen(filename,"r");
             fermat=str.substr(pos);	    
             fermat[fermat.find('\n')]='\0';
         } else
+	if (str.substr(0,8)=="#deflate") {		  
+	  common::deflate=true;
+	} else
         if (str.substr(0,8)=="#threads") {
             int pos=8;
             while(str[pos]==' ') pos++;
