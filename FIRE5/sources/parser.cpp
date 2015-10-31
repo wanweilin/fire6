@@ -576,6 +576,9 @@ bool add_rules(const char* c) {
 
         str="";
 
+	
+   set<point> masters;	 // used only here for output
+	
     int rule_counter=0;
 
     while (fgets( load_string, 1000 , file )) {
@@ -647,6 +650,13 @@ bool add_rules(const char* c) {
                     str=str.substr(move+2);
 		    point::preferred.insert(v2);
                     point p2=point_reference(v2);
+		    
+		    if (masters.find(p2)==masters.end()) {
+			masters.insert(p2);
+			cout<<"New master integral: "<<(p)<<endl;
+		    }
+		    
+		    
                     v2.push_back(1);
 		    point::preferred.insert(v2);
                     point p3=point_reference(v2);
