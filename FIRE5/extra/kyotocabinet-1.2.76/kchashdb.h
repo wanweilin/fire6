@@ -853,6 +853,11 @@ class HashDB : public BasicDB {
         file_.close();
         return false;
       }
+    } else if ((mode & OWRITER) && (mode & OREORGANIZE)) { // our piece of code 
+      if (!set_flag(FOPEN, true)) {
+        file_.close();
+        return false;
+      }
     }
     if (!load_meta()) {
       file_.close();
@@ -867,6 +872,9 @@ class HashDB : public BasicDB {
       file_.close();
       return false;
     }
+
+    // fprintf(stderr,"%s\n",path.c_str());//"tmpkch"
+
     if (((flags_ & FOPEN) || (flags_ & FFATAL)) && !(mode & ONOREPAIR) && !(mode & ONOLOCK)) {
       if (!reorganize_file(path)) {
         file_.close();

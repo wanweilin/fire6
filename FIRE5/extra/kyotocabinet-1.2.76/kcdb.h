@@ -1163,7 +1163,8 @@ class BasicDB : public DB {
     OAUTOSYNC = 1 << 5,                  ///< auto synchronization
     ONOLOCK = 1 << 6,                    ///< open without locking
     OTRYLOCK = 1 << 7,                   ///< lock without blocking
-    ONOREPAIR = 1 << 8                   ///< open without auto repair
+    ONOREPAIR = 1 << 8,                  ///< open without auto repair
+    OREORGANIZE = 1 << 9                  //force file reorganize
   };
   /**
    * Destructor.
