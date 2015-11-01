@@ -106,7 +106,8 @@ enum {
   KCOAUTOSYNC = 1 << 5,                  /**< auto synchronization */
   KCONOLOCK = 1 << 6,                    /**< open without locking */
   KCOTRYLOCK = 1 << 7,                   /**< lock without blocking */
-  KCONOREPAIR = 1 << 8                   /**< open without auto repair */
+  KCONOREPAIR = 1 << 8,                   /**< open without auto repair */
+  KCOREORGANIZE = 1 << 9                     /**< reorganize on open */
 };
 
 
