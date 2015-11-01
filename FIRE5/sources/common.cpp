@@ -386,7 +386,7 @@ void file_not_needed(string path) {
 // reopen database by number
 void reopen_database(KCDB** db,int msiz,int number) {
     cout<<"Reopening database "<<number<<" with bucket="<<common::buckets[number]<<endl;
-    string path=common::path+int2string(number)+".tmp";
+    string path=common::path+int2string(number)+".kch.tmpkch";
     //if (!common::memory_db) kcdbdumpsnap(*db,path.c_str());
     close_database(db,number);
     //if (!common::memory_db) clear_database(number);
