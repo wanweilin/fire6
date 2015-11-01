@@ -291,7 +291,7 @@ void clear_database(int number) {
 }
 
 // open a database (either on disk, or in RAM)
-void open_database(KCDB** db,int msiz,int number) {
+void open_database(KCDB** db,int msiz,int number,bool reorganize) {
     if (common::points_open[number]) {
         cout<<"Attempt to open already open database:"<<number<<endl;
         throw 1;
@@ -388,7 +388,7 @@ void reopen_database(KCDB** db,int msiz,int number) {
     if (!common::memory_db) kcdbdumpsnap(*db,path.c_str());
     close_database(db,number);
     if (!common::memory_db) clear_database(number);
-    open_database(db,msiz,number);
+    open_database(db,msiz,number,true);
     if (!common::memory_db) kcdbloadsnap(*db,path.c_str());
     common::entries[number]=kcdbcount(*db);
     file_not_needed(path);

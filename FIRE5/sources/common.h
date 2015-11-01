@@ -249,7 +249,7 @@ private:
 
 // some more function declarations
 void clear_database(int number);
-void open_database(KCDB** db,int msiz,int number);
+void open_database(KCDB** db,int msiz,int number,bool reorganize=false);
 void reopen_database(KCDB** db,int msiz,int number);
 void close_database(KCDB** db,int number);
 bool in_lsectors(unsigned short test_sector);
