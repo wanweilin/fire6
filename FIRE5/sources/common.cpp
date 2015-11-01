@@ -305,6 +305,8 @@ void open_database(KCDB** db,int msiz,int number,bool reorganize) {
         kyotocabinet::PolyDB* pdb = (kyotocabinet::PolyDB*)*db;
 
 	int flags = KCOWRITER | KCOCREATE;
+      
+	if (reorganize) flags|= KCOREORGANIZE;
 	
 	if (common::nolock) flags |= KCONOLOCK;
 	
@@ -385,11 +387,11 @@ void file_not_needed(string path) {
 void reopen_database(KCDB** db,int msiz,int number) {
     cout<<"Reopening database "<<number<<" with bucket="<<common::buckets[number]<<endl;
     string path=common::path+int2string(number)+".tmp";
-    if (!common::memory_db) kcdbdumpsnap(*db,path.c_str());
+    //if (!common::memory_db) kcdbdumpsnap(*db,path.c_str());
     close_database(db,number);
-    if (!common::memory_db) clear_database(number);
+    //if (!common::memory_db) clear_database(number);
     open_database(db,msiz,number,true);
-    if (!common::memory_db) kcdbloadsnap(*db,path.c_str());
+    //if (!common::memory_db) kcdbloadsnap(*db,path.c_str());
     common::entries[number]=kcdbcount(*db);
     file_not_needed(path);
 }
