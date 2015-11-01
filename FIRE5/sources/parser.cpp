@@ -1438,6 +1438,8 @@ file = fopen(filename,"r");
 
                 if (!add_problem(pn,(const char*)(((string)(r+move))).c_str())) return 1;
 		
+		clear_database(1); // virtual
+		
                 for (int i=common::abs_min_sector;i!=common::abs_max_sector+1;i++) {
                     clear_database(i);
                     common::points_open[i]=false;
