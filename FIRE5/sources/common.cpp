@@ -322,7 +322,7 @@ void open_database(KCDB** db,int msiz,int number) {
 	    ldb->tune_buckets((long long int)pow(2.0,common::buckets[number]));
 	    ldb->tune_options(kyotocabinet::HashDB::TLINEAR | kyotocabinet::HashDB::TCOMPRESS);
 	    if (common::deflate) {
-		//ldb->tune_compressor(new kyotocabinet::ZLIBCompressor<kyotocabinet::ZLIB::DEFLATE>);
+		ldb->tune_compressor(new kyotocabinet::ZLIBCompressor<kyotocabinet::ZLIB::DEFLATE>);
 	    } else {
 		ldb->tune_compressor(new SnappyCompressor());
 	    }
@@ -342,7 +342,7 @@ void open_database(KCDB** db,int msiz,int number) {
             ldb->tune_map((long long int)pow(2.0,msiz));
             ldb->tune_options(kyotocabinet::HashDB::TLINEAR | kyotocabinet::HashDB::TCOMPRESS);
             if (common::deflate) {
-		//ldb->tune_compressor(new kyotocabinet::ZLIBCompressor<kyotocabinet::ZLIB::DEFLATE>);
+		ldb->tune_compressor(new kyotocabinet::ZLIBCompressor<kyotocabinet::ZLIB::DEFLATE>);
 	    } else {
 		ldb->tune_compressor(new SnappyCompressor());
 	    }	    
