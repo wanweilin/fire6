@@ -1266,7 +1266,7 @@ file = fopen(filename,"r");
 #else
     fermat=common::FIRE_folder+"../extra/ferl64/fer64";
 #endif
-    bool compressor_set = false;
+
     while (fgets( load_string, 1000 , file )) {
         string str=load_string;
         if (str.substr(0,7)=="#fermat") {
@@ -1280,7 +1280,7 @@ file = fopen(filename,"r");
             while(str[pos]==' ') pos++;
             string compressor = str.substr(pos);	    
             compressor[compressor.find('\n')]='\0';
-            compressor_set = true;
+
             if (!strcmp(compressor.c_str(),"snappy")) common::compressor = C_SNAPPY;
 	    else if (!strcmp(compressor.c_str(),"deflate")) common::compressor = C_DEFLATE;
 	    else if (!strcmp(compressor.c_str(),"none")) common::compressor = C_NONE;
@@ -1289,7 +1289,6 @@ file = fopen(filename,"r");
 		cout<<"Incorrect compressor!"<<endl;
 		throw 1;	      
 	    }
-	    cout<<"Compressor: "<<compressor<<endl;
 	} else
         if (str.substr(0,8)== "#threads") {
             int pos=8;
@@ -1353,7 +1352,21 @@ file = fopen(filename,"r");
                 if(common::threads_number<=0) {cerr<<"No proper #threads setting, exiting"<<endl;return 1;}
 
                 if (iniCalc(fermat.c_str(),variables.c_str(),common::f_number)!=0) {cerr<<"Error starting fermat, exiting"<<endl;return 1;}
-	    if (!compressor_set)  cout<<"Compressor: snappy (default)"<<endl;
+	    
+	    switch (common::compressor) {
+	      case C_SNAPPY: cout<<"Compressor: snappy"<<endl;
+		break;
+	      case C_DEFLATE: cout<<"Compressor: deflate"<<endl;
+		break;
+	      case C_LZO: cout<<"Compressor: lzo"<<endl;
+		break;
+	      case C_NONE: cout<<"Compressor: none"<<endl;
+		break;
+	      default:
+		cout<<"Incorrect compressor"<<endl;
+	        throw 1;
+	    }
+	    
 	    char sname[20];
 	    char rname[20];
                 
