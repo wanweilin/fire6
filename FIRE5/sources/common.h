@@ -94,25 +94,31 @@ private:
    char* compress(const void* buf, size_t size, size_t* sp) {
     _assert_(buf && size <= MEMMAXSIZ && sp);
     *sp =  LZ4_COMPRESSBOUND(size);    
-    char *out = new char[*sp+1];
+    char *out = new char[*sp+2];
     
-    *sp = LZ4_compress_default((const char*)buf,out,size,*sp);    
+    *sp = LZ4_compress_default(((const char*)buf),out+1,size,*sp);    
     if ((*sp)<=0) {
  	delete[] out;
 	fprintf(stderr,"Can't compress\n");
         return NULL;     
     }
+    
+    unsigned char ratio = ((unsigned int) size) / ((unsigned int) *sp);
+    ++ratio;
+    ++(*sp);
 //    cout<<size<<" -> "<<*sp<<endl;
-    out[*sp]='\0';
+  //  ++ratio;
+    ((unsigned char*) out)[0] = ratio;
+    out[*sp+1]='\0';
     return out;
   }
   char* decompress(const void* buf, size_t size, size_t* sp) {
     _assert_(buf && size <= MEMMAXSIZ && sp);
       //cout<<*sp<<" <- "<<size<<endl;
-    int lim = 24 + size*255 + 1;
+    unsigned int lim = size*(((unsigned char*) buf)[0]);
     
     char *out = new char[lim];
-    *sp = LZ4_decompress_safe ((char*)buf, out, size, lim);
+    *sp = LZ4_decompress_safe (((char*)buf)+1, out, size-1, lim);
     if ((*sp)<=0) {
 	delete[] out;
 	fprintf(stderr,"Can't decompress\n");
