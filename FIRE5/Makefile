@@ -75,6 +75,5 @@ cleandep:
 	rm -rf usr/bin/*
 	if [ -f extra/kyotocabinet-1.2.76/Makefile ]; then $(MAKE) -C ./extra/kyotocabinet-1.2.76 distclean; fi;
 	if [ -f extra/snappy-1.1.1/Makefile ]; then $(MAKE) -C ./extra/snappy-1.1.1 distclean; fi;
-	if [ -f extra/lz4-r131/programs/lz4c ]; then $(MAKE) -C ./extra/lz4-r131 PREFIX=`pwd`/usr/ uninstall; fi;
 	$(MAKE) -C ./extra/lz4-r131 PREFIX=`pwd`/usr/ clean
 
