@@ -34,6 +34,7 @@
 #include <kchashdb.h>
 #include <stdint.h>
 #include <snappy.h>
+#include <lz4.h>
 #include <kcutil.h>
 
 #define t_index char
@@ -52,7 +53,8 @@ enum t_compressor {
     C_NONE = 0,
     C_SNAPPY = 1,
     C_DEFLATE = 2,
-    C_LZO = 3  
+    C_LZO = 3,  
+    C_LZ4 = 4
 };
 
 
@@ -83,6 +85,43 @@ private:
     out[*sp]='\0';
     return out;
   }
+};
+
+class LZ4Compressor : public kyotocabinet::Compressor {
+private:
+   //char workmem[LZ4_MEM_COMPRESS];
+  
+   char* compress(const void* buf, size_t size, size_t* sp) {
+    _assert_(buf && size <= MEMMAXSIZ && sp);
+    *sp =  LZ4_COMPRESSBOUND(size);    
+    char *out = new char[*sp+1];
+    
+    *sp = LZ4_compress_default((const char*)buf,out,size,*sp);    
+    if ((*sp)<=0) {
+ 	delete[] out;
+	fprintf(stderr,"Can't compress\n");
+        return NULL;     
+    }
+//    cout<<size<<" -> "<<*sp<<endl;
+    out[*sp]='\0';
+    return out;
+  }
+  char* decompress(const void* buf, size_t size, size_t* sp) {
+    _assert_(buf && size <= MEMMAXSIZ && sp);
+      //cout<<*sp<<" <- "<<size<<endl;
+    int lim = 24 + size*255 + 1;
+    
+    char *out = new char[lim];
+    *sp = LZ4_decompress_safe ((char*)buf, out, size, lim);
+    if ((*sp)<=0) {
+	delete[] out;
+	fprintf(stderr,"Can't decompress\n");
+        return NULL;     
+    }    
+    out[*sp]='\0';
+    return out;
+  }  
+  
 };
 
 

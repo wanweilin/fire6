@@ -64,16 +64,8 @@ depend:
 	cd extra/kyotocabinet-1.2.76/ && ./configure --prefix=`pwd`/../../usr/ 
 	$(MAKE) -C ./extra/kyotocabinet-1.2.76
 	$(MAKE) -C ./extra/kyotocabinet-1.2.76 install
-
-lz4:
 	$(MAKE) -C ./extra/lz4-r131
 	$(MAKE) -C ./extra/lz4-r131 PREFIX=`pwd`/usr/ install
-
-lz4u:
-	if [ -f extra/lz4-r131/programs/lz4c ]; then $(MAKE) -C ./extra/lz4-r131 PREFIX=`pwd`/usr/ uninstall; fi;
-	$(MAKE) -C ./extra/lz4-r131 PREFIX=`pwd`/usr/ clean
-
-
 
 cleandep:
 	rm -rf usr/include/*
@@ -83,4 +75,6 @@ cleandep:
 	rm -rf usr/bin/*
 	if [ -f extra/kyotocabinet-1.2.76/Makefile ]; then $(MAKE) -C ./extra/kyotocabinet-1.2.76 distclean; fi;
 	if [ -f extra/snappy-1.1.1/Makefile ]; then $(MAKE) -C ./extra/snappy-1.1.1 distclean; fi;
+	if [ -f extra/lz4-r131/programs/lz4c ]; then $(MAKE) -C ./extra/lz4-r131 PREFIX=`pwd`/usr/ uninstall; fi;
+	$(MAKE) -C ./extra/lz4-r131 PREFIX=`pwd`/usr/ clean
 
