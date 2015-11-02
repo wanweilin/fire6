@@ -59,3 +59,9 @@ extra/snappy-1.1.1/snappy_unittest
 extra/snappy-1.1.1/stamp-h1
 extra/snappy-1.1.1/autom4te.cache/
 extra/snappy-1.1.1/snappy-stubs-public.h
+extra/lz4-r131/lib/liblz4.a
+extra/lz4-r131/lib/liblz4.pc
+extra/lz4-r131/lib/liblz4.so
+extra/lz4-r131/lib/liblz4.so.1
+extra/lz4-r131/lib/liblz4.so.1.7.1
+extra/lz4-r131/programs/lz4c
