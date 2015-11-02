@@ -332,7 +332,7 @@ void open_database(KCDB** db,int msiz,int number,bool reorganize) {
 		ldb->tune_compressor(new kyotocabinet::ZLIBCompressor<kyotocabinet::ZLIB::DEFLATE>);
 		break;
 	      case C_LZO:
-		ldb->tune_compressor(new kyotocabinet::LZOCompressor<LZO::RAW>);
+		ldb->tune_compressor(new kyotocabinet::LZOCompressor<kyotocabinet::LZO::RAW>);
 		break;
 	      case C_NONE:
 		;
@@ -361,7 +361,7 @@ void open_database(KCDB** db,int msiz,int number,bool reorganize) {
 		ldb->tune_compressor(new kyotocabinet::ZLIBCompressor<kyotocabinet::ZLIB::DEFLATE>);
 		break;
 	      case C_LZO:
-		ldb->tune_compressor(new kyotocabinet::LZOCompressor<LZO::RAW>);
+		ldb->tune_compressor(new kyotocabinet::LZOCompressor<kyotocabinet::LZO::RAW>);
 		break;
 	      case C_NONE:
 		;
