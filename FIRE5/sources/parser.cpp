@@ -1353,7 +1353,7 @@ file = fopen(filename,"r");
                 if(common::threads_number<=0) {cerr<<"No proper #threads setting, exiting"<<endl;return 1;}
 
                 if (iniCalc(fermat.c_str(),variables.c_str(),common::f_number)!=0) {cerr<<"Error starting fermat, exiting"<<endl;return 1;}
-
+	    if (!compressor_set)  cout<<"Compressor: snappy (default)"<<endl;
 	    char sname[20];
 	    char rname[20];
                 
