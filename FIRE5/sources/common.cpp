@@ -11,7 +11,8 @@
  * refer to common.h for details
  */
 
-bool common::deflate=false;
+t_compressor common::compressor=C_SNAPPY;
+
 bool common::nolock=false;
 bool common::all_ibps=false;
 
@@ -322,12 +323,21 @@ void open_database(KCDB** db,int msiz,int number,bool reorganize) {
 	if (common::memory_db) {
 	    kyotocabinet::CacheDB* ldb=new kyotocabinet::CacheDB();
 	    ldb->tune_buckets((long long int)pow(2.0,common::buckets[number]));
-	    ldb->tune_options(kyotocabinet::HashDB::TLINEAR | kyotocabinet::HashDB::TCOMPRESS);
-	    if (common::deflate) {
-		ldb->tune_compressor(new kyotocabinet::ZLIBCompressor<kyotocabinet::ZLIB::DEFLATE>);
-	    } else {
+	    if (common::compressor!=C_NONE) ldb->tune_options(kyotocabinet::HashDB::TLINEAR | kyotocabinet::HashDB::TCOMPRESS);
+	    switch (common::compressor) {
+	      case C_SNAPPY:
 		ldb->tune_compressor(new SnappyCompressor());
+		break;
+	      case C_DEFLATE:
+		ldb->tune_compressor(new kyotocabinet::ZLIBCompressor<kyotocabinet::ZLIB::DEFLATE>);
+		break;
+	      case C_LZO:
+		ldb->tune_compressor(new kyotocabinet::LZOCompressor<LZO::RAW>);
+		break;
+	      case C_NONE:
+		;
 	    }
+
 	    if (!ldb->open("*",KCOWRITER | KCOCREATE)) {
 	      cerr<<"Error opening database, exiting"<<endl;
 	      throw 1;
@@ -342,12 +352,20 @@ void open_database(KCDB** db,int msiz,int number,bool reorganize) {
             ldb->tune_fbp(10);
             ldb->tune_alignment(8);
             ldb->tune_map((long long int)pow(2.0,msiz));
-            ldb->tune_options(kyotocabinet::HashDB::TLINEAR | kyotocabinet::HashDB::TCOMPRESS);
-            if (common::deflate) {
-		ldb->tune_compressor(new kyotocabinet::ZLIBCompressor<kyotocabinet::ZLIB::DEFLATE>);
-	    } else {
+            if (common::compressor!=C_NONE) ldb->tune_options(kyotocabinet::HashDB::TLINEAR | kyotocabinet::HashDB::TCOMPRESS);
+	    switch (common::compressor) {
+	      case C_SNAPPY:
 		ldb->tune_compressor(new SnappyCompressor());
-	    }	    
+		break;
+	      case C_DEFLATE:
+		ldb->tune_compressor(new kyotocabinet::ZLIBCompressor<kyotocabinet::ZLIB::DEFLATE>);
+		break;
+	      case C_LZO:
+		ldb->tune_compressor(new kyotocabinet::LZOCompressor<LZO::RAW>);
+		break;
+	      case C_NONE:
+		;
+	    }
             if (!ldb->open((common::path+int2string(number)+".kch").c_str(),flags)) {	      
                 cerr<<"Error opening database ("<<ldb->error().message()<<"), exiting"<<endl;
                 throw 1;

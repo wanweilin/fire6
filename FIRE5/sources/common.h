@@ -48,7 +48,12 @@
 
 using namespace std;
 
-
+enum t_compressor {
+    C_NONE = 0,
+    C_SNAPPY = 1,
+    C_DEFLATE = 2,
+    C_LZO = 3  
+};
 
 
 // sectors that use the given sector in tables
@@ -107,8 +112,8 @@ private:
   class common{
   public:
 
-    // deflate compression instead of snappy
-    static bool deflate;
+    // compressor for entries
+    static t_compressor compressor;
     
     // the number of a non-sector - the highest one that is used for all global symmetry mappings
     static int virtual_sector;

@@ -1266,7 +1266,7 @@ file = fopen(filename,"r");
 #else
     fermat=common::FIRE_folder+"../extra/ferl64/fer64";
 #endif
-    
+    bool compressor_set = false;
     while (fgets( load_string, 1000 , file )) {
         string str=load_string;
         if (str.substr(0,7)=="#fermat") {
@@ -1275,10 +1275,23 @@ file = fopen(filename,"r");
             fermat=str.substr(pos);	    
             fermat[fermat.find('\n')]='\0';
         } else
-	if (str.substr(0,8)=="#deflate") {		  
-	  common::deflate=true;
+	if (str.substr(0,11)=="#compressor") {		  
+	    int pos=11;
+            while(str[pos]==' ') pos++;
+            string compressor = str.substr(pos);	    
+            compressor[compressor.find('\n')]='\0';
+            compressor_set = true;
+            if (!strcmp(compressor.c_str(),"snappy")) common::compressor = C_SNAPPY;
+	    else if (!strcmp(compressor.c_str(),"deflate")) common::compressor = C_DEFLATE;
+	    else if (!strcmp(compressor.c_str(),"none")) common::compressor = C_NONE;
+	    else if (!strcmp(compressor.c_str(),"lzo")) common::compressor = C_LZO;
+	    else {
+		cout<<"Incorrect compressor!"<<endl;
+		throw 1;	      
+	    }
+	    cout<<"Compressor: "<<compressor<<endl;
 	} else
-        if (str.substr(0,8)=="#threads") {
+        if (str.substr(0,8)== "#threads") {
             int pos=8;
             while(str[pos]==' ') pos++;
             str=str.substr(pos);
