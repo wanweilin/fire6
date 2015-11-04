@@ -337,6 +337,9 @@ void open_database(KCDB** db,int msiz,int number,bool reorganize) {
 	      case C_LZ4:
 		ldb->tune_compressor(new LZ4Compressor);
 		break;	      
+	      case C_LZ4HC:
+		ldb->tune_compressor(new LZ4HCCompressor);
+		break;	      
 	      case C_NONE:
 		;
 	    }
@@ -368,6 +371,9 @@ void open_database(KCDB** db,int msiz,int number,bool reorganize) {
 		break;
 	      case C_LZ4:
 		ldb->tune_compressor(new LZ4Compressor);
+		break;	      
+	      case C_LZ4HC:
+		ldb->tune_compressor(new LZ4HCCompressor);
 		break;	      
 	      case C_NONE:
 		;

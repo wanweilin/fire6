@@ -1286,6 +1286,7 @@ file = fopen(filename,"r");
 	    else if (!strcmp(compressor.c_str(),"none")) common::compressor = C_NONE;
 	    else if (!strcmp(compressor.c_str(),"lzo")) common::compressor = C_LZO;
 	    else if (!strcmp(compressor.c_str(),"lz4")) common::compressor = C_LZ4;
+	    else if (!strcmp(compressor.c_str(),"lz4hc")) common::compressor = C_LZ4HC;
 	    else {
 		cout<<"Incorrect compressor!"<<endl;
 		throw 1;	      
@@ -1364,6 +1365,8 @@ file = fopen(filename,"r");
 	      case C_NONE: cout<<"Compressor: none"<<endl;
 		break;
 	      case C_LZ4: cout<<"Compressor: lz4"<<endl;
+		break;	      
+	      case C_LZ4HC: cout<<"Compressor: lz4hc"<<endl;
 		break;	      
 	      default:
 		cout<<"Incorrect compressor"<<endl;

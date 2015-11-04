@@ -35,6 +35,7 @@
 #include <stdint.h>
 #include <snappy.h>
 #include <lz4.h>
+#include <lz4hc.h>
 #include <kcutil.h>
 
 #define t_index char
@@ -54,7 +55,8 @@ enum t_compressor {
     C_SNAPPY = 1,
     C_DEFLATE = 2,
     C_LZO = 3,  
-    C_LZ4 = 4
+    C_LZ4 = 4,
+    C_LZ4HC = 5,
 };
 
 
@@ -130,6 +132,48 @@ private:
   
 };
 
+class LZ4HCCompressor : public kyotocabinet::Compressor {
+private:
+   //char workmem[LZ4_MEM_COMPRESS];
+  
+   char* compress(const void* buf, size_t size, size_t* sp) {
+    _assert_(buf && size <= MEMMAXSIZ && sp);
+    *sp =  LZ4_COMPRESSBOUND(size);    
+    char *out = new char[*sp+2];
+    
+    *sp = LZ4_compress_HC(((const char*)buf),out+1,size,*sp,9);    
+    if ((*sp)<=0) {
+ 	delete[] out;
+	fprintf(stderr,"Can't compress\n");
+        return NULL;     
+    }
+    
+    unsigned char ratio = ((unsigned int) size) / ((unsigned int) *sp);
+    ++ratio;
+    ++(*sp);
+//    cout<<size<<" -> "<<*sp<<endl;
+  //  ++ratio;
+    ((unsigned char*) out)[0] = ratio;
+    out[*sp+1]='\0';
+    return out;
+  }
+  char* decompress(const void* buf, size_t size, size_t* sp) {
+    _assert_(buf && size <= MEMMAXSIZ && sp);
+      //cout<<*sp<<" <- "<<size<<endl;
+    unsigned int lim = size*(((unsigned char*) buf)[0]);
+    
+    char *out = new char[lim];
+    *sp = LZ4_decompress_safe (((char*)buf)+1, out, size-1, lim);
+    if ((*sp)<=0) {
+	delete[] out;
+	fprintf(stderr,"Can't decompress\n");
+        return NULL;     
+    }    
+    out[*sp]='\0';
+    return out;
+  }  
+  
+};
 
 
   // declarations of functions
