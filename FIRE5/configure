@@ -23,14 +23,17 @@ do
     if [ $var = "--enable-snappy" ]; then enable_snappy=1; fi
 done
 text=`cat Makefile.in`
-if [ $enable_zlib = 1 ]; then echo "Enabling zlib compressor"; text=${text/"--disable-zlib"/""}; fi
-if [ $enable_lzo = 1 ]; then echo "Enabling lzo compressor"; else text=${text/"--enable-lzo"/""}; fi
+stext=`cat sources/Makefile.in`
+if [ $enable_zlib = 1 ]; then echo "Enabling zlib compressor"; text=${text/"--disable-zlib"/""}; else stext=${stext/"-DWITH_ZLIB"/""}; fi
+if [ $enable_lzo = 1 ]; then echo "Enabling lzo compressor"; else text=${text/"--enable-lzo"/""}; stext=${stext/"-DWITH_LZO"/""}; fi
 if [ $enable_snappy = 1 ]; then echo "Enabling snappy compressor"; else 
+    stext=${stext/"-DWITH_SNAPPY"/""}; 
     text=${text/"cd extra/snappy-1.1.1/ && ./configure --prefix=\`pwd\`/../../usr/ "/""}; 
     text=${text/"\$(MAKE) -C ./extra/snappy-1.1.1 install"/""};
     text=${text/"\$(MAKE) -C ./extra/snappy-1.1.1"/""};
 fi
 echo "$text" > Makefile
+echo "$stext" > sources/Makefile
 
 echo "";
 echo "Done";

@@ -1,7 +1,7 @@
 
 CC= g++
 cc= gcc
-CFLAGS = -O3 -I../usr/include
+CFLAGS = -O3 -I../usr/include -DWITH_SNAPPY -DWITH_LZO -DWITH_ZLIB
 
 UNAME_S := $(shell uname -s)
 ifeq ($(UNAME_S),Darwin)
