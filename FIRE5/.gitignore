@@ -65,4 +65,5 @@ extra/lz4-r131/lib/liblz4.so
 extra/lz4-r131/lib/liblz4.so.1
 extra/lz4-r131/lib/liblz4.so.1.7.1
 extra/lz4-r131/programs/lz4c
-Makefile
+sources/Makefile
+/Makefile
