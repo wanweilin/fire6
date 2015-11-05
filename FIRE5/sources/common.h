@@ -33,7 +33,6 @@
 #include <kcdb.h>
 #include <kchashdb.h>
 #include <stdint.h>
-#include <snappy.h>
 #include <lz4.h>
 #include <lz4hc.h>
 #include <kcutil.h>
@@ -53,7 +52,7 @@ using namespace std;
 enum t_compressor {
     C_NONE = 0,
     C_SNAPPY = 1,
-    C_DEFLATE = 2,
+    C_ZLIB = 2,
     C_LZO = 3,  
     C_LZ4 = 4,
     C_LZ4HC = 5,
@@ -62,6 +61,10 @@ enum t_compressor {
 
 // sectors that use the given sector in tables
 static set<unsigned short> needed_for[MAX_SECTORS+1];
+
+#ifdef WITH_SNAPPY
+
+#include <snappy.h>
 
 // snappy compressor extension for the kyotocabinet
 class SnappyCompressor : public kyotocabinet::Compressor {
@@ -88,6 +91,8 @@ private:
     return out;
   }
 };
+
+#endif
 
 class LZ4Compressor : public kyotocabinet::Compressor {
 private:

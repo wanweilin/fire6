@@ -11,7 +11,7 @@
  * refer to common.h for details
  */
 
-t_compressor common::compressor=C_SNAPPY;
+t_compressor common::compressor=C_LZ4;
 
 bool common::nolock=false;
 bool common::all_ibps=false;
@@ -318,7 +318,8 @@ void open_database(KCDB** db,int msiz,int number,bool reorganize) {
 	 }
 	 
 	
-	 
+// no preprocessor instructions for zlib and lzo since it will be compiled properly anyway
+// we do not allow the options at parser level
 	
 	if (common::memory_db) {
 	    kyotocabinet::CacheDB* ldb=new kyotocabinet::CacheDB();
@@ -326,10 +327,12 @@ void open_database(KCDB** db,int msiz,int number,bool reorganize) {
 	    if (common::compressor!=C_NONE) ldb->tune_options(kyotocabinet::HashDB::TLINEAR | kyotocabinet::HashDB::TCOMPRESS);
 	    switch (common::compressor) {
 	      case C_SNAPPY:
+#ifdef WITH_SNAPPY
 		ldb->tune_compressor(new SnappyCompressor());
+#endif		
 		break;
-	      case C_DEFLATE:
-		ldb->tune_compressor(new kyotocabinet::ZLIBCompressor<kyotocabinet::ZLIB::DEFLATE>);
+	      case C_ZLIB:
+		ldb->tune_compressor(new kyotocabinet::ZLIBCompressor<kyotocabinet::ZLIB::RAW>);
 		break;
 	      case C_LZO:
 		ldb->tune_compressor(new kyotocabinet::LZOCompressor<kyotocabinet::LZO::RAW>);
@@ -361,10 +364,12 @@ void open_database(KCDB** db,int msiz,int number,bool reorganize) {
             if (common::compressor!=C_NONE) ldb->tune_options(kyotocabinet::HashDB::TLINEAR | kyotocabinet::HashDB::TCOMPRESS);
 	    switch (common::compressor) {
 	      case C_SNAPPY:
+#ifdef WITH_SNAPPY
 		ldb->tune_compressor(new SnappyCompressor());
+#endif
 		break;
-	      case C_DEFLATE:
-		ldb->tune_compressor(new kyotocabinet::ZLIBCompressor<kyotocabinet::ZLIB::DEFLATE>);
+	      case C_ZLIB:
+		ldb->tune_compressor(new kyotocabinet::ZLIBCompressor<kyotocabinet::ZLIB::RAW>);
 		break;
 	      case C_LZO:
 		ldb->tune_compressor(new kyotocabinet::LZOCompressor<kyotocabinet::LZO::RAW>);

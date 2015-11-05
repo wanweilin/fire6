@@ -17,8 +17,11 @@ test:
 	bin/KLink -test
 
 .PHONY: cleanall
-cleanall: clean cleanbin cleanbak cleandep cleantemp
-	
+cleanall: clean cleanbin cleanbak cleandep cleantemp cleanmake
+
+.PHONY: cleanmake
+cleanmake:
+	rm -f Makefile sources/Makefile
 
 .PHONY: clean
 clean:

@@ -1,13 +1,13 @@
 
 CC= g++
 cc= gcc
-CFLAGS = -O3 -I../usr/include -DWITH_SNAPPY -DWITH_LZO -DWITH_ZLIB
+CFLAGS = -O3 -I../usr/include -DWITH_SNAPPY -DWITH_LZO -DWITH_ZLIB 
 
 UNAME_S := $(shell uname -s)
 ifeq ($(UNAME_S),Darwin)
 LFLAGS = -L../usr/lib/ -L../usr/lib64/ -lkyotocabinet -lsnappy -lz4 -lstdc++ -lpthread -lm -lz -lc
 else
-LFLAGS = -L../usr/lib/ -L../usr/lib64/ -Wl,-Bstatic  -lkyotocabinet -lsnappy -l:liblz4.a -Wl,-Bdynamic -lstdc++ -lrt -lpthread -lm -lz -lc 
+LFLAGS = -L../usr/lib/ -L../usr/lib64/ -Wl,-Bstatic  -lkyotocabinet -lsnappy -l:liblz4.a -Wl,-Bdynamic -lstdc++ -lrt -lpthread -lm -lz -lc
 endif
 
 

@@ -1281,14 +1281,20 @@ file = fopen(filename,"r");
             string compressor = str.substr(pos);	    
             compressor[compressor.find('\n')]='\0';
 
-            if (!strcmp(compressor.c_str(),"snappy")) common::compressor = C_SNAPPY;
-	    else if (!strcmp(compressor.c_str(),"deflate")) common::compressor = C_DEFLATE;
+            if (!strcmp(compressor.c_str(),"lz4")) common::compressor = C_LZ4;
+#ifdef WITH_ZLIB	    
+	    else if (!strcmp(compressor.c_str(),"zlib")) common::compressor = C_ZLIB;
+#endif	    
 	    else if (!strcmp(compressor.c_str(),"none")) common::compressor = C_NONE;
+#ifdef WITH_ZLIB	    	    
 	    else if (!strcmp(compressor.c_str(),"lzo")) common::compressor = C_LZO;
-	    else if (!strcmp(compressor.c_str(),"lz4")) common::compressor = C_LZ4;
+#endif	    
+#ifdef WITH_SNAPPY
+	    else if (!strcmp(compressor.c_str(),"snappy")) common::compressor = C_SNAPPY;
+#endif	   
 	    else if (!strcmp(compressor.c_str(),"lz4hc")) common::compressor = C_LZ4HC;
 	    else {
-		cout<<"Incorrect compressor!"<<endl;
+		cout<<"Incorrect compressor! \n Options that are are always valid are lz4 (default), lz4hc, none. \n Depending on the ./configure options one can also have lzo, zlib, snappy."<<endl;
 		throw 1;	      
 	    }
 	} else
@@ -1358,7 +1364,7 @@ file = fopen(filename,"r");
 	    switch (common::compressor) {
 	      case C_SNAPPY: cout<<"Compressor: snappy"<<endl;
 		break;
-	      case C_DEFLATE: cout<<"Compressor: deflate"<<endl;
+	      case C_ZLIB: cout<<"Compressor: zlib"<<endl;
 		break;
 	      case C_LZO: cout<<"Compressor: lzo"<<endl;
 		break;
