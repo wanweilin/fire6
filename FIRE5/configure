@@ -1,0 +1,38 @@
+#!/bin/bash
+
+echo "";
+echo "This script is not a classical configure script.";
+echo "It onlt creates the Makefile according to the options you pass.";
+echo "Changes in some options require rebuilding of dependancy libraries (make cleandep && make dep) first.";
+echo "The following options are valid:";
+echo "";
+echo "--enable-zlib: enables the zlib compressor shipped with kyotocabinet, requires the zlib/deflate library (zlib1g-dev)";
+echo "--enable-lzo: enables the lzo compressor shipped with kyotocabinet, requires the lzo library (liblzo2-dev)";
+echo "--enable-snappy: tries to build the snappy library shipped with FIRE (might require some automake magic)";
+echo "-----------------------------------------------------------------------------------------------------------";
+echo ""
+echo "Now creating Makefile";
+
+enable_zlib=0
+enable_lzo=0
+enable_snappy=0
+for var in "$@"
+do
+    if [ $var = "--enable-zlib" ]; then enable_zlib=1; fi
+    if [ $var = "--enable-lzo" ]; then enable_lzo=1; fi
+    if [ $var = "--enable-snappy" ]; then enable_snappy=1; fi
+done
+text=`cat Makefile.in`
+if [ $enable_zlib = 1 ]; then echo "Enabling zlib compressor"; text=${text/"--disable-zlib"/""}; fi
+if [ $enable_lzo = 1 ]; then echo "Enabling lzo compressor"; else text=${text/"--enable-lzo"/""}; fi
+if [ $enable_snappy = 1 ]; then echo "Enabling snappy compressor"; else 
+    text=${text/"cd extra/snappy-1.1.1/ && ./configure --prefix=\`pwd\`/../../usr/ "/""}; 
+    text=${text/"\$(MAKE) -C ./extra/snappy-1.1.1 install"/""};
+    text=${text/"\$(MAKE) -C ./extra/snappy-1.1.1"/""};
+fi
+echo "$text" > Makefile
+
+echo "";
+echo "Done";
+echo "make dep: build dependancy libraries";
+echo "make: build FIRE";
