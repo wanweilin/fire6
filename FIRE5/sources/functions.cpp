@@ -1402,6 +1402,7 @@ void clear_sector(unsigned short sn,set<point,indirect_more>* ivpl) {
                             records2log=log2(records2);
                             cout<<"Database "<<sn<<" has size "<<GBsize(realsize(common::points[sn]))<<" and "<<records2<<" entries (log = "<<records2log<<")"<<endl;
 
+			    process_mem_usage(true);
   if (ivpl!=NULL) {
 
                         kyotocabinet::PolyDB* pdb = (kyotocabinet::PolyDB*)common::points[sn];
@@ -2261,7 +2262,7 @@ void print_memory(__uint64_t mem,int power_level=0) {
 
 
 // unix way to read out memory usage
-void process_mem_usage()
+void process_mem_usage(bool silent)
 {
    using std::ios_base;
    using std::ifstream;
@@ -2294,12 +2295,13 @@ void process_mem_usage()
    __int32_t page_size_kb = sysconf(_SC_PAGE_SIZE) / 1024; // in case x86-64 is configured to use 2MB pages
    rss*=page_size_kb;
    
-   
-   cout<<"Memory (virtual|resident): ";   
-   print_memory(vsize,0);
-   cout<<" | ";
-   print_memory(rss,1);
-   cout<<endl;   
+   if (!silent) {
+    cout<<"Memory (virtual|resident): ";   
+    print_memory(vsize,0);
+    cout<<" | ";
+    print_memory(rss,1);
+    cout<<endl;   
+   }
    
    if (vsize>max_vsize) max_vsize = vsize;
    if (rss>max_rss) max_rss = rss;
