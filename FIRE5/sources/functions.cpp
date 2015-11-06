@@ -38,6 +38,10 @@ set<unsigned short>::iterator static_needed_sectors_itr;
 int static_last_level;
 
 
+__uint64_t max_vsize=0;
+__uint64_t max_rss=0;
+
+
 
 // list of sectors of this level
 set<unsigned short> sector_set_this_level;
@@ -1705,10 +1709,7 @@ void Evaluate(set<point,indirect_more>& s) {
 
 
 
-    double vm,rss;
-process_mem_usage(vm, rss);
-
-cout<<"Memory: "<<vm<<" | "<<rss<<" kb"<<endl;
+process_mem_usage();
 
 
 int last_level=common::max_level;
@@ -1790,8 +1791,8 @@ for (map<unsigned short,set<point> >::iterator itr=needed_lower.begin();itr!=nee
 
 
         cout<<"FINISHED LEVEL "<<last_level<<endl;
-        process_mem_usage(vm, rss);
-        cout<<"Total memory: "<<vm<<" | "<<rss<<" kb"<<endl;
+        process_mem_usage();
+        
        
 
         last_level--;
@@ -1919,7 +1920,7 @@ if ((not common::only_masters) && (s.size()>0)) {
 
 gettimeofday(&stop_time,NULL);
 
-process_mem_usage(vm, rss);
+
 
 int dusage=0;
 
@@ -1949,7 +1950,14 @@ cout<<"Clock time: "<<(double)(clock()-start)/CLOCKS_PER_SEC<<endl;
 cout<<"Fermat time: "<<c_time_here<<endl;
 cout<<"Non-fermat time: "<< thread_time_here<<endl;
 cout<<"Points with eqs (max|total): "<<common::eqs_max<<" | "<<common::eqs_total<<endl;
-cout<<"Total memory: "<<vm<<" | "<<rss<<" kb"<<endl;
+//process_mem_usage();
+
+  cout<<"Maximal memory (virtual|resident): ";   
+   print_memory(max_vsize,0);
+   cout<<" | ";
+   print_memory(max_rss,1);
+   cout<<endl;
+
 if (!common::memory_db) {
 cout<<"Maximum total size of databases: "<<GBsize(total_size)<<endl;
 }
@@ -2232,18 +2240,35 @@ void split(string& s,vector<point>& m,point& pp,unsigned int* virts_number,set<p
     }
 }
 
+string mem_symbol(int power_level) {
+    switch (power_level) {
+      case 0: return "b"; break;
+      case 1: return "Kb"; break;
+      case 2: return "Mb"; break;
+      default: return "Gb"; break;
+    }
+}
 
+void print_memory(__uint64_t mem,int power_level=0) {  
+    if ((mem < 64) || (power_level==3)) {
+       cout << mem << mem_symbol(power_level);       
+    } else if (mem < 64*1024) {       
+       cout << setprecision(4) << (mem / 1024.) << setprecision(6) << mem_symbol(power_level+1);     
+    }  else
+       print_memory(mem/1024,power_level+1);
+    return;
+}
 
 
 // unix way to read out memory usage
-void process_mem_usage(double& vm_usage, double& resident_set)
+void process_mem_usage()
 {
    using std::ios_base;
    using std::ifstream;
    using std::string;
 
-   vm_usage     = 0.0;
-   resident_set = 0.0;
+ //  vm_usage     = 0.0;
+ //  resident_set = 0.0;
 
    // 'file' stat seems to give the most reliable results
    //
@@ -2267,8 +2292,20 @@ void process_mem_usage(double& vm_usage, double& resident_set)
                >> O >> itrealvalue >> starttime >> vsize >> rss; // don't care about the rest
 
    __int32_t page_size_kb = sysconf(_SC_PAGE_SIZE) / 1024; // in case x86-64 is configured to use 2MB pages
-   vm_usage     = vsize / 1024.0;
-   resident_set = rss * page_size_kb;
+   rss*=page_size_kb;
+   
+   
+   cout<<"Memory (virtual|resident): ";   
+   print_memory(vsize,0);
+   cout<<" | ";
+   print_memory(rss,1);
+   cout<<endl;   
+   
+   if (vsize>max_vsize) max_vsize = vsize;
+   if (rss>max_rss) max_rss = rss;
+   
+//   vm_usage     = vsize / 1024.0;
+//   resident_set = rss * page_size_kb;
 }
 
 

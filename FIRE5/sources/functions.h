@@ -32,7 +32,9 @@ struct indirect_less
 
 	string GBsize(int64_t size);
 	int64_t realsize(KCDB* db);
-	void process_mem_usage(double& vm_usage, double& resident_set);
+	void process_mem_usage();
+	void print_memory(__uint64_t mem,int power_level);
+	string mem_symbol(int power_level);
 
         bool add_problem(const unsigned short,const char*);
         void normalize(string&,vector<point>&,unsigned short thread_number);
