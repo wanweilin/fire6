@@ -13,7 +13,7 @@
 struct Laporta_params {
         unsigned short sector_number;
         unsigned short thread_number;
-        set<point> needed;
+    //    set<point> needed;
 };
 
 //compare point pointers by their values
