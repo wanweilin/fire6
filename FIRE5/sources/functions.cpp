@@ -1879,7 +1879,7 @@ if ((not common::only_masters) && (s.size()>0)) {
 
 
         cout<<"FINISHED LEVEL "<<last_level<<endl;
-
+	process_mem_usage();
 
 
 
