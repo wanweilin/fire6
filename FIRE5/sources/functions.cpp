@@ -744,10 +744,20 @@ map<unsigned short,set<point> > Laporta(void* par) {
         size_t size;
 
         if (needed->size()==0) {
-            if (common::threads_number!=1) cout<<"Thread "<<thread_number<<": ";
-            cout<<"sector with no integrals."<<endl;
-            throw 1;
+            //if (common::threads_number!=1) cout<<"Thread "<<thread_number<<": ";
+           //cout<<"Sector "<<ssector_number<<" has no integrals."<<endl;
+            //throw 1;
+	  common::db_size1[ssector_number]=0;
+	  close_database(common::points+ssector_number,ssector_number);
+	  //realsize(common::points[ssector_number]);
+	  //clear_sector(ssector_number,NULL);
+          return needed_lower;
         }
+        
+        cout<<"STARTING THREAD "<<thread_number<<" for {"<<common::global_pn<<",";
+            print_vector(common::sectors.find(common::global_pn)->second[ssector_number]);
+                    cout<<"} "<<ssector_number<<endl;
+	    
 
         needed->insert(Corner);
  
@@ -1634,10 +1644,7 @@ void* Laporta_wrapper(void * par) {
 	    test_sector=(*sector_set_this_level_itr);
 	
             
-            cout<<"STARTING THREAD "<<thread_ready<<" for {"<<common::global_pn<<",";
-            print_vector(common::sectors.find(common::global_pn)->second[test_sector]);
-                    cout<<"} "<<test_sector<<endl;
-	    
+            
 	    
             open_database(common::points+test_sector,common::msiz,test_sector);
 
@@ -1669,7 +1676,8 @@ void* Laporta_wrapper(void * par) {
 
 
         pthread_mutex_lock(&clearing_mutex);            	    
-	    
+	  
+	    	    
 	    for (map<unsigned short,set<point> >::iterator itr=needed_lower.begin();itr!=needed_lower.end();++itr) {      
 	      //cout<<itr->first<<endl;
 	      open_database(common::points+(itr->first),common::msiz,(itr->first));
@@ -1770,7 +1778,9 @@ for (map<unsigned short,set<point> >::iterator itr=needed_lower.begin();itr!=nee
 		for (vector<t_index>::iterator itr = ssector.begin(); itr!=ssector.end(); ++itr) {
 		  if (*itr==1) ++current_level;
 		}
-		if ((inlsectorsbool==in_lsectors(test_sector)) && (current_level == last_level) && ehandle_has_local[test_sector]) { 
+		if ((inlsectorsbool==in_lsectors(test_sector)) && (current_level == last_level) 
+		    //&& ehandle_has_local[test_sector]
+		   ) { 
 		   sector_set_this_level.insert(test_sector);		  
 		}	      
 	    }
@@ -1805,16 +1815,12 @@ for (map<unsigned short,set<point> >::iterator itr=needed_lower.begin();itr!=nee
 
 
 
-
      
      for (int i=common::abs_min_sector;i!=common::max_sector;i++) {
                if (common::points_open[i]) close_database(common::points+i,i);
       }
 
 
-
-
-      
 
       gettimeofday(&subst_time,NULL);
   
