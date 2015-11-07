@@ -419,18 +419,19 @@ void* f_worker(void * par) {
 
 
     unsigned short fnum=((fermat_worker_params*) par)->fermat_number;
+    unsigned short qnum=((fermat_worker_params*) par)->queue_number;
 
     while (true) {
 
-        sem_wait(equation::f_submit_sem[0]);
+        sem_wait(equation::f_submit_sem[qnum]);
 
         if(equation::f_stop) break;
 
-        pthread_mutex_lock(equation::f_submit_mutex+0);
-            int t_number=equation::f_jobs[0].begin()->first;
-            pair<point,string> f_submit=equation::f_jobs[0].begin()->second;
-            equation::f_jobs[0].pop_front();
-        pthread_mutex_unlock(equation::f_submit_mutex+0);
+        pthread_mutex_lock(equation::f_submit_mutex+qnum);
+            int t_number=equation::f_jobs[qnum].begin()->first;
+            pair<point,string> f_submit=equation::f_jobs[qnum].begin()->second;
+            equation::f_jobs[qnum].pop_front();
+        pthread_mutex_unlock(equation::f_submit_mutex+qnum);
 
         timeval start_time,stop_time;
         gettimeofday(&start_time,NULL);

@@ -1395,6 +1395,7 @@ file = fopen(filename,"r");
 		
 	   for (int i=0;i<common::f_number;++i) {
                     paramsF[i].fermat_number=i;
+		    paramsF[i].queue_number=0;
                     pthread_create( &(equation::f_threads[i]), NULL, f_worker, (void*) (&(paramsF[i])));
            }
 
