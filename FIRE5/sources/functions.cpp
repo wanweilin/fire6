@@ -1754,7 +1754,7 @@ for (map<unsigned short,set<point> >::iterator itr=needed_lower.begin();itr!=nee
 
 // forward reduction level by level
 
-    while (last_level!=0) {
+    while (last_level>=common::abs_min_level) {
         int inlsectors=1;
         while (inlsectors!=-1) {
             bool inlsectorsbool=(inlsectors==0);
