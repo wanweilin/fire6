@@ -78,12 +78,12 @@ struct indirect_more
 };
 
 // params for the backward reduction stage
-struct pass_back_wrapper_params {
-        unsigned short thread_number;
+struct fermat_worker_params {
+        unsigned short queue_number;
         unsigned short fermat_number;
 };
 
-static pass_back_wrapper_params params2[MAX_THREADS];
+static fermat_worker_params paramsF[MAX_THREADS];
 
 void* f_worker(void * par);
 

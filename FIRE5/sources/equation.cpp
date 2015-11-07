@@ -418,7 +418,7 @@ void calc_wrapper(string& ss,unsigned short thread_number) {
 void* f_worker(void * par) {
 
 
-    unsigned short fnum=((pass_back_wrapper_params*) par)->fermat_number;
+    unsigned short fnum=((fermat_worker_params*) par)->fermat_number;
 
     while (true) {
 

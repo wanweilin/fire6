@@ -8,7 +8,7 @@
 #include <sys/stat.h>
 
 
-
+unsigned short thread_numbers[MAX_THREADS];
 
 
 // mutex things, laporta worker threads and their options
@@ -1506,7 +1506,7 @@ if (!common::memory_db)                                        hdb->defrag(0);
 /* substitution in a sector at the backward stage
  */
 void* substitution_thread(void* par)  {
-    unsigned short thread_number=((pass_back_wrapper_params*) par)->thread_number;
+    unsigned short thread_number=((unsigned short *) par)[0];
 
     int test_sector;
     while (true) {
@@ -1630,7 +1630,7 @@ void* Laporta_wrapper(void * par) {
 
     unsigned short test_sector;
 
-    unsigned short thread_ready=((pass_back_wrapper_params*) par)->thread_number;
+    unsigned short thread_ready=((unsigned short*) par)[0];
 
 
 //    int thread_ready=0;
@@ -1791,9 +1791,9 @@ for (map<unsigned short,set<point> >::iterator itr=needed_lower.begin();itr!=nee
 
 
 
-            for (int i=0;i!=common::threads_number;++i) params2[i].thread_number=i;
+            for (int i=0;i!=common::threads_number;++i) thread_numbers[i]=i;
 
-            for (int i=0;i!=common::threads_number;++i) pthread_create( &(threads[i]), NULL, Laporta_wrapper, (void*) (&(params2[i])));
+            for (int i=0;i!=common::threads_number;++i) pthread_create( &(threads[i]), NULL, Laporta_wrapper, (void*) (thread_numbers+i));
 
             for (int i=0;i!=common::threads_number;++i) pthread_join( threads[i], NULL);
 
@@ -1875,9 +1875,9 @@ if ((not common::only_masters) && (s.size()>0)) {
             if (!inlsectorsbool) cout<<"STARTING HIGHER SECTORS OF SAME LEVEL"<<endl;
 
 
-            for (int i=0;i!=common::sthreads_number;++i) params2[i].thread_number=i;
+            for (int i=0;i!=common::sthreads_number;++i) thread_numbers[i]=i;
 
-            for (int i=0;i!=common::sthreads_number;++i) pthread_create( &(threads[i]), NULL, substitution_thread, (void*) (&(params2[i])));
+            for (int i=0;i!=common::sthreads_number;++i) pthread_create( &(threads[i]), NULL, substitution_thread, (void*) (thread_numbers+i));
 
             for (int i=0;i!=common::sthreads_number;++i) pthread_join( threads[i], NULL);
 
