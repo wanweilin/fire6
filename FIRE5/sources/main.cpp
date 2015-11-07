@@ -196,17 +196,16 @@ if (!common::only_masters) {
 	    char sname[20];
 	    char rname[20];
                 
-            for (int i=0;i<common::f_number;++i) {
-                
-		int pid = (int) getpid();
-		
-		sprintf(sname,"FIRE_fs%d:%d",i,pid);
-		sprintf(rname,"FIRE_fr%d:%d",i,pid);
-		  
-		
+	    int pid = (int) getpid();
+	    
+            for (int i=0;i!=common::f_queues;++i) {
+                sprintf(sname,"FIRE_fs%d:%d",i,pid);
 		sem_unlink(sname);
-		sem_unlink(rname);
-	
+	    }
+	    
+	    for (int i=0;i!=common::f_number;++i) {				
+		sprintf(rname,"FIRE_fr%d:%d",i,pid);		  				
+		sem_unlink(rname);	
 	    }
 
 

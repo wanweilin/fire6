@@ -341,6 +341,10 @@ private:
     
     // the number of fermat processes
     static int f_number;
+    
+    // the number of fermat separate queues
+    // 1 by default which means all sectors use same fermat queue
+    static int f_queues;
 };
 
 

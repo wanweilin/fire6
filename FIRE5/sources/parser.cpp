@@ -1315,6 +1315,12 @@ file = fopen(filename,"r");
             str=str.substr(pos);
             s2i(str.data(),common::f_number);
         } else
+        if (str.substr(0,8)=="#fqueues") {
+            int pos=8;
+            while(str[pos]==' ') pos++;
+            str=str.substr(pos);
+            s2i(str.data(),common::f_queues);
+        } else
         if (str.substr(0,10)=="#variables") {
             int pos=10;
             while(str[pos]==' ') pos++;
@@ -1381,21 +1387,21 @@ file = fopen(filename,"r");
 	    int pid = (int) getpid();
                 
             
-	    for (int i=0;i<1;++i) {	
+	    for (int i=0;i!=common::f_queues;++i) {	
 	        pthread_mutex_init (equation::f_submit_mutex+i, NULL);		                				
 		sprintf(sname,"FIRE_fs%d:%d",i,pid);				
                 equation::f_submit_sem[i] = sem_open(sname, O_CREAT|O_EXCL, 0666, 0);
 	    }        		
     
-	   for (int i=0;i<common::threads_number;++i) {	
+	   for (int i=0;i!=common::threads_number;++i) {	
 		pthread_mutex_init (equation::f_receive_mutex+i, NULL);		
 		sprintf(rname,"FIRE_fr%d:%d",i,pid);
 		equation::f_receive_sem[i] = sem_open(rname, O_CREAT|O_EXCL,0666,0);
 	   }
 		
-	   for (int i=0;i<common::f_number;++i) {
+	   for (int i=0;i!=common::f_number;++i) {
                     paramsF[i].fermat_number=i;
-		    paramsF[i].queue_number=0;
+		    paramsF[i].queue_number=i%common::f_queues;
                     pthread_create( &(equation::f_threads[i]), NULL, f_worker, (void*) (&(paramsF[i])));
            }
 

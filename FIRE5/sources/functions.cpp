@@ -1972,7 +1972,7 @@ cout<<"Maximum total size of databases: "<<GBsize(total_size)<<endl;
 
 equation::f_stop=true;
 
-for (int i=0;i!=common::f_number;++i) sem_post(equation::f_submit_sem[0]);
+for (int i=0;i!=common::f_number;++i) sem_post(equation::f_submit_sem[i%common::f_queues]);
 for (int i=0;i!=common::f_number;++i) pthread_join( equation::f_threads[i], NULL);
 
 

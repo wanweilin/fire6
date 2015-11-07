@@ -395,11 +395,11 @@ void normalize(string& s,vector<point>& m,unsigned short thread_number) {
 void calc_wrapper(string& ss,unsigned short thread_number) {
 
 
-      pthread_mutex_lock(equation::f_submit_mutex+0);
-        equation::f_jobs[0].push_back(pair<int,pair<point,string> >(thread_number,pair<point,string>(point(),ss)));
-      pthread_mutex_unlock(equation::f_submit_mutex+0);
+      pthread_mutex_lock(equation::f_submit_mutex+(thread_number%common::f_queues));
+        equation::f_jobs[(thread_number%common::f_queues)].push_back(pair<int,pair<point,string> >(thread_number,pair<point,string>(point(),ss)));
+      pthread_mutex_unlock(equation::f_submit_mutex+(thread_number%common::f_queues));
 
-      sem_post(equation::f_submit_sem[0]);
+      sem_post(equation::f_submit_sem[(thread_number%common::f_queues)]);
 
       sem_wait(equation::f_receive_sem[thread_number]);
 
