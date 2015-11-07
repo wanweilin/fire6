@@ -26,7 +26,7 @@ int64_t common::buckets_full[MAX_SECTORS+1];
 int64_t common::entries[MAX_SECTORS+1];
 
 bool common::only_masters=false;
-map<unsigned short,vector<bool> > common::ehandle_has;
+
 
 int common::abs_min_sector=2;
 int common::abs_max_sector=3;

@@ -258,9 +258,7 @@ private:
     // database tuning
     static int msiz;
 
-    // whether there's something in a given sector
-    static map<unsigned short,vector<bool> > ehandle_has;
-
+    
     // variables for statistics
     static uint64_t c_time;
     static uint64_t thread_time;

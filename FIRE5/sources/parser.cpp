@@ -1107,9 +1107,6 @@ int dimension;
 
     common::symmetries.insert(pair<unsigned short,vector<vector<vector<t_index> > > >(i,local_symmetries));
 
-                vector<bool> ehandle_has_local;
-                ehandle_has_local.push_back(false);
-                ehandle_has_local.push_back(false);
                 vector<vector<t_index> > all0=all_sectors(dimension,positive,positive_start);
                 vector<vector<t_index> > all;
                 all.reserve(all0.size());
@@ -1145,7 +1142,7 @@ int dimension;
                             local_sectors.push_back(*lowest);
                             if (positive_index(*lowest)>common::abs_max_level) common::abs_max_level=positive_index(*lowest);
                             if (positive_index(*lowest)<common::abs_min_level) common::abs_min_level=positive_index(*lowest);
-                            ehandle_has_local.push_back(false);
+                            
                             ++j;
                             if (j==MAX_SECTORS-1) {cerr<<"Too many non-zero sectors!";return false;}
                         }
@@ -1171,7 +1168,7 @@ int dimension;
 		
                 local_sectors.push_back(*v);
 
-                ehandle_has_local.push_back(false);
+                
 
                 common::abs_max_sector=j-1;
                 if (common::abs_min_level==0) {
@@ -1179,7 +1176,7 @@ int dimension;
                     throw 1;
                 }
 
-                common::ehandle_has.insert(pair<unsigned short,vector<bool> >(i,ehandle_has_local));
+                
                 common::sectors.insert(pair<unsigned short,vector<vector<t_index> > >(i,local_sectors) );
 
 
