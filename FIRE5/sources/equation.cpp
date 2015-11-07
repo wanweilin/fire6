@@ -346,11 +346,11 @@ void normalize(string& s,vector<point>& m,unsigned short thread_number) {
         submitted++;
     }
 
-    pthread_mutex_lock(equation::f_submit_mutex+0);
-        for (list<pair<int,pair<point,string> > >::iterator itr=to_submit.begin();itr!=to_submit.end();++itr) equation::f_jobs[0].push_back(*itr);
-    pthread_mutex_unlock(equation::f_submit_mutex+0);
+    pthread_mutex_lock(equation::f_submit_mutex+(thread_number%common::f_queues));
+        for (list<pair<int,pair<point,string> > >::iterator itr=to_submit.begin();itr!=to_submit.end();++itr) equation::f_jobs[(thread_number%common::f_queues)].push_back(*itr);
+    pthread_mutex_unlock(equation::f_submit_mutex+(thread_number%common::f_queues));
 
-    for (int i=0;i!=submitted;++i) sem_post(equation::f_submit_sem[0]);
+    for (int i=0;i!=submitted;++i) sem_post(equation::f_submit_sem[(thread_number%common::f_queues)]);
 
     to_submit.clear();
     vector<pair<point,string> > mon;
