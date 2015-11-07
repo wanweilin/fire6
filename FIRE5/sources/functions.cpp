@@ -656,7 +656,7 @@ int timeval_subtract (timeval *result,timeval* x,timeval* y)
 // adding the point to the list of needed in lower sectors     
 void add_needed_lower(map<unsigned short,set<point> >& needed_lower,point p,unsigned short current_sector) {
     unsigned short new_sector = p.s_number();
-    if (current_sector!=0) needed_for[current_sector].insert(new_sector);
+    //if (current_sector!=0) needed_for[current_sector].insert(new_sector);
     if (new_sector == current_sector) return;
     map<unsigned short,set<point> >::iterator itr = needed_lower.find(new_sector);
     if (itr==needed_lower.end()) {
@@ -1677,6 +1677,7 @@ void* Laporta_wrapper(void * par) {
 	    	    
 	    for (map<unsigned short,set<point> >::iterator itr=needed_lower.begin();itr!=needed_lower.end();++itr) {      
 	      //cout<<itr->first<<endl;
+	      needed_for[test_sector].insert(itr->first);
 	      open_database(common::points+(itr->first),common::msiz,(itr->first));
 	      string s="";
 	      vector<point> m;
