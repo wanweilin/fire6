@@ -239,11 +239,6 @@ private:
     // lists open databases
     static bool points_open[MAX_SECTORS+1];
     
-    // sizes of databases at different stages
-    static int64_t db_size1[MAX_SECTORS+1];
-    static int64_t db_size2[MAX_SECTORS+1];
-    static int64_t db_size3[MAX_SECTORS+1];
-
     // database bucket settings and sizes
     static int buckets[MAX_SECTORS+1];
     static int64_t buckets_full[MAX_SECTORS+1];

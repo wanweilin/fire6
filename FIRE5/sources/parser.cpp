@@ -1651,12 +1651,6 @@ file = fopen(filename,"r");
 
 
 
-                for (int i=common::abs_min_sector;i!=common::abs_max_sector+1;i++) {
-                    common::db_size1[i]=0;
-                    common::db_size2[i]=0;
-                    common::db_size3[i]=0;
-
-                }
 
 return 0;
 

@@ -83,7 +83,7 @@ if (sizeof(point)!=24) {
 
 
 
-common::db_size1[0]=0;
+
 
 
 

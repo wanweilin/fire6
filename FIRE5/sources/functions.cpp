@@ -8,6 +8,9 @@
 #include <sys/stat.h>
 
 
+uint64_t total_size=0;
+// counting database size
+
 unsigned short thread_numbers[MAX_THREADS];
 
 
@@ -744,13 +747,6 @@ map<unsigned short,set<point> > Laporta(void* par) {
         size_t size;
 
         if (needed->size()==0) {
-            //if (common::threads_number!=1) cout<<"Thread "<<thread_number<<": ";
-           //cout<<"Sector "<<ssector_number<<" has no integrals."<<endl;
-            //throw 1;
-	  common::db_size1[ssector_number]=0;
-	  close_database(common::points+ssector_number,ssector_number);
-	  //realsize(common::points[ssector_number]);
-	  //clear_sector(ssector_number,NULL);
           return needed_lower;
         }
         
@@ -920,7 +916,7 @@ if (common::threads_number==1) {
            
         }
 
-        common::db_size1[ssector_number]=realsize(common::points[ssector_number]);
+        
         clear_sector(ssector_number,NULL);
         
 
@@ -1071,7 +1067,7 @@ map<pair<unsigned short,unsigned short>,pair<vector<t_index>,vector<pair<vector<
             }
 
         }
-        common::db_size1[ssector_number]=realsize(common::points[ssector_number]);
+        
         clear_sector(ssector_number,NULL);
         
 
@@ -1183,7 +1179,7 @@ map<pair<unsigned short,unsigned short>,pair<vector<t_index>,vector<pair<vector<
         }
 
 
-        common::db_size1[ssector_number]=realsize(common::points[ssector_number]);
+        
         clear_sector(ssector_number,NULL);
         
 
@@ -1209,10 +1205,9 @@ map<pair<unsigned short,unsigned short>,pair<vector<t_index>,vector<pair<vector<
     }
 
 
-    if (levels.size()==0) {cerr<<"No levels"<<endl;//throw 1;
-
-        common::db_size1[ssector_number]=realsize(common::points[ssector_number]);
-        
+    if (levels.size()==0) {
+	  cout<<"No levels"<<endl;
+	  //throw 1;                
 
         return needed_lower;
     }
@@ -1348,7 +1343,7 @@ map<pair<unsigned short,unsigned short>,pair<vector<t_index>,vector<pair<vector<
                         }
                     }
 
-                    common::db_size1[ssector_number]=realsize(common::points[ssector_number]);
+                    
                     clear_sector(ssector_number,&ivpl);
                     
 
@@ -1444,8 +1439,7 @@ void clear_sector(unsigned short sn,set<point,indirect_more>* ivpl) {
                             cerr << "iterate error: " << sn << endl;
                             throw 1;
                         }
-  };
-                        close_database(common::points+sn,sn);
+  };                        
 
 
 }
@@ -1495,7 +1489,7 @@ if (!common::memory_db)                                        kcdbsync(common::
 
 if (!common::memory_db)                                        hdb->defrag(0);
 
-                                        common::db_size3[clev]=realsize(common::points[clev]);
+                                        
 
 
 //cout<<"Clearing in "<<clev<<" done"<<endl;
@@ -1667,6 +1661,9 @@ void* Laporta_wrapper(void * par) {
         gettimeofday(&start_timeA,NULL);
 
         map<unsigned short,set<point> > needed_lower = Laporta((void*) (&(params[thread_ready])));
+	
+	total_size += realsize(common::points[test_sector]);
+	close_database(common::points+test_sector,test_sector);
 
         gettimeofday(&stop_timeA,NULL);
 
@@ -1928,19 +1925,6 @@ if ((not common::only_masters) && (s.size()>0)) {
 
 gettimeofday(&stop_time,NULL);
 
-
-
-int dusage=0;
-
-
-
-dusage++;
-
-
-uint64_t total_size=0;
-          for (int i=common::abs_min_sector;i!=common::abs_max_sector;i++) {
-                   total_size+=common::db_size1[i];
-            }
 
 
 
