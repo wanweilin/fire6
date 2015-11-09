@@ -42,16 +42,6 @@ void eq_free(equation* eq) {
 vector<point> p_get_monoms(point p) {
     vector<point> result;    
 
-    bool was_closed=false;
-    if (!(common::points_open[p.s_number()])) {
-        open_database(common::points+p.s_number(),common::msiz,p.s_number());
-        was_closed=true;
-        if ((!common::autoopen) && (common::autoopen_counter>=0)) {
-            cout<<"WARNING: HAD TO AUTOOPEN DATABASE "<<p.s_number()<<endl;
-            common::autoopen_counter--;
-        }
-    }
-
 
 
     size_t size;
@@ -79,10 +69,7 @@ vector<point> p_get_monoms(point p) {
         for(vector<point>::const_iterator itr=result.begin();itr!=result.end();++itr) {cerr<<*itr<<endl;}
         throw 1;
     }
-      if (was_closed) {
-            close_database(common::points+p.s_number(),p.s_number());
-        }
-
+ 
     return result;
 
 }
@@ -90,15 +77,6 @@ vector<point> p_get_monoms(point p) {
 
 //checks whether a point is empty in the database (no entry or 0-length monom)
 bool p_is_empty(point p) {
-    bool was_closed=false;
-    if (!(common::points_open[p.s_number()])) {
-        open_database(common::points+p.s_number(),common::msiz,p.s_number());
-        was_closed=true;
-        if ((!common::autoopen) && (common::autoopen_counter>=0)) {
-            cout<<"WARNING: HAD TO AUTOOPEN DATABASE "<<p.s_number()<<endl;
-            common::autoopen_counter--;
-	}
-    }
     
         size_t size;
         char* res=(char *)kcdbget(common::points[p.s_number()],(const char*)&p,sizeof(point),&size);
@@ -124,17 +102,7 @@ bool p_is_empty(point p) {
 // get monoms and coefficients from a point (Feynman integral). database access used
 void p_get(point p,string& s,vector<point>& m) {
     
-    bool was_closed=false;
-    if (!(common::points_open[p.s_number()])) {
-        open_database(common::points+p.s_number(),common::msiz,p.s_number());
-        was_closed=true;
-        if ((!common::autoopen) && (common::autoopen_counter>=0)) {
-            cout<<"WARNING: HAD TO AUTOOPEN DATABASE "<<p.s_number()<<endl;
-            common::autoopen_counter--;
-        }
-    }
-
-
+    
            size_t size;
         char* res=(char *)kcdbget(common::points[p.s_number()],(const char*)&p,sizeof(point),&size);
         if (res==NULL) {
@@ -160,22 +128,11 @@ void p_get(point p,string& s,vector<point>& m) {
             for(vector<point>::const_iterator itr=m.begin();itr!=m.end();++itr) {cerr<<*itr<<endl;}
             throw 1;
         }
-  if (was_closed) {
-            close_database(common::points+p.s_number(),p.s_number());
-        }
+  
 }
 
 // set monoms and coefficients for a point (Feynman integral). database access used
 void p_set(point p,const string& s,const vector<point>& m,unsigned char level) {
-    bool was_closed=false;
-    if (!(common::points_open[p.s_number()])) {
-        open_database(common::points+p.s_number(),common::msiz,p.s_number());
-        was_closed=true;
-        if ((!common::autoopen) && (common::autoopen_counter>=0)) {
-            cout<<"WARNING: HAD TO AUTOOPEN DATABASE "<<p.s_number()<<endl;
-            common::autoopen_counter--;
-        }
-    }
     
 
             char* buf=(char *)malloc(3+(m.size()*sizeof(point))+s.size()+1);
@@ -249,9 +206,7 @@ void p_set(point p,const string& s,const vector<point>& m,unsigned char level) {
 	    kccurdel(cur);
         
 
-        if (was_closed) {
-            close_database(common::points+p.s_number(),p.s_number());
-        }
+        
 }
 
 

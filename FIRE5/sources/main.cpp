@@ -84,11 +84,6 @@ if (sizeof(point)!=24) {
 
 
 
-
-
-
-common::autoopen=false;
-
 // the main call t reduction in functions.cpp
 if (!points.empty()) Evaluate(points);
 

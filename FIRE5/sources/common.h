@@ -212,10 +212,6 @@ private:
     // the number of a non-sector - the highest one that is used for all global symmetry mappings
     static int virtual_sector;
 
-    // debug tuning for autoopening databases
-    static bool autoopen;
-    static int autoopen_counter;
-
     // maximal and minimal levels and sectors encountered 
     static int abs_max_level;
     static int abs_min_level;

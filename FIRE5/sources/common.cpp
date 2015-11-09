@@ -18,8 +18,6 @@ bool common::all_ibps=false;
 
 
 int common::virtual_sector=0;
-bool common::autoopen=true;
-int common::autoopen_counter=100;
 string common::path;
 int common::buckets[MAX_SECTORS+1];
 int64_t common::buckets_full[MAX_SECTORS+1];
