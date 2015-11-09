@@ -758,7 +758,8 @@ map<unsigned short,set<point> > Laporta(void* par) {
             print_vector(common::sectors.find(common::global_pn)->second[ssector_number]);
                     cout<<"} "<<ssector_number<<endl;
 	    
-
+	needed_for[ssector_number].insert(ssector_number);
+		    
         needed->insert(Corner);
  
 
@@ -1515,7 +1516,7 @@ void* substitution_thread(void* par)  {
             test_sector=*static_needed_sectors_itr;
             static_needed_sectors_itr++;
 
-            needed_for[test_sector].insert(test_sector);
+            
             for (set<unsigned short>::iterator itr=needed_for[test_sector].begin();itr!=needed_for[test_sector].end();++itr) {
                 if (!common::points_open[*itr]) {
 		    //cout<<"DATABASE "<<*itr<<" opened."<<endl;
