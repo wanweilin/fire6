@@ -58,7 +58,7 @@ map<pair<unsigned short,vector<t_index> >,vector<vector<t_index> > > common::ord
 map<pair<unsigned short,unsigned short>,vector<vector<t_index> > > common::iorderings;
 map<pair<unsigned short,vector<t_index> >,unsigned short> common::sector_numbers;
 map<unsigned short,vector<vector<vector<t_index> > > > common::symmetries;
-set<pair<pair<unsigned short,vector<t_index> >,pair<int,int> > > common::used_ibps;
+
 map<unsigned short,vector<vector<t_index> > > common::sectors;
 set<pair<unsigned short,vector<t_index> > > common::lsectors;
 

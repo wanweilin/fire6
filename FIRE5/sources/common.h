@@ -283,8 +283,6 @@ private:
     //lower than others in their level
     static set<pair<unsigned short,vector<t_index> > > lsectors; 
 
-    // lists IBP complexities, that were uses
-    static set<pair<pair<unsigned short,vector<t_index> >,pair<int,int> > > used_ibps;
     
     // Lee bases
     static map<pair<unsigned short,unsigned short>,

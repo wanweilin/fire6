@@ -1196,11 +1196,15 @@ map<pair<unsigned short,unsigned short>,pair<vector<t_index>,vector<pair<vector<
         vector<vector<unsigned int> > here_levels=under_levels((*itr)[0],(*itr)[1]);
         for (vector<vector<unsigned int> >::iterator litr=here_levels.begin();litr!=here_levels.end();++litr) {
             vector<unsigned int> current_level=*litr;
-            pair<pair<unsigned short,vector<t_index> >,pair<int,int> > triple = pair<pair<unsigned short,vector<t_index> >,pair<int,int> >
-                    (pair<unsigned short,vector<t_index> >(common::global_pn,ssector),
-                    pair<int,int>(current_level[0],current_level[1]));
-            if (common::used_ibps.find(triple)==common::used_ibps.end())
+            
+	    char buf[128];
+	    sprintf(buf,"$USED_%d_%d",current_level[0],current_level[1]);
+	    size_t size;
+            char* res=(char *)kcdbget(common::points[ssector_number],buf,strlen(buf),&size);
+	    if (res==NULL) 
                 levels.insert(current_level);
+	    else
+	        kcfree(res);
         }
     }
 
@@ -1296,11 +1300,13 @@ map<pair<unsigned short,unsigned short>,pair<vector<t_index>,vector<pair<vector<
 
             for (set<vector<unsigned int> >::const_iterator litr=current_levels.begin();litr!=current_levels.end();++litr)  {
                 vector<unsigned int> current_level=*litr;
-                pair<pair<unsigned short,vector<t_index> >,pair<int,int> > triple = pair<pair<unsigned short,vector<t_index> >,pair<int,int> >
-                    (pair<unsigned short,vector<t_index> >(common::global_pn,ssector),
-                    pair<int,int>(current_level[0],current_level[1]));
-                common::used_ibps.insert(triple);
-                mark_master_integrals(Corner,current_level[0],current_level[1],masters,thread_number);
+		
+		char buf[128];
+		sprintf(buf,"$USED_%d_%d",current_level[0],current_level[1]);
+	
+		kcdbset(common::points[ssector_number],buf,strlen(buf),"True",4);		
+
+		mark_master_integrals(Corner,current_level[0],current_level[1],masters,thread_number);
             }
 
                 ivpl.clear();
