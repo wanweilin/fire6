@@ -2777,7 +2777,7 @@ alldirections := Module[{i, temp, result},
       Sort[result, (Total[#1] > Total[#2])&]
 ];
 
-KillDenominator[x_] := Expand[LCM @@ Denominator /@ (List @@ x)*x]
+KillDenominator[x_] := Expand[PolynomialLCM @@ Denominator /@ (List @@ x)*x]
 
 DoubleMore[x_, y_] := Module[{result, i}, result = True; i = 1;
     While[i <= ExampleDimension[ProblemNumber], result = And[result, x[[i]] >= y[[i]]]; i++];
