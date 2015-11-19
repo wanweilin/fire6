@@ -1640,9 +1640,11 @@ void* Laporta_wrapper(void * par) {
         pthread_mutex_lock(&main_mutex);
 	    if (sector_set_this_level_itr==sector_set_this_level.rend()) break;
 	    test_sector=(*sector_set_this_level_itr);
+	    ++sector_set_this_level_itr;
+        pthread_mutex_unlock(&main_mutex);
 	
             
-            
+            if (!database_exists(test_sector)) continue;
 	    
             open_database(common::points+test_sector,common::msiz,test_sector);
 
@@ -1658,9 +1660,6 @@ void* Laporta_wrapper(void * par) {
             params[thread_ready].sector_number=test_sector;
             params[thread_ready].thread_number=thread_ready;
             
-	    ++sector_set_this_level_itr;
-
-        pthread_mutex_unlock(&main_mutex);
 
 
         timeval start_timeA,stop_timeA;

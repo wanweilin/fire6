@@ -338,6 +338,7 @@ private:
 
 
 // some more function declarations
+bool database_exists(int number);
 void clear_database(int number);
 void open_database(KCDB** db,int msiz,int number,bool reorganize=false);
 void reopen_database(KCDB** db,int msiz,int number);

@@ -287,6 +287,18 @@ void clear_database(int number) {
     }
 }
 
+bool database_exists(int number) {
+    string name = common::path+int2string(number);
+    if (common::memory_db) {
+      name+=".tmp";
+    } else {
+      name+=".kch";
+    }
+    
+    return ( access( name.c_str(), F_OK ) != -1 );
+  
+}
+
 // open a database (either on disk, or in RAM)
 void open_database(KCDB** db,int msiz,int number,bool reorganize) {
     if (common::points_open[number]) {
@@ -306,8 +318,7 @@ void open_database(KCDB** db,int msiz,int number,bool reorganize) {
 	if (reorganize) flags|= KCOREORGANIZE;
 	
 	if (common::nolock) flags |= KCONOLOCK;
-	
-	
+		
 	if (number==0) {
 	    cout<<"We should not be opening database 0 here!"<<endl;
 	    throw 1;
