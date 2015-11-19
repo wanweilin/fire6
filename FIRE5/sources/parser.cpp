@@ -1483,8 +1483,11 @@ file = fopen(filename,"r");
 		
 		clear_database(1); // virtual
 		
+		common::open_mutex = (pthread_mutex_t*) malloc(sizeof(pthread_mutex_t)*(common::abs_max_sector+1));
+		
                 for (int i=common::abs_min_sector;i!=common::abs_max_sector+1;i++) {
                     clear_database(i);
+		    pthread_mutex_init(common::open_mutex+i,NULL);
                     common::points_open[i]=false;
                     common::buckets[i]=bucket_value-4;
 		    if (common::memory_db) remove((common::path+int2string(i)+".tmp").c_str());

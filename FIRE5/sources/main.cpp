@@ -87,7 +87,7 @@ if (sizeof(point)!=24) {
 // the main call t reduction in functions.cpp
 if (!points.empty()) Evaluate(points);
 
-
+free(common::open_mutex);
 
 
 set<point> more_points;

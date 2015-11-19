@@ -1675,12 +1675,15 @@ void* Laporta_wrapper(void * par) {
         __sync_fetch_and_add_8(&common::thread_time,1000000*(stop_timeA.tv_sec-start_timeA.tv_sec)+(stop_timeA.tv_usec-start_timeA.tv_usec));
 
 
-        pthread_mutex_lock(&clearing_mutex);            	    
+        //pthread_mutex_lock(&clearing_mutex);            	    
 	  
 	    	    
 	    for (map<unsigned short,set<point> >::iterator itr=needed_lower.begin();itr!=needed_lower.end();++itr) {      
 	      //cout<<itr->first<<endl;
 	      needed_for[test_sector].insert(itr->first);
+	      
+	      pthread_mutex_lock(common::open_mutex+itr->first);
+	      
 	      open_database(common::points+(itr->first),common::msiz,(itr->first));
 	      string s="";
 	      vector<point> m;
@@ -1688,9 +1691,11 @@ void* Laporta_wrapper(void * par) {
 		p_set(*itr2,s,m,sector_level); 	    
 	      }      
 	      close_database(common::points+(itr->first),(itr->first));
+	      
+	      pthread_mutex_unlock(common::open_mutex+itr->first);
 	    }
 		    	    	  	                 
-        pthread_mutex_unlock(&clearing_mutex);
+        //pthread_mutex_unlock(&clearing_mutex);
       
 	    //&clearing_mutex used for adding entries to lower databases
 
