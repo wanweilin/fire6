@@ -665,7 +665,10 @@ bool add_rules(const char* c) {
                     mr1.push_back(p3);
                     mr1.push_back(p2);
                     string coeff="1|-1|";
+		    
+		    open_database(common::points+p2.s_number(),common::msiz,p2.s_number(),false);
                     p_set(p2,coeff,mr1,255);
+		    close_database(common::points+p2.s_number(),p2.s_number());
 
 
 
@@ -699,9 +702,9 @@ bool add_rules(const char* c) {
 
                 normalize(coeff,mr1,0);
 
-
+		open_database(common::points+p.s_number(),common::msiz,p.s_number(),false);
                 p_set(p,coeff,mr1,255);
-
+		close_database(common::points+p.s_number(),p.s_number());
 
                 //point::shift=1;
 
@@ -1481,16 +1484,18 @@ file = fopen(filename,"r");
 
                 if (!add_problem(pn,(const char*)(((string)(r+move))).c_str())) return 1;
 		
-		clear_database(1); // virtual
+		//clear_database(1); // virtual
 		
 		common::open_mutex = (pthread_mutex_t*) malloc(sizeof(pthread_mutex_t)*(common::abs_max_sector+1));
 		
-                for (int i=common::abs_min_sector;i!=common::abs_max_sector+1;i++) {
-                    clear_database(i);
-		    pthread_mutex_init(common::open_mutex+i,NULL);
-                    common::points_open[i]=false;
-                    common::buckets[i]=bucket_value-4;
-		    if (common::memory_db) remove((common::path+int2string(i)+".tmp").c_str());
+                for (int i=1;i!=common::abs_max_sector+1;i++) {
+		    if ((i==1) || (i>=common::abs_min_sector)) {
+		      clear_database(i);
+		      pthread_mutex_init(common::open_mutex+i,NULL);
+		      common::points_open[i]=false;
+		      common::buckets[i]=bucket_value-4;
+		      if (common::memory_db) remove((common::path+int2string(i)+".tmp").c_str());
+		    }
 
                 }
 
