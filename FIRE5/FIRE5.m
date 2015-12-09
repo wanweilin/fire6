@@ -2777,7 +2777,7 @@ alldirections := Module[{i, temp, result},
       Sort[result, (Total[#1] > Total[#2])&]
 ];
 
-KillDenominator[x_] := Expand[PolynomialLCM @@ Denominator /@ (List @@ x)*x]
+KillDenominator[x_] := Expand[Together[PolynomialLCM @@ Denominator /@ (List @@ x)*x]]
 
 DoubleMore[x_, y_] := Module[{result, i}, result = True; i = 1;
     While[i <= ExampleDimension[ProblemNumber], result = And[result, x[[i]] >= y[[i]]]; i++];
@@ -4000,7 +4000,8 @@ CreateNewBasis[name_, path_] := Module[{temp, SetTemporary},
     Propagators, {Power[a_, 2] :> sp[a, a] /; And[Complement[Variables[a],Join[Internal, External]]==={},Not[NumberQ[a]]], 
      Times[a_, b_] :> sp[a, b] /; And[Complement[Variables[{a,b}],Join[Internal, External]]==={},Not[NumberQ[a]],Not[NumberQ[b]]]}];
   Print["Lee propagators: ",temp];
-  NewBasis[name, temp, Internal, path]     
+  Print[NewBasisssss[name, temp, Internal, path]     ];
+  Abort[];
 ]
 
 
