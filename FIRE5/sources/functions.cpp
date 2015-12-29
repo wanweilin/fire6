@@ -2113,7 +2113,7 @@ point apply_table(int thread_number,string& s,vector<point>& m,bool* changed,poi
                 point p=*itr;
 
 
-                if (((pp!=NULL) && (p)<*(pp)) || p_is_empty(p) || ((save!=NULL) && p==*save)) {
+                if (((pp!=NULL) && (p)<*(pp)) || (p.s_number()==1) || p_is_empty(p) || ((save!=NULL) && p==*save)) {
                     s1+=s.substr(pos,next-pos+1);
                     m1.push_back(p);
                 }
