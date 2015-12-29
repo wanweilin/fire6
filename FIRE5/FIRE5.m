@@ -4000,8 +4000,7 @@ CreateNewBasis[name_, path_] := Module[{temp, SetTemporary},
     Propagators, {Power[a_, 2] :> sp[a, a] /; And[Complement[Variables[a],Join[Internal, External]]==={},Not[NumberQ[a]]], 
      Times[a_, b_] :> sp[a, b] /; And[Complement[Variables[{a,b}],Join[Internal, External]]==={},Not[NumberQ[a]],Not[NumberQ[b]]]}];
   Print["Lee propagators: ",temp];
-  Print[NewBasisssss[name, temp, Internal, path]     ];
-  Abort[];
+  NewBasis[name, temp, Internal, path]
 ]
 
 
