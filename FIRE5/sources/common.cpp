@@ -12,6 +12,8 @@
  */
 
 bool common::nolock=false;
+bool common::all_ibps=false;
+
 
 int common::virtual_sector=0;
 bool common::autoopen=true;
@@ -55,6 +57,7 @@ int common::current_level=0;
 
 unsigned short common::global_pn=0;
 int common::threads_number=0;
+int common::sthreads_number=0;
 int common::f_number=0;
 
 map<unsigned short,vector<pair<string,vector<vector<t_index> > > >  > common::ibps;
@@ -299,7 +302,7 @@ void open_database(KCDB** db,int msiz,int number) {
         throw 1;
     }
     
-      common::buckets_full[number]=pow(2,common::buckets[number]);
+      common::buckets_full[number]=pow(2.0,common::buckets[number]);
       if (common::memory_db) common::buckets_full[number]*=2;  //we need less buckets for memory_db
       
         common::points_open[number]=true;
@@ -313,7 +316,7 @@ void open_database(KCDB** db,int msiz,int number) {
 	
 	if (common::memory_db) {
 	    kyotocabinet::CacheDB* ldb=new kyotocabinet::CacheDB();
-	    ldb->tune_buckets((long long int)pow(2,common::buckets[number]));
+	    ldb->tune_buckets((long long int)pow(2.0,common::buckets[number]));
 	    ldb->tune_options(kyotocabinet::HashDB::TLINEAR | kyotocabinet::HashDB::TCOMPRESS);
 	    ldb->tune_compressor(new SnappyCompressor());
 	    if (!ldb->open("*",KCOWRITER | KCOCREATE)) {
@@ -328,11 +331,11 @@ void open_database(KCDB** db,int msiz,int number) {
 	
         if (number!=0) {
             kyotocabinet::HashDB* ldb=new kyotocabinet::HashDB();
-            ldb->tune_buckets((long long int)pow(2,common::buckets[number]));
+            ldb->tune_buckets((long long int)pow(2.0,common::buckets[number]));
             ldb->tune_defrag(1);
             ldb->tune_fbp(10);
             ldb->tune_alignment(8);
-            ldb->tune_map((long long int)pow(2,msiz));
+            ldb->tune_map((long long int)pow(2.0,msiz));
             ldb->tune_options(kyotocabinet::HashDB::TLINEAR | kyotocabinet::HashDB::TCOMPRESS);
             ldb->tune_compressor(new SnappyCompressor());
             if (!ldb->open((common::path+int2string(number)+".kch").c_str(),flags)) {
@@ -347,7 +350,7 @@ void open_database(KCDB** db,int msiz,int number) {
 
             ldb->tune_options(kyotocabinet::HashDB::TLINEAR);
             //ldb->tune_compressor(new SnappyCompressor());
-            ldb->tune_buckets((long long int)pow(2,common::buckets[number]));
+            ldb->tune_buckets((long long int)pow(2.0,common::buckets[number]));
             ldb->tune_defrag(1);
             ldb->tune_fbp(10);
             ldb->tune_alignment(8);

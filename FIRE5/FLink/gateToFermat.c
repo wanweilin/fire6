@@ -269,22 +269,11 @@ char *ch;
       fgets(g_fbuf,FROMFERMATBUFSIZE,*from);
    }/*while( *pvars > '\n')*/
 
-   ch=getenv("GTF_FASTPOLYGCD");
-   if(ch!=NULL){
-      if( (*ch=='0')&&(ch[1]=='\0') ){
          /*Switch off fastest shortcut polygcd method (it is buggy in 
            fermat-3.6.4!):*/
          fputs("&(_t=0)\n",*to);
          fflush(*to);
          readup(*from,"0",1);
-      }else{
-         /*Switch on fastest shortcut polygcd method (default, BTW):*/
-         fputs("&(_t=1)\n",*to);
-         fflush(*to);
-         readup(*from,"1",1);
-         fgets(g_fbuf,FROMFERMATBUFSIZE,*from);
-      }               
-   }/*if(ch!=NULL)*/
 
    return childpid;
 }/*initFermat*/

@@ -141,13 +141,14 @@ Prepare;
 PrepareIBP;
 IBP;
 Burn;
-a;
+a;Y;Ym;
 G;
 ClearTables;
 AutoDetectRestrictions;
 Parallel;
 TransformRules;j;jRules;xxx;
 SaveTables;LoadTables;SaveData;DumpSaveData;LoadData;
+IBPSector;
 
 {ProblemNumber,ExampleDimension, SBasis0L, SBasis0D, SBasis0C, SBasisL, SBasisD,
           SBasisA, SBasisH, SBasisO, SBasisC, SBasisS, SBasisR, 
@@ -210,7 +211,7 @@ StartFermat[]:=Module[{temp}, (*starts the fermat program*)
 ]
 
 CodeInfo[]:=Module[{temp}, (*just some usefull output*)
-    Print["FIRE, version 5.1"];    
+    Print["FIRE, version 5.2"];    
     Print["DatabaseUsage: ",DatabaseUsage];
     If[DatabaseUsage>0,
         Print["Path to QLink: ",QLinkPath];
@@ -2776,7 +2777,7 @@ alldirections := Module[{i, temp, result},
       Sort[result, (Total[#1] > Total[#2])&]
 ];
 
-KillDenominator[x_] := Expand[LCM @@ Denominator /@ (List @@ x)*x]
+KillDenominator[x_] := Expand[PolynomialLCM @@ Denominator /@ (List @@ x)*x]
 
 DoubleMore[x_, y_] := Module[{result, i}, result = True; i = 1;
     While[i <= ExampleDimension[ProblemNumber], result = And[result, x[[i]] >= y[[i]]]; i++];
@@ -3856,6 +3857,9 @@ TransformRules[directory_String,output_String,pn_Integer] := Module[{temp,files,
     temp[[i]]=AnalyzeRules[files[[i]],pn];
   ];
   (*temp comes as a list of pairs*)
+  If[temp=={},
+    temp={{},{}};
+  ];
   temp=Transpose[temp];
   temp=Flatten[##,1]&/@temp;
 (*  temp = Flatten[AnalyzeRules[##,pn]& /@ FileNames[], 1];*)

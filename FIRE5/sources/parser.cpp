@@ -227,8 +227,6 @@ int s2vvv(const char* digit, vector<vector<vector<t_index> > >& result) {
     return move;
 }
 
-
-
 // parser of an lbases (Lee rules and symmetries) file
 bool add_lbases(const char* c) {
     FILE *file;
@@ -348,6 +346,7 @@ bool add_lbases(const char* c) {
                 if (*sit==']') *sit=')';
                 if (*sit=='x') *sit='a';
             }
+            term.first.erase(remove(term.first.begin(), term.first.end(), ' '), term.first.end());
             it+=move;
             it++;
             while (*it==' ') it++;
@@ -497,6 +496,7 @@ bool add_lbases(const char* c) {
                     if (*sit==']') *sit=')';
                     if (*sit=='x') *sit='a';
                 }
+                term.first.erase(remove(term.first.begin(), term.first.end(), ' '), term.first.end());
                 it+=move;
                 it++;
                 while (*it==' ') it++;
@@ -1153,9 +1153,9 @@ int dimension;
                 }
 
                 //virtual
-                v=&(*all.rbegin());
+                if (all.size()>0) v=&(*all.rbegin()); else v=&(*all0.rbegin());
+		
                 local_sectors.push_back(*v);
-
 
                 ehandle_has_local.push_back(false);
 
@@ -1266,8 +1266,15 @@ file = fopen(filename,"r");
             while(str[pos]==' ') pos++;
             str=str.substr(pos);
             s2i(str.data(),common::threads_number);
+	    if (common::sthreads_number==0) common::sthreads_number=common::threads_number;
             if (common::f_number==0) common::f_number=common::threads_number;
         } else
+        if (str.substr(0,9)=="#sthreads") {
+            int pos=9;
+            while(str[pos]==' ') pos++;
+            str=str.substr(pos);
+            s2i(str.data(),common::sthreads_number);
+	} else
         if (str.substr(0,9)=="#fthreads") {
             int pos=9;
             while(str[pos]==' ') pos++;
@@ -1297,6 +1304,10 @@ file = fopen(filename,"r");
         if (str.substr(0,7)=="#memory") {
 	    common::memory_db=true;
 	    cout<<"Active databases will be stored in RAM"<<endl;
+        } else
+	if (str.substr(0,7)=="#allIBP") {
+	    common::all_ibps=true;
+	    cout<<"Using all IBPs"<<endl;
         } else
 	if (str.substr(0,7)=="#nolock") {
 	    common::nolock=true;

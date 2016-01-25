@@ -1,12 +1,15 @@
-
-
 default:
+	@echo "Not building KLink and FLink by default, use \"make math\" or \"make all\" to build them"
+	$(MAKE) -C ./sources
+
+all:
 	$(MAKE) -C ./sources
 	$(MAKE) -C ./KLink
 	$(MAKE) -C ./FLink
 
-nomath:
-	$(MAKE) -C ./sources
+math:
+	$(MAKE) -C ./KLink
+	$(MAKE) -C ./FLink
 
 test:
 	bin/FIRE5 -test

@@ -17,7 +17,7 @@ endif
 OBJ = main.o point.o equation.o functions.o gateToFermat.o common.o parser.o
 
 
-default: $(OBJ)
+FIRE5: $(OBJ)
 	${CC} $(OBJ)  ${LFLAGS}  -o FIRE5
 
 .cpp.o:

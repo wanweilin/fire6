@@ -21,6 +21,7 @@ endif
 
 ifeq ($(shell echo "$(VERSION)>=10" | bc), 1)
 MLIBVERSION=4
+EXTRALIBS= -luuid -ldl
 else
 MLIBVERSION=3
 endif
@@ -33,7 +34,7 @@ MPREP = ${CADDSDIR}/mprep
 ifeq ($(UNAME_S),Darwin)
 LIBS=-L${CADDSDIR} -lkyotocabinet -lMLi${MLIBVERSION} -lstdc++ -framework Foundation -lz -lm -mmacosx-version-min=10.5
 else
-LIBS=${MLIB} -Wl,-Bstatic -lkyotocabinet -Wl,-Bdynamic -pthread -lstdc++ -lrt -lz -lm
+LIBS=${MLIB} ${EXTRALIBS} -Wl,-Bstatic -lkyotocabinet -Wl,-Bdynamic -pthread -lstdc++ -lrt -lz -lm
 endif
 
 
