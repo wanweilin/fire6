@@ -121,7 +121,7 @@ for (set<point,indirect_more>::iterator itr=points.begin();itr!=points.end();++i
        
     if (m.empty()) {
         masters.insert(*itr);
-    } else {        
+    } else if (!common::only_masters) {        
         p_set_temp(*itr,s,m);
         for (vector<point>::iterator itr2=m.begin();itr2!=m.end();++itr2) {
             if (!((*itr2)==(*itr))) {
