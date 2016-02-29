@@ -1546,7 +1546,7 @@ file = fopen(filename,"r");
                 common::only_masters=true;
             }
 // parse preferred right here
-            if ((str.substr(0,9)=="#prefered ") || (str.substr(0,10)=="#preferred")) {
+            if ((str.substr(0,9)=="#prefered") || (str.substr(0,10)=="#preferred")) {
 		if (loaded_rules) {
 		    cout<<"List of preferred master-integrals should be loaded before rules!";
 		    return 1;
