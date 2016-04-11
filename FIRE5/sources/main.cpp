@@ -16,6 +16,7 @@ void p_set_temp(point p,string &s,vector<point> &v) {
 
 void p_get_temp(point p,string &s,vector<point> &v) {
     map<point,pair<vector<point>,string> >::iterator itr=temp.find(p);
+
     if (itr==temp.end()) {
         v.clear();
         //v.push_back(p);
@@ -34,7 +35,7 @@ int main(int argc, char *argv[])
 
 
 {
-cout<<"FIRE 5.3.dev"<<endl;
+cout<<"FIRE 5.3"<<endl;
 
   if ((argc==2) && !strcmp(argv[1],"-test")) {
       printf("Ok\n");
@@ -74,6 +75,7 @@ if (sizeof(point)!=24) {
 
 
     set<point,indirect_more> points;
+
     string output;
 
     //parsing input
@@ -84,8 +86,10 @@ if (sizeof(point)!=24) {
 
 
 
+
 // the main call t reduction in functions.cpp
 if (!points.empty()) Evaluate(points);
+
 
 free(common::open_mutex);
 
@@ -95,6 +99,7 @@ set<point> more_points;
 char kbuf[MAX_IND+2];
 
 set<point,indirect_more> masters;
+
 
 int last_s_number=-1;
 
@@ -107,6 +112,7 @@ for (set<point,indirect_more>::iterator itr=points.begin();itr!=points.end();++i
   
     int s_number=(*itr).s_number();
     if (s_number!=last_s_number) {
+
             if (last_s_number!=-1)
                 close_database(common::points+last_s_number,last_s_number);
             if (!(common::points_open[s_number])) {
@@ -125,6 +131,7 @@ for (set<point,indirect_more>::iterator itr=points.begin();itr!=points.end();++i
         p_set_temp(*itr,s,m);
         for (vector<point>::iterator itr2=m.begin();itr2!=m.end();++itr2) {
             if (!((*itr2)==(*itr))) {
+
                 masters.insert(*itr2);
                 p_set_temp(*itr2,empty_string,empty_vector);
             }
@@ -145,8 +152,7 @@ points.clear();
 //inserting masters into the list to be saved
 for(set<point,indirect_more>::iterator itr=masters.begin();itr!=masters.end();++itr) {
         set<point>::iterator itr2=points.lower_bound(*itr);
-        if (*itr2!=*itr) points.insert(itr2,*itr);
-}
+
 
 
 //replacing vectors in points with their original vectors in orbits
@@ -175,6 +181,7 @@ if (!common::only_masters) {
         } else {  // it is a zero point, mapping it to zero
             vector<t_index> vv=itr->first;
             vv.push_back(1);
+
             point new_p(vv);
             string s="1|";
             vector<point> v;
