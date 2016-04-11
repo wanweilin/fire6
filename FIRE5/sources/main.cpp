@@ -152,6 +152,8 @@ points.clear();
 //inserting masters into the list to be saved
 for(set<point,indirect_more>::iterator itr=masters.begin();itr!=masters.end();++itr) {
         set<point>::iterator itr2=points.lower_bound(*itr);
+        if (*itr2!=*itr) points.insert(itr2,*itr);
+}
 
 
 
