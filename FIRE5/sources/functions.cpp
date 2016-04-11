@@ -680,14 +680,12 @@ void add_needed_lower(map<unsigned short,set<point> >& needed_lower,point p,unsi
  * if nothing uses Laporta
  */
 
-map<unsigned short,set<point> > Laporta(void* par) {
+set<point> Laporta(void* par) {
 
 		
+	set<point> set_needed_lower;
   
   
-	map<unsigned short,set<point> > needed_lower;
-
-
 
         unsigned short thread_number=((Laporta_params*) par)->thread_number;
 
@@ -747,7 +745,7 @@ map<unsigned short,set<point> > Laporta(void* par) {
         size_t size;
 
         if (needed->size()==0) {
-          return needed_lower;
+          return set_needed_lower;
         }
         
         cout<<"STARTING THREAD "<<thread_number<<" for {"<<common::global_pn<<",";
@@ -892,7 +890,7 @@ if (common::threads_number==1) {
                     p_set(p,ss,mr1,sector_level);
                     for (int j=0;j!=mr1.size();++j) {
                         point new_p=mr1[j];                        
-			add_needed_lower(needed_lower,mr1[j],p.s_number());
+			if (p.s_number()!=mr1[j].s_number()) set_needed_lower.insert(mr1[j]);			
                         if ((mr1[j]!=p) && (mr1[j].s_number()==ssector_number)) {
                             ivpl.insert(ivpl_counter,mr1[j]);
                         }
@@ -921,7 +919,7 @@ if (common::threads_number==1) {
         
 
 
-        return needed_lower;
+        return set_needed_lower;
     }
 
 
@@ -1060,7 +1058,7 @@ map<pair<unsigned short,unsigned short>,pair<vector<t_index>,vector<pair<vector<
 
             for (int j=0;j!=mr1.size();++j) {
                 point new_p=mr1[j];                
-		add_needed_lower(needed_lower,mr1[j],p.s_number());
+		if (p.s_number()!=mr1[j].s_number()) set_needed_lower.insert(mr1[j]);
                 if ((mr1[j]!=p) && (mr1[j].s_number()==ssector_number)) {
                     ivpl.insert(ivpl_counter,mr1[j]);
                 }
@@ -1071,7 +1069,7 @@ map<pair<unsigned short,unsigned short>,pair<vector<t_index>,vector<pair<vector<
         clear_sector(ssector_number,NULL);
         
 
-        return needed_lower;
+        return set_needed_lower;
     }
     //cout<<"Going on"<<endl;
 
@@ -1160,7 +1158,7 @@ map<pair<unsigned short,unsigned short>,pair<vector<t_index>,vector<pair<vector<
                     //equation::equations[p]=new equation();
                     p_set(p,sr1,mr1,sector_level);
                     for (int j=0;j!=mr1.size();++j) {                        
-			add_needed_lower(needed_lower,mr1[j],p.s_number());
+			if (p.s_number()!=mr1[j].s_number()) set_needed_lower.insert(mr1[j]);
                         if ((mr1[j]!=p) && (mr1[j].s_number()==ssector_number)) {
                             //ivpl.push_back(mr1[j]);
                             ivpl.insert(ivpl_counter,mr1[j]);
@@ -1183,7 +1181,7 @@ map<pair<unsigned short,unsigned short>,pair<vector<t_index>,vector<pair<vector<
         clear_sector(ssector_number,NULL);
         
 
-        return needed_lower;
+        return set_needed_lower;
     }
 // ok, back to Laporta
 
@@ -1213,7 +1211,7 @@ map<pair<unsigned short,unsigned short>,pair<vector<t_index>,vector<pair<vector<
 	  cout<<"No levels"<<endl;
 	  //throw 1;                
 
-        return needed_lower;
+        return set_needed_lower;
     }
 
     int max_sum=(*levels.rbegin())[0]+(*levels.rbegin())[1];
@@ -1336,7 +1334,7 @@ map<pair<unsigned short,unsigned short>,pair<vector<t_index>,vector<pair<vector<
                             for (vector<point>::iterator mitr=monoms.begin();mitr!=monoms.end();++mitr) {
 
                                 if((*mitr).s_number()==ssector_number) ivpl.insert(ivpl_counter,(*mitr));                                
-				add_needed_lower(needed_lower,*mitr,p.s_number());
+				if (p.s_number()!=(*mitr).s_number()) set_needed_lower.insert((*mitr));
                                 
                             }
                         } else {
@@ -1353,7 +1351,7 @@ map<pair<unsigned short,unsigned short>,pair<vector<t_index>,vector<pair<vector<
                     clear_sector(ssector_number,&ivpl);
                     
 
-                    return needed_lower;
+                    return set_needed_lower;
                 }
 
 
@@ -1421,6 +1419,8 @@ void clear_sector(unsigned short sn,set<point,indirect_more>* ivpl) {
                         class VisitorImpl : public kyotocabinet::DB::Visitor {
                             // call back function for an existing record
                             const char* visit_full(const char* kbuf, size_t ksiz, const char* vbuf, size_t vsiz, size_t *sp) {
+			        if (ksiz<24) return NOP;
+			      
                                 point test= *((point *) kbuf);
                                 if (ivpl->find(test)==ivpl->end()) {
                                     __sync_fetch_and_add(&common::eqs_cur,-1);
@@ -1463,7 +1463,7 @@ void clear_on_substitutions(int clev,int last_level) {
                                             // call back function for an existing record
                                             const char* visit_full(const char* kbuf, size_t ksiz, const char* vbuf, size_t vsiz, size_t *sp) {
                                                 //point test= *((point *) kbuf);
-						
+						if (ksiz<24) return NOP;
 						if ((vsiz!=0) && (((unsigned short *)vbuf)[0]!=0) 
                                                     //&& (static_s.find(test)==static_s.end())
                                                     && (((unsigned char *)vbuf)[2]<=visitor_last_level)) {
@@ -1538,6 +1538,7 @@ void* substitution_thread(void* par)  {
         class VisitorImpl : public kyotocabinet::DB::Visitor {
             // call back function for an existing record
             const char* visit_full(const char* kbuf, size_t ksiz, const char* vbuf, size_t vsiz, size_t *sp) {
+		if (ksiz<24) return NOP;
                 point test= *((point *) kbuf);
                 s.insert(test);
                 return NOP;
@@ -1644,10 +1645,81 @@ void* Laporta_wrapper(void * par) {
         pthread_mutex_unlock(&main_mutex);
 	
             
-            if (!database_exists(test_sector)) continue;
-	    
-            open_database(common::points+test_sector,common::msiz,test_sector);
+            if (!database_exists(test_sector)) continue;            
 
+	 	    
+	    
+	    
+	    
+	    timeval start_timeA,stop_timeA;
+	    gettimeofday(&start_timeA,NULL);
+	    
+	    open_database(common::points+test_sector,common::msiz,test_sector);
+
+	    params[thread_ready].sector_number=test_sector;
+            params[thread_ready].thread_number=thread_ready;
+	    set<point> needed_lower_temp = Laporta((void*) (&(params[thread_ready])));
+
+	    // here we need to save needed_lower to the database
+	    	    
+	    total_size += realsize(common::points[test_sector]);
+	
+	    if (needed_lower_temp.size()>0) {
+	      point *points=(point *)malloc(sizeof(point)*needed_lower_temp.size());
+	      int i =0;
+	      for (set<point>::iterator sitr = needed_lower_temp.begin();sitr!=needed_lower_temp.end();++sitr,++i) points[i]=*sitr;
+	      
+	      if (!kcdbset(common::points[test_sector],"lower",5,(const char*)points,needed_lower_temp.size()*sizeof(point))) {
+                    cerr<<"Can't write"<<endl;
+                    throw 1;
+	      }
+	      free(points);
+	    } 
+	    
+	    // INT64_MAX means override anyway
+	    kcdbincrint(common::points[test_sector],"lower_size",10,needed_lower_temp.size(),INT64_MAX);
+	    
+	    
+	    
+	    close_database(common::points+test_sector,test_sector);
+
+	    gettimeofday(&stop_timeA,NULL);
+
+	    __sync_fetch_and_add_8(&common::thread_time,1000000*(stop_timeA.tv_sec-start_timeA.tv_sec)+(stop_timeA.tv_usec-start_timeA.tv_usec));
+
+	    // the problem is with needed_lower    
+	    
+	    
+	    // and here we need to open it again and to read it from. it's the first step
+	    
+	    
+	    // here we will be writing the integral requests into lower sector databases
+	    
+	    
+	    open_database(common::points+test_sector,common::msiz,test_sector);
+	    
+	    // we want to read out the original entry;
+	    int64_t new_size = kcdbincrint(common::points[test_sector],"lower_size",10,0,INT64_MIN);
+	    
+	    map<unsigned short,set<point> > needed_lower;
+	    
+	    if (new_size>0) {
+		point *points=(point *)malloc(sizeof(point)*new_size);
+		if (!kcdbgetbuf(common::points[test_sector],"lower",5,(char*)points,new_size*sizeof(point))) {
+                    cerr<<"Can't read"<<endl;
+                    throw 1;
+		}
+		for (int i = 0; i!= new_size; ++i) {
+		    add_needed_lower(needed_lower,points[i],test_sector);
+		}				
+		free(points);
+	      
+	    }
+	    
+	    close_database(common::points+test_sector,test_sector);
+	    
+	     
+	    
 	    
 	    map<unsigned short,vector<vector<t_index> > >::iterator local_sectors=common::sectors.find(common::global_pn);
 	    vector<t_index> ssector=local_sectors->second[test_sector];
@@ -1655,29 +1727,7 @@ void* Laporta_wrapper(void * par) {
 	    for (vector<t_index>::iterator itr = ssector.begin(); itr!=ssector.end(); ++itr) {
 		  if (*itr==1) ++sector_level;
 	    }
-	
 	    
-            params[thread_ready].sector_number=test_sector;
-            params[thread_ready].thread_number=thread_ready;
-            
-
-
-        timeval start_timeA,stop_timeA;
-        gettimeofday(&start_timeA,NULL);
-
-        map<unsigned short,set<point> > needed_lower = Laporta((void*) (&(params[thread_ready])));
-	
-	total_size += realsize(common::points[test_sector]);
-	close_database(common::points+test_sector,test_sector);
-
-        gettimeofday(&stop_timeA,NULL);
-
-        __sync_fetch_and_add_8(&common::thread_time,1000000*(stop_timeA.tv_sec-start_timeA.tv_sec)+(stop_timeA.tv_usec-start_timeA.tv_usec));
-
-
-        //pthread_mutex_lock(&clearing_mutex);            	    
-	  
-	    	    
 	    for (map<unsigned short,set<point> >::iterator itr=needed_lower.begin();itr!=needed_lower.end();++itr) {      
 	      //cout<<itr->first<<endl;
 	      needed_for[test_sector].insert(itr->first);
@@ -1695,9 +1745,7 @@ void* Laporta_wrapper(void * par) {
 	      pthread_mutex_unlock(common::open_mutex+itr->first);
 	    }
 		    	    	  	                 
-        //pthread_mutex_unlock(&clearing_mutex);
-      
-	    //&clearing_mutex used for adding entries to lower databases
+
 
 
     }

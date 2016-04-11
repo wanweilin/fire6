@@ -53,7 +53,7 @@ struct indirect_less
         void apply(const string& s,const vector<vector<t_index> >& m,const vector<t_index>&,const vector<t_index>& ssector,string& ss,vector<point>& mm,bool no_symmetries,unsigned short thread_number);
 
 	
-	map<unsigned short,set<point> > Laporta(void*);
+	set<point> Laporta(void*);
 
         void Evaluate(point&);
         void Evaluate(set<point,indirect_more>&);
