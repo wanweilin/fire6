@@ -1856,10 +1856,9 @@ if (not common::only_masters) {
 
 
             for (int i=common::abs_min_sector;i!=common::max_sector+1;i++) {
-                for (set<unsigned short>::iterator itr=needed_for[i].begin();itr!=needed_for[i].end();itr++) {
-                    if ((*itr!=1) && (positive_index(common::sectors.find(common::global_pn)->second[*itr])==last_level) && (in_lsectors(*itr)==inlsectorsbool))
-                        static_needed_sectors.insert(*itr);
-                }
+		if (database_exists(i) && (positive_index(common::sectors.find(common::global_pn)->second[i])==last_level) && (in_lsectors(i)==inlsectorsbool)) {
+		  static_needed_sectors.insert(i);      
+		}
             }
             static_needed_sectors_itr=static_needed_sectors.begin();
             inlsectors++;
