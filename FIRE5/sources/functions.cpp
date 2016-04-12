@@ -656,11 +656,10 @@ int timeval_subtract (timeval *result,timeval* x,timeval* y)
      
      
      
-// adding the point to the list of needed in lower sectors     
-void add_needed_lower(map<unsigned short,set<point> >& needed_lower,point p,unsigned short current_sector) {
+// adding the point to the list of needed  
+void add_needed(map<unsigned short,set<point> >& needed_lower,point p) {
     unsigned short new_sector = p.s_number();
-    //if (current_sector!=0) needed_for[current_sector].insert(new_sector);
-    if (new_sector == current_sector) return;
+
     map<unsigned short,set<point> >::iterator itr = needed_lower.find(new_sector);
     if (itr==needed_lower.end()) {
 	set<point> s;
@@ -1710,7 +1709,7 @@ void* Laporta_wrapper(void * par) {
                     throw 1;
 		}
 		for (int i = 0; i!= new_size; ++i) {
-		    add_needed_lower(needed_lower,points[i],test_sector);
+		    add_needed(needed_lower,points[i]);
 		}				
 		free(points);
 	      
@@ -1790,22 +1789,6 @@ double start=clock();
 
 threads_running=0;
 
-map<unsigned short,set<point> > needed_lower;
-
-
-for (set<point>::iterator itr=s.begin();itr!=s.end();++itr) {        
-	add_needed_lower(needed_lower,*itr,0);
-}
-
-for (map<unsigned short,set<point> >::iterator itr=needed_lower.begin();itr!=needed_lower.end();++itr) {      
-      open_database(common::points+(itr->first),common::msiz,(itr->first));
-      string s="";
-      vector<point> m;
-	  for (set<point>::iterator itr2 = itr->second.begin(); itr2 != itr->second.end(); ++itr2) {
-	    p_set(*itr2,s,m,255); 	    
-	  }      
-      close_database(common::points+(itr->first),(itr->first));
-}
 
 
 

@@ -82,9 +82,25 @@ if (sizeof(point)!=24) {
     if (parse_config((in+".config").c_str(),points,output,0)!=0) return -1;
 
 
+map<unsigned short,set<point> > needed;
 
 
+for (set<point>::iterator itr=points.begin();itr!=points.end();++itr) {        
+	add_needed(needed,*itr);
+}
 
+for (map<unsigned short,set<point> >::iterator itr=needed.begin();itr!=needed.end();++itr) {      
+      open_database(common::points+(itr->first),common::msiz,(itr->first));
+      string s="";
+      vector<point> m;
+	  for (set<point>::iterator itr2 = itr->second.begin(); itr2 != itr->second.end(); ++itr2) {
+	    p_set(*itr2,s,m,255); 	    
+	  }      
+      close_database(common::points+(itr->first),(itr->first));
+}
+
+
+//return 0;
 
 
 // the main call t reduction in functions.cpp

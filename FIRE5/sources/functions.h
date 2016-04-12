@@ -72,7 +72,7 @@ struct indirect_less
 
 
 	int parse_config(const char* filename,set<point,indirect_more>&,string&,int sector);
-
+	void add_needed(map<unsigned short,set<point> >& needed_lower,point p);
 
 
 

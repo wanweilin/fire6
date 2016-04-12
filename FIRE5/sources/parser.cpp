@@ -1524,11 +1524,11 @@ file = fopen(filename,"r");
 		
                 for (int i=1;i!=common::abs_max_sector+1;i++) {
 		    if ((i==1) || (i>=common::abs_min_sector)) {
-		      clear_database(i);
+		      //clear_database(i);
 		      pthread_mutex_init(common::open_mutex+i,NULL);
 		      common::points_open[i]=false;
 		      common::buckets[i]=bucket_value-4;
-		      if (common::memory_db) remove((common::path+int2string(i)+".tmp").c_str());
+		     // if (common::memory_db) remove((common::path+int2string(i)+".tmp").c_str());
 		    }
 
                 }
