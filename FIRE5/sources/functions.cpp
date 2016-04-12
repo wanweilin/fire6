@@ -1392,11 +1392,7 @@ map<pair<unsigned short,unsigned short>,pair<vector<t_index>,vector<pair<vector<
 }
 
 
-void Evaluate(point& p) {
-    set<point,indirect_more> s;
-    s.insert(p);
-    Evaluate(s);
-}
+
 
 // remove unneeded integrals after the sector is over
 void clear_sector(unsigned short sn,set<point,indirect_more>* ivpl) {
@@ -1768,7 +1764,7 @@ void* Laporta_wrapper(void * par) {
 
 // main evaluation routine
 
-void Evaluate(set<point,indirect_more>& s) {
+void Evaluate() {
 
 
 

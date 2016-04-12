@@ -104,7 +104,8 @@ for (map<unsigned short,set<point> >::iterator itr=needed.begin();itr!=needed.en
 
 
 // the main call t reduction in functions.cpp
-if (!points.empty()) Evaluate(points);
+// the data to be evaluated is already in tables
+if (!points.empty()) Evaluate();
 
 
 free(common::open_mutex);
@@ -162,17 +163,8 @@ for (set<point,indirect_more>::iterator itr=points.begin();itr!=points.end();++i
 
     // we need to locate masters and add them to the final list
     cout<<"Identifying master-integrals"<<endl;
-    //set<point,indirect_more> masters;
     set<point> no;
     masters = expressed_by(points,no,false,NULL,NULL);
-/*    
-    for (set<point,indirect_more>::iterator itr = masters.begin();itr!=masters.end();itr++) {
-	if (s.find(*itr)==s.end()) {
-	  s.insert(*itr);
-	}
-    }    
-*/
-
 }
 
 
@@ -180,14 +172,7 @@ cout<<"Master integrals: "<<masters.size()<<endl;
 
 points.clear();
 
-
-
-//inserting masters into the list to be saved
-for(set<point,indirect_more>::iterator itr=masters.begin();itr!=masters.end();++itr) {
-        set<point>::iterator itr2=points.lower_bound(*itr);
-        if (*itr2!=*itr) points.insert(itr2,*itr);
-}
-
+points = masters;
 
 
 //replacing vectors in points with their original vectors in orbits

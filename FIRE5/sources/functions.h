@@ -55,8 +55,7 @@ struct indirect_less
 	
 	set<point> Laporta(void*);
 
-        void Evaluate(point&);
-        void Evaluate(set<point,indirect_more>&);
+        void Evaluate();
 
 	int s2i(const char* digit, int& result);
 	int s2v(const char* digit, vector<t_index>& result);
