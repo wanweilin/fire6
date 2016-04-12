@@ -1472,7 +1472,7 @@ file = fopen(filename,"r");
 		    stat((common::path+ep->d_name).c_str(), &st);
 		    if (S_ISDIR(st.st_mode) == 0) {
 			cout << "Deleting file \"" << ep->d_name << "\"" << endl;
-			remove(ep->d_name);
+			remove((common::path+ep->d_name).c_str());
 		    }
 		  }
 		  (void) closedir (dp);
