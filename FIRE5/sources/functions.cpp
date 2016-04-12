@@ -672,7 +672,7 @@ void add_needed(map<unsigned short,set<point> >& needed_lower,point p) {
 }
      
      
-void finish_sector(set<point> needed_lower_temp,unsigned short test_sector) {
+void finish_sector(set<point> needed_lower_temp,set<unsigned short> set_needed_lower_sector,unsigned short test_sector) {
 	  if (needed_lower_temp.size()>0) {
 	      point *points=(point *)malloc(sizeof(point)*needed_lower_temp.size());
 	      int i =0;
@@ -688,6 +688,7 @@ void finish_sector(set<point> needed_lower_temp,unsigned short test_sector) {
 	    // INT64_MAX means override anyway
 	    kcdbincrint(common::points[test_sector],"lower_size",10,needed_lower_temp.size(),INT64_MAX);
 
+	    
 	    total_size += realsize(common::points[test_sector]); //???
 		    	    
 	    close_database(common::points+test_sector,test_sector);
@@ -706,6 +707,7 @@ void Laporta(unsigned short thread_number,unsigned short ssector_number) {
 
 	open_database(common::points+ssector_number,common::msiz,ssector_number);	
 	set<point> set_needed_lower;
+	set<unsigned short> set_needed_lower_sector;
         
 	map<unsigned short,vector<vector<t_index> > >::iterator local_sectors=common::sectors.find(common::global_pn);
 	vector<t_index> ssector=local_sectors->second[ssector_number];
@@ -757,7 +759,7 @@ void Laporta(unsigned short thread_number,unsigned short ssector_number) {
         size_t size;
 
         if (needed->size()==0) {
-	  finish_sector(set_needed_lower,ssector_number);
+	  finish_sector(set_needed_lower,set_needed_lower_sector,ssector_number);
           return;
         }
         
@@ -765,7 +767,6 @@ void Laporta(unsigned short thread_number,unsigned short ssector_number) {
             print_vector(common::sectors.find(common::global_pn)->second[ssector_number]);
                     cout<<"} "<<ssector_number<<endl;
 	    
-	needed_for[ssector_number].insert(ssector_number);
 		    
         needed->insert(Corner);
  
@@ -903,7 +904,10 @@ if (common::threads_number==1) {
                     p_set(p,ss,mr1,sector_level);
                     for (int j=0;j!=mr1.size();++j) {
                         point new_p=mr1[j];                        
-			if (p.s_number()!=mr1[j].s_number()) set_needed_lower.insert(mr1[j]);			
+			if (p.s_number()!=mr1[j].s_number()) {
+			    set_needed_lower.insert(mr1[j]);			
+			    set_needed_lower_sector.insert(mr1[j].s_number());
+			}
                         if ((mr1[j]!=p) && (mr1[j].s_number()==ssector_number)) {
                             ivpl.insert(ivpl_counter,mr1[j]);
                         }
@@ -932,7 +936,7 @@ if (common::threads_number==1) {
         
 
 
-        finish_sector(set_needed_lower,ssector_number);
+        finish_sector(set_needed_lower,set_needed_lower_sector,ssector_number);
         return;
     }
 
@@ -1072,7 +1076,10 @@ map<pair<unsigned short,unsigned short>,pair<vector<t_index>,vector<pair<vector<
 
             for (int j=0;j!=mr1.size();++j) {
                 point new_p=mr1[j];                
-		if (p.s_number()!=mr1[j].s_number()) set_needed_lower.insert(mr1[j]);
+		if (p.s_number()!=mr1[j].s_number()) {
+		    set_needed_lower.insert(mr1[j]);
+		    set_needed_lower_sector.insert(mr1[j].s_number());
+		}
                 if ((mr1[j]!=p) && (mr1[j].s_number()==ssector_number)) {
                     ivpl.insert(ivpl_counter,mr1[j]);
                 }
@@ -1083,7 +1090,7 @@ map<pair<unsigned short,unsigned short>,pair<vector<t_index>,vector<pair<vector<
         clear_sector(ssector_number,NULL);
         
 
-        finish_sector(set_needed_lower,ssector_number);
+        finish_sector(set_needed_lower,set_needed_lower_sector,ssector_number);
         return;
     }
     //cout<<"Going on"<<endl;
@@ -1173,7 +1180,10 @@ map<pair<unsigned short,unsigned short>,pair<vector<t_index>,vector<pair<vector<
                     //equation::equations[p]=new equation();
                     p_set(p,sr1,mr1,sector_level);
                     for (int j=0;j!=mr1.size();++j) {                        
-			if (p.s_number()!=mr1[j].s_number()) set_needed_lower.insert(mr1[j]);
+			if (p.s_number()!=mr1[j].s_number()) {
+			    set_needed_lower.insert(mr1[j]);
+			    set_needed_lower_sector.insert(mr1[j].s_number());
+			}
                         if ((mr1[j]!=p) && (mr1[j].s_number()==ssector_number)) {
                             //ivpl.push_back(mr1[j]);
                             ivpl.insert(ivpl_counter,mr1[j]);
@@ -1196,7 +1206,7 @@ map<pair<unsigned short,unsigned short>,pair<vector<t_index>,vector<pair<vector<
         clear_sector(ssector_number,NULL);
         
 
-        finish_sector(set_needed_lower,ssector_number);
+        finish_sector(set_needed_lower,set_needed_lower_sector,ssector_number);
         return;
     }
 // ok, back to Laporta
@@ -1227,7 +1237,7 @@ map<pair<unsigned short,unsigned short>,pair<vector<t_index>,vector<pair<vector<
 	  cout<<"No levels"<<endl;
 	  //throw 1;                
 
-        finish_sector(set_needed_lower,ssector_number);
+        finish_sector(set_needed_lower,set_needed_lower_sector,ssector_number);
         return;
     }
 
@@ -1351,7 +1361,10 @@ map<pair<unsigned short,unsigned short>,pair<vector<t_index>,vector<pair<vector<
                             for (vector<point>::iterator mitr=monoms.begin();mitr!=monoms.end();++mitr) {
 
                                 if((*mitr).s_number()==ssector_number) ivpl.insert(ivpl_counter,(*mitr));                                
-				if (p.s_number()!=(*mitr).s_number()) set_needed_lower.insert((*mitr));
+				if (p.s_number()!=(*mitr).s_number()) {
+				    set_needed_lower.insert((*mitr));
+				    set_needed_lower_sector.insert((*mitr).s_number());
+				}
                                 
                             }
                         } else {
@@ -1368,7 +1381,7 @@ map<pair<unsigned short,unsigned short>,pair<vector<t_index>,vector<pair<vector<
                     clear_sector(ssector_number,&ivpl);
                     
 
-                    finish_sector(set_needed_lower,ssector_number);
+                    finish_sector(set_needed_lower,set_needed_lower_sector,ssector_number);
 		    return;
                 }
 
@@ -1530,6 +1543,7 @@ void* substitution_thread(void* par)  {
             test_sector=*static_needed_sectors_itr;
             static_needed_sectors_itr++;
 
+	    open_database(common::points+test_sector,common::msiz,test_sector);
             
             for (set<unsigned short>::iterator itr=needed_for[test_sector].begin();itr!=needed_for[test_sector].end();++itr) {
                 if (!common::points_open[*itr]) {
@@ -1605,6 +1619,7 @@ void* substitution_thread(void* par)  {
                 }
             }
 
+            close_database(common::points+ssector_number,ssector_number);
 
         pthread_mutex_unlock(&substitution_mutex);
 
