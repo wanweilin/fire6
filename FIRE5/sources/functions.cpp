@@ -702,7 +702,7 @@ void finish_sector(set<point> needed_lower_temp,unsigned short test_sector) {
  * if nothing uses Laporta
  */
 
-set<point> Laporta(unsigned short thread_number,unsigned short ssector_number) {
+void Laporta(unsigned short thread_number,unsigned short ssector_number) {
 
 	open_database(common::points+ssector_number,common::msiz,ssector_number);	
 	set<point> set_needed_lower;
@@ -758,7 +758,7 @@ set<point> Laporta(unsigned short thread_number,unsigned short ssector_number) {
 
         if (needed->size()==0) {
 	  finish_sector(set_needed_lower,ssector_number);
-          return set_needed_lower;
+          return;
         }
         
         cout<<"STARTING THREAD "<<thread_number<<" for {"<<common::global_pn<<",";
@@ -933,7 +933,7 @@ if (common::threads_number==1) {
 
 
         finish_sector(set_needed_lower,ssector_number);
-        return set_needed_lower;
+        return;
     }
 
 
@@ -1084,7 +1084,7 @@ map<pair<unsigned short,unsigned short>,pair<vector<t_index>,vector<pair<vector<
         
 
         finish_sector(set_needed_lower,ssector_number);
-        return set_needed_lower;
+        return;
     }
     //cout<<"Going on"<<endl;
 
@@ -1197,7 +1197,7 @@ map<pair<unsigned short,unsigned short>,pair<vector<t_index>,vector<pair<vector<
         
 
         finish_sector(set_needed_lower,ssector_number);
-        return set_needed_lower;
+        return;
     }
 // ok, back to Laporta
 
@@ -1228,7 +1228,7 @@ map<pair<unsigned short,unsigned short>,pair<vector<t_index>,vector<pair<vector<
 	  //throw 1;                
 
         finish_sector(set_needed_lower,ssector_number);
-        return set_needed_lower;
+        return;
     }
 
     int max_sum=(*levels.rbegin())[0]+(*levels.rbegin())[1];
@@ -1369,7 +1369,7 @@ map<pair<unsigned short,unsigned short>,pair<vector<t_index>,vector<pair<vector<
                     
 
                     finish_sector(set_needed_lower,ssector_number);
-		    return set_needed_lower;
+		    return;
                 }
 
 
@@ -1661,14 +1661,11 @@ void* Laporta_wrapper(void * par) {
             
             if (!database_exists(test_sector)) continue;            
 
-	 	    
-	    
-	    
 	    
 	    timeval start_timeA,stop_timeA;
 	    gettimeofday(&start_timeA,NULL);	    	    
 
-	    set<point> needed_lower_temp = Laporta(thread_ready,test_sector);
+	    Laporta(thread_ready,test_sector);
 	    
 	    gettimeofday(&stop_timeA,NULL);
 
