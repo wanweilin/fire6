@@ -672,6 +672,29 @@ void add_needed(map<unsigned short,set<point> >& needed_lower,point p) {
 }
      
      
+void finish_sector(set<point> needed_lower_temp,unsigned short test_sector) {
+	  if (needed_lower_temp.size()>0) {
+	      point *points=(point *)malloc(sizeof(point)*needed_lower_temp.size());
+	      int i =0;
+	      for (set<point>::iterator sitr = needed_lower_temp.begin();sitr!=needed_lower_temp.end();++sitr,++i) points[i]=*sitr;
+	      
+	      if (!kcdbset(common::points[test_sector],"lower",5,(const char*)points,needed_lower_temp.size()*sizeof(point))) {
+                    cerr<<"Can't write"<<endl;
+                    throw 1;
+	      }
+	      free(points);
+	    } 
+	    
+	    // INT64_MAX means override anyway
+	    kcdbincrint(common::points[test_sector],"lower_size",10,needed_lower_temp.size(),INT64_MAX);
+
+	    total_size += realsize(common::points[test_sector]); //???
+		    	    
+	    close_database(common::points+test_sector,test_sector);
+
+}	    
+	         
+     
      
 /* main worker in a sector
  * tries different methods
@@ -681,7 +704,7 @@ void add_needed(map<unsigned short,set<point> >& needed_lower,point p) {
 
 set<point> Laporta(unsigned short thread_number,unsigned short ssector_number) {
 
-		
+	open_database(common::points+ssector_number,common::msiz,ssector_number);	
 	set<point> set_needed_lower;
         
 	map<unsigned short,vector<vector<t_index> > >::iterator local_sectors=common::sectors.find(common::global_pn);
@@ -734,6 +757,7 @@ set<point> Laporta(unsigned short thread_number,unsigned short ssector_number) {
         size_t size;
 
         if (needed->size()==0) {
+	  finish_sector(set_needed_lower,ssector_number);
           return set_needed_lower;
         }
         
@@ -908,6 +932,7 @@ if (common::threads_number==1) {
         
 
 
+        finish_sector(set_needed_lower,ssector_number);
         return set_needed_lower;
     }
 
@@ -1058,6 +1083,7 @@ map<pair<unsigned short,unsigned short>,pair<vector<t_index>,vector<pair<vector<
         clear_sector(ssector_number,NULL);
         
 
+        finish_sector(set_needed_lower,ssector_number);
         return set_needed_lower;
     }
     //cout<<"Going on"<<endl;
@@ -1170,6 +1196,7 @@ map<pair<unsigned short,unsigned short>,pair<vector<t_index>,vector<pair<vector<
         clear_sector(ssector_number,NULL);
         
 
+        finish_sector(set_needed_lower,ssector_number);
         return set_needed_lower;
     }
 // ok, back to Laporta
@@ -1200,6 +1227,7 @@ map<pair<unsigned short,unsigned short>,pair<vector<t_index>,vector<pair<vector<
 	  cout<<"No levels"<<endl;
 	  //throw 1;                
 
+        finish_sector(set_needed_lower,ssector_number);
         return set_needed_lower;
     }
 
@@ -1340,7 +1368,8 @@ map<pair<unsigned short,unsigned short>,pair<vector<t_index>,vector<pair<vector<
                     clear_sector(ssector_number,&ivpl);
                     
 
-                    return set_needed_lower;
+                    finish_sector(set_needed_lower,ssector_number);
+		    return set_needed_lower;
                 }
 
 
@@ -1637,35 +1666,10 @@ void* Laporta_wrapper(void * par) {
 	    
 	    
 	    timeval start_timeA,stop_timeA;
-	    gettimeofday(&start_timeA,NULL);
-	    
-	    open_database(common::points+test_sector,common::msiz,test_sector);
+	    gettimeofday(&start_timeA,NULL);	    	    
 
 	    set<point> needed_lower_temp = Laporta(thread_ready,test_sector);
-
-	    // here we need to save needed_lower to the database
-	    	    
-	    total_size += realsize(common::points[test_sector]);
-	
-	    if (needed_lower_temp.size()>0) {
-	      point *points=(point *)malloc(sizeof(point)*needed_lower_temp.size());
-	      int i =0;
-	      for (set<point>::iterator sitr = needed_lower_temp.begin();sitr!=needed_lower_temp.end();++sitr,++i) points[i]=*sitr;
-	      
-	      if (!kcdbset(common::points[test_sector],"lower",5,(const char*)points,needed_lower_temp.size()*sizeof(point))) {
-                    cerr<<"Can't write"<<endl;
-                    throw 1;
-	      }
-	      free(points);
-	    } 
 	    
-	    // INT64_MAX means override anyway
-	    kcdbincrint(common::points[test_sector],"lower_size",10,needed_lower_temp.size(),INT64_MAX);
-	    
-	    
-	    
-	    close_database(common::points+test_sector,test_sector);
-
 	    gettimeofday(&stop_timeA,NULL);
 
 	    __sync_fetch_and_add_8(&common::thread_time,1000000*(stop_timeA.tv_sec-start_timeA.tv_sec)+(stop_timeA.tv_usec-start_timeA.tv_usec));
