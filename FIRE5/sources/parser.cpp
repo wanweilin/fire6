@@ -8,6 +8,7 @@
 #include "point.h"
 #include "equation.h"
 #include <sys/stat.h>
+#include <dirent.h>
 
 #define _NaN() (double&)*"Implementation dependent";
 
@@ -1460,8 +1461,31 @@ file = fopen(filename,"r");
                     throw 1;
                 }
                 common::path=database+"/";
+
+		DIR *dp;
+		struct dirent *ep;
+		struct stat st;
+  
+		dp = opendir (common::path.c_str());
+		if (dp != NULL) {
+		  while (ep = readdir (dp)) {
+		    stat((common::path+ep->d_name).c_str(), &st);
+		    if (S_ISDIR(st.st_mode) == 0) {
+			cout << "Deleting file \"" << ep->d_name << "\"" << endl;
+			remove(ep->d_name);
+		    }
+		  }
+		  (void) closedir (dp);
+		}
+		else {
+		    cerr << "Couldn't open the directory." << endl;
+		    throw 1;
+		}	
+		
+		
+		//int temp = system(("exec rm "+common::path+"*").c_str());
                 //clear_database(0);
-		if (common::memory_db) remove((common::path+int2string(0)+".tmp").c_str());
+		//if (common::memory_db) remove((common::path+int2string(0)+".tmp").c_str());
                 //common::buckets[0]=bucket_value;		
 		
 	   } // if (sector == 0)
