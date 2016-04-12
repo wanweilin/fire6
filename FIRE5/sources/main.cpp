@@ -123,41 +123,34 @@ int last_s_number=-1;
 
 if (!common::only_masters) {
 
-//reading expressions from all databases, filling temporary tables, creating list of masters;
-vector<point> empty_vector;
-string empty_string="";
-for (set<point,indirect_more>::iterator itr=points.begin();itr!=points.end();++itr) {
+  //reading expressions from all databases, filling temporary tables, creating list of masters;
+  vector<point> empty_vector;
+  string empty_string="";
 
+  for (map<unsigned short,set<point> >::iterator nitr=needed.begin();nitr!=needed.end();++nitr) { 
+ 
+    open_database(common::points+(nitr->first),common::msiz,(nitr->first));
   
-    int s_number=(*itr).s_number();
-    if (s_number!=last_s_number) {
-
-            if (last_s_number!=-1)
-                close_database(common::points+last_s_number,last_s_number);
-            if (!(common::points_open[s_number])) {
-                open_database(common::points+s_number,common::msiz,s_number);
-            }
-            last_s_number=s_number;
-    }
-
-    string s;
-    vector<point> m;
-    p_get(*itr,s,m);
+    for (set<point>::iterator itr=nitr->second.begin();itr!=nitr->second.end();++itr) {
+      string s;
+      vector<point> m;
+      p_get(*itr,s,m);
        
-    if (m.empty()) {
+      if (m.empty()) {
         masters.insert(*itr);
-    } else if (!common::only_masters) {        
+      } else {        
         p_set_temp(*itr,s,m);
         for (vector<point>::iterator itr2=m.begin();itr2!=m.end();++itr2) {
             if (!((*itr2)==(*itr))) {
-
                 masters.insert(*itr2);
                 p_set_temp(*itr2,empty_string,empty_vector);
             }
         }
+      }
+    
     }
-
-}
+    close_database(common::points+(nitr->first),(nitr->first));
+  }
 
 } else { // now the only masters way
 
