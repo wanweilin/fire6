@@ -23,7 +23,7 @@ static bool needs_pause=false;
 static int working_threads=0;
 pthread_cond_t waiting_for_other_threads = PTHREAD_COND_INITIALIZER;
 pthread_cond_t waiting_for_main_thread = PTHREAD_COND_INITIALIZER;
-static Laporta_params params[MAX_THREADS];
+
 pthread_t threads[MAX_THREADS];
 
 // count working threads
@@ -679,20 +679,10 @@ void add_needed(map<unsigned short,set<point> >& needed_lower,point p) {
  * if nothing uses Laporta
  */
 
-set<point> Laporta(void* par) {
+set<point> Laporta(unsigned short thread_number,unsigned short ssector_number) {
 
 		
 	set<point> set_needed_lower;
-  
-  
-
-        unsigned short thread_number=((Laporta_params*) par)->thread_number;
-
-        
-
-
-        unsigned short ssector_number=((Laporta_params*) par)->sector_number;
-
         
 	map<unsigned short,vector<vector<t_index> > >::iterator local_sectors=common::sectors.find(common::global_pn);
 	vector<t_index> ssector=local_sectors->second[ssector_number];
@@ -1651,9 +1641,7 @@ void* Laporta_wrapper(void * par) {
 	    
 	    open_database(common::points+test_sector,common::msiz,test_sector);
 
-	    params[thread_ready].sector_number=test_sector;
-            params[thread_ready].thread_number=thread_ready;
-	    set<point> needed_lower_temp = Laporta((void*) (&(params[thread_ready])));
+	    set<point> needed_lower_temp = Laporta(thread_ready,test_sector);
 
 	    // here we need to save needed_lower to the database
 	    	    

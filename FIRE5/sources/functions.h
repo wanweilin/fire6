@@ -9,12 +9,6 @@
 #include "equation.h"
 
 
-// params to pass to the reduction threads
-struct Laporta_params {
-        unsigned short sector_number;
-        unsigned short thread_number;
-    //    set<point> needed;
-};
 
 //compare point pointers by their values
 struct indirect_less
