@@ -1822,12 +1822,6 @@ threads_running=0;
 	      
 	    }
 		
-	    
-	    
-            
-	    
-	    
-	    
 
         }//while (inlsectors!=2)
 
@@ -1840,13 +1834,6 @@ threads_running=0;
         last_level--;
 
     }
-
-
-
-     
-     for (int i=common::abs_min_sector;i!=common::max_sector;i++) {
-               if (common::points_open[i]) close_database(common::points+i,i);
-      }
 
 
 
