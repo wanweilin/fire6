@@ -1682,67 +1682,6 @@ void* Laporta_wrapper(void * par) {
 
 	    __sync_fetch_and_add_8(&common::thread_time,1000000*(stop_timeA.tv_sec-start_timeA.tv_sec)+(stop_timeA.tv_usec-start_timeA.tv_usec));
 
-	    // the problem is with needed_lower    
-	    
-	    
-	    // and here we need to open it again and to read it from. it's the first step
-	    
-	    
-	    // here we will be writing the integral requests into lower sector databases
-	    
-	    
-	    open_database(common::points+test_sector,common::msiz,test_sector);
-	    
-	    // we want to read out the original entry;
-	    int64_t new_size = kcdbincrint(common::points[test_sector],"lower_size",10,0,INT64_MIN);
-	    
-	    map<unsigned short,set<point> > needed_lower;
-	    
-	    if (new_size>0) {
-		point *points=(point *)malloc(sizeof(point)*new_size);
-		if (!kcdbgetbuf(common::points[test_sector],"lower",5,(char*)points,new_size*sizeof(point))) {
-                    cerr<<"Can't read"<<endl;
-                    throw 1;
-		}
-		for (int i = 0; i!= new_size; ++i) {
-		    add_needed(needed_lower,points[i]);
-		}				
-		free(points);
-	      
-	    }
-	    
-	    close_database(common::points+test_sector,test_sector);
-	    
-	     
-	    
-	    
-	    map<unsigned short,vector<vector<t_index> > >::iterator local_sectors=common::sectors.find(common::global_pn);
-	    vector<t_index> ssector=local_sectors->second[test_sector];
-	    unsigned short sector_level = 0;
-	    for (vector<t_index>::iterator itr = ssector.begin(); itr!=ssector.end(); ++itr) {
-		  if (*itr==1) ++sector_level;
-	    }
-	    
-	    for (map<unsigned short,set<point> >::iterator itr=needed_lower.begin();itr!=needed_lower.end();++itr) {      
-	      //cout<<itr->first<<endl;
-	      needed_for[test_sector].insert(itr->first);
-	      
-	      pthread_mutex_lock(common::open_mutex+itr->first);
-	      
-	      open_database(common::points+(itr->first),common::msiz,(itr->first));
-	      string s="";
-	      vector<point> m;
-	      for (set<point>::iterator itr2 = itr->second.begin(); itr2 != itr->second.end(); ++itr2) {
-		p_set(*itr2,s,m,sector_level); 	    
-	      }      
-	      close_database(common::points+(itr->first),(itr->first));
-	      
-	      pthread_mutex_unlock(common::open_mutex+itr->first);
-	    }
-		    	    	  	                 
-
-
-
     }
 
 
@@ -1832,6 +1771,66 @@ threads_running=0;
 
             for (int i=0;i!=common::threads_number;++i) pthread_join( threads[i], NULL);
 
+	    
+	    
+	    // here we will be writing the integral requests into lower sector databases
+	    
+	    map<unsigned short,set<point> > needed_lower;
+	    
+	    for (sector_set_this_level_itr = sector_set_this_level.rbegin();sector_set_this_level_itr != sector_set_this_level.rend();++sector_set_this_level_itr) {
+		unsigned short test_sector=(*sector_set_this_level_itr);
+		
+		if (!database_exists(test_sector)) continue;      
+		
+		// first we need the needed list from each higher level database and add it to the map
+		
+		open_database(common::points+test_sector,common::msiz,test_sector);
+	    
+		// we want to read out the original entry;
+		int64_t new_size = kcdbincrint(common::points[test_sector],"lower_size",10,0,INT64_MIN);
+	    
+		if (new_size>0) {
+		  point *points=(point *)malloc(sizeof(point)*new_size);
+		  if (!kcdbgetbuf(common::points[test_sector],"lower",5,(char*)points,new_size*sizeof(point))) {
+                    cerr<<"Can't read"<<endl;
+                    throw 1;
+		  }
+		  for (int i = 0; i!= new_size; ++i) {
+		    add_needed(needed_lower,points[i]);
+		    needed_for[test_sector].insert(points[i].s_number());
+		    // this is not really good, this needed_for !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+		  }				
+		  free(points);	      
+		}
+	    
+		close_database(common::points+test_sector,test_sector);
+	    
+	    } 
+	    
+	    
+	    for (map<unsigned short,set<point> >::iterator itr=needed_lower.begin();itr!=needed_lower.end();++itr) {      
+	      
+		// now we go through all sectors and fill the lower-level databases with required input	     
+	      
+		pthread_mutex_lock(common::open_mutex+itr->first);
+	      
+		open_database(common::points+(itr->first),common::msiz,(itr->first));
+		string s="";
+		vector<point> m;
+		for (set<point>::iterator itr2 = itr->second.begin(); itr2 != itr->second.end(); ++itr2) {
+		    p_set(*itr2,s,m,last_level); 	    
+		}      
+		close_database(common::points+(itr->first),(itr->first));
+	      
+		pthread_mutex_unlock(common::open_mutex+itr->first);
+	    }
+		
+	    
+	    
+            
+	    
+	    
+	    
 
         }//while (inlsectors!=2)
 
