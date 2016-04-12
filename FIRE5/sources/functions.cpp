@@ -1882,7 +1882,8 @@ if (not common::only_masters) {
 	process_mem_usage();
 
 
-
+/*
+ * we will try to get rid of this clearing stage
         if (last_level<common::max_level) {
 
             static_needed_sectors.clear();
@@ -1897,9 +1898,7 @@ if (not common::only_masters) {
 
             static_last_level=last_level;
             static_needed_sectors_itr=static_needed_sectors.begin();
-
-	    // we can stay with threads not sthreads here since here we open exactly that number of databases
-	    
+  
             for (int i=0;i!=common::threads_number;++i) pthread_create( &(threads[i]), NULL, clear_on_substitutions_thread, NULL);
 
             for (int i=0;i!=common::threads_number;++i) pthread_join( threads[i], NULL);
@@ -1907,7 +1906,7 @@ if (not common::only_masters) {
             cout<<"Clearing done"<<endl;
 
         }
-
+*/
 
         last_level++;
     } //while (level<=common::max_level)
