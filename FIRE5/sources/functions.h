@@ -71,7 +71,7 @@ struct indirect_less
         vector<unsigned int> needed_level(const unsigned int, const unsigned int);
 
 
-	int parse_config(const char* filename,set<point,indirect_more>&,string&);
+	int parse_config(const char* filename,set<point,indirect_more>&,string&,int sector);
 
 
 

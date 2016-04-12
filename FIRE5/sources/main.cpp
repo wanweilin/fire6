@@ -79,7 +79,7 @@ if (sizeof(point)!=24) {
     string output;
 
     //parsing input
-    if (parse_config((in+".config").c_str(),points,output)!=0) return -1;
+    if (parse_config((in+".config").c_str(),points,output,0)!=0) return -1;
 
 
 
@@ -207,7 +207,7 @@ if (!common::only_masters) {
 		sem_unlink(sname);
 	    }
 	    
-	    for (int i=0;i!=common::f_number;++i) {				
+	    for (int i=0;i!=common::threads_number;++i) {				
 		sprintf(rname,"FIRE_fr%d:%d",i,pid);		  				
 		sem_unlink(rname);	
 	    }

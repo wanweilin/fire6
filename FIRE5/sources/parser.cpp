@@ -1246,7 +1246,7 @@ int mkpath(std::string s,mode_t mode)
 }
 
 // parses the config file and calls other parsers
-int parse_config(const char* filename,set<point,indirect_more>&points,string& output) {
+int parse_config(const char* filename,set<point,indirect_more>&points,string& output,int sector) {
 
 FILE* file;
 
@@ -1294,7 +1294,7 @@ file = fopen(filename,"r");
 #endif	   
 	    else if (!strcmp(compressor.c_str(),"lz4hc")) common::compressor = C_LZ4HC;
 	    else {
-		cout<<"Incorrect compressor! \n Options that are are always valid are lz4 (default), lz4hc, none. \n Depending on the ./configure options one can also have lzo, zlib, snappy."<<endl;
+		cerr<<"Incorrect compressor! \n Options that are are always valid are lz4 (default), lz4hc, none. \n Depending on the ./configure options one can also have lzo, zlib, snappy."<<endl;
 		throw 1;	      
 	    }
 	} else
@@ -1342,19 +1342,19 @@ file = fopen(filename,"r");
             while(str[pos]==' ') pos++;
             str=str.substr(pos);
             s2i(str.data(),bucket_value);
-            cout<<"Bucket: "<<bucket_value-4<<" for sector databases"<<endl;            
+            if (sector==0) cout<<"Bucket: "<<bucket_value-4<<" for sector databases"<<endl;            
         } else
         if (str.substr(0,7)=="#memory") {
 	    common::memory_db=true;
-	    cout<<"Active databases will be stored in RAM"<<endl;
+	    if (sector==0) cout<<"Active databases will be stored in RAM"<<endl;
         } else
 	if (str.substr(0,7)=="#allIBP") {
 	    common::all_ibps=true;
-	    cout<<"Using all IBPs"<<endl;
+	    if (sector==0) cout<<"Using all IBPs"<<endl;
         } else
 	if (str.substr(0,7)=="#nolock") {
 	    common::nolock=true;
-	    cout<<"The database will not be locked"<<endl;
+	    if (sector==0) cout<<"The database will not be locked"<<endl;
         } else        
         if (str.substr(0,6)=="#start") {
             if (started) {cerr<<"extra #start directive, exiting"<<endl;return 1;}
@@ -1368,28 +1368,37 @@ file = fopen(filename,"r");
                 if (iniCalc(fermat.c_str(),variables.c_str(),common::f_number)!=0) {cerr<<"Error starting fermat, exiting"<<endl;return 1;}
 	    
 	    switch (common::compressor) {
-	      case C_SNAPPY: cout<<"Compressor: snappy"<<endl;
+	      case C_SNAPPY: if (sector==0) cout<<"Compressor: snappy"<<endl;
 		break;
-	      case C_ZLIB: cout<<"Compressor: zlib"<<endl;
+	      case C_ZLIB: if (sector==0) cout<<"Compressor: zlib"<<endl;
 		break;
-	      case C_LZO: cout<<"Compressor: lzo"<<endl;
+	      case C_LZO: if (sector==0) cout<<"Compressor: lzo"<<endl;
 		break;
-	      case C_NONE: cout<<"Compressor: none"<<endl;
+	      case C_NONE: if (sector==0) cout<<"Compressor: none"<<endl;
 		break;
-	      case C_LZ4: cout<<"Compressor: lz4"<<endl;
+	      case C_LZ4: if (sector==0) cout<<"Compressor: lz4"<<endl;
 		break;	      
-	      case C_LZ4HC: cout<<"Compressor: lz4hc"<<endl;
+	      case C_LZ4HC: if (sector==0) cout<<"Compressor: lz4hc"<<endl;
 		break;	      
 	      default:
-		cout<<"Incorrect compressor"<<endl;
+		cerr<<"Incorrect compressor"<<endl;
 	        throw 1;
 	    }
+	    
+	    if (sector!=0) {
+		common::f_number = common::f_number / common::threads_number;
+	        common::f_queues = 1;
+		common::threads_number = 1;
+	    }
+	    
 	    
 	    char sname[20];
 	    char rname[20];
 	    int pid = (int) getpid();
                 
             
+	    
+	    
 	    for (int i=0;i!=common::f_queues;++i) {	
 	        pthread_mutex_init (equation::f_submit_mutex+i, NULL);		                				
 		sprintf(sname,"FIRE_fs%d:%d",i,pid);				
@@ -1409,6 +1418,7 @@ file = fopen(filename,"r");
            }
 
 
+           if (sector==0) {
                 umask(0);
                 if (database[database.size()-1]=='/') database=database.substr(0,database.size()-1);
                 cout<<"Database path: "<<database<<endl;
@@ -1450,11 +1460,11 @@ file = fopen(filename,"r");
                     throw 1;
                 }
                 common::path=database+"/";
-                clear_database(0);
+                //clear_database(0);
 		if (common::memory_db) remove((common::path+int2string(0)+".tmp").c_str());
-               common::buckets[0]=bucket_value;		
+                //common::buckets[0]=bucket_value;		
 		
-
+	   } // if (sector == 0)
 
 
                 started=true;
@@ -1501,19 +1511,20 @@ file = fopen(filename,"r");
 
             }
             if (str.substr(0,6)=="#rules") {
-                int pos=6;
-                while(str[pos]==' ') pos++;
-                str=str.substr(pos);
-                str.erase(str.find('\n'));
-                const char* r;
-                string tmp;
-                if (str.data()[0]=='/') r=str.data(); else {
-                tmp = folder+str;
-                r = tmp.data();
-                }
-//
-                if (!add_rules(r)) return 1;
-		loaded_rules = true;
+		if (sector==0) {
+		  int pos=6;
+		  while(str[pos]==' ') pos++;
+		  str=str.substr(pos);
+		  str.erase(str.find('\n'));
+		  const char* r;
+		  string tmp;
+		  if (str.data()[0]=='/') r=str.data(); else {
+		    tmp = folder+str;
+		    r = tmp.data();
+		  }
+		  if (!add_rules(r)) return 1;
+		  loaded_rules = true;
+		}
             }
             if (str.substr(0,7)=="#lbases") {
                 int pos=7;
@@ -1530,20 +1541,24 @@ file = fopen(filename,"r");
                 if (!add_lbases(r)) return 1;
             }
             if (str.substr(0,7)=="#output") {
+	      if (sector==0) {
                 int pos=7;
                 while(str[pos]==' ') pos++;
                 str=str.substr(pos);
                 if (str.find('\n')!=string::npos) str.erase(str.find('\n'));
                 if (str.data()[0]=='/') output=str; else output=folder+str;		
                 common::only_masters=false;
+	      }
             }
             if (str.substr(0,8)=="#masters") {
+	     if (sector==0) {
                 int pos=8;
                 while(str[pos]==' ') pos++;
                 str=str.substr(pos);
                 if (str.find('\n')!=string::npos) str.erase(str.find('\n'));
                 if (str.data()[0]=='/') output=str; else output=folder+str;		
                 common::only_masters=true;
+	     }
             }
 // parse preferred right here
             if ((str.substr(0,9)=="#prefered") || (str.substr(0,10)=="#preferred")) {
@@ -1600,6 +1615,7 @@ file = fopen(filename,"r");
             }
 // parse integrals right here            
             if (str.substr(0,10)=="#integrals") {
+	      if (sector==0) {
                 common::max_level=common::abs_min_level;
                 common::max_sector=common::abs_max_sector;
                 int pos=10;
@@ -1653,6 +1669,7 @@ file = fopen(filename,"r");
                     if(all[move]!=',') throw 1;
                     move++;
                 }
+	      }
             }
         }
     }
