@@ -11,7 +11,6 @@
  * refer to common.h for details
  */
 
-pthread_mutex_t* common::open_mutex=NULL;
 
 
 t_compressor common::compressor=C_LZ4;

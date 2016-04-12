@@ -108,17 +108,7 @@ for (map<unsigned short,set<point> >::iterator itr=needed.begin();itr!=needed.en
 if (!points.empty()) Evaluate();
 
 
-free(common::open_mutex);
-
-
-set<point> more_points;
-
-char kbuf[MAX_IND+2];
-
 set<point,indirect_more> masters;
-
-
-int last_s_number=-1;
 
 
 if (!common::only_masters) {

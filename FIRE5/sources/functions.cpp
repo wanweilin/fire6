@@ -1812,8 +1812,6 @@ threads_running=0;
 	      
 		// now we go through all sectors and fill the lower-level databases with required input	     
 	      
-		pthread_mutex_lock(common::open_mutex+itr->first);
-	      
 		open_database(common::points+(itr->first),common::msiz,(itr->first));
 		string s="";
 		vector<point> m;
@@ -1822,7 +1820,6 @@ threads_running=0;
 		}      
 		close_database(common::points+(itr->first),(itr->first));
 	      
-		pthread_mutex_unlock(common::open_mutex+itr->first);
 	    }
 		
 	    

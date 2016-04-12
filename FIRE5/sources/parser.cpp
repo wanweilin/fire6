@@ -1518,12 +1518,9 @@ file = fopen(filename,"r");
 
                 if (!add_problem(pn,(const char*)(((string)(r+move))).c_str())) return 1;
 		
-		
-		common::open_mutex = (pthread_mutex_t*) malloc(sizeof(pthread_mutex_t)*(common::abs_max_sector+1));
-		
+				
                 for (int i=1;i!=common::abs_max_sector+1;i++) {
 		    if ((i==1) || (i>=common::abs_min_sector)) {
-		      pthread_mutex_init(common::open_mutex+i,NULL);
 		      common::points_open[i]=false;
 		      common::buckets[i]=bucket_value-4;
 		    }

@@ -234,7 +234,6 @@ private:
 
     // lists open databases
     static bool points_open[MAX_SECTORS+1];
-    static pthread_mutex_t* open_mutex;
     
     // database bucket settings and sizes
     static int buckets[MAX_SECTORS+1];
