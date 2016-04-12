@@ -1861,19 +1861,7 @@ threads_running=0;
       gettimeofday(&subst_time,NULL);
   
 
-if ((common::only_masters) && (s.size()>0)) {
-// we need to locate masters and add them to the final list
-    cout<<"Identifying master-integrals"<<endl;
-    set<point,indirect_more> masters;
-    set<point> no;
-    masters = expressed_by(s,no,false,NULL,NULL);
-    for (set<point,indirect_more>::iterator itr = masters.begin();itr!=masters.end();itr++) {
-	if (s.find(*itr)==s.end()) {
-	  s.insert(*itr);
-	  //cout<<"We need to add "<<*itr<<endl; 
-	}
-    }    
-}
+
       
       
       
@@ -1882,7 +1870,7 @@ if ((common::only_masters) && (s.size()>0)) {
 // backward substitutions level by level
 
 
-if ((not common::only_masters) && (s.size()>0)) {
+if (not common::only_masters) {
 
 
 

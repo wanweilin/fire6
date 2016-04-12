@@ -120,6 +120,8 @@ set<point,indirect_more> masters;
 int last_s_number=-1;
 
 
+if (!common::only_masters) {
+
 //reading expressions from all databases, filling temporary tables, creating list of masters;
 vector<point> empty_vector;
 string empty_string="";
@@ -156,7 +158,22 @@ for (set<point,indirect_more>::iterator itr=points.begin();itr!=points.end();++i
 
 }
 
+} else { // now the only masters way
 
+    // we need to locate masters and add them to the final list
+    cout<<"Identifying master-integrals"<<endl;
+    //set<point,indirect_more> masters;
+    set<point> no;
+    masters = expressed_by(points,no,false,NULL,NULL);
+/*    
+    for (set<point,indirect_more>::iterator itr = masters.begin();itr!=masters.end();itr++) {
+	if (s.find(*itr)==s.end()) {
+	  s.insert(*itr);
+	}
+    }    
+*/
+
+}
 
 
 cout<<"Master integrals: "<<masters.size()<<endl;
