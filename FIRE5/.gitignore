@@ -3,6 +3,7 @@
 *backup
 *kate-swp
 sources/FIRE5
+sources/FLAME5
 temp/*
 !temp/.*
 usr/include/*

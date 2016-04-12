@@ -1,0 +1,94 @@
+/* thread.cpp by Alexander Smirnov
+ * This file is a part of the FIRE package
+ */
+
+
+#include "functions.h"
+
+string common::FIRE_folder;
+
+
+//main
+int main(int argc, char *argv[])
+
+
+{
+
+    if ((argc==2) && !strcmp(argv[1],"-test")) {
+      printf("Ok\n");
+      return 0;
+    }
+
+
+    char current[PATH_MAX];
+    if (!getcwd(current,PATH_MAX)) {
+      cerr<<"Can't get current dir name"<<endl;
+      return 1;
+    }
+    string scurrent = (string)current;
+
+    string srun=(string)argv[0];
+    srun = srun.substr(0,srun.length()-6);  // this is important, there's the length of program name here!
+
+    if (srun[0]=='/') {  // running with full path
+      common::FIRE_folder=srun;
+    }  else  { //relative path, using current dir
+      common::FIRE_folder=scurrent+"/"+srun;
+    }
+
+
+    for (int i=0;i!=MAX_IND+1;++i) common::points_open[i]=false;
+
+
+    int err;
+    string in=(string)argv[0];
+    if ((argc>1) && (((string)argv[1])=="-c")) {
+        in=(string)argv[2];
+    }
+
+    if (argc<4) return 1;
+    
+    int sector;
+    s2i(argv[3],sector);
+    
+
+    set<point,indirect_more> points;
+
+    string output;
+
+    //parsing input
+    // points is for the list of points to be reduced.............................. just skip it?
+    // output is the returned output path
+    if (parse_config((in+".config").c_str(),points,output,sector)!=0) return -1;
+
+    
+
+
+    // bucket&???????
+
+    
+    Laporta(0,sector);
+
+    // clean up semaphores
+    char sname[20];
+    char rname[20];
+                
+
+    int pid = (int) getpid();
+	    
+
+    for (int i=0;i!=common::f_queues;++i) {
+	sprintf(sname,"FIRE_fs%d:%d",i,pid);
+	sem_unlink(sname);      
+    }
+    for (int i=0;i!=common::threads_number;++i) {
+	sprintf(rname,"FIRE_fr%d:%d",i,pid);
+	sem_unlink(rname);      
+    }
+
+
+
+    return 0;
+
+}
+

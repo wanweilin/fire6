@@ -1366,7 +1366,13 @@ file = fopen(filename,"r");
                 if(bucket_value<=0) {cerr<<"No proper #bucket setting, exiting"<<endl;return 1;}
                 if(common::threads_number<=0) {cerr<<"No proper #threads setting, exiting"<<endl;return 1;}
 
-                if (iniCalc(fermat.c_str(),variables.c_str(),common::f_number)!=0) {cerr<<"Error starting fermat, exiting"<<endl;return 1;}
+            if (sector!=0) {
+		common::f_number = common::f_number / common::threads_number;
+	        common::f_queues = 1;
+		common::threads_number = 1;
+	    }
+
+            if (iniCalc(fermat.c_str(),variables.c_str(),common::f_number)!=0) {cerr<<"Error starting fermat, exiting"<<endl;return 1;}
 	    
 	    switch (common::compressor) {
 	      case C_SNAPPY: if (sector==0) cout<<"Compressor: snappy"<<endl;
@@ -1386,11 +1392,6 @@ file = fopen(filename,"r");
 	        throw 1;
 	    }
 	    
-	    if (sector!=0) {
-		common::f_number = common::f_number / common::threads_number;
-	        common::f_queues = 1;
-		common::threads_number = 1;
-	    }
 	    
 	    
 	    char sname[20];
@@ -1419,9 +1420,10 @@ file = fopen(filename,"r");
            }
 
 
-           if (sector==0) {
+           if (database[database.size()-1]=='/') database=database.substr(0,database.size()-1);
+	   common::path=database+"/";
+           if (sector==0) {	        
                 umask(0);
-                if (database[database.size()-1]=='/') database=database.substr(0,database.size()-1);
                 cout<<"Database path: "<<database<<endl;
                 if ( access(database.c_str(), 0 ) == 0 ) {
                     struct stat status;
@@ -1460,7 +1462,7 @@ file = fopen(filename,"r");
                     cerr<<"Error removing temporary file"<<endl;
                     throw 1;
                 }
-                common::path=database+"/";
+                
 
 		DIR *dp;
 		struct dirent *ep;
