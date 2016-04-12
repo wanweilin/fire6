@@ -693,6 +693,8 @@ void finish_sector(set<point> needed_lower_temp,set<unsigned short> set_needed_l
 		    	    
 	    close_database(common::points+test_sector,test_sector);
 
+	    //set_needed_lower_sector is not currently used, but it could be another entry !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+	    
 }	    
 	         
      
@@ -1545,6 +1547,21 @@ void* substitution_thread(void* par)  {
 
 	    open_database(common::points+test_sector,common::msiz,test_sector);
             
+		// here we read and fill needed_for for the current sector
+		int64_t new_size = kcdbincrint(common::points[test_sector],"lower_size",10,0,INT64_MIN);
+	    
+		if (new_size>0) {
+		  point *points=(point *)malloc(sizeof(point)*new_size);
+		  if (!kcdbgetbuf(common::points[test_sector],"lower",5,(char*)points,new_size*sizeof(point))) {
+                    cerr<<"Can't read"<<endl;
+                    throw 1;
+		  }
+		  for (int i = 0; i!= new_size; ++i) {
+		    needed_for[test_sector].insert(points[i].s_number());
+		  }				
+		  free(points);	      
+		}
+	    
             for (set<unsigned short>::iterator itr=needed_for[test_sector].begin();itr!=needed_for[test_sector].end();++itr) {
                 if (!common::points_open[*itr]) {
 		    //cout<<"DATABASE "<<*itr<<" opened."<<endl;
@@ -1801,8 +1818,6 @@ threads_running=0;
 		  }
 		  for (int i = 0; i!= new_size; ++i) {
 		    add_needed(needed_lower,points[i]);
-		    needed_for[test_sector].insert(points[i].s_number());
-		    // this is not really good, this needed_for !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 		  }				
 		  free(points);	      
 		}
