@@ -686,10 +686,7 @@ void finish_sector(set<point> needed_lower_temp,set<unsigned short> set_needed_l
 	    } 
 	    
 	    // INT64_MAX means override anyway
-	    kcdbincrint(common::points[test_sector],"lower_size",10,needed_lower_temp.size(),INT64_MAX);
-
-	    
-	    total_size += realsize(common::points[test_sector]); //???
+	    kcdbincrint(common::points[test_sector],"lower_size",10,needed_lower_temp.size(),INT64_MAX);	    	     
 		    	    
 	    close_database(common::points+test_sector,test_sector);
 
@@ -1547,6 +1544,8 @@ void* substitution_thread(void* par)  {
 
 	    open_database(common::points+test_sector,common::msiz,test_sector);
             
+	    total_size += realsize(common::points[test_sector]);
+	    
 		// here we read and fill needed_for for the current sector
 		int64_t new_size = kcdbincrint(common::points[test_sector],"lower_size",10,0,INT64_MIN);
 	    
