@@ -184,10 +184,9 @@ void p_set(point p,const string& s,const vector<point>& m,unsigned char level,un
 
 	    
             if ((len==0) && (m.size()!=0) && (fixed_database_sector==0)) {
-	      __sync_fetch_and_add(&common::eqs_cur,1);
-	      __sync_fetch_and_add(&common::eqs_total,1);
-	      common::eqs_max=max(common::eqs_max,common::eqs_cur);
-	      __sync_fetch_and_add(common::entries+p.s_number(),1);    
+	      common::entries_tot[p.s_number()]++;
+	      common::entries_eqs[p.s_number()]++;
+	      common::entries_max[p.s_number()] = max(common::entries_eqs[p.s_number()], common::entries_max[p.s_number()]);	      	      
 	    }
             
             if (found) {
@@ -197,6 +196,7 @@ void p_set(point p,const string& s,const vector<point>& m,unsigned char level,un
 	      }
 	      
 	    } else {
+	      common::entries[p.s_number()]++;    
 	      if (!kcdbset(common::points[dsector],(const char*)&p,sizeof(point),buf,3+m.size()*sizeof(point)+s.size())) {
                     cerr<<"Can't write"<<endl;
                     throw 1;

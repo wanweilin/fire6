@@ -690,8 +690,8 @@ void finish_sector(set<point> needed_lower_temp,set<unsigned short> set_needed_l
 	    
 	    // INT64_MAX means override anyway
 	    kcdbincrint(common::points[test_sector],"lower_size",10,needed_lower_temp.size(),INT64_MAX);
-	    kcdbincrint(common::points[test_sector],"eqs_max",7,common::eqs_max,INT64_MAX);
-	    kcdbincrint(common::points[test_sector],"eqs_cur",7,common::eqs_cur,INT64_MAX);	    	     
+	    kcdbincrint(common::points[test_sector],"eqs_max",7,common::entries_max[test_sector],INT64_MAX);
+	    kcdbincrint(common::points[test_sector],"eqs_tot",7,common::entries_tot[test_sector],INT64_MAX);	    	     
 		    	    
 	    close_database(common::points+test_sector,test_sector);
 
@@ -1470,9 +1470,9 @@ void clear_sector(unsigned short sn,set<point,indirect_more>* ivpl) {
 			        if (ksiz<24) return NOP;
 			      
                                 point test= *((point *) kbuf);
-                                if (ivpl->find(test)==ivpl->end()) {
-                                    __sync_fetch_and_add(&common::eqs_cur,-1);
-                                    __sync_fetch_and_add(common::entries+sn,-1);
+                                if (ivpl->find(test)==ivpl->end()) {                                    
+                                    common::entries[sn]--;
+				    common::entries_eqs[sn]--;    
                                     return REMOVE;
                                 } else return NOP;
                             }
@@ -1886,11 +1886,11 @@ threads_running=0;
 		  free(points);	      
 		}
 	    
-	
 		common::eqs_max += kcdbincrint(common::points[test_sector],"eqs_max",7,0,INT64_MIN);
-		common::eqs_cur += kcdbincrint(common::points[test_sector],"eqs_cur",7,0,INT64_MIN);	    	     
-		common::eqs_total = common::eqs_cur;
-	
+		common::eqs_total += kcdbincrint(common::points[test_sector],"eqs_tot",7,0,INT64_MIN);	    	     
+		
+		
+		
 		close_database(common::points+test_sector,test_sector);
 	    
 	    } 
@@ -2087,7 +2087,10 @@ cout<<"STATISTICS"<<endl;
 cout<<"Total time: "<<((stop_time.tv_sec-start_time.tv_sec)+(double)(stop_time.tv_usec-start_time.tv_usec)/1000000.0)<<endl;
 cout<<"Substitution time: "<<((stop_time.tv_sec-subst_time.tv_sec)+(double)(stop_time.tv_usec-subst_time.tv_usec)/1000000.0)<<endl;
 cout<<"Thread time: "<< thread_time_here<<endl;
-cout<<"Points with eqs (max|total): "<<common::eqs_max<<" | "<<common::eqs_total<<endl;
+//cout<<"Points with eqs (max|total): "<<common::eqs_max<<" | "<<common::eqs_total<<endl;
+// they seem to be the same
+cout<<"Points with eqs: "<<common::eqs_max<<endl;
+
 
 //process_mem_usage();
   cout<<"Maximal memory by the main process (virtual|resident): ";   

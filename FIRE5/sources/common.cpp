@@ -23,7 +23,10 @@ int common::virtual_sector=0;
 string common::path;
 int common::buckets[MAX_SECTORS+1];
 int64_t common::buckets_full[MAX_SECTORS+1];
-int64_t common::entries[MAX_SECTORS+1];
+int64_t common::entries[MAX_SECTORS+1] ={0};
+int64_t common::entries_max[MAX_SECTORS+1]={0};
+int64_t common::entries_tot[MAX_SECTORS+1]={0};
+int64_t common::entries_eqs[MAX_SECTORS+1]={0};
 
 bool common::only_masters=false;
 
@@ -401,6 +404,7 @@ void open_database(KCDB** db,int msiz,int number,bool reorganize) {
         }
      
     common::entries[number]=kcdbcount(*db);
+
     if (2*common::entries[number]>common::buckets_full[number]) {
 	//cout<<"IMMIDIATE REOPEN!!!!!!!!"<<endl;
         while (2*common::entries[number]>common::buckets_full[number]) {
