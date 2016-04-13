@@ -401,6 +401,27 @@ void open_database(KCDB** db,int msiz,int number,bool reorganize) {
         }
      
     common::entries[number]=kcdbcount(*db);
+    if (2*common::entries[number]>common::buckets_full[number]) {
+	//cout<<"IMMIDIATE REOPEN!!!!!!!!"<<endl;
+        while (2*common::entries[number]>common::buckets_full[number]) {
+                common::buckets[number]++;
+		common::buckets_full[number]*=2;
+	}
+	
+	if (common::memory_db) {
+	    kyotocabinet::CacheDB* ldb=new kyotocabinet::CacheDB();
+	    ldb->close(); 
+	    ldb->tune_buckets((long long int)pow(2.0,common::buckets[number])); 
+	    ldb->open((common::path+int2string(number)+".kch").c_str(),flags);
+	} else {
+	    kyotocabinet::HashDB* ldb=new kyotocabinet::HashDB();
+	    ldb->close(); 
+	    ldb->tune_buckets((long long int)pow(2.0,common::buckets[number])); 
+	    ldb->open((common::path+int2string(number)+".kch").c_str(),flags);
+	}
+   }
+    
+    
 }
 
 // an instruction to the operating system to stop caching the file

@@ -68,10 +68,6 @@ int main(int argc, char *argv[])
     if (parse_config((in+".config").c_str(),points,output,sector)!=0) return -1;
 
     
-
-
-    // bucket&???????
-
     
     Laporta(thread_number,sector);
 
