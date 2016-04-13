@@ -39,10 +39,10 @@ void eq_free(equation* eq) {
 }
 
 // get monoms from a point (Feynman integral). database access used
-vector<point> p_get_monoms(point p) {
+vector<point> p_get_monoms(point p,unsigned short fixed_database_sector) {
     vector<point> result;    
 
-    unsigned short dsector = (equation::fixed_database_sector == 0) ? p.s_number() : equation::fixed_database_sector;
+    unsigned short dsector = (fixed_database_sector == 0) ? p.s_number() : fixed_database_sector;
 
     size_t size;
     char* res=(char *)kcdbget(common::points[dsector],(const char*)&p,sizeof(point),&size);
@@ -76,9 +76,9 @@ vector<point> p_get_monoms(point p) {
 
 
 //checks whether a point is empty in the database (no entry or 0-length monom)
-bool p_is_empty(point p) {
+bool p_is_empty(point p,unsigned short fixed_database_sector) {
   
-	unsigned short dsector = (equation::fixed_database_sector == 0) ? p.s_number() : equation::fixed_database_sector;
+	unsigned short dsector = (fixed_database_sector == 0) ? p.s_number() : fixed_database_sector;
     
         size_t size;
         char* res=(char *)kcdbget(common::points[dsector],(const char*)&p,sizeof(point),&size);
@@ -102,9 +102,9 @@ bool p_is_empty(point p) {
 
 
 // get monoms and coefficients from a point (Feynman integral). database access used
-void p_get(point p,string& s,vector<point>& m) {
+void p_get(point p,string& s,vector<point>& m,unsigned short fixed_database_sector) {
     
-	unsigned short dsector = (equation::fixed_database_sector == 0) ? p.s_number() : equation::fixed_database_sector;
+	unsigned short dsector = (fixed_database_sector == 0) ? p.s_number() : fixed_database_sector;
 	
            size_t size;
         char* res=(char *)kcdbget(common::points[dsector],(const char*)&p,sizeof(point),&size);
@@ -135,9 +135,9 @@ void p_get(point p,string& s,vector<point>& m) {
 }
 
 // set monoms and coefficients for a point (Feynman integral). database access used
-void p_set(point p,const string& s,const vector<point>& m,unsigned char level) {
+void p_set(point p,const string& s,const vector<point>& m,unsigned char level,unsigned short fixed_database_sector) {
     
-	    unsigned short dsector = (equation::fixed_database_sector == 0) ? p.s_number() : equation::fixed_database_sector;
+	    unsigned short dsector = (fixed_database_sector == 0) ? p.s_number() : fixed_database_sector;
   
             char* buf=(char *)malloc(3+(m.size()*sizeof(point))+s.size()+1);
             unsigned int i=0;
@@ -183,7 +183,7 @@ void p_set(point p,const string& s,const vector<point>& m,unsigned char level) {
 	    
 
 	    
-            if ((len==0) && (m.size()!=0) && (sector==0)) {
+            if ((len==0) && (m.size()!=0) && (fixed_database_sector==0)) {
 	      __sync_fetch_and_add(&common::eqs_cur,1);
 	      __sync_fetch_and_add(&common::eqs_total,1);
 	      common::eqs_max=max(common::eqs_max,common::eqs_cur);

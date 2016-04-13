@@ -33,11 +33,13 @@ struct indirect_less
         bool add_problem(const unsigned short,const char*);
         void normalize(string&,vector<point>&,unsigned short thread_number);
 	
-        point apply_table(int thread_number,string& s,vector<point>& m,bool* changed,point* pp=NULL,point* save=NULL,unsigned int* virts_number=NULL,set<point,indirect_more>* ivpl=NULL,set<point,indirect_more>::iterator* ivpl_counter=NULL) ;
+        point apply_table(int thread_number,string& s,vector<point>& m,bool* changed,point* pp=NULL,point* save=NULL,unsigned int* virts_number=NULL,set<point,indirect_more>* ivpl=NULL,set<point,indirect_more>::iterator* ivpl_counter=NULL,unsigned short fixed_database_sector = 0) ;
 	
         set<point,indirect_more> expressed_by(const set<point,indirect_more> &, const set<point> & no=set<point>(),bool return_all=false, point* sector=NULL,bool* has_high=NULL);
 
-	void pass_back(int thread_number,const set<point,indirect_more> &,point* pp=NULL,unsigned int* virts_number=NULL,set<point,indirect_more>* ivpl=NULL,set<point,indirect_more>::iterator* ivpl_counter=NULL);
+	void pass_back(int thread_number,const set<point,indirect_more> &,point* pp=NULL,unsigned int* virts_number=NULL,set<point,indirect_more>* ivpl=NULL,set<point,indirect_more>::iterator* ivpl_counter=NULL
+	    ,unsigned short fixed_database_sector = 0
+	);
         void split(string&,vector<point>&,    point& p,unsigned int* virts_number=NULL,set<point,indirect_more>* ivpl=NULL,set<point,indirect_more>::iterator* ivpl_counter=NULL);
         vector<t_index>  apply_find_highest (const string& s,const vector<vector<t_index> >& m,const vector<t_index>& vz,unsigned short thread_number);
 

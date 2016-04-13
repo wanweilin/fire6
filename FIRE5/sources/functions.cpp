@@ -31,7 +31,7 @@ static int threads_running;
 static int threads_started;
 int last_thread;
 int threads_finished;
-set<unsigned short> now_running;
+
 
 // sectors that we need to work with
 set<unsigned short> static_needed_sectors;
@@ -742,8 +742,6 @@ void Laporta(unsigned short thread_number,unsigned short ssector_number) {
 
 
 	kyotocabinet::PolyDB* pdb = (kyotocabinet::PolyDB*)common::points[ssector_number];
-        kyotocabinet::HashDB* hdb = (kyotocabinet::HashDB*)pdb->db_;
-
 
         class VisitorImpl : public kyotocabinet::DB::Visitor {
               // call back function for an existing record
@@ -1558,42 +1556,19 @@ if (!common::memory_db)                                        hdb->defrag(0);
  */
 void* substitution_thread(void* par)  {
     unsigned short thread_number=((unsigned short *) par)[0];
-
+    
+    
+    
     int test_sector;
     while (true) {
         pthread_mutex_lock(&substitution_mutex);
             if (static_needed_sectors_itr==static_needed_sectors.end()) break;
             test_sector=*static_needed_sectors_itr;
-            static_needed_sectors_itr++;
-
+            static_needed_sectors_itr++;	    
+	    
 	    open_database(common::points+test_sector,common::msiz,test_sector);
-            
+                
 	    total_size += realsize(common::points[test_sector]);
-	    
-		// here we read and fill needed_for for the current sector
-		int64_t new_size = kcdbincrint(common::points[test_sector],"lower_size",10,0,INT64_MIN);
-	    
-		if (new_size>0) {
-		  point *points=(point *)malloc(sizeof(point)*new_size);
-		  if (!kcdbgetbuf(common::points[test_sector],"lower",5,(char*)points,new_size*sizeof(point))) {
-                    cerr<<"Can't read"<<endl;
-                    throw 1;
-		  }
-		  for (int i = 0; i!= new_size; ++i) {
-		    needed_for[test_sector].insert(points[i].s_number());
-		  }				
-		  free(points);	      
-		}
-		
-	
-	    
-            for (set<unsigned short>::iterator itr=needed_for[test_sector].begin();itr!=needed_for[test_sector].end();++itr) {
-                if (!common::points_open[*itr]) {
-		    //cout<<"DATABASE "<<*itr<<" opened."<<endl;
-                    open_database(common::points+*itr,common::msiz,*itr);
-                }
-            }
-            now_running.insert(test_sector);
 
         pthread_mutex_unlock(&substitution_mutex);
 
@@ -1610,7 +1585,7 @@ void* substitution_thread(void* par)  {
             const char* visit_full(const char* kbuf, size_t ksiz, const char* vbuf, size_t vsiz, size_t *sp) {
 		if (ksiz<24) return NOP;
                 point test= *((point *) kbuf);
-                s.insert(test);
+		if (test.s_number()==ssector_number) s.insert(test);
                 return NOP;
             }
             const char* visit_empty(const char* kbuf, size_t ksiz, size_t *sp) {
@@ -1618,8 +1593,10 @@ void* substitution_thread(void* par)  {
             }
             public:
             set<point,indirect_more> s;
+	    unsigned short ssector_number;
         } visitor;
 
+	 visitor.ssector_number = ssector_number;
         if (!pdb->iterate(&visitor, false)) {
             cerr << "iterate error: " << ssector_number << endl;
             throw 1;
@@ -1636,7 +1613,7 @@ void* substitution_thread(void* par)  {
         gettimeofday(&start_timeA,NULL);
 
 
-        pass_back(thread_number,needed);
+        pass_back(thread_number,needed,NULL,NULL,NULL,NULL,test_sector);
 
         gettimeofday(&stop_timeA,NULL);
 
@@ -1646,20 +1623,6 @@ void* substitution_thread(void* par)  {
 
         pthread_mutex_lock(&substitution_mutex);
             __sync_fetch_and_add(&total_substituted,needed.size());
-
-            now_running.erase(now_running.find(ssector_number));
-            for (set<unsigned short>::iterator itr=needed_for[ssector_number].begin();itr!=needed_for[ssector_number].end();++itr) {
-                bool needed=false;
-                for (set<unsigned short>::iterator ritr=now_running.begin();ritr!=now_running.end();++ritr) {
-                    for (set<unsigned short>::iterator litr=needed_for[*ritr].begin();litr!=needed_for[*ritr].end();++litr) {
-                        if (*litr==*itr) needed=true;
-                    }
-                }
-                if (!needed) {
-		    //cout<<"DATABASE "<<*itr<<" closed."<<endl;
-                    close_database(common::points+*itr,*itr);
-                }
-            }
 
             close_database(common::points+ssector_number,ssector_number);
 
@@ -1959,15 +1922,68 @@ if (not common::only_masters) {
 		  static_needed_sectors.insert(i);      
 		}
             }
-            static_needed_sectors_itr=static_needed_sectors.begin();
+            
             inlsectors++;
-
-            if (static_needed_sectors.empty()) continue;
-
-
+            if (static_needed_sectors.empty()) continue;	    
+	    
+	    cout<<"Copying results from lower sectors"<<endl;
+	    
+	    
+	    for (static_needed_sectors_itr=static_needed_sectors.begin();static_needed_sectors_itr!=static_needed_sectors.end();++static_needed_sectors_itr) {
+	      
+	      unsigned short test_sector=*static_needed_sectors_itr;
+            
+	      open_database(common::points+test_sector,common::msiz,test_sector);
+            
+	      map<unsigned short,set<point> > needed_lower;	    	      
+	    
+		// here we read and fill needed_for for the current sector
+		int64_t new_size = kcdbincrint(common::points[test_sector],"lower_size",10,0,INT64_MIN);
+	    
+		if (new_size>0) {
+		  point *points=(point *)malloc(sizeof(point)*new_size);
+		  if (!kcdbgetbuf(common::points[test_sector],"lower",5,(char*)points,new_size*sizeof(point))) {
+                    cerr<<"Can't read"<<endl;
+                    throw 1;
+		  }
+		  for (int i = 0; i!= new_size; ++i) {
+		    needed_for[test_sector].insert(points[i].s_number());
+		    add_needed(needed_lower,points[i]);
+		  }				
+		  free(points);	      
+		}
+		
+	
+	      // we are moving entries from lower database to higher
+	      for (map<unsigned short,set<point> > ::iterator itr=needed_lower.begin();itr!=needed_lower.end();++itr) {
+                    open_database(common::points+itr->first,common::msiz,itr->first);
+		    for (set<point>::iterator pitr = itr->second.begin(); pitr != itr->second.end();++pitr) {
+		        size_t size;
+			point p = *pitr;
+			char* res=(char *)kcdbget(common::points[itr->first],(const char*)&p,sizeof(point),&size);
+			if (res==NULL) {
+			    cerr<<"Error on point transfer: "<<p.s_number()<<p<<((string)kcdbemsg(common::points[itr->first]))<<endl;
+			    throw 1;
+			}
+			if (!kcdbset(common::points[test_sector],(const char*)&p,sizeof(point),res,size)) {
+			    cerr<<"Can't write on point transfer"<<endl;
+			    throw 1;
+			}
+			kcfree(res);		      
+		    }         
+		    close_database(common::points+itr->first,itr->first);
+                
+	      }
+	      
+	      close_database(common::points+test_sector,test_sector);
+	      
+	    }// for (static_needed_sectors_itr=static_needed_sectors.begin();static_needed_sectors_itr!=static_needed_sectors.end();++static_needed_sectors) {
+	    
+	    
+            static_needed_sectors_itr=static_needed_sectors.begin();                        	    
+	    
             if (!inlsectorsbool) cout<<"STARTING HIGHER SECTORS OF SAME LEVEL"<<endl;
-
-
+	    
             for (int i=0;i!=common::sthreads_number;++i) thread_numbers[i]=i;
 
             for (int i=0;i!=common::sthreads_number;++i) pthread_create( &(threads[i]), NULL, substitution_thread, (void*) (thread_numbers+i));
@@ -2169,7 +2185,7 @@ void add_to(string& s1,vector<point>& m1,const string& s2,const vector<point> m2
 
 
 // this is a substitution of lower table values into a given table expression
-point apply_table(int thread_number,string& s,vector<point>& m,bool* changed,point* pp,point* save,unsigned int* virts_number,set<point,indirect_more>* ivpl,set<point,indirect_more>::iterator* ivpl_counter) {
+point apply_table(int thread_number,string& s,vector<point>& m,bool* changed,point* pp,point* save,unsigned int* virts_number,set<point,indirect_more>* ivpl,set<point,indirect_more>::iterator* ivpl_counter,unsigned short fixed_database_sector) {
 
 
             *changed=false;
@@ -2190,7 +2206,7 @@ point apply_table(int thread_number,string& s,vector<point>& m,bool* changed,poi
                 point p=*itr;
 
 
-                if (((pp!=NULL) && (p)<*(pp)) || (p.s_number()==1) || p_is_empty(p) || ((save!=NULL) && p==*save)) {
+                if (((pp!=NULL) && (p)<*(pp)) || (p.s_number()==1) || p_is_empty(p,fixed_database_sector) || ((save!=NULL) && p==*save)) {
                     s1+=s.substr(pos,next-pos+1);
                     m1.push_back(p);
                 }
@@ -2209,7 +2225,7 @@ point apply_table(int thread_number,string& s,vector<point>& m,bool* changed,poi
                 string s2;
                 vector<point> m2;
                 point p=points[k];
-                p_get(p,s2,m2);
+                p_get(p,s2,m2,fixed_database_sector);
 
                 int pos2=s2.rfind("|",s2.length()-2);
                 map<point,string>::iterator coeffs_iterator=coeffs.find(p);
@@ -2243,7 +2259,7 @@ point apply_table(int thread_number,string& s,vector<point>& m,bool* changed,poi
 /* this is a backward reduction stage, either for a single integral, or after the whole reduction
  * only substitutions are made but they have to be done from lowest integrals upwards
  */
-void pass_back(int thread_number,const set<point,indirect_more>& cur_set,point* pp,unsigned int* virts_number,set<point,indirect_more>* ivpl,set<point,indirect_more>::iterator* ivpl_counter) {
+void pass_back(int thread_number,const set<point,indirect_more>& cur_set,point* pp,unsigned int* virts_number,set<point,indirect_more>* ivpl,set<point,indirect_more>::iterator* ivpl_counter,unsigned short fixed_database_sector) {
 
 
     for (set<point,indirect_more>::reverse_iterator itr=cur_set.rbegin();itr!=cur_set.rend();++itr) {
@@ -2252,12 +2268,12 @@ void pass_back(int thread_number,const set<point,indirect_more>& cur_set,point* 
 	
 	string s;
         vector<point> m;
-        p_get(p,s,m);
+        p_get(p,s,m,fixed_database_sector);
             	
         if (!m.empty()) {
             bool changed=false;
-            apply_table(thread_number,s,m,&changed,pp,&p,virts_number,ivpl,ivpl_counter);
-            if (changed) p_set(p,s,m,0); // 0 means keep old value since we take max
+            apply_table(thread_number,s,m,&changed,pp,&p,virts_number,ivpl,ivpl_counter,fixed_database_sector);
+            if (changed) p_set(p,s,m,0,fixed_database_sector); // 0 means keep old value since we take max
 
 
         }
