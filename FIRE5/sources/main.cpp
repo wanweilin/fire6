@@ -108,10 +108,6 @@ for (map<unsigned short,set<point> >::iterator itr=needed.begin();itr!=needed.en
 if (!points.empty()) Evaluate();
 
 
-equation::f_stop=true;
-
-for (int i=0;i!=common::f_number;++i) sem_post(equation::f_submit_sem[i%common::f_queues]);
-for (int i=0;i!=common::f_number;++i) pthread_join( equation::f_threads[i], NULL);
 
 set<point,indirect_more> masters;
 
@@ -201,22 +197,6 @@ if (!common::only_masters) {
 }
 
 
-// clean up semaphores
-
-	    char sname[20];
-	    char rname[20];
-                
-	    int pid = (int) getpid();
-	    
-            for (int i=0;i!=common::f_queues;++i) {
-                sprintf(sname,"FIRE_fs%d:%d",i,pid);
-		sem_unlink(sname);
-	    }
-	    
-	    for (int i=0;i!=common::threads_number;++i) {				
-		sprintf(rname,"FIRE_fr%d:%d",i,pid);		  				
-		sem_unlink(rname);	
-	    }
 
 
 

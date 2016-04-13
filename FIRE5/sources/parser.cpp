@@ -1257,6 +1257,8 @@ file = fopen(filename,"r");
     string database="temp/db";
     
     common::threads_number=0;
+    common::f_queues = 1;   // always one queue inside thread now
+    common::f_number = 0;
     bool started=false;
     if( file == 0 ) {cerr<<"No "<<filename<<", exiting!"<<endl; return 1;}
     char load_string[1000] = "none";
@@ -1305,9 +1307,15 @@ file = fopen(filename,"r");
             str=str.substr(pos);
             s2i(str.data(),common::threads_number);
 	    if (common::sthreads_number==0) common::sthreads_number=common::threads_number;
-            if (common::f_number==0) common::f_number=common::threads_number;
+            if (common::f_number==0) common::f_number=1;  // one per thread
         } else
-        if (str.substr(0,9)=="#sthreads") {
+        if (str.substr(0,8)=="#fnumber") {
+            int pos=8;
+            while(str[pos]==' ') pos++;
+            str=str.substr(pos);
+            s2i(str.data(),common::f_number);
+	} else        
+	if (str.substr(0,9)=="#sthreads") {
             int pos=9;
             while(str[pos]==' ') pos++;
             str=str.substr(pos);
@@ -1318,12 +1326,7 @@ file = fopen(filename,"r");
             while(str[pos]==' ') pos++;
             str=str.substr(pos);
             s2i(str.data(),common::f_number);
-        } else
-        if (str.substr(0,8)=="#fqueues") {
-            int pos=8;
-            while(str[pos]==' ') pos++;
-            str=str.substr(pos);
-            s2i(str.data(),common::f_queues);
+	    common::f_number/=common::threads_number;
         } else
         if (str.substr(0,10)=="#variables") {
             int pos=10;
@@ -1367,15 +1370,45 @@ file = fopen(filename,"r");
                 if(common::threads_number<=0) {cerr<<"No proper #threads setting, exiting"<<endl;return 1;}
 
             if (sector!=0) {
-		common::f_number = common::f_number / common::threads_number;
-	        common::f_queues = 1;
-		common::threads_number = 1;
+		common::threads_number = 1; // only one thread inside
 		if (iniCalc(fermat.c_str(),variables.c_str(),common::f_number)!=0) {cerr<<"Error starting fermat, exiting"<<endl;return 1;}
-	    }
-
+		
+		char sname[20];
+		char rname[20];
+		int pid = (int) getpid();
+		  
             
 	    
-	    switch (common::compressor) {
+	    
+		for (int i=0;i!=common::f_queues;++i) {	
+		    pthread_mutex_init (equation::f_submit_mutex+i, NULL);		                				
+		    sprintf(sname,"FIRE_fs%d:%d",i,pid);				
+		    equation::f_submit_sem[i] = sem_open(sname, O_CREAT|O_EXCL, 0666, 0);
+		}        		
+    
+		for (int i=0;i!=common::threads_number;++i) {	
+		    pthread_mutex_init (equation::f_receive_mutex+i, NULL);		
+		    sprintf(rname,"FIRE_fr%d:%d",i,pid);
+		    equation::f_receive_sem[i] = sem_open(rname, O_CREAT|O_EXCL,0666,0);
+		}
+		
+		for (int i=0;i!=common::f_number;++i) {
+                    paramsF[i].fermat_number=i;
+		    paramsF[i].queue_number=i%common::f_queues;
+                    pthread_create( &(equation::f_threads[i]), NULL, f_worker, (void*) (&(paramsF[i])));
+		}
+		
+	    }
+
+
+	    
+	    
+
+
+           
+                       
+	    
+	   switch (common::compressor) {
 	      case C_SNAPPY: if (sector==0) cout<<"Compressor: snappy"<<endl;
 		break;
 	      case C_ZLIB: if (sector==0) cout<<"Compressor: zlib"<<endl;
@@ -1393,33 +1426,7 @@ file = fopen(filename,"r");
 	        throw 1;
 	    }
 	    
-	    
-	    
-	    char sname[20];
-	    char rname[20];
-	    int pid = (int) getpid();
-                
-            
-	    
-	    
-	    for (int i=0;i!=common::f_queues;++i) {	
-	        pthread_mutex_init (equation::f_submit_mutex+i, NULL);		                				
-		sprintf(sname,"FIRE_fs%d:%d",i,pid);				
-                equation::f_submit_sem[i] = sem_open(sname, O_CREAT|O_EXCL, 0666, 0);
-	    }        		
-    
-	   for (int i=0;i!=common::threads_number;++i) {	
-		pthread_mutex_init (equation::f_receive_mutex+i, NULL);		
-		sprintf(rname,"FIRE_fr%d:%d",i,pid);
-		equation::f_receive_sem[i] = sem_open(rname, O_CREAT|O_EXCL,0666,0);
-	   }
-		
-	   for (int i=0;i!=common::f_number;++i) {
-                    paramsF[i].fermat_number=i;
-		    paramsF[i].queue_number=i%common::f_queues;
-                    pthread_create( &(equation::f_threads[i]), NULL, f_worker, (void*) (&(paramsF[i])));
-           }
-
+           
 
            if (database[database.size()-1]=='/') database=database.substr(0,database.size()-1);
 	   common::path=database+"/";
