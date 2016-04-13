@@ -67,9 +67,13 @@ int main(int argc, char *argv[])
     // output is the returned output path
     if (parse_config((in+".config").c_str(),points,output,sector)!=0) return -1;
 
-    
-    
-    Laporta(thread_number,sector);
+   
+    if (sector>0) // forward    
+	Laporta(thread_number,sector);
+    else if (sector<0)
+	perform_substitution(thread_number,-sector);
+    else // should not be
+      throw 1;
 
     equation::f_stop=true;
 

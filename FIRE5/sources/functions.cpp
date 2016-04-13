@@ -1588,7 +1588,7 @@ void perform_substitution(unsigned short thread_number,unsigned short ssector_nu
                         print_vector(common::sectors.find(common::global_pn)->second[ssector_number]);
                         cout<<"} "<<ssector_number<<" ("<<needed.size()<<" integrals)"<<endl;        
 
-        pass_back(thread_number,needed,NULL,NULL,NULL,NULL,ssector_number);
+        pass_back(0,needed,NULL,NULL,NULL,NULL,ssector_number);
          
         close_database(common::points+ssector_number,ssector_number);
 
@@ -1617,7 +1617,47 @@ void* substitution_thread(void* par)  {
 	timeval start_timeA,stop_timeA;
         gettimeofday(&start_timeA,NULL);
 	
-	perform_substitution(thread_number,test_sector);	
+
+	
+	    pid_t pid = fork();
+	    
+	    if (pid == -1) {
+		cerr<<"Error on fork"<<endl;
+		throw 1;
+	    } else if (pid > 0) {
+	      //signal(SIGPIPE, SIG_IGN);
+		int status;
+
+		pid_t return_value = waitpid(pid, &status, 0);
+
+		if (!WIFEXITED(status)) {
+		    cerr<<"Child exited abnormally"<<endl;
+		    throw 1;
+		}
+	    } else {
+		char *nargv[6];
+		char par0[200];
+		strcpy(par0,(common::FIRE_folder + "FLAME5").c_str());
+		char par1[] = "-c";
+		char par2[200];
+		strcpy(par2,common::config_file.c_str());
+		char par3[10];
+		sprintf(par3,"%d",-test_sector);
+		char par4[10];
+		sprintf(par4,"%d",thread_number);
+		char *par5 = (char*) 0;
+		nargv[0] = par0;
+		nargv[1] = par1;
+		nargv[2] = par2;
+		nargv[3] = par3;
+		nargv[4] = par4;
+		nargv[5] = par5;
+		int rc = execv(par0, nargv);
+		printf ("CHILD LAUNCH ERROR: rc = %d, errno = %d\n", rc, errno);
+		perror("execve");
+		exit(EXIT_SUCCESS);		
+	    }
+	  
 	
 	gettimeofday(&stop_timeA,NULL);	
 	

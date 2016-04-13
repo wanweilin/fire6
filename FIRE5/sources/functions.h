@@ -50,6 +50,7 @@ struct indirect_less
 
 	
 	void Laporta(unsigned short thread_number,unsigned short ssector_number);
+	void perform_substitution(unsigned short thread_number,unsigned short ssector_number);
 
         void Evaluate();
 
