@@ -689,7 +689,9 @@ void finish_sector(set<point> needed_lower_temp,set<unsigned short> set_needed_l
 	    } 
 	    
 	    // INT64_MAX means override anyway
-	    kcdbincrint(common::points[test_sector],"lower_size",10,needed_lower_temp.size(),INT64_MAX);	    	     
+	    kcdbincrint(common::points[test_sector],"lower_size",10,needed_lower_temp.size(),INT64_MAX);
+	    kcdbincrint(common::points[test_sector],"eqs_max",7,common::eqs_max,INT64_MAX);
+	    kcdbincrint(common::points[test_sector],"eqs_cur",7,common::eqs_cur,INT64_MAX);	    	     
 		    	    
 	    close_database(common::points+test_sector,test_sector);
 
@@ -1582,6 +1584,8 @@ void* substitution_thread(void* par)  {
 		  }				
 		  free(points);	      
 		}
+		
+	
 	    
             for (set<unsigned short>::iterator itr=needed_for[test_sector].begin();itr!=needed_for[test_sector].end();++itr) {
                 if (!common::points_open[*itr]) {
@@ -1790,8 +1794,8 @@ void* Laporta_wrapper(void * par) {
 void Evaluate() {
 
 
-
-
+common::eqs_max = 0;
+common::eqs_cur = 0;
 
 
 
@@ -1883,6 +1887,11 @@ threads_running=0;
 		  free(points);	      
 		}
 	    
+	
+		common::eqs_max += kcdbincrint(common::points[test_sector],"eqs_max",7,0,INT64_MIN);
+		common::eqs_cur += kcdbincrint(common::points[test_sector],"eqs_cur",7,0,INT64_MIN);	    	     
+		common::eqs_total = common::eqs_cur;
+	
 		close_database(common::points+test_sector,test_sector);
 	    
 	    } 
