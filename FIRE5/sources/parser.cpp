@@ -1370,9 +1370,10 @@ file = fopen(filename,"r");
 		common::f_number = common::f_number / common::threads_number;
 	        common::f_queues = 1;
 		common::threads_number = 1;
+		if (iniCalc(fermat.c_str(),variables.c_str(),common::f_number)!=0) {cerr<<"Error starting fermat, exiting"<<endl;return 1;}
 	    }
 
-            if (iniCalc(fermat.c_str(),variables.c_str(),common::f_number)!=0) {cerr<<"Error starting fermat, exiting"<<endl;return 1;}
+            
 	    
 	    switch (common::compressor) {
 	      case C_SNAPPY: if (sector==0) cout<<"Compressor: snappy"<<endl;
