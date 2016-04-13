@@ -596,7 +596,7 @@ vector<vector<unsigned int> > under_levels(const unsigned int p0,const unsigned 
 }
 
 // adds encountered masters in a sector to the list
-void mark_master_integrals(point& Corner,const unsigned int pos,const unsigned int neg,set<point>& masters,unsigned short thread_number) {
+void mark_master_integrals(point& Corner,const unsigned int pos,const unsigned int neg,set<point>& masters) {
 
             if ((pos>0) && (neg>0)) {
                 set<point> p_refs=level_points(Corner,pos-1,neg-1);
@@ -702,7 +702,12 @@ void finish_sector(set<point> needed_lower_temp,set<unsigned short> set_needed_l
 	    double thread_time_here=((double)round(thread_time/1000))/1000;
 
 	    cout<<"Fermat/total reduction time in sector "<<test_sector<<": "<<c_time_here<<"/"<<thread_time_here<<endl;
-	    
+	    process_mem_usage(true);
+	    cout<<"Memory usage by sector "<<test_sector<<" (virtual|resident): ";   
+	    print_memory(max_vsize,0);
+	    cout<<" | ";
+	    print_memory(max_rss,1);
+	    cout<<endl;
 	    //set_needed_lower_sector is not currently used, but it could be another entry !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 	    
 }	    
@@ -717,6 +722,8 @@ void finish_sector(set<point> needed_lower_temp,set<unsigned short> set_needed_l
 
 void Laporta(unsigned short thread_number,unsigned short ssector_number) {
 
+  
+	//  thread number is now purely for printing information
 	common::c_time = 0; // track fermat
 	gettimeofday(&thread_start_time,NULL); // laporta in sector
 	open_database(common::points+ssector_number,common::msiz,ssector_number);	
@@ -1007,7 +1014,7 @@ map<pair<unsigned short,unsigned short>,pair<vector<t_index>,vector<pair<vector<
                 local_coeffs.clear();
                 for (map<vector<t_index>,string>::iterator i3=new_local_coeffs.begin();i3!=new_local_coeffs.end();++i3) {
                     string &ss=i3->second;
-                    calc_wrapper(ss,thread_number);
+                    calc_wrapper(ss,0); // thread_number was here, but currently we use one queue in Laporta
                     if (ss!="0") {
                         local_coeffs.insert(*i3);
                     }
@@ -1021,7 +1028,7 @@ map<pair<unsigned short,unsigned short>,pair<vector<t_index>,vector<pair<vector<
 
             for (map<vector<t_index>,string>::iterator local_coeffs_itr=local_coeffs.begin();local_coeffs_itr!=local_coeffs.end();++local_coeffs_itr) {
                 string &ss=local_coeffs_itr->second;
-                //calc_wrapper(ss,thread_number);
+                
                 if (ss!="0") {
                     point new_p=point_reference(local_coeffs_itr->first);
                     if (new_p==point()) continue;
@@ -1115,7 +1122,7 @@ map<pair<unsigned short,unsigned short>,pair<vector<t_index>,vector<pair<vector<
     map<pair<unsigned short,vector<t_index> >,vector<pair<pair<pair<string,vector<vector<t_index> > > ,vector<vector<t_index> > >,pair<vector<t_index>,vector<vector<t_index> > > > > >::iterator bitr=common::sbases.find(pair<unsigned short,vector<t_index> >(common::global_pn,sector(c)));
     if ((bitr!=common::sbases.end()) && (!((bitr->second).empty()))) {
 //    if (false) {
-        if (common::threads_number!=1) cout<<"Thread "<<thread_number<<": ";
+        cout<<"Thread "<<thread_number<<": ";
         cout<<"S-basis found."<<endl;
         vector<pair<pair<pair<string,vector<vector<t_index> > > ,vector<vector<t_index> > >,pair<vector<t_index>,vector<vector<t_index> > > > >& basis=bitr->second;
         vector<string> ss;
@@ -1185,7 +1192,7 @@ map<pair<unsigned short,unsigned short>,pair<vector<t_index>,vector<pair<vector<
                     for (int j=0;j!=y.size();++j) diff.push_back(y[j]-h[j]);
                     string sr1;
                     vector<point> mr1;
-                    apply(s,m,diff,ssector,sr1,mr1,false,thread_number);
+                    apply(s,m,diff,ssector,sr1,mr1,false,0); // thread_number was here, but currently we use one queue in Laporta
 
                     if ((mr1.empty()) || (mr1[mr1.size()-1]!=p)) {
                         continue;
@@ -1230,7 +1237,7 @@ map<pair<unsigned short,unsigned short>,pair<vector<t_index>,vector<pair<vector<
     set<vector<unsigned int>,level_smaller> levels;
     for (set<vector<unsigned int> >::iterator itr=input_levels.begin();itr!=input_levels.end();++itr) {
 
-  //      cout<<"Thread "<<thread_number<<": "<<(*itr)[0]<<"-"<<(*itr)[1]<<endl;
+  
         vector<vector<unsigned int> > here_levels=under_levels((*itr)[0],(*itr)[1]);
         for (vector<vector<unsigned int> >::iterator litr=here_levels.begin();litr!=here_levels.end();++litr) {
             vector<unsigned int> current_level=*litr;
@@ -1278,7 +1285,7 @@ map<pair<unsigned short,unsigned short>,pair<vector<t_index>,vector<pair<vector<
 
         
 
-        if (common::threads_number!=1) cout<<"Thread "<<thread_number<<": ";
+        cout<<"Thread "<<thread_number<<": ";
         for (set<vector<unsigned int> >::const_iterator litr=current_levels.begin();litr!=current_levels.end();++litr) {
             vector<unsigned int> current_level=*litr;
             cout<<"("<<current_level[0]<<","<<current_level[1]<<") ";
@@ -1295,7 +1302,7 @@ map<pair<unsigned short,unsigned short>,pair<vector<t_index>,vector<pair<vector<
 
         for (set<vector<unsigned int> >::const_iterator litr=current_levels.begin();litr!=current_levels.end();++litr)  {
             vector<unsigned int> current_level=*litr;
-            generate_ibps(Corner,current_level[0],current_level[1],eqs,thread_number);
+            generate_ibps(Corner,current_level[0],current_level[1],eqs,0); // thread_number was here, but currently we use one queue in Laporta
         }
 
 
@@ -1309,12 +1316,12 @@ map<pair<unsigned short,unsigned short>,pair<vector<t_index>,vector<pair<vector<
                 bool has_high;
                 set<point,indirect_more> current_set=expressed_by(needed,masters,true,&Corner,&has_high);
                 if (!(has_high)) {eq_free(current);continue;}
-                pass_back(thread_number,current_set,&Corner,&virts_number,&ivpl,&ivpl_counter);
+                pass_back(0,current_set,&Corner,&virts_number,&ivpl,&ivpl_counter); // thread_number was here, but currently we use one queue in Laporta
                     string s;
                     vector<point> m;
                     eq_get(current,s,m);
                 bool changed=false;
-                point after=apply_table(thread_number,s,m,&changed,&Corner,NULL,&virts_number,&ivpl,&ivpl_counter);
+                point after=apply_table(0,s,m,&changed,&Corner,NULL,&virts_number,&ivpl,&ivpl_counter); // thread_number was here, but currently we use one queue in Laporta
                 if ((after!=point()) && ((Corner)<=(after))) {
                     p_set(after,s,m,sector_level);
                 }
@@ -1330,7 +1337,7 @@ map<pair<unsigned short,unsigned short>,pair<vector<t_index>,vector<pair<vector<
             gettimeofday(&stop_time,NULL);
             timeval diff_time;
             timeval_subtract(&diff_time,&stop_time,&start_time);
-            if (common::threads_number!=1) cout<<"Thread "<<thread_number<<": ";
+            cout<<"Thread "<<thread_number<<": ";
             cout<<"Equations: "<<eqs.size()<<", ";
             cout<<"reduction time: "<<(double)diff_time.tv_sec+((double)diff_time.tv_usec/1000000.0)<<endl;
             eqs.clear();
@@ -1345,7 +1352,7 @@ map<pair<unsigned short,unsigned short>,pair<vector<t_index>,vector<pair<vector<
 	
 		kcdbset(common::points[ssector_number],buf,strlen(buf),"True",4);		
 
-		mark_master_integrals(Corner,current_level[0],current_level[1],masters,thread_number);
+		mark_master_integrals(Corner,current_level[0],current_level[1],masters);
             }
 
                 ivpl.clear();
@@ -1383,7 +1390,7 @@ map<pair<unsigned short,unsigned short>,pair<vector<t_index>,vector<pair<vector<
                             }
                         } else {
 
-                                if (common::threads_number!=1) cout<<"Thread "<<thread_number<<": ";
+                                cout<<"Thread "<<thread_number<<": ";
                                 cout<<"New master integral: "<<((p))<<endl;
 				vector<point> m;
 				string s;
@@ -1404,7 +1411,7 @@ map<pair<unsigned short,unsigned short>,pair<vector<t_index>,vector<pair<vector<
     }
 
 
-            if (common::threads_number!=1) cout<<"Thread "<<thread_number<<": ";
+            cout<<"Thread "<<thread_number<<": ";
             cout<<"FAILED TO RESOLVE ALL INTEGRALS, STARTING NEW PASS."<<endl;
 
             ivpl.clear();
@@ -1453,7 +1460,7 @@ void clear_sector(unsigned short sn,set<point,indirect_more>* ivpl) {
 			    else
 			      cout<<"Database "<<sn<<" has size "<<GBsize(realsize(common::points[sn]))<<" and "<<records2<<" entries (log = "<<records2log<<")"<<endl;
 
-			    process_mem_usage(true);
+
   if (ivpl!=NULL) {
 
                         kyotocabinet::PolyDB* pdb = (kyotocabinet::PolyDB*)common::points[sn];
@@ -1711,7 +1718,7 @@ void* Laporta_wrapper(void * par) {
 	    timeval start_timeA,stop_timeA;
 	    gettimeofday(&start_timeA,NULL);	    	    
 
-	if (true) {
+
 	    pid_t pid = fork();
 	    
 	    if (pid == -1) {
@@ -1728,7 +1735,7 @@ void* Laporta_wrapper(void * par) {
 		    throw 1;
 		}
 	    } else {
-		char *nargv[5];
+		char *nargv[6];
 		char par0[200];
 		strcpy(par0,(common::FIRE_folder + "FLAME5").c_str());
 		char par1[] = "-c";
@@ -1736,22 +1743,22 @@ void* Laporta_wrapper(void * par) {
 		strcpy(par2,common::config_file.c_str());
 		char par3[10];
 		sprintf(par3,"%d",test_sector);
-		char *par4 = (char*) 0;
+		char par4[10];
+		sprintf(par4,"%d",thread_ready);
+		char *par5 = (char*) 0;
 		nargv[0] = par0;
 		nargv[1] = par1;
 		nargv[2] = par2;
 		nargv[3] = par3;
 		nargv[4] = par4;
+		nargv[5] = par5;
 		int rc = execv(par0, nargv);
 		printf ("CHILD LAUNCH ERROR: rc = %d, errno = %d\n", rc, errno);
 		perror("execve");
 		exit(EXIT_SUCCESS);		
 	    }
 	  
-	}
-	    
-	 else   Laporta(thread_ready,test_sector);
-	    
+
 	 
 
 	 
@@ -1786,7 +1793,7 @@ void Evaluate() {
 
 
 
-process_mem_usage();
+
 
 
 int last_level=common::max_level;
@@ -1900,7 +1907,6 @@ threads_running=0;
 
 
         cout<<"FINISHED LEVEL "<<last_level<<endl;
-        process_mem_usage();
         
        
 
@@ -2017,9 +2023,9 @@ cout<<"Total time: "<<((stop_time.tv_sec-start_time.tv_sec)+(double)(stop_time.t
 cout<<"Substitution time: "<<((stop_time.tv_sec-subst_time.tv_sec)+(double)(stop_time.tv_usec-subst_time.tv_usec)/1000000.0)<<endl;
 cout<<"Thread time: "<< thread_time_here<<endl;
 cout<<"Points with eqs (max|total): "<<common::eqs_max<<" | "<<common::eqs_total<<endl;
-//process_mem_usage();
 
-  cout<<"Maximal memory (virtual|resident): ";   
+//process_mem_usage();
+  cout<<"Maximal memory by the main process (virtual|resident): ";   
    print_memory(max_vsize,0);
    cout<<" | ";
    print_memory(max_rss,1);

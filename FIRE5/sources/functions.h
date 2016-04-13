@@ -59,7 +59,7 @@ struct indirect_less
 
         set<point> level_points(point&,const unsigned int,const unsigned int);
         void generate_ibps(point&,const unsigned int,const unsigned int,vector<equation* >&,unsigned short thread_number);
-        void mark_master_integrals(point&,const unsigned int,const unsigned int,set<point>& masters,unsigned short thread_number);
+        void mark_master_integrals(point&,const unsigned int,const unsigned int,set<point>& masters);
         vector<vector<unsigned int> > under_levels(const unsigned int, const unsigned int);
         vector<unsigned int> needed_level(const unsigned int, const unsigned int);
 

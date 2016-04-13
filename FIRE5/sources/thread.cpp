@@ -46,7 +46,7 @@ int main(int argc, char *argv[])
         in=(string)argv[2];
     }
 
-    if (argc<4) {
+    if (argc<5) {
       cerr<<"Incorrect arguments"<<endl;
       return 1;
     }
@@ -54,7 +54,10 @@ int main(int argc, char *argv[])
     int sector;
     s2i(argv[3],sector);
     
-
+    int thread_number;
+    s2i(argv[4],thread_number);
+    
+    
     set<point,indirect_more> points;
 
     string output;
@@ -70,7 +73,7 @@ int main(int argc, char *argv[])
     // bucket&???????
 
     
-    Laporta(0,sector);
+    Laporta(thread_number,sector);
 
     equation::f_stop=true;
 
