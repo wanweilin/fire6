@@ -7,6 +7,7 @@
 
 string common::FIRE_folder;
 string common::config_file;
+unsigned short equation::fixed_database_sector = 0;
 
 //main
 int main(int argc, char *argv[])
