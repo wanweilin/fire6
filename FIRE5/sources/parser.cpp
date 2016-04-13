@@ -578,6 +578,7 @@ bool add_rules(const char* c) {
         str="";
 
 	
+	
    set<point> masters;	 // used only here for output
 	
     int rule_counter=0;
@@ -686,22 +687,27 @@ bool add_rules(const char* c) {
 
 
                 for(vector<pair<point,string> >::iterator read=mon.begin();read!=mon.end();++read) {
-                    coeff+=read->second;
+		    string coeff2 = "";
+                    coeff2+=read->second;
                     vector<pair<point,string> >::iterator read2=read;
                     read2++;
                     while ((read2!=mon.end()) && (read2->first==read->first)) {
-                        coeff+="+("+read2->second+")";
+                        coeff2+="+("+read2->second+")";
                         read2++;
                     }
                     read2--;
                     read=read2;
-                    coeff+="|";
-                    mr1.push_back(read->first);
+		    coeff2 = calc(coeff2.c_str(),0);
+		    if (!(coeff2=="0")) {
+		      coeff+=coeff2;
+		      coeff+="|";
+		      mr1.push_back(read->first);
+		    }
                 }
                 mr1.push_back(p);
                 coeff=coeff+"-1|";
 
-                normalize(coeff,mr1,0);
+                //normalize(coeff,mr1,0);
 
 		open_database(common::points+p.s_number(),common::msiz,p.s_number(),false);
                 p_set(p,coeff,mr1,255);
@@ -1550,7 +1556,9 @@ file = fopen(filename,"r");
 		    tmp = folder+str;
 		    r = tmp.data();
 		  }
+		  if (iniCalc(fermat.c_str(),variables.c_str(),1)!=0) {cerr<<"Error starting fermat, exiting"<<endl;return 1;}
 		  if (!add_rules(r)) return 1;
+		  closeCalc();
 		  loaded_rules = true;
 		}
             }
