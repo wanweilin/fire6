@@ -56,10 +56,10 @@ void eq_get(const equation*,string&,vector<point>&);
 void eq_set(equation*,const string&,const vector<point>&);
 
 
-bool p_is_empty(point);
-void p_get(point,string&,vector<point>&);
-void p_set(point,const string&,const vector<point>&,unsigned char level);  // we will be storing the level, we need it up to
-vector<point> p_get_monoms(point);
+bool p_is_empty(point,unsigned short sector = 0);
+void p_get(point,string&,vector<point>&,unsigned short sector = 0);
+void p_set(point,const string&,const vector<point>&,unsigned char level,unsigned short sector = 0);  // we will be storing the level, we need it up to
+vector<point> p_get_monoms(point,unsigned short sector = 0);
 
 
 bool Sort6(const pair<point,string>& lhs, const pair<point,string>& rhs);
