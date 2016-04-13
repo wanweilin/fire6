@@ -109,6 +109,11 @@ for (map<unsigned short,set<point> >::iterator itr=needed.begin();itr!=needed.en
 if (!points.empty()) Evaluate();
 
 
+equation::f_stop=true;
+
+for (int i=0;i!=common::f_number;++i) sem_post(equation::f_submit_sem[i%common::f_queues]);
+for (int i=0;i!=common::f_number;++i) pthread_join( equation::f_threads[i], NULL);
+
 set<point,indirect_more> masters;
 
 

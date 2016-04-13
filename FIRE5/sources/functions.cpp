@@ -672,6 +672,9 @@ void add_needed(map<unsigned short,set<point> >& needed_lower,point p) {
 }
      
      
+timeval thread_start_time,thread_stop_time;
+        
+     
 void finish_sector(set<point> needed_lower_temp,set<unsigned short> set_needed_lower_sector,unsigned short test_sector) {
 	  if (needed_lower_temp.size()>0) {
 	      point *points=(point *)malloc(sizeof(point)*needed_lower_temp.size());
@@ -690,6 +693,16 @@ void finish_sector(set<point> needed_lower_temp,set<unsigned short> set_needed_l
 		    	    
 	    close_database(common::points+test_sector,test_sector);
 
+	    double c_time_here=((double)round(common::c_time/1000))/1000;
+	    
+	    
+	    gettimeofday(&thread_stop_time,NULL);     
+	    
+	    int64_t thread_time = 1000000*(thread_stop_time.tv_sec-thread_start_time.tv_sec)+(thread_stop_time.tv_usec-thread_start_time.tv_usec);
+	    double thread_time_here=((double)round(thread_time/1000))/1000;
+
+	    cout<<"Fermat/total reduction time in sector "<<test_sector<<": "<<c_time_here<<"/"<<thread_time_here<<endl;
+	    
 	    //set_needed_lower_sector is not currently used, but it could be another entry !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 	    
 }	    
@@ -704,6 +717,8 @@ void finish_sector(set<point> needed_lower_temp,set<unsigned short> set_needed_l
 
 void Laporta(unsigned short thread_number,unsigned short ssector_number) {
 
+	common::c_time = 0; // track fermat
+	gettimeofday(&thread_start_time,NULL); // laporta in sector
 	open_database(common::points+ssector_number,common::msiz,ssector_number);	
 	set<point> set_needed_lower;
 	set<unsigned short> set_needed_lower_sector;
@@ -1776,8 +1791,6 @@ process_mem_usage();
 
 int last_level=common::max_level;
 
-double start=clock();
-
 
 //double u=0;
   timeval start_time,subst_time,stop_time;
@@ -1995,7 +2008,6 @@ gettimeofday(&stop_time,NULL);
 
 
 double thread_time_here=((double)round(common::thread_time/1000))/1000;
-double c_time_here=((double)round(common::c_time/1000))/1000;
 
 
 
@@ -2003,10 +2015,7 @@ cout<<"STATISTICS"<<endl;
 
 cout<<"Total time: "<<((stop_time.tv_sec-start_time.tv_sec)+(double)(stop_time.tv_usec-start_time.tv_usec)/1000000.0)<<endl;
 cout<<"Substitution time: "<<((stop_time.tv_sec-subst_time.tv_sec)+(double)(stop_time.tv_usec-subst_time.tv_usec)/1000000.0)<<endl;
-cout<<"Clock time: "<<(double)(clock()-start)/CLOCKS_PER_SEC<<endl;
-
-cout<<"Fermat time: "<<c_time_here<<endl;
-cout<<"Non-fermat time: "<< thread_time_here<<endl;
+cout<<"Thread time: "<< thread_time_here<<endl;
 cout<<"Points with eqs (max|total): "<<common::eqs_max<<" | "<<common::eqs_total<<endl;
 //process_mem_usage();
 
@@ -2021,10 +2030,7 @@ cout<<"Maximum total size of databases: "<<GBsize(total_size)<<endl;
 }
 
 
-equation::f_stop=true;
 
-for (int i=0;i!=common::f_number;++i) sem_post(equation::f_submit_sem[i%common::f_queues]);
-for (int i=0;i!=common::f_number;++i) pthread_join( equation::f_threads[i], NULL);
 
 
 
