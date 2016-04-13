@@ -364,14 +364,14 @@ for (int thread_number=0;thread_number!=g_fermatExecNum;++thread_number) {
 
 
 
-
-   if(startGuard()){/*Something is wrong, die*/
+/*Something is wrong, die*/
+   /*if(startGuard()){
        for (int thread_number=0;thread_number!=g_fermatExecNum;++thread_number) {
             kill(g_childpid[thread_number],SIGKILL);
             waitpid(g_childpid[thread_number],NULL,0);
        }
       return -1;
-   }
+   }*/
    return 0;
 }/*initCalc*/
 

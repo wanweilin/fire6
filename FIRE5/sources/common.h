@@ -246,6 +246,8 @@ private:
     // folder with input and output
     static string FIRE_folder;
 
+    static string config_file;
+    
     // database tuning
     static int msiz;
 

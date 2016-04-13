@@ -28,6 +28,7 @@ void p_get_temp(point p,string &s,vector<point> &v) {
 }
 
 string common::FIRE_folder;
+string common::config_file;
 
 
 //main
@@ -59,7 +60,6 @@ if (srun[0]=='/') {  // running with full path
     common::FIRE_folder=scurrent+"/"+srun;
 }
 
-
 for (int i=0;i!=MAX_IND+1;++i) common::points_open[i]=false;
 
 if (sizeof(point)!=24) {
@@ -71,6 +71,7 @@ if (sizeof(point)!=24) {
     string in=(string)argv[0];
     if ((argc>1) && (((string)argv[1])=="-c")) {
         in=(string)argv[2];
+	common::config_file=in;
     }
 
 

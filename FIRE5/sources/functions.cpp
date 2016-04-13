@@ -6,7 +6,7 @@
 #include "common.h"
 #include "parser.h"
 #include <sys/stat.h>
-
+#include <sys/wait.h>
 
 uint64_t total_size=0;
 // counting database size
@@ -1696,8 +1696,50 @@ void* Laporta_wrapper(void * par) {
 	    timeval start_timeA,stop_timeA;
 	    gettimeofday(&start_timeA,NULL);	    	    
 
-	    Laporta(thread_ready,test_sector);
+	if (true) {
+	    pid_t pid = fork();
 	    
+	    if (pid == -1) {
+		cerr<<"Error on fork"<<endl;
+		throw 1;
+	    } else if (pid > 0) {
+	      //signal(SIGPIPE, SIG_IGN);
+		int status;
+
+		pid_t return_value = waitpid(pid, &status, 0);
+
+		if (!WIFEXITED(status)) {
+		    cerr<<"Child exited abnormally"<<endl;
+		    throw 1;
+		}
+	    } else {
+		char *nargv[5];
+		char par0[200];
+		strcpy(par0,(common::FIRE_folder + "FLAME5").c_str());
+		char par1[] = "-c";
+		char par2[200];
+		strcpy(par2,common::config_file.c_str());
+		char par3[10];
+		sprintf(par3,"%d",test_sector);
+		char *par4 = (char*) 0;
+		nargv[0] = par0;
+		nargv[1] = par1;
+		nargv[2] = par2;
+		nargv[3] = par3;
+		nargv[4] = par4;
+		int rc = execv(par0, nargv);
+		printf ("CHILD LAUNCH ERROR: rc = %d, errno = %d\n", rc, errno);
+		perror("execve");
+		exit(EXIT_SUCCESS);		
+	    }
+	  
+	}
+	    
+	 else   Laporta(thread_ready,test_sector);
+	    
+	 
+
+	 
 	    gettimeofday(&stop_timeA,NULL);
 
 	    __sync_fetch_and_add_8(&common::thread_time,1000000*(stop_timeA.tv_sec-start_timeA.tv_sec)+(stop_timeA.tv_usec-start_timeA.tv_usec));

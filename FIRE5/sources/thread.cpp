@@ -6,7 +6,7 @@
 #include "functions.h"
 
 string common::FIRE_folder;
-
+string common::config_file;
 
 //main
 int main(int argc, char *argv[])
@@ -46,7 +46,10 @@ int main(int argc, char *argv[])
         in=(string)argv[2];
     }
 
-    if (argc<4) return 1;
+    if (argc<4) {
+      cerr<<"Incorrect arguments"<<endl;
+      return 1;
+    }
     
     int sector;
     s2i(argv[3],sector);
@@ -69,6 +72,8 @@ int main(int argc, char *argv[])
     
     Laporta(0,sector);
 
+    
+    
     // clean up semaphores
     char sname[20];
     char rname[20];
@@ -85,7 +90,6 @@ int main(int argc, char *argv[])
 	sprintf(rname,"FIRE_fr%d:%d",i,pid);
 	sem_unlink(rname);      
     }
-
 
 
     return 0;
