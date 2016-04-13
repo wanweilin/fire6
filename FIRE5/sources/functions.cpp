@@ -1552,33 +1552,13 @@ if (!common::memory_db)                                        hdb->defrag(0);
 
 }
 
-/* substitution in a sector at the backward stage
- */
-void* substitution_thread(void* par)  {
-    unsigned short thread_number=((unsigned short *) par)[0];
-    
-    
-    
-    int test_sector;
-    while (true) {
-        pthread_mutex_lock(&substitution_mutex);
-            if (static_needed_sectors_itr==static_needed_sectors.end()) break;
-            test_sector=*static_needed_sectors_itr;
-            static_needed_sectors_itr++;	    
-	    
-	    open_database(common::points+test_sector,common::msiz,test_sector);
-                
-	    total_size += realsize(common::points[test_sector]);
+void perform_substitution(unsigned short thread_number,unsigned short ssector_number) {
+  
+  
+        
 
-        pthread_mutex_unlock(&substitution_mutex);
-
-
-
-
-
-
-        unsigned short ssector_number=test_sector;
-
+	open_database(common::points+ssector_number,common::msiz,ssector_number);
+	
         kyotocabinet::PolyDB* pdb = (kyotocabinet::PolyDB*)common::points[ssector_number];
         class VisitorImpl : public kyotocabinet::DB::Visitor {
             // call back function for an existing record
@@ -1603,32 +1583,48 @@ void* substitution_thread(void* par)  {
         }
         set<point,indirect_more>&needed=visitor.s;
 
-        if (common::threads_number!=1) cout<<"THREAD "<<thread_number<<": ";
+        cout<<"THREAD "<<thread_number<<": ";
         cout<<"Substituting in {"<<common::global_pn<<",";
                         print_vector(common::sectors.find(common::global_pn)->second[ssector_number]);
-                        cout<<"} "<<ssector_number<<" ("<<needed.size()<<" integrals)"<<endl;
+                        cout<<"} "<<ssector_number<<" ("<<needed.size()<<" integrals)"<<endl;        
 
+        pass_back(thread_number,needed,NULL,NULL,NULL,NULL,ssector_number);
+         
+        close_database(common::points+ssector_number,ssector_number);
 
-        timeval start_timeA,stop_timeA;
-        gettimeofday(&start_timeA,NULL);
-
-
-        pass_back(thread_number,needed,NULL,NULL,NULL,NULL,test_sector);
-
-        gettimeofday(&stop_timeA,NULL);
-
-        __sync_fetch_and_add_8(&common::thread_time,1000000*(stop_timeA.tv_sec-start_timeA.tv_sec)+(stop_timeA.tv_usec-start_timeA.tv_usec));
+	cout<<"THREAD "<<thread_number<<": done"<<endl;
+  
+  
+}
 
 
 
+/* substitution thread in a sector at the backward stage
+ */
+void* substitution_thread(void* par)  {
+    unsigned short thread_number=((unsigned short *) par)[0];
+    
+    
+    
+    int test_sector;
+    while (true) {
         pthread_mutex_lock(&substitution_mutex);
-            __sync_fetch_and_add(&total_substituted,needed.size());
+            if (static_needed_sectors_itr==static_needed_sectors.end()) break;
+            test_sector=*static_needed_sectors_itr;
+            static_needed_sectors_itr++;	    
+	pthread_mutex_unlock(&substitution_mutex);
+	
+	timeval start_timeA,stop_timeA;
+        gettimeofday(&start_timeA,NULL);
+	
+	perform_substitution(thread_number,test_sector);	
+	
+	gettimeofday(&stop_timeA,NULL);	
+	
+	 __sync_fetch_and_add_8(&common::thread_time,1000000*(stop_timeA.tv_sec-start_timeA.tv_sec)+(stop_timeA.tv_usec-start_timeA.tv_usec));
 
-            close_database(common::points+ssector_number,ssector_number);
-
-        pthread_mutex_unlock(&substitution_mutex);
-
-        if (common::threads_number!=1) cout<<"THREAD "<<thread_number<<": done"<<endl;
+	
+        
 
     }
     pthread_mutex_unlock(&substitution_mutex);
@@ -1934,6 +1930,8 @@ if (not common::only_masters) {
 	      unsigned short test_sector=*static_needed_sectors_itr;
             
 	      open_database(common::points+test_sector,common::msiz,test_sector);
+	      
+	      __sync_fetch_and_add(&total_substituted,kcdbcount(common::points[test_sector]));
             
 	      map<unsigned short,set<point> > needed_lower;	    	      
 	    
@@ -1956,7 +1954,9 @@ if (not common::only_masters) {
 	
 	      // we are moving entries from lower database to higher
 	      for (map<unsigned short,set<point> > ::iterator itr=needed_lower.begin();itr!=needed_lower.end();++itr) {
-                    open_database(common::points+itr->first,common::msiz,itr->first);
+                    open_database(common::points+itr->first,common::msiz,itr->first);		    		    
+		    
+		    total_size += realsize(common::points[test_sector]);    
 		    for (set<point>::iterator pitr = itr->second.begin(); pitr != itr->second.end();++pitr) {
 		        size_t size;
 			point p = *pitr;
