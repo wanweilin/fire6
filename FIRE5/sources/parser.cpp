@@ -697,7 +697,10 @@ bool add_rules(const char* c) {
                     }
                     read2--;
                     read=read2;
+		   // cout<<"?"<<coeff2<<endl;
+		    coeff2.erase(std::remove(coeff2.begin(), coeff2.end(), ' '), coeff2.end());
 		    coeff2 = calc(coeff2.c_str(),0);
+		   // cout<<"!"<<coeff2<<endl;
 		    if (!(coeff2=="0")) {
 		      coeff+=coeff2;
 		      coeff+="|";
