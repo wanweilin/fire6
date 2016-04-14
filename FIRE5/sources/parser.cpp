@@ -1611,6 +1611,7 @@ file = fopen(filename,"r");
             }
 // parse preferred right here
             if ((str.substr(0,9)=="#prefered") || (str.substr(0,10)=="#preferred")) {
+	      if (sector >= 0) { // on main for rules and in Laporta. it is needed for points creation
 		if (loaded_rules) {
 		    cout<<"List of preferred master-integrals should be loaded before rules!";
 		    return 1;
@@ -1661,6 +1662,7 @@ file = fopen(filename,"r");
                     if(all[move]!=',') throw 1;
                     move++;
                 }
+	      }
             }
 // parse integrals right here            
             if (str.substr(0,10)=="#integrals") {
