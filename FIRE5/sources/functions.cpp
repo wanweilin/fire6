@@ -885,7 +885,7 @@ void Laporta(unsigned short thread_number,unsigned short ssector_number) {
                     }  // substituted all terms, joining equal
                     for (map<vector<t_index>,string>::iterator local_coeffs_itr=local_coeffs.begin();local_coeffs_itr!=local_coeffs.end();++local_coeffs_itr) {
                         string &ss=local_coeffs_itr->second;
-                        calc_wrapper(ss,thread_number);
+                        calc_wrapper(ss,0);   // we are not using thread number here
                         if (ss!="0") {
                             point new_p=point_reference(local_coeffs_itr->first);
                             if (new_p==point()) continue;
@@ -1905,7 +1905,7 @@ threads_running=0;
 		string s="";
 		vector<point> m;
 		for (set<point>::iterator itr2 = itr->second.begin(); itr2 != itr->second.end(); ++itr2) {
-		    p_set(*itr2,s,m,last_level); 	    
+		    p_set(*itr2,s,m,last_level);	    
 		}      
 		close_database(common::points+(itr->first),(itr->first));
 	      
