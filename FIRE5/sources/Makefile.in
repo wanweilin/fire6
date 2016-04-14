@@ -12,13 +12,15 @@ endif
 
 
 
+OBJ = point.o equation.o functions.o gateToFermat.o common.o parser.o
 
+default: FIRE5 FLAME5
 
-OBJ = main.o point.o equation.o functions.o gateToFermat.o common.o parser.o
+FIRE5: $(OBJ) main.o
+	${CC} $(OBJ) main.o ${LFLAGS} -o FIRE5
 
-
-FIRE5: $(OBJ)
-	${CC} $(OBJ)  ${LFLAGS}  -o FIRE5
+FLAME5: $(OBJ) thread.o
+	${CC} $(OBJ) thread.o ${LFLAGS} -o FLAME5
 
 .cpp.o:
 	${CC} ${CFLAGS} ${INCDIR} -c $<
