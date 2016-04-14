@@ -746,6 +746,7 @@ void Laporta(unsigned short thread_number,unsigned short ssector_number) {
         class VisitorImpl : public kyotocabinet::DB::Visitor {
               // call back function for an existing record
               const char* visit_full(const char* kbuf, size_t ksiz, const char* vbuf, size_t vsiz, size_t *sp) {
+		     if (ksiz<24) return NOP;
                      point test= *((point *) kbuf);
 		     needed.insert(test);
 		     return NOP;
@@ -814,11 +815,11 @@ void Laporta(unsigned short thread_number,unsigned short ssector_number) {
 
 
 
-if (common::threads_number==1) {
+
         cout<<"Working in {"<<common::global_pn<<",";
         print_vector(ssector);
         cout<<"} "<<sector_number(ssector)<<endl;
-}
+
 
 
 
