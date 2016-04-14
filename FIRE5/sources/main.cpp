@@ -94,7 +94,7 @@ for (map<unsigned short,set<point> >::iterator itr=needed.begin();itr!=needed.en
       string s="";
       vector<point> m;
 	  for (set<point>::iterator itr2 = itr->second.begin(); itr2 != itr->second.end(); ++itr2) {
-	    p_set(*itr2,s,m,255); 	    
+	    p_set(*itr2,s,m,254); 	    
 	  }      
       close_database(common::points+(itr->first),(itr->first));
 }

@@ -710,7 +710,7 @@ bool add_rules(const char* c) {
                 //normalize(coeff,mr1,0);
 
 		open_database(common::points+p.s_number(),common::msiz,p.s_number(),false);
-                p_set(p,coeff,mr1,255);
+                p_set(p,coeff,mr1,254);
 		close_database(common::points+p.s_number(),p.s_number());
 
                 //point::shift=1;

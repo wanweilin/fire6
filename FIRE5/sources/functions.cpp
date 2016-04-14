@@ -605,6 +605,9 @@ void mark_master_integrals(point& Corner,const unsigned int pos,const unsigned i
                     if ((p_is_empty(*pitr)) && (masters.find(*pitr)==masters.end())) {
 
                         masters.insert(*pitr);
+			vector<point> m;
+			string s;
+			p_set(*pitr,s,m,255);
                     }
                 }
             }
@@ -754,6 +757,7 @@ void Laporta(unsigned short thread_number,unsigned short ssector_number) {
                      point test= *((point *) kbuf);
 		     if ((test.virt()) || (test.s_number()!=sector)) return NOP;
 		     needed.insert(test);
+		     if (((unsigned char *)vbuf)[2]==255) masters.insert(test);
 		     //cout<<test<<endl;
 		     return NOP;
                }
@@ -763,6 +767,7 @@ void Laporta(unsigned short thread_number,unsigned short ssector_number) {
                }
 	       public:                                            
                   set<point> needed;
+		  set<point> masters;
 		  unsigned short sector;
          } visitor;
 
@@ -776,7 +781,7 @@ void Laporta(unsigned short thread_number,unsigned short ssector_number) {
 	 set<point>* needed = &visitor.needed;
 	
 	
-        set<point> masters;
+        set<point> masters = visitor.masters;
 
         vector<t_index> c=corner(ssector);
 

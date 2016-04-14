@@ -134,6 +134,11 @@ void p_get(point p,string& s,vector<point>& m,unsigned short fixed_database_sect
   
 }
 
+// the stored level
+// 255 is master
+// 254 is absolutely needed
+
+
 // set monoms and coefficients for a point (Feynman integral). database access used
 void p_set(point p,const string& s,const vector<point>& m,unsigned char level,unsigned short fixed_database_sector) {
     
@@ -141,7 +146,7 @@ void p_set(point p,const string& s,const vector<point>& m,unsigned char level,un
   
             char* buf=(char *)malloc(3+(m.size()*sizeof(point))+s.size()+1);
             unsigned int i=0;
-            ((unsigned int*)buf)[0]=m.size();
+            ((unsigned short*)buf)[0]=m.size();
             for(vector<point>::const_iterator itr=m.begin();itr!=m.end();++itr) {((point *)(buf+3))[i]=*itr;++i;}
             if ((m.size()!=0) && (p!=m.back())) {
                 cerr<<"p_set error"<<endl;
