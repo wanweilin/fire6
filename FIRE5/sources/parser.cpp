@@ -732,7 +732,7 @@ bool add_rules(const char* c) {
 
 
 // parser of start or sbases file
-bool add_problem(const unsigned short i,const char* cc) {
+bool add_problem(const unsigned short i,const char* cc,unsigned short sector) {
 
 
       common::global_pn=i;
@@ -810,6 +810,7 @@ int dimension;
             }
             found=str.find("SBasis0L");
             if (found!=string::npos) {
+	      if (sector>0) {
                 found=str.find("=");
                 str=str.substr(found+2);
                 s2i(str.data(),n);
@@ -817,6 +818,7 @@ int dimension;
                         is.push_back("");
                         im.push_back(vector<vector<t_index> >());
                 }
+	      }
             }
             found=str.find("SBasisR");
             if (found!=string::npos) {
@@ -833,6 +835,7 @@ int dimension;
             }
             found=str.find("SBasis0C");
             if (found!=string::npos) {
+	      if (sector>0) {
                 found=str.find(",");
                 str=str.substr(found+2);
                 s2i(str.data(),m);
@@ -856,7 +859,7 @@ int dimension;
                 }
                 is[m-1]+=(str+"|");
                 im[m-1].push_back(v);
-
+	      }
             }
             found=str.find("SBasisS");
             if (found!=string::npos) {
@@ -877,6 +880,7 @@ int dimension;
 
             found=str.find("SBasisO");
             if (found!=string::npos) {
+	      if (sector>0) {
                 found=str.find(",");
                 str=str.substr(found+2);
                 vector<t_index> sec;
@@ -895,11 +899,13 @@ int dimension;
                      if (itr!=common::orderings.end())
                      itr->second=ord;
                 }
+	      }
             }
 
 
             found=str.find("SBasisL");
             if (found!=string::npos) {
+	      if (sector>0) {
                 found=str.find(",");
                 str=str.substr(found+2);
                 vector<t_index> sec;
@@ -930,10 +936,11 @@ int dimension;
                 iih.insert(pair<vector<t_index>,vector<vector<t_index> > >(sec,ih1));
                 iia.insert(pair<vector<t_index>,vector<vector<vector<t_index> > > >(sec,ia1));
                 iiu.insert(pair<vector<t_index>,vector<vector<vector<t_index> > > >(sec,iu1));
+	      }
             }
             found=str.find("SBasisD");
             if (found!=string::npos) {
-
+	      if (sector>0) {
                 found=str.find(",");
                 str=str.substr(found+2);
                 vector<t_index> sec;
@@ -959,9 +966,11 @@ int dimension;
                     (itr->second)[m-1]=v;
                     }
                 }
+	      }
             }
             found=str.find("SBasisA");
             if (found!=string::npos) {
+	      if (sector>0) { // also groebner approach
                 found=str.find(",");
                 str=str.substr(found+2);
                 vector<t_index> sec;
@@ -984,10 +993,11 @@ int dimension;
                 if (itr!=iia.end())
                 (itr->second)[m-1]=v;
                 }
-
+	      }
             }
             found=str.find("SBasisH");
             if (found!=string::npos) {
+	      if (sector>0) { // also groebner approach
                 found=str.find(",");
                 str=str.substr(found+2);
                 vector<t_index> sec;
@@ -1028,10 +1038,11 @@ int dimension;
                 (itr->second)[m-1]=vv;
                 }
                 }
-
+	      }
             }
             found=str.find("SBasisC");
             if (found!=string::npos) {
+	      if (sector>0) {
                 found=str.find(",");
                 str=str.substr(found+2);
                 vector<t_index> sec;
@@ -1069,6 +1080,7 @@ int dimension;
                 if (itr!=iim.end())
                 (itr->second)[m-1].push_back(v);
                 }
+	      }
             }
 
 
@@ -1520,6 +1532,7 @@ file = fopen(filename,"r");
 	      folder = str;
 	    }
             if (str.substr(0,8)=="#problem") {
+	        // progblem should be parsed even for substitutions, however coefficients should not be loaded
                 int pos=8;
                 int pn;
                 while(str[pos]==' ') pos++;
@@ -1532,7 +1545,7 @@ file = fopen(filename,"r");
                 if (((int) (unsigned short) pn)!=pn) {cerr<<"Incorrect problem number, exiting"<<endl;return 1;}
                 while (*(r+move)==' ') move++;
 
-                if (!add_problem(pn,(const char*)(((string)(r+move))).c_str())) return 1;
+                if (!add_problem(pn,(const char*)(((string)(r+move))).c_str(),sector)) return 1;
 		
 				
                 for (int i=1;i!=common::abs_max_sector+1;i++) {
