@@ -412,17 +412,7 @@ void open_database(KCDB** db,int msiz,int number,bool reorganize) {
 		common::buckets_full[number]*=2;
 	}
 	
-	if (common::memory_db) {
-	    kyotocabinet::CacheDB* ldb=new kyotocabinet::CacheDB();
-	    ldb->close(); 
-	    ldb->tune_buckets((long long int)pow(2.0,common::buckets[number])); 
-	    ldb->open((common::path+int2string(number)+".kch").c_str(),flags);
-	} else {
-	    kyotocabinet::HashDB* ldb=new kyotocabinet::HashDB();
-	    ldb->close(); 
-	    ldb->tune_buckets((long long int)pow(2.0,common::buckets[number])); 
-	    ldb->open((common::path+int2string(number)+".kch").c_str(),flags);
-	}
+	reopen_database(db,msiz,number);
    }
     
     
