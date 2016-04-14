@@ -756,7 +756,7 @@ void Laporta(unsigned short thread_number,unsigned short ssector_number) {
 		     if (ksiz<24) return NOP;
                      point test= *((point *) kbuf);
 		     if ((test.virt()) || (test.s_number()!=sector)) return NOP;
-		     needed.insert(test);
+		     if (((unsigned char *)vbuf)[2]>sector_level) needed.insert(test);
 		     if (((unsigned char *)vbuf)[2]==255) masters.insert(test);
 		     //cout<<test<<endl;
 		     return NOP;
@@ -769,8 +769,10 @@ void Laporta(unsigned short thread_number,unsigned short ssector_number) {
                   set<point> needed;
 		  set<point> masters;
 		  unsigned short sector;
+		  unsigned short sector_level;
          } visitor;
 
+	 visitor.sector_level = sector_level;
 	 visitor.sector = ssector_number;
 	 
          if (!pdb->iterate(&visitor, false)) {
@@ -805,11 +807,40 @@ void Laporta(unsigned short thread_number,unsigned short ssector_number) {
  
 
 
-        set<point,indirect_more> ivpl;
+	set<point,indirect_more> ivpl;
+	set<point>::iterator ivpl_counter;
+        
 
+	
+	{
+	for (set<point>::iterator read=needed->begin();read!=needed->end();++read) ivpl.insert(*read);
+	bool done=true;
+	for (ivpl_counter=ivpl.begin();ivpl_counter!=ivpl.end();++ivpl_counter) {
+	    point p =*ivpl_counter;
+	    vector<point> monoms=p_get_monoms(p);
+	    if (!monoms.empty()) {                        
+		for (vector<point>::iterator mitr=monoms.begin();mitr!=monoms.end();++mitr) if((*mitr).s_number()==ssector_number) ivpl.insert(ivpl_counter,(*mitr));	      
+	    } else
+           if (masters.find(p)==masters.end()) {
+		done=false;
+		break;
+           }
+        }
+	if (done) {
+	    cout<<"Thread "<<thread_number<<": nothing to do."<<endl;
+	    finish_sector(set_needed_lower,set_needed_lower_sector,ssector_number);
+	    return;	  
+	}
+	}
+	
+	
+	
+	
+	
+	
+	
         set<vector<unsigned int> > input_levels;
 
-        set<point>::iterator ivpl_counter;
         
 
         
@@ -827,11 +858,7 @@ void Laporta(unsigned short thread_number,unsigned short ssector_number) {
 
 
 
-        cout<<"Working in {"<<common::global_pn<<",";
-        print_vector(ssector);
-        cout<<"} "<<sector_number(ssector)<<endl;
-
-
+       
 
 
 
