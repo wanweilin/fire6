@@ -1656,7 +1656,7 @@ void* substitution_thread(void* par)  {
 		int rc = execv(par0, nargv);
 		printf ("CHILD LAUNCH ERROR: rc = %d, errno = %d\n", rc, errno);
 		perror("execve");
-		exit(EXIT_SUCCESS);		
+		throw 1;
 	    }
 	  
 	
@@ -1759,7 +1759,7 @@ void* Laporta_wrapper(void * par) {
 		int rc = execv(par0, nargv);
 		printf ("CHILD LAUNCH ERROR: rc = %d, errno = %d\n", rc, errno);
 		perror("execve");
-		exit(EXIT_SUCCESS);		
+		throw 1;
 	    }
 	  
 
