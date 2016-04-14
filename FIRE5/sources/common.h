@@ -264,6 +264,9 @@ private:
     
     // databse path
     static string path;
+    
+    // for copies of databases
+    static string cpath;
 
     // use all ibps
     static bool all_ibps;

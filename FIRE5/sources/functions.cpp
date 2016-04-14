@@ -724,7 +724,11 @@ void finish_sector(set<point> needed_lower_temp,set<unsigned short> set_needed_l
 
 void Laporta(unsigned short thread_number,unsigned short ssector_number) {
 
-  
+	cout<<"STARTING THREAD "<<thread_number<<" for {"<<common::global_pn<<",";
+            print_vector(common::sectors.find(common::global_pn)->second[ssector_number]);
+                    cout<<"} "<<ssector_number<<endl;
+	
+		    
 	//  thread number is now purely for printing information
 	common::c_time = 0; // track fermat
 	gettimeofday(&thread_start_time,NULL); // laporta in sector
@@ -748,7 +752,9 @@ void Laporta(unsigned short thread_number,unsigned short ssector_number) {
               const char* visit_full(const char* kbuf, size_t ksiz, const char* vbuf, size_t vsiz, size_t *sp) {
 		     if (ksiz<24) return NOP;
                      point test= *((point *) kbuf);
+		     if ((test.virt()) || (test.s_number()!=sector)) return NOP;
 		     needed.insert(test);
+		     //cout<<test<<endl;
 		     return NOP;
                }
                // call back function for an empty record space
@@ -757,8 +763,11 @@ void Laporta(unsigned short thread_number,unsigned short ssector_number) {
                }
 	       public:                                            
                   set<point> needed;
+		  unsigned short sector;
          } visitor;
 
+	 visitor.sector = ssector_number;
+	 
          if (!pdb->iterate(&visitor, false)) {
                cerr << "Iterate error on Laporta start: " << ssector_number << endl;
                throw 1;
@@ -785,10 +794,7 @@ void Laporta(unsigned short thread_number,unsigned short ssector_number) {
           return;
         }
         
-        cout<<"STARTING THREAD "<<thread_number<<" for {"<<common::global_pn<<",";
-            print_vector(common::sectors.find(common::global_pn)->second[ssector_number]);
-                    cout<<"} "<<ssector_number<<endl;
-	    
+            
 		    
         needed->insert(Corner);
  
@@ -1246,11 +1252,16 @@ map<pair<unsigned short,unsigned short>,pair<vector<t_index>,vector<pair<vector<
 	    char buf[128];
 	    sprintf(buf,"$USED_%d_%d",current_level[0],current_level[1]);
 	    size_t size;
+	    
+	    levels.insert(current_level);  // for now we will be using all levels !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+	    
+	    /*
             char* res=(char *)kcdbget(common::points[ssector_number],buf,strlen(buf),&size);
 	    if (res==NULL) 
                 levels.insert(current_level);
 	    else
 	        kcfree(res);
+	    */
         }
     }
 

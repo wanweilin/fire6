@@ -1274,6 +1274,7 @@ file = fopen(filename,"r");
     string variables;
     string database="temp/db";
     
+    string cdatabase = ""; 
     common::threads_number=0;
     common::f_queues = 1;   // always one queue inside thread now
     common::f_number = 0;
@@ -1358,6 +1359,12 @@ file = fopen(filename,"r");
             while(str[pos]==' ') pos++;
             database=str.substr(pos);
             database.erase(database.find('\n'));
+        } else
+        if (str.substr(0,8)=="#storage") {
+            int pos=8;
+            while(str[pos]==' ') pos++;
+            cdatabase=str.substr(pos);
+            cdatabase.erase(cdatabase.find('\n'));
         } else
         if (str.substr(0,7)=="#bucket") {
             int pos=7;
@@ -1447,7 +1454,9 @@ file = fopen(filename,"r");
            
 
            if (database[database.size()-1]=='/') database=database.substr(0,database.size()-1);
+	   if (cdatabase[cdatabase.size()-1]=='/') cdatabase=cdatabase.substr(0,cdatabase.size()-1);
 	   common::path=database+"/";
+	   common::cpath=cdatabase+"/";
            if (sector==0) {	        
                 umask(0);
                 cout<<"Database path: "<<database<<endl;
@@ -1509,6 +1518,43 @@ file = fopen(filename,"r");
 		    cerr << "Couldn't open the directory." << endl;
 		    throw 1;
 		}	
+		
+		if (cdatabase!="") {
+		    cout<<"Storage path: "<<cdatabase<<endl;
+		    if ( access(database.c_str(), 0 ) == 0 ) {
+			struct stat status;
+
+			stat( cdatabase.c_str(), &status );
+			if ( status.st_mode & S_IFDIR ) {
+			    cout << "Storage directory located"<< endl;
+			} else {
+			    cout << "The specified storage path is a file, exiting." << endl;
+			    throw 1;
+			}
+		    } else {
+			cerr << "Cannot access storage folder, exiting." << endl;
+			throw 1;  
+		    }
+		  
+		    dp = opendir (common::cpath.c_str());
+		    if (dp != NULL) {
+			while (ep = readdir (dp)) {
+			    stat((common::cpath+ep->d_name).c_str(), &st);
+			    if (S_ISDIR(st.st_mode) == 0) {
+				cout << "Copying file \"" << ep->d_name << "\"" << endl;
+				//remove((common::cpath+ep->d_name).c_str());
+				ifstream  src((common::cpath+ep->d_name).c_str(), ios::binary);
+				ofstream  dst((common::path+ep->d_name).c_str(),   ios::binary);
+				dst << src.rdbuf();
+			    }
+			}
+			(void) closedir (dp);
+		    }
+		    else {
+			cerr << "Couldn't open storage folder." << endl;
+			throw 1;
+		    }	
+		}
 		
 		
 		//int temp = system(("exec rm "+common::path+"*").c_str());
