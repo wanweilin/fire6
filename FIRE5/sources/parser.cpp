@@ -229,7 +229,7 @@ int s2vvv(const char* digit, vector<vector<vector<t_index> > >& result) {
 }
 
 // parser of an lbases (Lee rules and symmetries) file
-bool add_lbases(const char* c) {
+bool add_lbases(const char* c,unsigned short ssector) {
     FILE *file;
     char load_string[1000] = "none";
     string str;
@@ -239,7 +239,7 @@ bool add_lbases(const char* c) {
     bool debug=false;
 
     file = fopen(c,"r");
-    if( file == 0 ) {cerr<<(string)c<<endl<<"Invalid rules filename, exiting"<<endl;return false;}
+    if( file == 0 ) {cerr<<(string)c<<endl<<"Invalid lbases filename, exiting"<<endl;return false;}
 
     while (fgets( load_string, 1000 , file )) {
         for(int j=0;j!=1000;++j) if(load_string[j]=='\r') load_string[j]=' ';
@@ -272,7 +272,7 @@ bool add_lbases(const char* c) {
         if (debug) {print_vector(v);cout<<endl;}
         it+=move;
         unsigned short sn=sector_number(v);
-        if (sn==0) {
+        if ((sn==0) && (ssector==0)) {
             cout<<"Undefined sector: {"<<n<<", ";
             print_vector(v);
             cout<<"}"<<endl;
@@ -394,7 +394,7 @@ bool add_lbases(const char* c) {
         it++;
         if(*it==',') it++;
         while (*it==' ') it++;
-        if (sn!=0) {
+        if ((sn!=0) && (ssector==sn)) {   // loading it only for our sector
             map<pair<unsigned short,unsigned short>,vector<pair<vector<pair<vector<t_index>,pair<short,bool> > >,vector<pair<string,vector<pair<vector<t_index>, short> > > > > > >::iterator it0=common::lbases.find(pair<unsigned short,unsigned short>(common::global_pn,sn));
             vector<pair<vector<pair<vector<t_index>,pair<short,bool> > >,vector<pair<string,vector<pair<vector<t_index>, short> > > > > > lbasis;
             if (it0!=common::lbases.end()) lbasis=it0->second;
@@ -445,7 +445,7 @@ bool add_lbases(const char* c) {
         unsigned short sn=sector_number(sector);
        // print_vector(sector);
         //cout<<endl<<sn<<endl;
-        if ((sn==0) || (sn==1) || (sn==common::virtual_sector)) {
+        if (((sn==0) || (sn==1) || (sn==common::virtual_sector)) && (ssector==0)) {  // printing only in main thread
             cout<<"Ignoring rule for sector: {"<<common::global_pn<<", ";
             print_vector(sector);
             cout<<"}, reason: ";
@@ -534,7 +534,7 @@ bool add_lbases(const char* c) {
             while (*it==' ') it++;
             right.second.push_back(pterm);
         }
-        if ((sn!=0) && (sn!=1) && (sn!=common::virtual_sector)){
+        if ((sn!=0) && (sn!=1) && (sn!=common::virtual_sector) && (ssector==sn)){  // loading only our sector
             map<pair<unsigned short,unsigned short>,pair<vector<t_index>,vector<pair<vector<pair<string,vector<t_index> > >,t_index> > > >::iterator it0=common::dbases.find(pair<unsigned short,unsigned short>(common::global_pn,sn));
             if (it0!=common::dbases.end()) {
                 cout<<"Repeated delayed rule!!!";
@@ -1576,6 +1576,7 @@ file = fopen(filename,"r");
 		}
             }
             if (str.substr(0,7)=="#lbases") {
+	      if (sector >= 0) {  // only for particular sector work, but still for the main thread to produce warnings
                 int pos=7;
                 while(str[pos]==' ') pos++;
                 str=str.substr(pos);
@@ -1586,8 +1587,8 @@ file = fopen(filename,"r");
                 tmp = folder+str;
                 r = tmp.data();
                 }
-//
-                if (!add_lbases(r)) return 1;
+                if (!add_lbases(r,sector)) return 1;
+	      }
             }
             if (str.substr(0,7)=="#output") {
 	      if (sector==0) {
