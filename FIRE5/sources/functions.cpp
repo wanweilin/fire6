@@ -1360,7 +1360,7 @@ map<pair<unsigned short,unsigned short>,pair<vector<t_index>,vector<pair<vector<
                     needed.insert(current->vmonoms[l]);
                 };
                 bool has_high;
-                set<point,indirect_more> current_set=expressed_by(needed,masters,true,&Corner,&has_high);
+                set<point,indirect_more> current_set=expressed_by(needed,masters,ssector_number,&has_high);
                 if (!(has_high)) {eq_free(current);continue;}
                 pass_back(0,current_set,&Corner,&virts_number,&ivpl,&ivpl_counter); // thread_number was here, but currently we use one queue in Laporta
                     string s;
@@ -2159,13 +2159,11 @@ cout<<"Maximum total size of databases: "<<GBsize(total_size)<<endl;
 
 
 // the whole list of integrals "recursevly" obtained by table forward pass from a given integral
-set<point,indirect_more> expressed_by(const set<point,indirect_more>& in,const set<point>& no,bool return_all, point* sector,bool* has_high) {
+set<point,indirect_more> expressed_by(const set<point,indirect_more>& in,const set<point>& no, unsigned short sector,bool* has_high) {
 
         if (has_high!=NULL) *has_high=false;
         set<point,indirect_more> tested;
     
-	int last_s_number=-1;
-
         set<point,indirect_more> to_test;
         for(set<point,indirect_more>::const_iterator itr=in.begin();itr!=in.end();++itr) {
             to_test.insert(*itr);
@@ -2174,11 +2172,8 @@ set<point,indirect_more> expressed_by(const set<point,indirect_more>& in,const s
 
             point p=*itr;
 
-
-            if ((sector!=NULL) && ((p)<*sector)) {
-                break;
-            }
-
+	    if ((p.s_number()!=sector) || p.virt()) break;
+            
 	
 	    vector<point> monoms=p_get_monoms(p);	
             
@@ -2188,7 +2183,7 @@ set<point,indirect_more> expressed_by(const set<point,indirect_more>& in,const s
                 
                 for (vector<point>::iterator mitr=monoms.begin();mitr!=monoms.end();++mitr) {
                     if ((*mitr)!=p) {
-                        if ((sector==NULL) || !(((*mitr))<*sector)) {
+			if ((p.s_number()==sector) || !p.virt()) {
                             to_test.insert(itr,(*mitr));
                         }
                     }
@@ -2200,9 +2195,7 @@ set<point,indirect_more> expressed_by(const set<point,indirect_more>& in,const s
             }
             ++itr;
         }
-
-        if (last_s_number!=-1) close_database(common::points+last_s_number,last_s_number);
-        
+      
         return tested;
 
 }

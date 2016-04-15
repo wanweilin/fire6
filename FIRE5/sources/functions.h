@@ -35,7 +35,7 @@ struct indirect_less
 	
         point apply_table(int thread_number,string& s,vector<point>& m,bool* changed,point* pp=NULL,point* save=NULL,unsigned int* virts_number=NULL,set<point,indirect_more>* ivpl=NULL,set<point,indirect_more>::iterator* ivpl_counter=NULL,unsigned short fixed_database_sector = 0) ;
 	
-        set<point,indirect_more> expressed_by(const set<point,indirect_more> &, const set<point> & no=set<point>(),bool return_all=false, point* sector=NULL,bool* has_high=NULL);
+        set<point,indirect_more> expressed_by(const set<point,indirect_more> &, const set<point> & no, unsigned short sector_number,bool* has_high);
 
 	void pass_back(int thread_number,const set<point,indirect_more> &,point* pp=NULL,unsigned int* virts_number=NULL,set<point,indirect_more>* ivpl=NULL,set<point,indirect_more>::iterator* ivpl_counter=NULL
 	    ,unsigned short fixed_database_sector = 0
