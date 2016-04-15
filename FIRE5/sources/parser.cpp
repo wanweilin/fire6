@@ -1598,8 +1598,7 @@ file = fopen(filename,"r");
 		
 				
                 for (int i=1;i!=common::abs_max_sector+1;i++) {
-		    if ((i==1) || (i>=common::abs_min_sector)) {
-		      common::points_open[i]=false;
+		    if ((i==1) || (i>=common::abs_min_sector)) {		      
 		      common::buckets[i]=bucket_value-4;
 		    }
 

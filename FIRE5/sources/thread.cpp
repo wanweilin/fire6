@@ -37,7 +37,7 @@ int main(int argc, char *argv[])
     }
 
 
-    for (int i=0;i!=MAX_IND+1;++i) common::points_open[i]=false;
+    
 
 
     int err;

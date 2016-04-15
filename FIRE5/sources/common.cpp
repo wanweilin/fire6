@@ -41,7 +41,6 @@ int common::max_level=0;
 int common::abs_max_level=0;
 int common::abs_min_level=100;
 KCDB *common::points[MAX_SECTORS+1];
-bool common::points_open[MAX_SECTORS+1];
 
 uint64_t common::c_time;
 uint64_t common::thread_time;
@@ -307,15 +306,11 @@ bool database_exists(int number) {
 
 // open a database (either on disk, or in RAM)
 void open_database(KCDB** db,int msiz,int number,bool reorganize) {
-    if (common::points_open[number]) {
-        cout<<"Attempt to open already open database:"<<number<<endl;
-        throw 1;
-    }
     
       common::buckets_full[number]=pow(2.0,common::buckets[number]);
       if (common::memory_db) common::buckets_full[number]*=2;  //we need less buckets for memory_db
       
-        common::points_open[number]=true;
+        
         *db=kcdbnew();
         kyotocabinet::PolyDB* pdb = (kyotocabinet::PolyDB*)*db;
 
@@ -458,11 +453,6 @@ void reopen_database(KCDB** db,int msiz,int number) {
 
 // close database by number
 void close_database(KCDB** db,int number) {
-    if (!common::points_open[number]) {
-        cout<<"Attempt to close already closed database:"<<number<<endl;
-        throw 1;
-    }
-    common::points_open[number]=false;
     if (common::memory_db) {
       kcdbdumpsnap(*db,(common::path+int2string(number)+".tmp").c_str());
       file_not_needed((common::path+int2string(number)+".tmp").c_str());

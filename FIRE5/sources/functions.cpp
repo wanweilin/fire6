@@ -2163,7 +2163,6 @@ set<point,indirect_more> expressed_by(const set<point,indirect_more>& in,const s
 
         if (has_high!=NULL) *has_high=false;
         set<point,indirect_more> tested;
-        set<point,indirect_more> out;
     
 	int last_s_number=-1;
 
@@ -2180,20 +2179,12 @@ set<point,indirect_more> expressed_by(const set<point,indirect_more>& in,const s
                 break;
             }
 
-            if (!return_all) {
-		   int s_number=p.s_number();
-		   if (s_number!=last_s_number) {
-		      if (last_s_number!=-1) close_database(common::points+last_s_number,last_s_number);
-		      if (!(common::points_open[s_number])) open_database(common::points+s_number,common::msiz,s_number);
-		      last_s_number=s_number;
-		   }
-	    }  
-		
+	
 	    vector<point> monoms=p_get_monoms(p);	
             
             if (!p_is_empty(p)) {
 
-                if (return_all) tested.insert(p);		
+                tested.insert(p);		
                 
                 for (vector<point>::iterator mitr=monoms.begin();mitr!=monoms.end();++mitr) {
                     if ((*mitr)!=p) {
@@ -2205,7 +2196,6 @@ set<point,indirect_more> expressed_by(const set<point,indirect_more>& in,const s
             } else {
                 if (no.find(p)==no.end()) {
                     if ((has_high!=NULL)) *has_high=true;
-                    if (!return_all) out.insert(p);
                 }
             }
             ++itr;
@@ -2213,7 +2203,7 @@ set<point,indirect_more> expressed_by(const set<point,indirect_more>& in,const s
 
         if (last_s_number!=-1) close_database(common::points+last_s_number,last_s_number);
         
-        if (return_all) {return tested;} else return out;
+        return tested;
 
 }
 

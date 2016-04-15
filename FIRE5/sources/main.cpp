@@ -59,7 +59,6 @@ if (srun[0]=='/') {  // running with full path
     common::FIRE_folder=scurrent+"/"+srun;
 }
 
-for (int i=0;i!=MAX_IND+1;++i) common::points_open[i]=false;
 
 if (sizeof(point)!=24) {
     cout<<"Strange size of point: "<<sizeof(point)<<endl;
@@ -182,9 +181,7 @@ if (!common::only_masters) {
 	close_database(common::points+test_sector,test_sector);		
       }
     
-    
-    //set<point> no;
-    //masters = expressed_by(points,no,false,NULL,NULL);
+
 }
 
 
@@ -302,13 +299,6 @@ for(set<point>::iterator itr=points.begin();itr!=points.end();++itr) {
 }
 out<<"    }"<<endl<<"}"<<endl;
 out.close();
-
-//close databases
-for (int i=common::abs_min_sector;i!=common::abs_max_sector+1;i++) {
-    if (common::points_open[i]) {
-        close_database(common::points+i,i);
-    }
-}
 
 
 
