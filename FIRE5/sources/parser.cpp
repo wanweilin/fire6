@@ -655,7 +655,7 @@ bool add_rules(const char* c) {
 		    
 		    if (masters.find(p2)==masters.end()) {
 			masters.insert(p2);
-			cout<<"New master integral: "<<(p)<<endl;
+			cout<<"New master integral: "<<(p2)<<endl;
 		    }
 		    
 		    

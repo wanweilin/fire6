@@ -603,7 +603,7 @@ void mark_master_integrals(point& Corner,const unsigned int pos,const unsigned i
 
                 for (set<point>::iterator pitr=p_refs.begin();pitr!=p_refs.end();++pitr) {
                     if ((p_is_empty(*pitr)) && (masters.find(*pitr)==masters.end())) {
-
+			cout<<"New master integral: "<<(*pitr)<<endl;
                         masters.insert(*pitr);
 			vector<point> m;
 			string s;
@@ -758,7 +758,7 @@ void Laporta(unsigned short thread_number,unsigned short ssector_number) {
 		     if ((test.virt()) || (test.s_number()!=sector)) return NOP;
 		     if (((unsigned char *)vbuf)[2]>sector_level) needed.insert(test);
 		     if (((unsigned char *)vbuf)[2]==255) masters.insert(test);
-		     //cout<<test<<endl;
+		     //cout<<test<<"| "<<(int)(((unsigned char *)vbuf)[2])<<endl;
 		     return NOP;
                }
                // call back function for an empty record space
