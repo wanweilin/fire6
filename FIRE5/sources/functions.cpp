@@ -756,7 +756,9 @@ void Laporta(unsigned short thread_number,unsigned short ssector_number) {
 		     if (ksiz<24) return NOP;
                      point test= *((point *) kbuf);
 		     if ((test.virt()) || (test.s_number()!=sector)) return NOP;
-		     if (((unsigned char *)vbuf)[2]>sector_level) needed.insert(test);
+		     if (((unsigned char *)vbuf)[2]>2*sector_level) needed.insert(test);
+		     // if ii is a lower sector that is needed for a symmetry sector, it surely happens
+		     // if it is a higher symetry sector it is also ok, because they are never needed for their level, only for higher
 		     if (((unsigned char *)vbuf)[2]==255) masters.insert(test);
 		     //cout<<test<<"| "<<(int)(((unsigned char *)vbuf)[2])<<endl;
 		     return NOP;
@@ -961,7 +963,7 @@ void Laporta(unsigned short thread_number,unsigned short ssector_number) {
                         throw 1;
                     }
                     made_table=true;
-                    p_set(p,ss,mr1,sector_level);
+                    p_set(p,ss,mr1,2*sector_level);
                     for (int j=0;j!=mr1.size();++j) {
                         point new_p=mr1[j];                        
 			if (p.s_number()!=mr1[j].s_number()) {
@@ -1132,7 +1134,7 @@ map<pair<unsigned short,unsigned short>,pair<vector<t_index>,vector<pair<vector<
                     throw 1;
             }
 
-            p_set(p,ss,mr1,ssector_number);
+            p_set(p,ss,mr1,2*ssector_number+1);
 
             for (int j=0;j!=mr1.size();++j) {
                 point new_p=mr1[j];                
@@ -1238,7 +1240,7 @@ map<pair<unsigned short,unsigned short>,pair<vector<t_index>,vector<pair<vector<
                     }
                     made_table=true;
                     //equation::equations[p]=new equation();
-                    p_set(p,sr1,mr1,sector_level);
+                    p_set(p,sr1,mr1,2*sector_level);
                     for (int j=0;j!=mr1.size();++j) {                        
 			if (p.s_number()!=mr1[j].s_number()) {
 			    set_needed_lower.insert(mr1[j]);
@@ -1367,7 +1369,7 @@ map<pair<unsigned short,unsigned short>,pair<vector<t_index>,vector<pair<vector<
                 bool changed=false;
                 point after=apply_table(0,s,m,&changed,&Corner,NULL,&virts_number,&ivpl,&ivpl_counter); // thread_number was here, but currently we use one queue in Laporta
                 if ((after!=point()) && ((Corner)<=(after))) {
-                    p_set(after,s,m,sector_level);
+                    p_set(after,s,m,2*sector_level);
                 }
                 eq_free(current);
 
@@ -1558,7 +1560,8 @@ void clear_on_substitutions(int clev,int last_level) {
 						if (ksiz<24) return NOP;
 						if ((vsiz!=0) && (((unsigned short *)vbuf)[0]!=0) 
                                                     //&& (static_s.find(test)==static_s.end())
-                                                    && (((unsigned char *)vbuf)[2]<=visitor_last_level)) {
+                                                    && (((unsigned char *)vbuf)[2]<=2*visitor_last_level)) {
+						  // !!!!!!!!!!!!! it's not really right, but we do not use it
                                                     
                                                     return REMOVE;
                                                 }
@@ -1948,14 +1951,14 @@ threads_running=0;
 		string s="";
 		vector<point> m;
 		for (set<point>::iterator itr2 = itr->second.begin(); itr2 != itr->second.end(); ++itr2) {
-		    p_set(*itr2,s,m,last_level);	    
+		    p_set(*itr2,s,m,2*last_level+inlsectors+1);	    
 		}      
 		close_database(common::points+(itr->first),(itr->first));
 	      
 	    }
 		
 
-        }//while (inlsectors!=2)
+        }//while (inlsectors!=-1)
 
 
         cout<<"FINISHED LEVEL "<<last_level<<endl;
@@ -2407,7 +2410,7 @@ void split(string& s,vector<point>& m,point& pp,unsigned int* virts_number,set<p
         while(itr2!=itr) {ms.push_back(*itr2);++itr2;}
         ms.push_back(p);
 
-        p_set(p,s.substr(0,pos)+"-1|",ms,pp.level());
+        p_set(p,s.substr(0,pos)+"-1|",ms,2*pp.level());  // split won't happen in symmetries sector
 
 
         mb.push_back(p);

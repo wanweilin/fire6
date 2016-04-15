@@ -137,6 +137,8 @@ void p_get(point p,string& s,vector<point>& m,unsigned short fixed_database_sect
 // the stored level
 // 255 is master
 // 254 is absolutely needed
+// for other cases it is level*2
+// but for lsymmetries level*2+1
 
 
 // set monoms and coefficients for a point (Feynman integral). database access used
