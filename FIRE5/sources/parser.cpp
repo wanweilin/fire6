@@ -564,7 +564,7 @@ fclose(file);
 
 
 // parser of rules (master integral mappings)
-bool add_rules(const char* c) {
+bool add_rules(const char* c, unsigned short sector) {
        FILE *file;
         char load_string[1000] = "none";
         string str;
@@ -613,7 +613,7 @@ bool add_rules(const char* c) {
 		point::preferred.insert(v);
 		
                 point p=point_reference(v);
-                if (p==point()) {		    
+                if ((p==point()) && (sector == 0)) {		    
                     cout<<"Attempt to create a rule for {"<<n<<", ";
                     print_vector(v);
                     cout<<"} ignored"<<endl;
@@ -621,7 +621,7 @@ bool add_rules(const char* c) {
                     continue;
                 }
 
-                if (p.s_number()==1) {
+                if ((p.s_number()==1) && (sector == 0)) {
                     cout<<"Attempt to create a rule for {"<<n<<", ";
                     print_vector(v);
                     cout<<"} ignored"<<endl;
@@ -650,73 +650,74 @@ bool add_rules(const char* c) {
                     vector<t_index> v2;
                     move=s2v(str.data(),v2);
                     str=str.substr(move+2);
-		    point::preferred.insert(v2);
-                    point p2=point_reference(v2);
+		    point::preferred.insert(v2);                    
 		    
-		    if (masters.find(p2)==masters.end()) {
+		    // reading is done, preferred is set, that's all we need for other sectors
+		    
+		    if (sector == 0) {		      
+		      point p2=point_reference(v2);                    
+		      if (masters.find(p2)==masters.end()) {
 			masters.insert(p2);
 			cout<<"New master integral: "<<(p2)<<endl;
+		      }		    		      
+		      v2.push_back(1);
+		      point::preferred.insert(v2);
+		      point p3=point_reference(v2);
+		      vector<point>mr1;
+		      mr1.push_back(p3);
+		      mr1.push_back(p2);
+		      string coeff="1|-1|";
+		      open_database(common::points+p2.s_number(),common::msiz,p2.s_number(),false);
+		      p_set(p2,coeff,mr1,255);
+		      close_database(common::points+p2.s_number(),p2.s_number());
+		      
+		      mon.push_back(pair<point,string> (p3,current_coeff));  
 		    }
-		    
-		    
-                    v2.push_back(1);
-		    point::preferred.insert(v2);
-                    point p3=point_reference(v2);
-
-                    vector<point>mr1;
-                    mr1.push_back(p3);
-                    mr1.push_back(p2);
-                    string coeff="1|-1|";
-		    
-		    open_database(common::points+p2.s_number(),common::msiz,p2.s_number(),false);
-                    p_set(p2,coeff,mr1,255);
-		    close_database(common::points+p2.s_number(),p2.s_number());
 
 
-
-                    mon.push_back(pair<point,string> (p3,current_coeff));
+                    
 
                 }
 
-                sort(mon.begin(),mon.end(),Sort6);
+                if (sector==0) {
+		  
+		    // no need to write entry for the rule for other sectors
+                
+		    sort(mon.begin(),mon.end(),Sort6);
 
 
-                vector<point>mr1;
-                string coeff="";
+		    vector<point>mr1;
+		    string coeff="";
 
 
 
-                for(vector<pair<point,string> >::iterator read=mon.begin();read!=mon.end();++read) {
-		    string coeff2 = "";
-                    coeff2+=read->second;
-                    vector<pair<point,string> >::iterator read2=read;
-                    read2++;
-                    while ((read2!=mon.end()) && (read2->first==read->first)) {
-                        coeff2+="+("+read2->second+")";
-                        read2++;
-                    }
-                    read2--;
-                    read=read2;
-		   // cout<<"?"<<coeff2<<endl;
-		    coeff2.erase(std::remove(coeff2.begin(), coeff2.end(), ' '), coeff2.end());
-		    coeff2 = calc(coeff2.c_str(),0);
-		   // cout<<"!"<<coeff2<<endl;
-		    if (!(coeff2=="0")) {
-		      coeff+=coeff2;
-		      coeff+="|";
-		      mr1.push_back(read->first);
+		    for(vector<pair<point,string> >::iterator read=mon.begin();read!=mon.end();++read) {
+			string coeff2 = "";
+			coeff2+=read->second;
+			vector<pair<point,string> >::iterator read2=read;
+			read2++;
+			while ((read2!=mon.end()) && (read2->first==read->first)) {
+			    coeff2+="+("+read2->second+")";
+			    read2++;
+			}
+			read2--;
+			read=read2;
+			coeff2.erase(std::remove(coeff2.begin(), coeff2.end(), ' '), coeff2.end());
+			coeff2 = calc(coeff2.c_str(),0);
+			if (!(coeff2=="0")) {
+			    coeff+=coeff2;
+			    coeff+="|";
+			    mr1.push_back(read->first);
+			}
 		    }
-                }
-                mr1.push_back(p);
-                coeff=coeff+"-1|";
+		    mr1.push_back(p);
+		    coeff=coeff+"-1|";
 
-                //normalize(coeff,mr1,0);
 
-		open_database(common::points+p.s_number(),common::msiz,p.s_number(),false);
-                p_set(p,coeff,mr1,254);
-		close_database(common::points+p.s_number(),p.s_number());
-
-                //point::shift=1;
+		    open_database(common::points+p.s_number(),common::msiz,p.s_number(),false);
+		    p_set(p,coeff,mr1,254);
+		    close_database(common::points+p.s_number(),p.s_number());
+		}
 
 
         str="";
@@ -726,7 +727,7 @@ bool add_rules(const char* c) {
 
 
     }
-    cout<<"Loaded "<<rule_counter<<" rules."<<endl;
+    if (sector == 0) cout<<"Loaded "<<rule_counter<<" rules."<<endl;
     fclose(file);
 
         return true;
@@ -1606,7 +1607,8 @@ file = fopen(filename,"r");
 
             }
             if (str.substr(0,6)=="#rules") {
-		if (sector==0) {
+		//if (sector==0) {
+	        // we need to load prefered from rules anyway
 		  int pos=6;
 		  while(str[pos]==' ') pos++;
 		  str=str.substr(pos);
@@ -1617,11 +1619,15 @@ file = fopen(filename,"r");
 		    tmp = folder+str;
 		    r = tmp.data();
 		  }
-		  if (iniCalc(fermat.c_str(),variables.c_str(),1)!=0) {cerr<<"Error starting fermat, exiting"<<endl;return 1;}
-		  if (!add_rules(r)) return 1;
-		  closeCalc();
+		  if (sector == 0) {
+			if (iniCalc(fermat.c_str(),variables.c_str(),1)!=0) {cerr<<"Error starting fermat, exiting"<<endl;return 1;}
+		  }
+		  if (!add_rules(r,sector)) return 1;
+		  if (sector == 0) {
+		    closeCalc();
+		  }
 		  loaded_rules = true;
-		}
+		//}
             }
             if (str.substr(0,7)=="#lbases") {
 	      if (sector >= 0) {  // only for particular sector work, but still for the main thread to produce warnings
