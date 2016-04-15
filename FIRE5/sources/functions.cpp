@@ -1368,7 +1368,7 @@ map<pair<unsigned short,unsigned short>,pair<vector<t_index>,vector<pair<vector<
                     eq_get(current,s,m);
                 bool changed=false;
                 point after=apply_table(0,s,m,&changed,ssector_number,NULL,&virts_number,&ivpl,&ivpl_counter); // thread_number was here, but currently we use one queue in Laporta
-                if ((after!=point()) && ((Corner)<=(after))) {
+                if ((after!=point()) && (after.s_number()>=ssector_number) && (!after.virt())) {
                     p_set(after,s,m,2*sector_level);
                 }
                 eq_free(current);
