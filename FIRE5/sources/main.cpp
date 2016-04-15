@@ -145,10 +145,46 @@ if (!common::only_masters) {
 
 } else { // now the only masters way
 
-    // we need to locate masters and add them to the final list
-    cout<<"Identifying master-integrals"<<endl;
-    set<point> no;
-    masters = expressed_by(points,no,false,NULL,NULL);
+      // we need to locate masters and add them to the final list
+      cout<<"Identifying master-integrals"<<endl;
+      map<unsigned short,vector<vector<t_index> > >::iterator local_sectors=common::sectors.find(common::global_pn);
+
+      for (unsigned short test_sector = 2; test_sector <= common::max_sector; ++ test_sector) {
+	if (!database_exists(test_sector)) continue;     
+	open_database(common::points+test_sector,common::msiz,test_sector);
+	
+	
+	kyotocabinet::PolyDB* pdb = (kyotocabinet::PolyDB*)common::points[test_sector];
+
+        class VisitorImpl : public kyotocabinet::DB::Visitor {
+              // call back function for an existing record
+              const char* visit_full(const char* kbuf, size_t ksiz, const char* vbuf, size_t vsiz, size_t *sp) {
+		     if (ksiz<24) return NOP;
+                     point test= *((point *) kbuf);
+		     if (((unsigned char *)vbuf)[2]==255) masters->insert(test);
+		     return NOP;
+               }
+               // call back function for an empty record space
+               const char* visit_empty(const char* kbuf, size_t ksiz, size_t *sp) {
+                     return NOP;
+               }
+	       public:                                            
+		  set<point,indirect_more> *masters;
+         } visitor;
+
+	 visitor.masters = &masters;
+	 
+         if (!pdb->iterate(&visitor, false)) {
+               cerr << "Iterate error on master collection: " << test_sector << endl;
+               throw 1;
+         }
+	
+	close_database(common::points+test_sector,test_sector);		
+      }
+    
+    
+    //set<point> no;
+    //masters = expressed_by(points,no,false,NULL,NULL);
 }
 
 
