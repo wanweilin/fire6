@@ -1362,12 +1362,12 @@ map<pair<unsigned short,unsigned short>,pair<vector<t_index>,vector<pair<vector<
                 bool has_high;
                 set<point,indirect_more> current_set=expressed_by(needed,masters,ssector_number,&has_high);
                 if (!(has_high)) {eq_free(current);continue;}
-                pass_back(0,current_set,&Corner,&virts_number,&ivpl,&ivpl_counter); // thread_number was here, but currently we use one queue in Laporta
+                pass_back(0,current_set,ssector_number,&virts_number,&ivpl,&ivpl_counter); // thread_number was here, but currently we use one queue in Laporta
                     string s;
                     vector<point> m;
                     eq_get(current,s,m);
                 bool changed=false;
-                point after=apply_table(0,s,m,&changed,&Corner,NULL,&virts_number,&ivpl,&ivpl_counter); // thread_number was here, but currently we use one queue in Laporta
+                point after=apply_table(0,s,m,&changed,ssector_number,NULL,&virts_number,&ivpl,&ivpl_counter); // thread_number was here, but currently we use one queue in Laporta
                 if ((after!=point()) && ((Corner)<=(after))) {
                     p_set(after,s,m,2*sector_level);
                 }
@@ -1635,7 +1635,7 @@ void perform_substitution(unsigned short thread_number,unsigned short ssector_nu
                         print_vector(common::sectors.find(common::global_pn)->second[ssector_number]);
                         cout<<"} "<<ssector_number<<" ("<<needed.size()<<" integrals)"<<endl;        
 
-        pass_back(0,needed,NULL,NULL,NULL,NULL,ssector_number);
+        pass_back(0,needed,0,NULL,NULL,NULL,ssector_number);
          
         close_database(common::points+ssector_number,ssector_number);
 
@@ -2258,7 +2258,7 @@ void add_to(string& s1,vector<point>& m1,const string& s2,const vector<point> m2
 
 
 // this is a substitution of lower table values into a given table expression
-point apply_table(int thread_number,string& s,vector<point>& m,bool* changed,point* pp,point* save,unsigned int* virts_number,set<point,indirect_more>* ivpl,set<point,indirect_more>::iterator* ivpl_counter,unsigned short fixed_database_sector) {
+point apply_table(int thread_number,string& s,vector<point>& m,bool* changed,unsigned short sector_number,point* save,unsigned int* virts_number,set<point,indirect_more>* ivpl,set<point,indirect_more>::iterator* ivpl_counter,unsigned short fixed_database_sector) {
 
 
             *changed=false;
@@ -2279,7 +2279,7 @@ point apply_table(int thread_number,string& s,vector<point>& m,bool* changed,poi
                 point p=*itr;
 
 
-                if (((pp!=NULL) && (p)<*(pp)) || (p.s_number()==1) || p_is_empty(p,fixed_database_sector) || ((save!=NULL) && p==*save)) {
+                if (((sector_number!=0) && ((p.s_number()<sector_number) || p.virt())) || (p.s_number()==1) || p_is_empty(p,fixed_database_sector) || ((save!=NULL) && p==*save)) {
                     s1+=s.substr(pos,next-pos+1);
                     m1.push_back(p);
                 }
@@ -2314,7 +2314,7 @@ point apply_table(int thread_number,string& s,vector<point>& m,bool* changed,poi
             normalize(s1,m1,thread_number);
 
 
-            if (!m1.empty() && (pp!=NULL) && !((*m1.rbegin())<(*pp))) split(s1,m1,*pp,virts_number,ivpl,ivpl_counter);
+            if (!m1.empty() && (sector_number!=0) && ((*m1.rbegin()).s_number()==sector_number) && (!(*m1.rbegin()).virt())) split(s1,m1,sector_number,virts_number,ivpl,ivpl_counter);
 
 	    if (m1.empty()) return point();
 
@@ -2332,12 +2332,12 @@ point apply_table(int thread_number,string& s,vector<point>& m,bool* changed,poi
 /* this is a backward reduction stage, either for a single integral, or after the whole reduction
  * only substitutions are made but they have to be done from lowest integrals upwards
  */
-void pass_back(int thread_number,const set<point,indirect_more>& cur_set,point* pp,unsigned int* virts_number,set<point,indirect_more>* ivpl,set<point,indirect_more>::iterator* ivpl_counter,unsigned short fixed_database_sector) {
+void pass_back(int thread_number,const set<point,indirect_more>& cur_set,unsigned short sector_number,unsigned int* virts_number,set<point,indirect_more>* ivpl,set<point,indirect_more>::iterator* ivpl_counter,unsigned short fixed_database_sector) {
 
 
     for (set<point,indirect_more>::reverse_iterator itr=cur_set.rbegin();itr!=cur_set.rend();++itr) {
         point p=*itr;
-        if ((pp!=NULL) && (p)<*(pp)) continue;
+        if ((sector_number!=0) && ((p.s_number()<sector_number) || p.virt())) continue;
 	
 	string s;
         vector<point> m;
@@ -2345,7 +2345,7 @@ void pass_back(int thread_number,const set<point,indirect_more>& cur_set,point* 
             	
         if (!m.empty()) {
             bool changed=false;
-            apply_table(thread_number,s,m,&changed,pp,&p,virts_number,ivpl,ivpl_counter,fixed_database_sector);
+            apply_table(thread_number,s,m,&changed,sector_number,&p,virts_number,ivpl,ivpl_counter,fixed_database_sector);
             if (changed) p_set(p,s,m,0,fixed_database_sector); // 0 means keep old value since we take max
 
 
@@ -2361,14 +2361,14 @@ void pass_back(int thread_number,const set<point,indirect_more>& cur_set,point* 
  * a new virtual integral is introduces ans its table is set to be equal to the tail
  * the tail in the original expression is replaced by this new integral
  */
-void split(string& s,vector<point>& m,point& pp,unsigned int* virts_number,set<point,indirect_more>* ivpl,set<point,indirect_more>::iterator* ivpl_counter) {
+void split(string& s,vector<point>& m,unsigned short sector_number,unsigned int* virts_number,set<point,indirect_more>* ivpl,set<point,indirect_more>::iterator* ivpl_counter) {
 
     int pos=0;
     if (m.empty()) return;
 
 
     vector<point>::iterator itr=m.begin();
-    while(((*itr))<(pp)) {
+    while (((*itr).s_number()<sector_number) || (((*itr).virt()))) {
         pos=s.find("|",pos)+1;
         ++itr;
     }
@@ -2376,7 +2376,7 @@ void split(string& s,vector<point>& m,point& pp,unsigned int* virts_number,set<p
 
 
 
-        point p(common::sectors.find(common::global_pn)->second[pp.s_number()],(*virts_number)+1);
+        point p(common::sectors.find(common::global_pn)->second[sector_number],(*virts_number)+1);
 
         int size;
 
@@ -2393,7 +2393,7 @@ void split(string& s,vector<point>& m,point& pp,unsigned int* virts_number,set<p
         while(itr2!=itr) {ms.push_back(*itr2);++itr2;}
         ms.push_back(p);
 
-        p_set(p,s.substr(0,pos)+"-1|",ms,2*pp.level());  // split won't happen in symmetries sector
+        p_set(p,s.substr(0,pos)+"-1|",ms,2*positive_index(common::sectors.find(common::global_pn)->second[sector_number]));  // split won't happen in symmetries sector
 
 
         mb.push_back(p);
