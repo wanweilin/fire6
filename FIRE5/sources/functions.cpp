@@ -1743,7 +1743,7 @@ void* substitution_thread(void* par)  {
 		pid_t return_value = waitpid(pid, &status, 0);
 
 		if (!WIFEXITED(status)) {
-		    cerr<<"Child "<<test_sector<<" exited abnormally"<<endl;
+		    cerr<<"Child "<<test_sector<<" exited abnormally "<<status<<endl;
 		    throw 1;
 		}
 	    } else {
@@ -1846,7 +1846,7 @@ void* Laporta_wrapper(void * par) {
 		pid_t return_value = waitpid(pid, &status, 0);
 
 		if (!WIFEXITED(status)) {
-		    cerr<<"Child "<<test_sector<<" exited abnormally"<<endl;
+		    cerr<<"Child "<<test_sector<<" exited abnormally"<<status<<endl;
 		    throw 1;
 		}
 	    } else {
