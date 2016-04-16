@@ -1526,7 +1526,7 @@ file = fopen(filename,"r");
 		
 		if (cdatabase!="") {
 		    cout<<"Storage path: "<<cdatabase<<endl;
-		    if ( access(database.c_str(), 0 ) == 0 ) {
+		    if ( access(cdatabase.c_str(), 0 ) == 0 ) {
 			struct stat status;
 
 			stat( cdatabase.c_str(), &status );
@@ -1537,8 +1537,12 @@ file = fopen(filename,"r");
 			    throw 1;
 			}
 		    } else {
-			cerr << "Cannot access storage folder, exiting." << endl;
-			throw 1;  
+			cout<<"Creating storage directory"<<endl;
+			if (mkpath(cdatabase,0777)!=0) {
+			    cerr<<"Error creating directory"<<endl;
+			    throw 1;
+			}
+			cout<<"Created"<<endl;			
 		    }
 		  
 		    dp = opendir (common::cpath.c_str());
