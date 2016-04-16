@@ -72,9 +72,11 @@ int main(int argc, char *argv[])
 	Laporta(thread_number,sector);
     else if (sector<0)
 	perform_substitution(thread_number,-sector);
-    else // should not be
-      throw 1;
-
+    else {// should not be
+	cout<<"0 sector requested for FLAME"<<endl;
+	throw 1;
+    }
+    
     equation::f_stop=true;
 
     for (int i=0;i!=common::f_number;++i) sem_post(equation::f_submit_sem[i%common::f_queues]);
