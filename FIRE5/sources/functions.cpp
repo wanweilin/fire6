@@ -763,8 +763,9 @@ void Laporta(unsigned short thread_number,unsigned short ssector_number) {
               // call back function for an existing record
               const char* visit_full(const char* kbuf, size_t ksiz, const char* vbuf, size_t vsiz, size_t *sp) {
 		     if (ksiz<24) return NOP;
-                     point test= *((point *) kbuf);
+                     point test= *((point *) kbuf);		     
 		     if ((test.virt()) || (test.s_number()!=sector)) return NOP;
+		    // cout<<test<<"|"<<(int)(((unsigned char *)vbuf)[2])<<endl;
 		     if (((unsigned char *)vbuf)[2]>2*sector_level) needed.insert(test);
 		     // if ii is a lower sector that is needed for a symmetry sector, it surely happens
 		     // if it is a higher symetry sector it is also ok, because they are never needed for their level, only for higher
@@ -835,11 +836,43 @@ void Laporta(unsigned short thread_number,unsigned short ssector_number) {
         }
 	if (done) {
 	    cout<<"Thread "<<thread_number<<": nothing to do."<<endl;
-	    finish_sector(set_needed_lower,set_needed_lower_sector,ssector_number);
-	    return;	  
-	}
-	}
+		    ivpl.clear();
+                    for (set<point>::iterator read=needed->begin();read!=needed->end();++read) ivpl.insert(*read);		    
+                    bool done=true;
+                    for (ivpl_counter=ivpl.begin();ivpl_counter!=ivpl.end();++ivpl_counter) {
+                        point p =*ivpl_counter;
+			vector<point> monoms=p_get_monoms(p);
+                        if (!monoms.empty()) {
+                            
+                            for (vector<point>::iterator mitr=monoms.begin();mitr!=monoms.end();++mitr) {
+
+                                if((*mitr).s_number()==ssector_number) ivpl.insert(ivpl_counter,(*mitr));                                
+				if (p.s_number()!=(*mitr).s_number()) {
+				    set_needed_lower.insert((*mitr));
+				    //cout<<"!!!!"<<*mitr<<endl;
+				    set_needed_lower_sector.insert((*mitr).s_number());
+				}
+                                
+                            }
+                        } /*else {
+
+                                cout<<"Thread "<<thread_number<<": ";
+                                cout<<"New master integral: "<<((p))<<endl;
+				vector<point> m;
+				string s;
+				p_set(p,s,m,255);
+                        }*/
+                    }
+
+                    
+                    clear_sector(ssector_number,&ivpl);
+                    
+
+                    finish_sector(set_needed_lower,set_needed_lower_sector,ssector_number);
+		    return;  
 	
+	}
+	}
 	
 	
 	
@@ -1422,6 +1455,7 @@ map<pair<unsigned short,unsigned short>,pair<vector<t_index>,vector<pair<vector<
                 }
 
                 if (done) {
+		    
                     ivpl.clear();
                     for (set<point>::iterator read=needed->begin();read!=needed->end();++read) ivpl.insert(*read);
                     bool done=true;
@@ -1500,7 +1534,7 @@ map<pair<unsigned short,unsigned short>,pair<vector<t_index>,vector<pair<vector<
 
 // remove unneeded integrals after the sector is over
 void clear_sector(unsigned short sn,set<point,indirect_more>* ivpl) {
-
+//return;
 
                             int64_t records2;
                             records2=kcdbcount(common::points[sn]);

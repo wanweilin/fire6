@@ -668,7 +668,7 @@ bool add_rules(const char* c, unsigned short sector) {
 		      mr1.push_back(p2);
 		      string coeff="1|-1|";
 		      open_database(common::points+p2.s_number(),common::msiz,p2.s_number(),false);
-		      p_set(p2,coeff,mr1,254);
+		      p_set(p2,coeff,mr1,254);  // the rule right-hand sides are absolutely needed
 		      close_database(common::points+p2.s_number(),p2.s_number());
 		      
 		      mon.push_back(pair<point,string> (p3,current_coeff));  
@@ -715,7 +715,7 @@ bool add_rules(const char* c, unsigned short sector) {
 
 
 		    open_database(common::points+p.s_number(),common::msiz,p.s_number(),false);
-		    p_set(p,coeff,mr1,254);
+		    p_set(p,coeff,mr1,254);  // the left rule side is not really needed... but should not hurt
 		    close_database(common::points+p.s_number(),p.s_number());
 		}
 
