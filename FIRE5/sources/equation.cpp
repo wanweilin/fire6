@@ -143,12 +143,12 @@ void p_get(point p,string& s,vector<point>& m,unsigned short fixed_database_sect
 
 // set monoms and coefficients for a point (Feynman integral). database access used
 void p_set(point p,const string& s,const vector<point>& m,unsigned char level,unsigned short fixed_database_sector) {
-    
-	    unsigned short dsector = (fixed_database_sector == 0) ? p.s_number() : fixed_database_sector;
+    	    unsigned short dsector = (fixed_database_sector == 0) ? p.s_number() : fixed_database_sector;
   
             char* buf=(char *)malloc(3+(m.size()*sizeof(point))+s.size()+1);
             unsigned int i=0;
             ((unsigned short*)buf)[0]=m.size();
+	    ((unsigned char*)buf)[2]=level;
             for(vector<point>::const_iterator itr=m.begin();itr!=m.end();++itr) {((point *)(buf+3))[i]=*itr;++i;}
             if ((m.size()!=0) && (p!=m.back())) {
                 cerr<<"p_set error"<<endl;
@@ -164,55 +164,70 @@ void p_set(point p,const string& s,const vector<point>& m,unsigned char level,un
             KCCUR* cur=kcdbcursor(common::points[dsector]);
 	    bool found = kccurjumpkey(cur,(const char*)&p,sizeof(point));
             
-	    unsigned short len=0;
-	    unsigned char old_level=0;
+	    
 	    if (found) {
+		unsigned short len=0;
+		unsigned char old_level=0;
 		size_t sp;
 		char* res = kccurgetvalue(cur,&sp,false);	
 	        len = ((unsigned short *)res)[0];
-		old_level = ((unsigned char *)res)[2];  // third byte	 
-		if ((len!=0) && (m.size()==0)) {		    
-		    if (level>old_level) ((unsigned char *)res)[2]=level;
-		    if ((old_level == 255) && (!m.empty())) {
-			// the point was marked as a master, but now we have a table
-		        cout<<"SOMEHOW "<<p<<" IS NO LONGER A MASTER!!!"<<endl;
-		        ((unsigned char *)res)[2]=254;  // replacing with absolutely needed
+		old_level = ((unsigned char *)res)[2];  // third byte	
+								
+		if ((len!=0) && (m.size()==0)) {
+		    //this means that we have a rule in a lower sector and now it is being marked as needed 
+		    //we should not change the table in this case... but only check the level it is needed up to
+		    if (level>old_level) {
+			((unsigned char*)buf)[2]=level;
+			if (!kccursetvalue(cur,res,sp,false)) {
+			    cerr<<"Can't write (cursor value level update)"<<endl;
+			    throw 1;
+			}	
 		    }
-		    if (!kccursetvalue(cur,res,sp,false)) {
-			cerr<<"Can't write (cursor value)"<<endl;
-			throw 1;
-		    }		  
 		    kcfree(res);
+		    free(buf);
+		    kccurdel(cur);
 		    return;
-		}		
+		} 
+		
 		kcfree(res);
+		
+		if ((old_level == 255) && (!m.empty())) {
+		    // the point was marked as a master, but now we have a table
+		    cout<<"SOMEHOW "<<p<<" IS NO LONGER A MASTER!!!"<<endl;
+		    old_level = 254;
+		}
+		
+		unsigned char new_level = old_level;
+		if (level>new_level) new_level = level;
+		((unsigned char*)buf)[2]=new_level;
+		
+		if (!kccursetvalue(cur,buf,3+m.size()*sizeof(point)+s.size(),false)) {
+                    cerr<<"Can't write (cursor value)"<<endl;
+                    throw 1;
+		}
+		
+		
+		
+		
+	    } else {	
+		common::entries[p.s_number()]++;    
+		if (!kcdbset(common::points[dsector],(const char*)&p,sizeof(point),buf,3+m.size()*sizeof(point)+s.size())) {
+                    cerr<<"Can't write"<<endl;
+                    throw 1;
+		}
+		
+		
 	    }
-            
-            unsigned char new_level = old_level;
-	    if (level>new_level) new_level = level;
-            buf[2]=new_level;
-	    
 
-	    
+
+	/*    
             if ((len==0) && (m.size()!=0) && (fixed_database_sector==0)) {
 	      common::entries_tot[p.s_number()]++;
 	      common::entries_eqs[p.s_number()]++;
 	      common::entries_max[p.s_number()] = max(common::entries_eqs[p.s_number()], common::entries_max[p.s_number()]);	      	      
 	    }
-            
-            if (found) {
-	      if (!kccursetvalue(cur,buf,3+m.size()*sizeof(point)+s.size(),false)) {
-                    cerr<<"Can't write (cursor value)"<<endl;
-                    throw 1;
-	      }
-	      
-	    } else {
-	      common::entries[p.s_number()]++;    
-	      if (!kcdbset(common::points[dsector],(const char*)&p,sizeof(point),buf,3+m.size()*sizeof(point)+s.size())) {
-                    cerr<<"Can't write"<<endl;
-                    throw 1;
-	      }
-	    }
+          */  
+
             if (2*common::entries[dsector]>common::buckets_full[dsector]) {
                 common::buckets[dsector]++;
                 reopen_database(common::points+dsector,common::msiz,dsector);
