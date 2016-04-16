@@ -171,9 +171,13 @@ void p_set(point p,const string& s,const vector<point>& m,unsigned char level,un
 		char* res = kccurgetvalue(cur,&sp,false);	
 	        len = ((unsigned short *)res)[0];
 		old_level = ((unsigned char *)res)[2];  // third byte	 
-		if ((len!=0) && (m.size()==0)) {
-		    // this normally happens only if points were in rules, and now we are adding them.
+		if ((len!=0) && (m.size()==0)) {		    
 		    if (level>old_level) ((unsigned char *)res)[2]=level;
+		    if ((old_level == 255) && (!m.empty())) {
+			// the point was marked as a master, but now we have a table
+		        cout<<"SOMEHOW "<<p<<" IS NO LONGER A MASTER!!!"<<endl;
+		        ((unsigned char *)res)[2]=254;  // replacing with absolutely needed
+		    }
 		    if (!kccursetvalue(cur,res,sp,false)) {
 			cerr<<"Can't write (cursor value)"<<endl;
 			throw 1;
