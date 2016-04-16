@@ -1461,6 +1461,7 @@ file = fopen(filename,"r");
 	   if (cdatabase[cdatabase.size()-1]=='/') cdatabase=cdatabase.substr(0,cdatabase.size()-1);
 	   common::path=database+"/";
 	   common::cpath=cdatabase+"/";
+	   if (common::cpath=="/") common::cpath = "";
            if (sector==0) {	        
                 umask(0);
                 cout<<"Database path: "<<database<<endl;

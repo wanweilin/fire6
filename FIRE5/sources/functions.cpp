@@ -715,6 +715,15 @@ void finish_sector(set<point> needed_lower_temp,set<unsigned short> set_needed_l
 	    cout<<endl;
 	    //set_needed_lower_sector is not currently used, but it could be another entry !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 	    
+		if (common::cpath!="") {
+		    string name = int2string(test_sector)+"." + (common::memory_db ? "tmp" : "kch");		    
+		    cout<<"Copying file "<<name<<" to storage"<<endl;		    
+		    ifstream  src((common::path+name).c_str(), ios::binary);
+		    ofstream  dst((common::cpath+name).c_str(),   ios::binary);
+		    dst << src.rdbuf();
+		  
+		}
+	    
 }	    
 	         
      
@@ -1936,6 +1945,7 @@ threads_running=0;
 		
 		close_database(common::points+test_sector,test_sector);
 	    
+
 	    } 
 	    
 	    
