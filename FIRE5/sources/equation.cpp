@@ -172,7 +172,14 @@ void p_set(point p,const string& s,const vector<point>& m,unsigned char level,un
 		char* res = kccurgetvalue(cur,&sp,false);	
 	        len = ((unsigned short *)res)[0];
 		old_level = ((unsigned char *)res)[2];  // third byte	
-								
+		
+		if ((len==0) && (!m.empty())) {
+		  common::entries_tot[p.s_number()]++;
+		  common::entries_eqs[p.s_number()]++;
+		  common::entries_max[p.s_number()] = max(common::entries_eqs[p.s_number()], common::entries_max[p.s_number()]);	  		  
+		}
+		
+		
 		if ((len!=0) && (m.size()==0)) {
 		    //this means that we have a rule in a lower sector and now it is being marked as needed 
 		    //we should not change the table in this case... but only check the level it is needed up to
@@ -215,18 +222,13 @@ void p_set(point p,const string& s,const vector<point>& m,unsigned char level,un
                     cerr<<"Can't write"<<endl;
                     throw 1;
 		}
-		
-		
+		if (!m.empty()) {
+		  common::entries_tot[p.s_number()]++;
+		  common::entries_eqs[p.s_number()]++;
+		  common::entries_max[p.s_number()] = max(common::entries_eqs[p.s_number()], common::entries_max[p.s_number()]);	  		  
+		}		
 	    }
 
-
-	/*    
-            if ((len==0) && (m.size()!=0) && (fixed_database_sector==0)) {
-	      common::entries_tot[p.s_number()]++;
-	      common::entries_eqs[p.s_number()]++;
-	      common::entries_max[p.s_number()] = max(common::entries_eqs[p.s_number()], common::entries_max[p.s_number()]);	      	      
-	    }
-          */  
 
             if (2*common::entries[dsector]>common::buckets_full[dsector]) {
                 common::buckets[dsector]++;
