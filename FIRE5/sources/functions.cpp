@@ -2064,14 +2064,15 @@ if (not common::only_masters) {
 	    
 	    
             static_needed_sectors_itr=static_needed_sectors.begin();                        	    
-	    
-            if (!inlsectorsbool) cout<<"STARTING HIGHER SECTORS OF SAME LEVEL"<<endl;
+	                
 	    
             for (int i=0;i!=common::sthreads_number;++i) thread_numbers[i]=i;
 
             for (int i=0;i!=common::sthreads_number;++i) pthread_create( &(threads[i]), NULL, substitution_thread, (void*) (thread_numbers+i));
 
             for (int i=0;i!=common::sthreads_number;++i) pthread_join( threads[i], NULL);
+	    
+	    if (inlsectorsbool) cout<<"STARTING HIGHER SECTORS OF SAME LEVEL"<<endl;
 
         }  //while (inlsectors!=2)
 
