@@ -1172,7 +1172,7 @@ map<pair<unsigned short,unsigned short>,pair<vector<t_index>,vector<pair<vector<
                     throw 1;
             }
 
-            p_set(p,ss,mr1,2*ssector_number+1);
+            p_set(p,ss,mr1,2*sector_level+1);
 
             for (int j=0;j!=mr1.size();++j) {
                 point new_p=mr1[j];                
@@ -1656,6 +1656,8 @@ void perform_substitution(unsigned short thread_number,unsigned short ssector_nu
             const char* visit_full(const char* kbuf, size_t ksiz, const char* vbuf, size_t vsiz, size_t *sp) {
 		if (ksiz<24) return NOP;
                 point test= *((point *) kbuf);
+		//cout<<test<<": "<<(int)(((unsigned char *)vbuf)[2])<<endl;
+		if (((unsigned char *)vbuf)[2]<=level) return NOP;
 		if (test.s_number()==ssector_number) s.insert(test);
                 return NOP;
             }
@@ -1665,15 +1667,23 @@ void perform_substitution(unsigned short thread_number,unsigned short ssector_nu
             public:
             set<point,indirect_more> s;
 	    unsigned short ssector_number;
+	    unsigned short level;
         } visitor;
 
+	visitor.level = (1-in_lsectors(ssector_number)) + 2*positive_index(common::sectors.find(common::global_pn)->second[ssector_number]);
 	 visitor.ssector_number = ssector_number;
+	 //cout<<visitor.level<<endl;
         if (!pdb->iterate(&visitor, false)) {
             cerr << "iterate error: " << ssector_number << endl;
             throw 1;
         }
         set<point,indirect_more>&needed=visitor.s;
 
+
+	set<point> no;
+        needed=expressed_by(needed,no,ssector_number,NULL);
+                
+	
         cout<<"THREAD "<<thread_number<<": ";
         cout<<"Substituting in {"<<common::global_pn<<",";
                         print_vector(common::sectors.find(common::global_pn)->second[ssector_number]);
@@ -1731,7 +1741,7 @@ void* substitution_thread(void* par)  {
 		pid_t return_value = waitpid(pid, &status, 0);
 
 		if (!WIFEXITED(status)) {
-		    cerr<<"Child exited abnormally"<<endl;
+		    cerr<<"Child "<<test_sector<<" exited abnormally"<<endl;
 		    throw 1;
 		}
 	    } else {
@@ -1834,7 +1844,7 @@ void* Laporta_wrapper(void * par) {
 		pid_t return_value = waitpid(pid, &status, 0);
 
 		if (!WIFEXITED(status)) {
-		    cerr<<"Child exited abnormally"<<endl;
+		    cerr<<"Child "<<test_sector<<" exited abnormally"<<endl;
 		    throw 1;
 		}
 	    } else {
@@ -2227,7 +2237,7 @@ set<point,indirect_more> expressed_by(const set<point,indirect_more>& in,const s
 
             point p=*itr;
 
-	    if ((p.s_number()!=sector) || p.virt()) break;
+	    if ((p.s_number()!=sector) || (p.virt() && (has_high!=NULL))) break;
             
 	
 	    vector<point> monoms=p_get_monoms(p);	
@@ -2238,14 +2248,14 @@ set<point,indirect_more> expressed_by(const set<point,indirect_more>& in,const s
                 
                 for (vector<point>::iterator mitr=monoms.begin();mitr!=monoms.end();++mitr) {
                     if ((*mitr)!=p) {
-			if ((p.s_number()==sector) || !p.virt()) {
+			if ((p.s_number()==sector) && ((!p.virt()) || (has_high==NULL))) {
                             to_test.insert(itr,(*mitr));
                         }
                     }
                 }
             } else {
                 if (no.find(p)==no.end()) {
-                    *has_high=true;
+                    if (has_high!=NULL) *has_high=true;
                 }
             }
             ++itr;
