@@ -13,7 +13,13 @@ int main(int argc, char *argv[])
 
 
 {
-
+  
+     int sector; 
+        int thread_number;
+	    string output;
+	    string in;
+	     set<point,indirect_more> points;
+try {
     if ((argc==2) && !strcmp(argv[1],"-test")) {
       printf("Ok\n");
       return 0;
@@ -39,9 +45,7 @@ int main(int argc, char *argv[])
 
     
 
-
-    int err;
-    string in=(string)argv[0];
+    in=(string)argv[0];
     if ((argc>1) && (((string)argv[1])=="-c")) {
         in=(string)argv[2];
     }
@@ -51,17 +55,30 @@ int main(int argc, char *argv[])
       return 1;
     }
     
-    int sector;
+
     s2i(argv[3],sector);
     
-    int thread_number;
+ 
     s2i(argv[4],thread_number);
     
     
-    set<point,indirect_more> points;
+   
 
-    string output;
 
+
+    
+} catch(int a)
+  {
+    cout << "Caught exception number:  " << a << endl;
+    cout << argc <<endl;
+    cout << argv[0] <<endl;
+    cout << argv[1] <<endl;
+    cout << argv[2] <<endl;
+    cout << argv[3] <<endl;
+    cout << argv[4] <<endl;
+    throw 1;
+  }    
+    
     //parsing input
     // points is for the list of points to be reduced.............................. just skip it?
     // output is the returned output path

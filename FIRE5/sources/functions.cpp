@@ -1744,6 +1744,10 @@ void* substitution_thread(void* par)  {
 
 		if (!WIFEXITED(status)) {
 		    cerr<<"Child "<<test_sector<<" exited abnormally "<<status<<endl;
+		    cout<<WIFSIGNALED(status)<<endl;
+		    cout<<WTERMSIG(status)<<endl;
+		    cout<<WIFEXITED(status)<<endl;
+		    cout<<WIFSTOPPED(status)<<endl;		    
 		    throw 1;
 		}
 	    } else {
@@ -1847,6 +1851,10 @@ void* Laporta_wrapper(void * par) {
 
 		if (!WIFEXITED(status)) {
 		    cerr<<"Child "<<test_sector<<" exited abnormally"<<status<<endl;
+		    cout<<WIFSIGNALED(status)<<endl;
+		    cout<<WTERMSIG(status)<<endl;
+		    cout<<WIFEXITED(status)<<endl;
+		    cout<<WIFSTOPPED(status)<<endl;
 		    throw 1;
 		}
 	    } else {
