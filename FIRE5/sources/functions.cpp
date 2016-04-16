@@ -803,10 +803,6 @@ void Laporta(unsigned short thread_number,unsigned short ssector_number) {
           return;
         }
         
-            
-		    
-        needed->insert(Corner);
- 
 
 
 	set<point,indirect_more> ivpl;

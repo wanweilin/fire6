@@ -75,16 +75,14 @@ point::point(const vector<t_index>& v,virt_t virt) {
         vector<vector<t_index> >& ordering_now=ordering(s);
         vector<t_index> d=degree(v);
         unsigned int n=ordering_now.size();
-        bool all_zero=true;
         for (unsigned int i=0;i!=n;++i) {
             unsigned char pr=0;
             for (unsigned int j=0;j!=n;++j) {
                 pr+=ordering_now[i][j]*(d[j]);
             }
             ww[i]=pr;
-            if (pr!=0) all_zero=false;
         }
-        if ((!all_zero) && (preferred.find(v) == preferred.end())) h1=h1 | ((unsigned short) 1);
+        if (preferred.find(v) == preferred.end()) h1=h1 | ((unsigned short) 1);
 
         if (n!=MAX_IND) ww[n]=127;        
     }
