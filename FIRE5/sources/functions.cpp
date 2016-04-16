@@ -2177,7 +2177,7 @@ set<point,indirect_more> expressed_by(const set<point,indirect_more>& in,const s
 	
 	    vector<point> monoms=p_get_monoms(p);	
             
-            if (!p_is_empty(p)) {
+            if (!monoms.empty()) {
 
                 tested.insert(p);		
                 
@@ -2190,7 +2190,7 @@ set<point,indirect_more> expressed_by(const set<point,indirect_more>& in,const s
                 }
             } else {
                 if (no.find(p)==no.end()) {
-                    if ((has_high!=NULL)) *has_high=true;
+                    *has_high=true;
                 }
             }
             ++itr;

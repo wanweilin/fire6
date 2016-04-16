@@ -668,7 +668,7 @@ bool add_rules(const char* c, unsigned short sector) {
 		      mr1.push_back(p2);
 		      string coeff="1|-1|";
 		      open_database(common::points+p2.s_number(),common::msiz,p2.s_number(),false);
-		      p_set(p2,coeff,mr1,255);
+		      p_set(p2,coeff,mr1,254);
 		      close_database(common::points+p2.s_number(),p2.s_number());
 		      
 		      mon.push_back(pair<point,string> (p3,current_coeff));  
