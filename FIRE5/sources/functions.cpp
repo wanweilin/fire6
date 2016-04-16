@@ -1645,7 +1645,13 @@ if (!common::memory_db)                                        hdb->defrag(0);
 
 void perform_substitution(unsigned short thread_number,unsigned short ssector_number) {
   
-  
+         cout<<"THREAD "<<thread_number<<": ";
+        cout<<"Substituting in {"<<common::global_pn<<",";
+                        print_vector(common::sectors.find(common::global_pn)->second[ssector_number]);
+                        cout<<"} "<<ssector_number<<endl;
+			
+			
+
         
 
 	open_database(common::points+ssector_number,common::msiz,ssector_number);
@@ -1684,10 +1690,6 @@ void perform_substitution(unsigned short thread_number,unsigned short ssector_nu
         needed=expressed_by(needed,no,ssector_number,NULL);
                 
 	
-        cout<<"THREAD "<<thread_number<<": ";
-        cout<<"Substituting in {"<<common::global_pn<<",";
-                        print_vector(common::sectors.find(common::global_pn)->second[ssector_number]);
-                        cout<<"} "<<ssector_number<<" ("<<needed.size()<<" integrals)"<<endl;        
 
         pass_back(0,needed,0,NULL,NULL,NULL,ssector_number);
          
@@ -1702,7 +1704,7 @@ void perform_substitution(unsigned short thread_number,unsigned short ssector_nu
 		  
 	}
 	
-	cout<<"THREAD "<<thread_number<<": done"<<endl;
+	cout<<"THREAD "<<thread_number<<" ("<<needed.size()<<" integrals): done"<<endl;
   
   
 }
@@ -1748,7 +1750,7 @@ void* substitution_thread(void* par)  {
 		char *nargv[6];
 		char par0[200];
 		strcpy(par0,(common::FIRE_folder + "FLAME5").c_str());
-		char par1[] = "-c";
+		char par1[] = "-c\0";
 		char par2[200];
 		strcpy(par2,common::config_file.c_str());
 		char par3[10];
@@ -1851,7 +1853,7 @@ void* Laporta_wrapper(void * par) {
 		char *nargv[6];
 		char par0[200];
 		strcpy(par0,(common::FIRE_folder + "FLAME5").c_str());
-		char par1[] = "-c";
+		char par1[] = "-c\0";
 		char par2[200];
 		strcpy(par2,common::config_file.c_str());
 		char par3[10];
