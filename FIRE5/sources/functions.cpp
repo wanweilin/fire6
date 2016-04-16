@@ -1535,6 +1535,11 @@ map<pair<unsigned short,unsigned short>,pair<vector<t_index>,vector<pair<vector<
 // remove unneeded integrals after the sector is over
 void clear_sector(unsigned short sn,set<point,indirect_more>* ivpl) {
 //return;
+  
+  // if we do not clear, there are too many extra entries in the database for relations we started solving
+  // and they hurt at the substitution stage... unless we rewrite it with finding a list of needed for higher and then building the tree
+  
+  // and since we clear, the rules points are marked as absolutely needed
 
                             int64_t records2;
                             records2=kcdbcount(common::points[sn]);
@@ -1678,6 +1683,15 @@ void perform_substitution(unsigned short thread_number,unsigned short ssector_nu
          
         close_database(common::points+ssector_number,ssector_number);
 
+	if (common::cpath!="") {
+		    string name = int2string(ssector_number)+"." + (common::memory_db ? "tmp" : "kch");		    
+		    cout<<"Copying file "<<name<<" to storage"<<endl;		    
+		    ifstream  src((common::path+name).c_str(), ios::binary);
+		    ofstream  dst((common::cpath+name).c_str(),   ios::binary);
+		    dst << src.rdbuf();
+		  
+	}
+	
 	cout<<"THREAD "<<thread_number<<": done"<<endl;
   
   
