@@ -1327,13 +1327,13 @@ map<pair<unsigned short,unsigned short>,pair<vector<t_index>,vector<pair<vector<
 	    
 	    levels.insert(current_level);  // for now we will be using all levels !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 	    
-	    /*
-            char* res=(char *)kcdbget(common::points[ssector_number],buf,strlen(buf),&size);
-	    if (res==NULL) 
-                levels.insert(current_level);
-	    else
-	        kcfree(res);
-	    */
+	    if (common::keep_all) {
+		char* res=(char *)kcdbget(common::points[ssector_number],buf,strlen(buf),&size);
+		if (res==NULL) 
+		    levels.insert(current_level);
+		else
+		    kcfree(res);
+	    }
         }
     }
 
@@ -1427,14 +1427,16 @@ map<pair<unsigned short,unsigned short>,pair<vector<t_index>,vector<pair<vector<
             eqs.clear();
 
 
-
+	    
             for (set<vector<unsigned int> >::const_iterator litr=current_levels.begin();litr!=current_levels.end();++litr)  {
                 vector<unsigned int> current_level=*litr;
 		
-		char buf[128];
-		sprintf(buf,"$USED_%d_%d",current_level[0],current_level[1]);
+		if (common::keep_all) {
+		    char buf[128];
+		    sprintf(buf,"$USED_%d_%d",current_level[0],current_level[1]);
 	
-		kcdbset(common::points[ssector_number],buf,strlen(buf),"True",4);		
+		    kcdbset(common::points[ssector_number],buf,strlen(buf),"True",4);		
+		}
 
 		mark_master_integrals(Corner,current_level[0],current_level[1],masters);
             }
@@ -1549,7 +1551,7 @@ void clear_sector(unsigned short sn,set<point,indirect_more>* ivpl) {
 			      cout<<"Database "<<sn<<" has "<<records2<<" entries (log = "<<records2log<<")"<<endl;
 			    else
 			      cout<<"Database "<<sn<<" has size "<<GBsize(realsize(common::points[sn]))<<" and "<<records2<<" entries (log = "<<records2log<<")"<<endl;
-
+if (common::keep_all) return;
 
   if (ivpl!=NULL) {
 
@@ -1676,7 +1678,12 @@ void perform_substitution(unsigned short thread_number,unsigned short ssector_nu
 	    unsigned short level;
         } visitor;
 
-	visitor.level = (1-in_lsectors(ssector_number)) + 2*positive_index(common::sectors.find(common::global_pn)->second[ssector_number]);
+	if (common::keep_all) {
+	      visitor.level = (1-in_lsectors(ssector_number)) + 2*positive_index(common::sectors.find(common::global_pn)->second[ssector_number]);
+	} else {
+	      visitor.level = 0;
+	      // if we do not keep all entries, we just can pick all
+	}
 	 visitor.ssector_number = ssector_number;
 	 //cout<<visitor.level<<endl;
         if (!pdb->iterate(&visitor, false)) {
@@ -1687,7 +1694,7 @@ void perform_substitution(unsigned short thread_number,unsigned short ssector_nu
 
 
 	set<point> no;
-        needed=expressed_by(needed,no,ssector_number,NULL);
+        if (common::keep_all) needed=expressed_by(needed,no,ssector_number,NULL);  // if all entried are kept we have to pick the remaining
                 
 	
 

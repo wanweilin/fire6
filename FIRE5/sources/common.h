@@ -245,6 +245,9 @@ private:
     // whether it is a RAM database
     static bool memory_db;
 
+    // keep all entries
+    static bool keep_all;
+    
     // folder with input and output
     static string FIRE_folder;
 

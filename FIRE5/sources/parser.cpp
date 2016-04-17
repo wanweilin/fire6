@@ -1381,6 +1381,10 @@ file = fopen(filename,"r");
 	    common::memory_db=true;
 	    if (sector==0) cout<<"Active databases will be stored in RAM"<<endl;
         } else
+	if (str.substr(0,8)=="#keepall") {
+	    common::keep_all=true;
+	    if (sector==0) cout<<"Keeping all entries"<<endl;
+        } else
 	if (str.substr(0,7)=="#allIBP") {
 	    common::all_ibps=true;
 	    if (sector==0) cout<<"Using all IBPs"<<endl;

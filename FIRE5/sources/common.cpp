@@ -30,6 +30,7 @@ int64_t common::entries_tot[MAX_SECTORS+1]={0};
 int64_t common::entries_eqs[MAX_SECTORS+1]={0};
 
 bool common::only_masters=false;
+bool common::keep_all=false;
 
 
 int common::abs_min_sector=2;
