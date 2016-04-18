@@ -63,7 +63,7 @@ try {
     
     
    
-
+ if (parse_config((in+".config").c_str(),points,output,sector)!=0) return -1;
 
 
     
@@ -82,7 +82,7 @@ try {
     //parsing input
     // points is for the list of points to be reduced.............................. just skip it?
     // output is the returned output path
-    if (parse_config((in+".config").c_str(),points,output,sector)!=0) return -1;
+   
 
    
     if (sector>0) // forward    
