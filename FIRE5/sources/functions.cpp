@@ -1647,6 +1647,10 @@ if (!common::memory_db)                                        hdb->defrag(0);
 
 void perform_substitution(unsigned short thread_number,unsigned short ssector_number) {
   
+  	timeval start_timeP,stop_timeP;
+        gettimeofday(&start_timeP,NULL);
+	
+  
          cout<<"THREAD "<<thread_number<<": ";
         cout<<"Substituting in {"<<common::global_pn<<",";
                         print_vector(common::sectors.find(common::global_pn)->second[ssector_number]);
@@ -1710,8 +1714,11 @@ void perform_substitution(unsigned short thread_number,unsigned short ssector_nu
 		    dst << src.rdbuf();
 		  
 	}
+
+	gettimeofday(&stop_timeP,NULL);	
 	
-	cout<<"THREAD "<<thread_number<<" ("<<needed.size()<<" integrals): done"<<endl;
+	 	
+	cout<<"THREAD "<<thread_number<<" ("<<needed.size()<<" integrals): done ("<<((stop_timeP.tv_sec-start_timeP.tv_sec)+(double)(stop_timeP.tv_usec-start_timeP.tv_usec)/1000000.0)<<" seconds)."<<endl;
   
   
 }
@@ -2090,8 +2097,13 @@ if (not common::only_masters) {
             inlsectors++;
             if (static_needed_sectors.empty()) continue;	    
 	    
-	    cout<<"Copying results from lower sectors"<<endl;
+	    cout<<"Copying results from lower sectors";
 	    
+	    fflush(stdout);
+	    
+	    timeval start_timeP,stop_timeP;
+	    gettimeofday(&start_timeP,NULL);
+	
 	    
 	    for (static_needed_sectors_itr=static_needed_sectors.begin();static_needed_sectors_itr!=static_needed_sectors.end();++static_needed_sectors_itr) {
 	      
@@ -2147,6 +2159,12 @@ if (not common::only_masters) {
 	      
 	    }// for (static_needed_sectors_itr=static_needed_sectors.begin();static_needed_sectors_itr!=static_needed_sectors.end();++static_needed_sectors) {
 	    
+	    
+	    gettimeofday(&stop_timeP,NULL);	
+	
+	 	
+	    cout<<": "<<((stop_timeP.tv_sec-start_timeP.tv_sec)+(double)(stop_timeP.tv_usec-start_timeP.tv_usec)/1000000.0)<<" seconds."<<endl;
+
 	    
             static_needed_sectors_itr=static_needed_sectors.begin();                        	    
 	                
