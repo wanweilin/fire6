@@ -245,6 +245,12 @@ private:
     // whether it is a RAM database
     static bool memory_db;
 
+    // pipes for expression communication
+    static FILE* child_stream_from_child;
+    static FILE* child_stream_to_child;
+    static bool use_parent_for_fermat;
+    
+    
     // keep all entries
     static bool keep_all;
     

@@ -20,7 +20,8 @@ struct indirect_less
 };
 
 // for function implementations see functions.cpp
-
+void run_child(int* pipe_from_child,int* pipe_to_child,int test_sector,int thread_ready);
+void watch_child(int* pipe_from_child,int* pipe_to_child,int test_sector,int thread_ready,pid_t pid);
 
 	void* pass_back_wrapper(void* par);
 

@@ -32,6 +32,12 @@ int64_t common::entries_eqs[MAX_SECTORS+1]={0};
 bool common::only_masters=false;
 bool common::keep_all=false;
 
+// pipes for expression communication
+FILE* common::child_stream_from_child;
+FILE* common::child_stream_to_child;
+bool common::use_parent_for_fermat=false;
+    
+
 
 int common::abs_min_sector=2;
 int common::abs_max_sector=3;

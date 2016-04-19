@@ -50,17 +50,39 @@ try {
         in=(string)argv[2];
     }
 
-    if (argc<5) {
-      cerr<<"Incorrect arguments"<<endl;
-      return 1;
+    if ((argc!=4) && (argc!=7)) {
+      cerr<<"Incorrect arguments ("<<argc<<")"<<endl;
+      cerr<<"Syntax is "<<endl<<"-c CONFIGNAME sector"<<endl<<"or"<<endl<<"-c CONFIGNAME sector thread_number pipe_out pipe_in"<<endl;
+      throw 1;
     }
     
 
     s2i(argv[3],sector);
     
- 
-    s2i(argv[4],thread_number);
     
+    
+    
+    if (argc>5) {
+	s2i(argv[4],thread_number);
+	int fd;
+	s2i(argv[5],fd);
+	common::child_stream_from_child = fdopen(fd,"w");
+	s2i(argv[6],fd);
+	common::child_stream_to_child = fdopen(fd,"r");
+	
+	fputs("Hello from child!\n",common::child_stream_from_child);
+	fflush(common::child_stream_from_child);
+	
+	char buf[1024];
+	char *res = fgets(buf, 1024, common::child_stream_to_child);
+	cout<<buf;
+	
+	
+	
+	fclose(common::child_stream_from_child);
+	fclose(common::child_stream_to_child);
+    } else
+      thread_number = 0;
     
    
  if (parse_config((in+".config").c_str(),points,output,sector)!=0) return -1;

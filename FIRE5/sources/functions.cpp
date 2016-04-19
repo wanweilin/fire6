@@ -1743,7 +1743,16 @@ void* substitution_thread(void* par)  {
 	timeval start_timeA,stop_timeA;
         gettimeofday(&start_timeA,NULL);
 	
-
+	    int pipe_from_child[2];
+	    int pipe_to_child[2];
+	    if (pipe(pipe_from_child)<0) {
+		perror("pipe");
+		throw 1;
+	    }
+	    if (pipe(pipe_to_child)<0) {
+		perror("pipe");
+		throw 1;
+	    }
 	
 	    pid_t pid = fork();
 	    
@@ -1751,41 +1760,9 @@ void* substitution_thread(void* par)  {
 		cerr<<"Error on fork"<<endl;
 		throw 1;
 	    } else if (pid > 0) {
-	      //signal(SIGPIPE, SIG_IGN);
-		int status;
-
-		pid_t return_value = waitpid(pid, &status, 0);
-
-		if (!WIFEXITED(status)) {
-		    cerr<<"Child "<<test_sector<<" exited abnormally "<<status<<endl;
-		    cout<<WIFSIGNALED(status)<<endl;
-		    cout<<WTERMSIG(status)<<endl;
-		    cout<<WIFEXITED(status)<<endl;
-		    cout<<WIFSTOPPED(status)<<endl;		    
-		    throw 1;
-		}
+		watch_child(pipe_from_child,pipe_to_child,-test_sector,thread_number,pid);
 	    } else {
-		char *nargv[6];
-		char par0[200];
-		strcpy(par0,(common::FIRE_folder + "FLAME5").c_str());
-		char par1[] = "-c\0";
-		char par2[200];
-		strcpy(par2,common::config_file.c_str());
-		char par3[10];
-		sprintf(par3,"%d",-test_sector);
-		char par4[10];
-		sprintf(par4,"%d",thread_number);
-		char *par5 = (char*) 0;
-		nargv[0] = par0;
-		nargv[1] = par1;
-		nargv[2] = par2;
-		nargv[3] = par3;
-		nargv[4] = par4;
-		nargv[5] = par5;
-		int rc = execv(par0, nargv);
-		printf ("CHILD LAUNCH ERROR: rc = %d, errno = %d\n", rc, errno);
-		perror("execve");
-		throw 1;
+		run_child(pipe_from_child,pipe_to_child,-test_sector,thread_number);
 	    }
 	  
 	
@@ -1819,6 +1796,82 @@ void* clear_on_substitutions_thread(void* par) {
     pthread_mutex_unlock(&clearing_mutex);
 }
 
+// runs the flame child
+void run_child(int* pipe_from_child,int* pipe_to_child,int test_sector,int thread_ready) {
+  		close(pipe_from_child[0]);
+		close(pipe_to_child[1]);
+		
+		
+		char *nargv[8];
+		char par0[200];
+		strcpy(par0,(common::FIRE_folder + "FLAME5").c_str());
+		char par1[] = "-c\0";
+		char par2[200];
+		strcpy(par2,common::config_file.c_str());
+		char par3[10];
+		sprintf(par3,"%d",test_sector);
+		char par4[10];
+		sprintf(par4,"%d",thread_ready);
+		char par5[10];
+		sprintf(par5,"%d",pipe_from_child[1]);				
+		char par6[10];
+		sprintf(par6,"%d",pipe_to_child[0]);						
+		char *par7 = (char*) 0;
+		
+		nargv[0] = par0;
+		nargv[1] = par1;
+		nargv[2] = par2;
+		nargv[3] = par3;
+		nargv[4] = par4;
+		nargv[5] = par5;
+		nargv[6] = par6;
+		nargv[7] = par7;
+		int rc = execv(par0, nargv);
+		printf ("CHILD LAUNCH ERROR: rc = %d, errno = %d\n", rc, errno);
+		perror("execve");
+		throw 1;
+}	
+
+// that is the master thread watcing the child and using fermat for it
+void watch_child(int* pipe_from_child,int* pipe_to_child,int test_sector,int thread_ready,pid_t pid) {
+		int status;
+	
+		close(pipe_from_child[1]);
+		close(pipe_to_child[0]);
+		FILE* stream_from_child = fdopen(pipe_from_child[0],"r");
+		if (stream_from_child==NULL) {
+		    cerr<<"Could not open stream from child"<<endl;
+		    throw 1;
+		}
+		FILE* stream_to_child = fdopen(pipe_to_child[1],"w");
+		if (stream_to_child==NULL) {
+		    cerr<<"Could not open stream to child"<<endl;
+		    throw 1;
+		}
+		
+		char buf[1024];
+		char *res = fgets(buf, 1024, stream_from_child);
+		cout<<buf;
+		
+		fputs("Hello from parent!\n",stream_to_child);
+		fflush(stream_to_child);
+
+		pid_t return_value = waitpid(pid, &status, 0);		
+
+		if (!WIFEXITED(status)) {
+		    cerr<<"Child "<<test_sector<<" exited abnormally"<<endl<<status<<endl;
+		    cout<<WIFSIGNALED(status)<<endl;
+		    cout<<WTERMSIG(status)<<endl;
+		    cout<<WIFEXITED(status)<<endl;
+		    cout<<WIFSTOPPED(status)<<endl;
+		    throw 1;
+		}
+		
+		fclose(stream_from_child);
+		fclose(stream_to_child);
+}
+
+
 /* a wrapper procedure for a sector reduction
  * prepares sets of points for sectors,
  * submits them to ready fermat workers
@@ -1851,6 +1904,16 @@ void* Laporta_wrapper(void * par) {
 	    timeval start_timeA,stop_timeA;
 	    gettimeofday(&start_timeA,NULL);	    	    
 
+	    int pipe_from_child[2];
+	    int pipe_to_child[2];
+	    if (pipe(pipe_from_child)<0) {
+		perror("pipe");
+		throw 1;
+	    }
+	    if (pipe(pipe_to_child)<0) {
+		perror("pipe");
+		throw 1;
+	    }
 
 	    pid_t pid = fork();
 	    
@@ -1858,41 +1921,9 @@ void* Laporta_wrapper(void * par) {
 		cerr<<"Error on fork"<<endl;
 		throw 1;
 	    } else if (pid > 0) {
-	      //signal(SIGPIPE, SIG_IGN);
-		int status;
-
-		pid_t return_value = waitpid(pid, &status, 0);
-
-		if (!WIFEXITED(status)) {
-		    cerr<<"Child "<<test_sector<<" exited abnormally"<<status<<endl;
-		    cout<<WIFSIGNALED(status)<<endl;
-		    cout<<WTERMSIG(status)<<endl;
-		    cout<<WIFEXITED(status)<<endl;
-		    cout<<WIFSTOPPED(status)<<endl;
-		    throw 1;
-		}
+		watch_child(pipe_from_child,pipe_to_child,test_sector,thread_ready,pid);		
 	    } else {
-		char *nargv[6];
-		char par0[200];
-		strcpy(par0,(common::FIRE_folder + "FLAME5").c_str());
-		char par1[] = "-c\0";
-		char par2[200];
-		strcpy(par2,common::config_file.c_str());
-		char par3[10];
-		sprintf(par3,"%d",test_sector);
-		char par4[10];
-		sprintf(par4,"%d",thread_ready);
-		char *par5 = (char*) 0;
-		nargv[0] = par0;
-		nargv[1] = par1;
-		nargv[2] = par2;
-		nargv[3] = par3;
-		nargv[4] = par4;
-		nargv[5] = par5;
-		int rc = execv(par0, nargv);
-		printf ("CHILD LAUNCH ERROR: rc = %d, errno = %d\n", rc, errno);
-		perror("execve");
-		throw 1;
+		run_child(pipe_from_child,pipe_to_child,test_sector,thread_ready);
 	    }
 	  
 
