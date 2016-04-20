@@ -1849,17 +1849,40 @@ void watch_child(int* pipe_from_child,int* pipe_to_child,int test_sector,int thr
 		    throw 1;
 		}
 		
-		char buf[1024];
+		string in;
+		int buf_size = 3;
+		char* buf = (char*)malloc(buf_size);
+	
+		
 		while(!feof(stream_from_child)) {
-		    if (fgets(buf, 1024, stream_from_child)) {
-			cout<<buf;
-		    }
-		    if (ferror(stream_from_child)) {
+		    char* pos = buf;
+		    int read = 0;
+		    int rem_size = buf_size;
+		    while (true) {
+		      pos[rem_size-2] = '\r'; // just to check whether it will be overwritten		      
+		      char* temp = fgets(pos, rem_size, stream_from_child);
+		      if (ferror(stream_from_child)) {
 			cerr<<"Error communicating with child "<<test_sector<<endl;
 			throw 1;
-		    }
+		      }
+		      if (feof(stream_from_child)) break;
+		      if (pos[rem_size-2] == '\r') break; // we did not overwrite the prelast symbol, so we are done with reading the new line
+		      // if we are here, this means that the prelast symbol was overwritten
+		      if (pos[rem_size-2] == '\n') break; // '\n' is the last symbol of what we've been sending
+		      buf_size = buf_size*2;
+		      buf = (char*) realloc((void*)buf,buf_size);
+		      read += (rem_size-1);
+		      rem_size = buf_size-read;
+		      pos = buf+read;
+		    } 
+		    
+		    if (feof(stream_from_child)) break;
+		    
+		    cout<<buf;
 		}		
 		
+		
+		free(buf);
 		
 		//fputs("Hello from parent!\n",stream_to_child);
 		//fflush(stream_to_child);
