@@ -1850,11 +1850,19 @@ void watch_child(int* pipe_from_child,int* pipe_to_child,int test_sector,int thr
 		}
 		
 		char buf[1024];
-		char *res = fgets(buf, 1024, stream_from_child);
-		cout<<buf;
+		while(!feof(stream_from_child)) {
+		    if (fgets(buf, 1024, stream_from_child)) {
+			cout<<buf;
+		    }
+		    if (ferror(stream_from_child)) {
+			cerr<<"Error communicating with child "<<test_sector<<endl;
+			throw 1;
+		    }
+		}		
 		
-		fputs("Hello from parent!\n",stream_to_child);
-		fflush(stream_to_child);
+		
+		//fputs("Hello from parent!\n",stream_to_child);
+		//fflush(stream_to_child);
 
 		pid_t return_value = waitpid(pid, &status, 0);		
 
