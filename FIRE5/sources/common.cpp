@@ -490,3 +490,29 @@ string int2string(int i) {
     ss<<i;
     return ss.str();
 }
+
+
+void read_from_stream(char** buf, int* buf_size, FILE* stream_from_child) {
+		    char* pos = *buf;
+		    int read = 0;
+		    int rem_size = *buf_size;
+		    while (true) {
+		      pos[rem_size-2] = '\r'; // just to check whether it will be overwritten		      
+		      char* temp = fgets(pos, rem_size, stream_from_child);
+		      if (ferror(stream_from_child)) {
+			cerr<<"Error reading from stream"<<endl;
+			throw 1;
+		      }
+		      if (feof(stream_from_child)) return;
+		      if (pos[rem_size-2] == '\r') return; // we did not overwrite the prelast symbol, so we are done with reading the new line
+		      // if we are here, this means that the prelast symbol was overwritten
+		      if (pos[rem_size-2] == '\n') return; // '\n' is the last symbol of what we've been sending
+		      *buf_size = (*buf_size)*2;
+		      *buf = (char*) realloc((void*)*buf,*buf_size);
+		      read += (rem_size-1);
+		      rem_size = (*buf_size)-read;
+		      pos = (*buf)+read;
+		    }   
+  
+  
+}

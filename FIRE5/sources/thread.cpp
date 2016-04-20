@@ -70,11 +70,11 @@ try {
 	s2i(argv[6],fd);
 	common::child_stream_to_child = fdopen(fd,"r");
 	
-	fputs("Hello from child!\n",common::child_stream_from_child);
-	fflush(common::child_stream_from_child);
+	//fputs("Hello from child!\n",common::child_stream_from_child);
+	//fflush(common::child_stream_from_child);
 	
-	fputs("Hello from child again!\n",common::child_stream_from_child);
-	fflush(common::child_stream_from_child);
+	//fputs("Hello from child again!\n",common::child_stream_from_child);
+	//fflush(common::child_stream_from_child);
 	
 	//char buf[1024];
 	//char *res = fgets(buf, 1024, common::child_stream_to_child);
