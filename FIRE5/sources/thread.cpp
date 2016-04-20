@@ -69,9 +69,20 @@ try {
 	common::child_stream_from_child = fdopen(fd,"w");
 	s2i(argv[6],fd);
 	common::child_stream_to_child = fdopen(fd,"r");
+
+/*	
+	fputs("1\n",common::child_stream_from_child);
+	fflush(common::child_stream_from_child);
 	
-	//fputs("Hello from child!\n",common::child_stream_from_child);
-	//fflush(common::child_stream_from_child);
+	char buf[49];
+	buf[48]='\n';
+	
+	point p = point();
+	p.safe_string(buf);
+
+	fputs(buf,common::child_stream_from_child);
+	fflush(common::child_stream_from_child);
+*/	
 	
 	//fputs("Hello from child again!\n",common::child_stream_from_child);
 	//fflush(common::child_stream_from_child);
@@ -82,8 +93,7 @@ try {
 	
 	
 	
-	fclose(common::child_stream_from_child);
-	fclose(common::child_stream_to_child);
+
     } else
       thread_number = 0;
     
@@ -118,7 +128,13 @@ try {
 	cout<<"0 sector requested for FLAME"<<endl;
 	throw 1;
     }
+  if (argc>5) {
+    	fclose(common::child_stream_from_child);
+	fclose(common::child_stream_to_child);
+  }
     
+  
+  
     equation::f_stop=true;
 
     for (int i=0;i!=common::f_number;++i) sem_post(equation::f_submit_sem[i%common::f_queues]);

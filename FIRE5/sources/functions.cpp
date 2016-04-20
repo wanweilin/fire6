@@ -608,6 +608,19 @@ void mark_master_integrals(point& Corner,const unsigned int pos,const unsigned i
 			vector<point> m;
 			string s;
 			p_set(*pitr,s,m,255);
+			
+			
+	fputs("1\n",common::child_stream_from_child);
+	fflush(common::child_stream_from_child);
+	
+	char buf[49];
+	buf[48]='\n';
+	
+	pitr->safe_string(buf);
+
+	fputs(buf,common::child_stream_from_child);
+	fflush(common::child_stream_from_child);
+
                     }
                 }
             }
@@ -1859,10 +1872,15 @@ void watch_child(int* pipe_from_child,int* pipe_to_child,int test_sector,int thr
 		
 		while  (true) {
 		    read_from_stream(&buf, &buf_size, stream_from_child);
-		    
 		    if (feof(stream_from_child)) break;
-		    
-		    cout<<"!"<<buf;
+		    int len;
+		    s2i(buf,len);
+		    while (len!=0) {
+			read_from_stream(&buf, &buf_size, stream_from_child);
+			point p(buf);
+			cout<<"Parent knows it: "<<p<<endl;
+			--len;
+		    }		    		    
 		}		
 		
 		
