@@ -89,6 +89,22 @@ point::point(const vector<t_index>& v,virt_t virt) {
 
  }
 
+ 
+point::point(char* buf) {
+    char* str = (char*) this;
+    for (unsigned int i=0;i!=24;++i) {
+      str[i] = (buf[i]<<4) ^ (buf[i+24] & 15);
+    }
+}
+ 
+void point::safe_string(char* buf) const {
+    char* str = (char*) this;
+    for (unsigned int i=0;i!=24;++i) {
+      buf[i] = (str[i]>>4)|64;      
+      buf[i+24] = (str[i]&15)|64;      
+    }    
+}
+ 
 
 string point::number() const {
     stringstream ss (stringstream::out);

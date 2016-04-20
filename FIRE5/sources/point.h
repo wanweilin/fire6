@@ -26,6 +26,8 @@ class point{
     point(const point&);
     point& operator=(const point&);
     point(const vector<t_index>&,virt_t virt=0);
+    
+    point(char* buf);  // constructor using a buffer produced in save_string
 
 /* h1 
  * 15 top bits for the sector number
@@ -58,6 +60,10 @@ class point{
     // the level of the point
     int level(); 
 
+    // buf should be already allocated with 48 bytes
+    // it's a string with no special symbols that can be piped
+    void safe_string(char* buf) const;
+    
     // get the real point indices
     vector<t_index> get_vector() const;
 
