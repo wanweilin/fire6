@@ -1339,7 +1339,7 @@ file = fopen(filename,"r");
             str=str.substr(pos);
             s2i(str.data(),common::threads_number);
 	    if (common::sthreads_number==0) common::sthreads_number=common::threads_number;
-            if (common::f_number==0) common::f_number=1;  // one per thread
+            if (common::f_number==0) common::f_number=common::threads_number;  
         } else     
 	if (str.substr(0,9)=="#sthreads") {
             int pos=9;
@@ -1404,11 +1404,10 @@ file = fopen(filename,"r");
                 if(bucket_value<=0) {cerr<<"No proper #bucket setting, exiting"<<endl;return 1;}
                 if(common::threads_number<=0) {cerr<<"No proper #threads setting, exiting"<<endl;return 1;}
 
-            if ((sector!=0) || (common::receive_from_child)) {
+            if (((sector!=0) && (!common::send_to_parent)) || ((sector==0) && (common::receive_from_child))) {
 		if (sector!=0) {	      		
-			common::f_number/=common::threads_number;
-			common::threads_number = 1; // only one thread inside	
-		  // child has less workers
+			common::f_number/=common::threads_number; // child has less workers
+			common::threads_number = 1; // only one thread inside			 
 		} else {
 		  
 		  // parent has f_threads fermat workers

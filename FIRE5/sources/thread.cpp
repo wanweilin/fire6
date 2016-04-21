@@ -114,7 +114,7 @@ try {
   }
     
   
-  
+  if (!common::send_to_parent) {
     equation::f_stop=true;
 
     for (int i=0;i!=common::f_number;++i) sem_post(equation::f_submit_sem[i%common::f_queues]);
@@ -136,7 +136,7 @@ try {
 	sprintf(rname,"FIRE_fr%d:%d",i,pid);
 	sem_unlink(rname);      
     }
-
+  }
 
     return 0;
 
