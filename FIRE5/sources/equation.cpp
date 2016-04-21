@@ -316,34 +316,83 @@ point point_reference(const vector<t_index>& v) {
 
 void normalize(string& s,vector<point>& m,unsigned short thread_number) {
 
-    string result;
-    vector<point> r_monoms;
+    vector<pair<point,string> > mon;
+    mon.reserve(m.size());
+  
+    if (common::send_to_parent) {
+      char lbuf[10];
+      sprintf(lbuf,"%d\n",(int)m.size());
+      fputs(lbuf,common::child_stream_from_child);  
+      fflush(common::child_stream_from_child);
+      char buf[49];
+      buf[48]='\0';
+      int submitted=0;
+      int pos=0;
+      vector<point>::iterator itr = m.begin();
+      while (itr != m.end()) {
+        int next=s.find("|",pos);
+        string ss=s.substr(pos,next-pos);
+        
+	// we put the point
+	itr->safe_string(buf);
+	fputs(buf,common::child_stream_from_child);
+	// we put the coefficient
+	fputs(ss.c_str(),common::child_stream_from_child);
+	fputs("\n",common::child_stream_from_child);	
+	fflush(common::child_stream_from_child);
+	submitted++;
+	++itr;
+        pos=next+1;        
+      }
+      
+      while (submitted!=0) {
+      
+	int buf_size = 3;
+	char* bbuf = (char*)malloc(buf_size);
+	
+	read_from_stream(&bbuf, &buf_size, common::child_stream_to_child);
+	
+	bbuf[strlen(bbuf)-1]='\0';	
+	string ss = (bbuf+48);			
+	
+	if (ss!="0") {
+            mon.push_back(pair<point,string>(point(bbuf),ss));
+        }
+        submitted--;
+	free(bbuf);
+      }
+      
+      
+    } else {
+  
+      string result;
+      vector<point> r_monoms;
 
-    list<pair<int,pair<point,string> > > to_submit;
+      list<pair<int,pair<point,string> > > to_submit;
 
-    int submitted=0;
-    int pos=0;
-    vector<point>::iterator itr = m.begin();
-    while (itr != m.end()) {
+      int submitted=0;
+      int pos=0;
+      vector<point>::iterator itr = m.begin();
+      while (itr != m.end()) {
         int next=s.find("|",pos);
         string ss=s.substr(pos,next-pos);
         to_submit.push_back(pair<int,pair<point,string> >(thread_number,pair<point,string>(*itr,ss)));
         ++itr;
         pos=next+1;
         submitted++;
-    }
+      }
 
-    pthread_mutex_lock(equation::f_submit_mutex+(thread_number%common::f_queues));
+      pthread_mutex_lock(equation::f_submit_mutex+(thread_number%common::f_queues));
         for (list<pair<int,pair<point,string> > >::iterator itr=to_submit.begin();itr!=to_submit.end();++itr) equation::f_jobs[(thread_number%common::f_queues)].push_back(*itr);
-    pthread_mutex_unlock(equation::f_submit_mutex+(thread_number%common::f_queues));
+      pthread_mutex_unlock(equation::f_submit_mutex+(thread_number%common::f_queues));
 
-    for (int i=0;i!=submitted;++i) sem_post(equation::f_submit_sem[(thread_number%common::f_queues)]);
+      for (int i=0;i!=submitted;++i) sem_post(equation::f_submit_sem[(thread_number%common::f_queues)]);
 
-    to_submit.clear();
-    vector<pair<point,string> > mon;
-    mon.reserve(submitted);
+      to_submit.clear();
+    
+      
 
-    while (submitted!=0) {
+      while (submitted!=0) {
         timeval start_timeA,stop_timeA;
         gettimeofday(&start_timeA,NULL);
         sem_wait(equation::f_receive_sem[thread_number]);
@@ -358,9 +407,11 @@ void normalize(string& s,vector<point>& m,unsigned short thread_number) {
             mon.push_back(res);
         }
         submitted--;
+      }
+
     }
-
-
+    
+    
     sort(mon.begin(),mon.end(),Sort6);
     string ss;
     vector<point> mr1;
