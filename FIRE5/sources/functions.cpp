@@ -1863,28 +1863,45 @@ void watch_child(int* pipe_from_child,int* pipe_to_child,int test_sector,int thr
 		    int len;
 		    s2i(buf,len);
 
-		    while (len!=0) {
-			read_from_stream(&buf, &buf_size, stream_from_child);
-			
-			
+		    list<pair<int,pair<point,string> > > to_submit;
+		    
+		    // creating list to sumbit
+		    for (int i=0;i!=len;++i) {
+			read_from_stream(&buf, &buf_size, stream_from_child);						
 			buf[strlen(buf)-1] = '\0';
 			string ss = (buf+48);
-			//cout<<ss<<endl;
-			calc_wrapper(ss,thread_ready);
-			//cout<<ss<<endl;
+			to_submit.push_back(pair<int,pair<point,string> >(thread_ready,pair<point,string>(point(buf),ss)));		      
+		    }
+		    
+		    // submitting all
+		    pthread_mutex_lock(equation::f_submit_mutex+(thread_ready%common::f_queues));
+			  for (list<pair<int,pair<point,string> > >::iterator itr=to_submit.begin();itr!=to_submit.end();++itr) equation::f_jobs[(thread_ready%common::f_queues)].push_back(*itr);
+		    pthread_mutex_unlock(equation::f_submit_mutex+(thread_ready%common::f_queues));
+		    
+		    // indicate the f workers they can starn
+		    for (int i=0;i!=len;++i) sem_post(equation::f_submit_sem[(thread_ready%common::f_queues)]);
 			
-			buf[48] = '\0';
+		    // waiting for results and sending them back
+		    while (len!=0) {
+			sem_wait(equation::f_receive_sem[thread_ready]);
+			pthread_mutex_lock(equation::f_receive_mutex+thread_ready);
+			    pair<point,string> res=*(equation::f_result[thread_ready].begin());
+			    equation::f_result[thread_ready].pop_front();
+			pthread_mutex_unlock(equation::f_receive_mutex+thread_ready);
+		      
+			char rbuf[49];
+			rbuf[48] = '\0';
+			res.first.safe_string(rbuf);
 			
-			fputs(buf,stream_to_child);
-			fputs(ss.c_str(),stream_to_child);
+			fputs(rbuf,stream_to_child);
+			fputs(res.second.c_str(),stream_to_child);
 			fputs("\n",stream_to_child);
 			fflush(stream_to_child);
-			
-			
-			
-			
 			--len;
-		    }		    		    
+		    }	
+		    
+		    
+		    
 		}		
 
 		
