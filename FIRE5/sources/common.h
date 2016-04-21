@@ -248,7 +248,8 @@ private:
     // pipes for expression communication
     static FILE* child_stream_from_child;
     static FILE* child_stream_to_child;
-    static bool use_parent_for_fermat;
+    static bool receive_from_child;
+    static bool send_to_parent;
     
     
     // keep all entries

@@ -381,7 +381,35 @@ void normalize(string& s,vector<point>& m,unsigned short thread_number) {
 // submit to fermat evaluation queue and wait for the result
 void calc_wrapper(string& ss,unsigned short thread_number) {
 
+  
+    if (common::send_to_parent) {
+	//cout<<ss<<endl;
+      
+	fputs("1\n",common::child_stream_from_child);
+	fflush(common::child_stream_from_child);
+	
+	char buf[49];
+	buf[48]='\0';
+	point p = point();
+	p.safe_string(buf);
 
+	fputs(buf,common::child_stream_from_child);
+	fputs(ss.c_str(),common::child_stream_from_child);
+	fputs("\n",common::child_stream_from_child);
+	
+	fflush(common::child_stream_from_child);
+
+	int buf_size = 3;
+	char* bbuf = (char*)malloc(buf_size);
+	
+	read_from_stream(&bbuf, &buf_size, common::child_stream_to_child);
+	
+	//cout<<bbuf;
+	
+	free(bbuf);
+	
+    }
+  
       pthread_mutex_lock(equation::f_submit_mutex+(thread_number%common::f_queues));
         equation::f_jobs[(thread_number%common::f_queues)].push_back(pair<int,pair<point,string> >(thread_number,pair<point,string>(point(),ss)));
       pthread_mutex_unlock(equation::f_submit_mutex+(thread_number%common::f_queues));
@@ -397,6 +425,8 @@ void calc_wrapper(string& ss,unsigned short thread_number) {
 
       ss=res.second;
 
+      
+	
 
 }
 

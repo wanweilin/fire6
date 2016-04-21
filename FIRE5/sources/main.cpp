@@ -107,7 +107,10 @@ for (map<unsigned short,set<point> >::iterator itr=needed.begin();itr!=needed.en
 if (!points.empty()) Evaluate();
 
 
-
+if (common::receive_from_child) {
+    closeCalc();
+}		  
+		  
 set<point,indirect_more> masters;
 
 

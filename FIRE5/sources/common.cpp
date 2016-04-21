@@ -35,7 +35,8 @@ bool common::keep_all=false;
 // pipes for expression communication
 FILE* common::child_stream_from_child;
 FILE* common::child_stream_to_child;
-bool common::use_parent_for_fermat=false;
+bool common::receive_from_child=false;
+bool common::send_to_parent=false;
     
 
 
@@ -480,7 +481,6 @@ bool in_lsectors(unsigned short test_sector) {
 
 // the number of positive indices in a sector
 int positive_index(vector<t_index> v) {int res=0;for (int i=0;i!=v.size();++i) if(v[i]==1) res++;return res;}
-
 // my version of printing an int with leading zeros
 string int2string(int i) {
     stringstream ss (stringstream::out);
@@ -507,11 +507,12 @@ void read_from_stream(char** buf, int* buf_size, FILE* stream_from_child) {
 		      if (pos[rem_size-2] == '\r') return; // we did not overwrite the prelast symbol, so we are done with reading the new line
 		      // if we are here, this means that the prelast symbol was overwritten
 		      if (pos[rem_size-2] == '\n') return; // '\n' is the last symbol of what we've been sending
+		      if (pos[rem_size-2] == '\0') return; // prelast overwritten with end
 		      *buf_size = (*buf_size)*2;
 		      *buf = (char*) realloc((void*)*buf,*buf_size);
 		      read += (rem_size-1);
 		      rem_size = (*buf_size)-read;
-		      pos = (*buf)+read;
+		      pos = (*buf)+read;		      
 		    }   
   
   

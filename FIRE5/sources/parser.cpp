@@ -1271,6 +1271,14 @@ int mkpath(std::string s,mode_t mode)
 // parses the config file and calls other parsers
 int parse_config(const char* filename,set<point,indirect_more>&points,string& output,int sector) {
 
+  if (sector==0) {
+      common::receive_from_child = true;
+      common::send_to_parent = false;
+  } else {
+      common::receive_from_child = false;
+      common::send_to_parent = true;
+  }
+  
 FILE* file;
 
 file = fopen(filename,"r");
@@ -1632,7 +1640,7 @@ file = fopen(filename,"r");
 			if (iniCalc(fermat.c_str(),variables.c_str(),1)!=0) {cerr<<"Error starting fermat, exiting"<<endl;return 1;}
 		  }
 		  if (!add_rules(r,sector)) return 1;
-		  if (sector == 0) {
+		  if ((sector == 0) && (!common::receive_from_child)) {
 		    closeCalc();
 		  }
 		  loaded_rules = true;
