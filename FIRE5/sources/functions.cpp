@@ -1870,7 +1870,7 @@ void watch_child(int* pipe_from_child,int* pipe_to_child,int test_sector,int thr
 			buf[strlen(buf)-1] = '\0';
 			string ss = (buf+48);
 			//cout<<ss<<endl;
-			//calc_wrapper(ss,0);
+			calc_wrapper(ss,thread_ready);
 			//cout<<ss<<endl;
 			
 			buf[48] = '\0';

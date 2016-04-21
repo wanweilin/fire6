@@ -404,11 +404,13 @@ void calc_wrapper(string& ss,unsigned short thread_number) {
 	
 	read_from_stream(&bbuf, &buf_size, common::child_stream_to_child);
 	
-	//cout<<bbuf;
+	bbuf[strlen(bbuf)-1]='\0';
+	ss = (bbuf+48);
 	
+	//cout<<(bbuf+48);
 	free(bbuf);
 	
-    }
+    } else {
   
       pthread_mutex_lock(equation::f_submit_mutex+(thread_number%common::f_queues));
         equation::f_jobs[(thread_number%common::f_queues)].push_back(pair<int,pair<point,string> >(thread_number,pair<point,string>(point(),ss)));
@@ -425,7 +427,7 @@ void calc_wrapper(string& ss,unsigned short thread_number) {
 
       ss=res.second;
 
-      
+    }
 	
 
 }

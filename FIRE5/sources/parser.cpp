@@ -701,9 +701,10 @@ bool add_rules(const char* c, unsigned short sector) {
 			    read2++;
 			}
 			read2--;
-			read=read2;
-			coeff2.erase(std::remove(coeff2.begin(), coeff2.end(), ' '), coeff2.end());
-			coeff2 = calc(coeff2.c_str(),0);
+			read=read2;			
+			//coeff2.erase(std::remove(coeff2.begin(), coeff2.end(), ' '), coeff2.end());
+			//coeff2 = calc(coeff2.c_str(),0);
+			calc_wrapper(coeff2,0);
 			if (!(coeff2=="0")) {
 			    coeff+=coeff2;
 			    coeff+="|";
@@ -1288,7 +1289,7 @@ file = fopen(filename,"r");
     
     string cdatabase = ""; 
     common::threads_number=0;
-    common::f_queues = 1;   // always one queue inside thread now
+    common::f_queues = 1;   // always one queue now, either in thread, or general pool
     common::f_number = 0;
     bool started=false;
     if( file == 0 ) {cerr<<"No "<<filename<<", exiting!"<<endl; return 1;}
@@ -1339,13 +1340,7 @@ file = fopen(filename,"r");
             s2i(str.data(),common::threads_number);
 	    if (common::sthreads_number==0) common::sthreads_number=common::threads_number;
             if (common::f_number==0) common::f_number=1;  // one per thread
-        } else
-        if (str.substr(0,8)=="#fnumber") {
-            int pos=8;
-            while(str[pos]==' ') pos++;
-            str=str.substr(pos);
-            s2i(str.data(),common::f_number);
-	} else        
+        } else     
 	if (str.substr(0,9)=="#sthreads") {
             int pos=9;
             while(str[pos]==' ') pos++;
@@ -1357,7 +1352,6 @@ file = fopen(filename,"r");
             while(str[pos]==' ') pos++;
             str=str.substr(pos);
             s2i(str.data(),common::f_number);
-	    common::f_number/=common::threads_number;
         } else
         if (str.substr(0,10)=="#variables") {
             int pos=10;
@@ -1410,8 +1404,17 @@ file = fopen(filename,"r");
                 if(bucket_value<=0) {cerr<<"No proper #bucket setting, exiting"<<endl;return 1;}
                 if(common::threads_number<=0) {cerr<<"No proper #threads setting, exiting"<<endl;return 1;}
 
-            if (sector!=0) {
-		common::threads_number = 1; // only one thread inside
+            if ((sector!=0) || (common::receive_from_child)) {
+		if (sector!=0) {	      		
+			common::f_number/=common::threads_number;
+			common::threads_number = 1; // only one thread inside	
+		  // child has less workers
+		} else {
+		  
+		  // parent has f_threads fermat workers
+		}
+		// and always one f_queue
+	      
 		if (iniCalc(fermat.c_str(),variables.c_str(),common::f_number)!=0) {cerr<<"Error starting fermat, exiting"<<endl;return 1;}
 		
 		char sname[20];
@@ -1636,13 +1639,13 @@ file = fopen(filename,"r");
 		    tmp = folder+str;
 		    r = tmp.data();
 		  }
-		  if (sector == 0) {
-			if (iniCalc(fermat.c_str(),variables.c_str(),1)!=0) {cerr<<"Error starting fermat, exiting"<<endl;return 1;}
-		  }
+		//  if (sector == 0) {
+		//	if (iniCalc(fermat.c_str(),variables.c_str(),1)!=0) {cerr<<"Error starting fermat, exiting"<<endl;return 1;}
+		//  }
 		  if (!add_rules(r,sector)) return 1;
-		  if ((sector == 0) && (!common::receive_from_child)) {
-		    closeCalc();
-		  }
+		//  if ((sector == 0) && (!common::receive_from_child)) {
+		//    closeCalc();
+		//  }
 		  loaded_rules = true;
 		//}
             }
