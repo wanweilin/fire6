@@ -1867,10 +1867,20 @@ void watch_child(int* pipe_from_child,int* pipe_to_child,int test_sector,int thr
 			read_from_stream(&buf, &buf_size, stream_from_child);
 			
 			
+			buf[strlen(buf)-1] = '\0';
+			string ss = (buf+48);
+			//cout<<ss<<endl;
+			//calc_wrapper(ss,0);
+			//cout<<ss<<endl;
+			
+			buf[48] = '\0';
+			
 			fputs(buf,stream_to_child);
+			fputs(ss.c_str(),stream_to_child);
+			fputs("\n",stream_to_child);
 			fflush(stream_to_child);
 			
-			//buf[strlen(buf)-1)] = '\0';
+			
 			
 			
 			--len;
