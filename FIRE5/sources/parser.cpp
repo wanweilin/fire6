@@ -702,9 +702,11 @@ bool add_rules(const char* c, unsigned short sector) {
 			}
 			read2--;
 			read=read2;			
-			//coeff2.erase(std::remove(coeff2.begin(), coeff2.end(), ' '), coeff2.end());
-			//coeff2 = calc(coeff2.c_str(),0);
-			calc_wrapper(coeff2,0);
+			if ((sector==0) && (!common::receive_from_child)) {
+			   coeff2.erase(std::remove(coeff2.begin(), coeff2.end(), ' '), coeff2.end());
+			   coeff2 = calc(coeff2.c_str(),0);
+			}
+			else calc_wrapper(coeff2,0);
 			if (!(coeff2=="0")) {
 			    coeff+=coeff2;
 			    coeff+="|";
@@ -1272,13 +1274,13 @@ int mkpath(std::string s,mode_t mode)
 // parses the config file and calls other parsers
 int parse_config(const char* filename,set<point,indirect_more>&points,string& output,int sector) {
 
-  if (sector==0) {
-      common::receive_from_child = true;
-      common::send_to_parent = false;
-  } else {
-      common::receive_from_child = false;
-      common::send_to_parent = true;
-  }
+	      if (sector==0) {
+		  common::receive_from_child = true;
+		  common::send_to_parent = false;		 
+	      } else {
+		  common::receive_from_child = false;
+		  common::send_to_parent = true;
+	      }
   
 FILE* file;
 
@@ -1340,6 +1342,7 @@ file = fopen(filename,"r");
             s2i(str.data(),common::threads_number);
 	    if (common::sthreads_number==0) common::sthreads_number=common::threads_number;
             if (common::f_number==0) common::f_number=common::threads_number;  
+	    if (sector == 0) cout<<"Threads: "<<common::threads_number<<endl;
         } else     
 	if (str.substr(0,9)=="#sthreads") {
             int pos=9;
@@ -1350,8 +1353,20 @@ file = fopen(filename,"r");
         if (str.substr(0,9)=="#fthreads") {
             int pos=9;
             while(str[pos]==' ') pos++;
+	    bool fermat_separate = false;
+	    if (str[pos] == 's') {
+	      fermat_separate = true;
+	      pos++;
+	    }
             str=str.substr(pos);
             s2i(str.data(),common::f_number);
+	    if (sector == 0) cout<<"Fermat: "<<common::threads_number;
+	    if (fermat_separate) {
+	      common::receive_from_child = false;
+	      common::send_to_parent = false;
+	      if (sector==0) cout<<" separate";
+	    }
+	    if (sector==0) cout<<endl;
         } else
         if (str.substr(0,10)=="#variables") {
             int pos=10;
@@ -1397,23 +1412,20 @@ file = fopen(filename,"r");
         } else        
         if (str.substr(0,6)=="#start") {
             if (started) {cerr<<"extra #start directive, exiting"<<endl;return 1;}
-                if(fermat=="") {cerr<<"No proper #fermat setting, exiting"<<endl;return 1;}
-                if(variables=="") {cerr<<"No proper #variables setting, exiting"<<endl;return 1;}
-                if (database=="") {cerr<<"No proper #database setting, exiting"<<endl;return 1;}
+            if(fermat=="") {cerr<<"No proper #fermat setting, exiting"<<endl;return 1;}
+            if(variables=="") {cerr<<"No proper #variables setting, exiting"<<endl;return 1;}
+            if (database=="") {cerr<<"No proper #database setting, exiting"<<endl;return 1;}
 
-                if(bucket_value<=0) {cerr<<"No proper #bucket setting, exiting"<<endl;return 1;}
-                if(common::threads_number<=0) {cerr<<"No proper #threads setting, exiting"<<endl;return 1;}
-
+            if(bucket_value<=0) {cerr<<"No proper #bucket setting, exiting"<<endl;return 1;}
+            if(common::threads_number<=0) {cerr<<"No proper #threads setting, exiting"<<endl;return 1;}
+	    
+	    if (sector!=0) {
+		common::threads_number = 1; // only one thread inside			 
+		common::f_number/=common::threads_number; // child has less workers
+		// however if sending parent, we are not even launching those workers
+	    }
             if (((sector!=0) && (!common::send_to_parent)) || ((sector==0) && (common::receive_from_child))) {
-		if (sector!=0) {	      		
-			common::f_number/=common::threads_number; // child has less workers
-			common::threads_number = 1; // only one thread inside			 
-		} else {
-		  
-		  // parent has f_threads fermat workers
-		}
-		// and always one f_queue
-	      
+		
 		if (iniCalc(fermat.c_str(),variables.c_str(),common::f_number)!=0) {cerr<<"Error starting fermat, exiting"<<endl;return 1;}
 		
 		char sname[20];
@@ -1443,13 +1455,7 @@ file = fopen(filename,"r");
 		
 	    }
 
-
-	    
-	    
-
-
-           
-                       
+      
 	    
 	   switch (common::compressor) {
 	      case C_SNAPPY: if (sector==0) cout<<"Compressor: snappy"<<endl;
@@ -1579,11 +1585,7 @@ file = fopen(filename,"r");
 		    }	
 		}
 		
-		
-		//int temp = system(("exec rm "+common::path+"*").c_str());
-                //clear_database(0);
-		//if (common::memory_db) remove((common::path+int2string(0)+".tmp").c_str());
-                //common::buckets[0]=bucket_value;		
+	
 		
 	   } // if (sector == 0)
 
@@ -1638,13 +1640,13 @@ file = fopen(filename,"r");
 		    tmp = folder+str;
 		    r = tmp.data();
 		  }
-		//  if (sector == 0) {
-		//	if (iniCalc(fermat.c_str(),variables.c_str(),1)!=0) {cerr<<"Error starting fermat, exiting"<<endl;return 1;}
-		//  }
+		  if ((sector == 0) && (!common::receive_from_child)) { // only if the fermat is distributed among children but parent has to use it once
+			if (iniCalc(fermat.c_str(),variables.c_str(),1)!=0) {cerr<<"Error starting fermat, exiting"<<endl;return 1;}
+		  }
 		  if (!add_rules(r,sector)) return 1;
-		//  if ((sector == 0) && (!common::receive_from_child)) {
-		//    closeCalc();
-		//  }
+		  if ((sector == 0) && (!common::receive_from_child)) {
+		    closeCalc();
+		  }
 		  loaded_rules = true;
 		//}
             }
