@@ -386,11 +386,7 @@ bool Sort9(const vector<t_index>& lhs, const vector<t_index>& rhs) {
 
 }
 
-// sort monoms
-bool Sort8(const pair<vector<t_index>,string>& lhs, const pair<vector<t_index>,string>& rhs)
-{
- return Sort9(lhs.first,rhs.first);
-}
+
 
 // find highest term in applied IBP (index substitution)
 
