@@ -15,40 +15,32 @@ unsigned short thread_numbers[MAX_THREADS];
 
 
 // mutex things, laporta worker threads and their options
-pthread_mutex_t clearing_mutex = PTHREAD_MUTEX_INITIALIZER;
-pthread_mutex_t main_mutex = PTHREAD_MUTEX_INITIALIZER;
+pthread_mutex_t worker_mutex = PTHREAD_MUTEX_INITIALIZER;
+sem_t* worker_sem; // when there is some job to do
+sem_t* worker_done_sem; // job is done
+pthread_t worker[MAX_THREADS];
+bool worker_stop = false; // time to stop for all workers
+list<int> worker_tasks; // protected by the worker_mutex
+
+
+
+
+
 pthread_mutex_t substitution_mutex = PTHREAD_MUTEX_INITIALIZER;
-pthread_mutex_t pause_mutex = PTHREAD_MUTEX_INITIALIZER;
-static bool needs_pause=false;
-static int working_threads=0;
-pthread_cond_t waiting_for_other_threads = PTHREAD_COND_INITIALIZER;
-pthread_cond_t waiting_for_main_thread = PTHREAD_COND_INITIALIZER;
+
+
 
 pthread_t threads[MAX_THREADS];
 
-// count working threads
-static int threads_running;
-static int threads_started;
-int last_thread;
-int threads_finished;
 
 
 // sectors that we need to work with
 set<unsigned short> static_needed_sectors;
 set<unsigned short>::iterator static_needed_sectors_itr;
 
-// lowest level
-int static_last_level;
-
 
 __uint64_t max_vsize=0;
 __uint64_t max_rss=0;
-
-
-
-// list of sectors of this level
-set<unsigned short> sector_set_this_level;
-set<unsigned short>::reverse_iterator sector_set_this_level_itr;
 
 
 
@@ -1781,21 +1773,6 @@ void* substitution_thread(void* par)  {
 }
 
 
-/*  the thread that cleans up garbage during substitutions */
-void* clear_on_substitutions_thread(void* par) {
-    int sn;
-    while (true) {
-        pthread_mutex_lock(&clearing_mutex);
-            if (static_needed_sectors_itr==static_needed_sectors.end()) break;
-            sn=*static_needed_sectors_itr;
-            static_needed_sectors_itr++;
-        pthread_mutex_unlock(&clearing_mutex);
-
-        clear_on_substitutions(sn,static_last_level);
-    }
-    pthread_mutex_unlock(&clearing_mutex);
-}
-
 // runs the flame child
 void run_child(int* pipe_from_child,int* pipe_to_child,int test_sector,int thread_ready) {
   		close(pipe_from_child[0]);
@@ -1926,34 +1903,29 @@ void watch_child(int* pipe_from_child,int* pipe_to_child,int test_sector,int thr
 }
 
 
-/* a wrapper procedure for a sector reduction
- * prepares sets of points for sectors,
- * submits them to ready fermat workers
- */
-void* Laporta_wrapper(void * par) {
 
-    pthread_mutex_lock(&pause_mutex);
-    working_threads++;
-    pthread_mutex_unlock(&pause_mutex);
+// worker. either forward reduction or substitution
+void* worker_thread(void * par) {
 
+    
 
     unsigned short test_sector;
 
     unsigned short thread_ready=((unsigned short*) par)[0];
 
 
-//    int thread_ready=0;
-
     while (true) {
-        pthread_mutex_lock(&main_mutex);
-	    if (sector_set_this_level_itr==sector_set_this_level.rend()) break;
-	    test_sector=(*sector_set_this_level_itr);
-	    ++sector_set_this_level_itr;
-        pthread_mutex_unlock(&main_mutex);
-	
+        sem_wait(worker_sem); // we wait untill there is some job
+	if (worker_stop) break; // time to stop
+	pthread_mutex_lock(&worker_mutex); // we lock the mutex to work with the list
+	test_sector = *(worker_tasks.begin()); // take the sector to work with
+	worker_tasks.pop_front(); // remove it from the queue
+	pthread_mutex_unlock(&worker_mutex); // we unlock it. other threads can pick up jobs		
             
-            if (!database_exists(test_sector)) continue;            
-
+            if (!database_exists(test_sector)) {
+	      sem_post(worker_done_sem); // job is done
+	      continue;        // !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!    
+	    }
 	    
 	    timeval start_timeA,stop_timeA;
 	    gettimeofday(&start_timeA,NULL);	    	    
@@ -1978,6 +1950,7 @@ void* Laporta_wrapper(void * par) {
 		watch_child(pipe_from_child,pipe_to_child,test_sector,thread_ready,pid);		
 	    } else {
 		run_child(pipe_from_child,pipe_to_child,test_sector,thread_ready);
+		// we do not get out here
 	    }
 	  
 
@@ -1987,18 +1960,11 @@ void* Laporta_wrapper(void * par) {
 	    gettimeofday(&stop_timeA,NULL);
 
 	    __sync_fetch_and_add_8(&common::thread_time,1000000*(stop_timeA.tv_sec-start_timeA.tv_sec)+(stop_timeA.tv_usec-start_timeA.tv_usec));
+	    
+	    sem_post(worker_done_sem); // job is done
 
     }
 
-
-
-
-
-    pthread_mutex_unlock(&main_mutex);
-
-    pthread_mutex_lock(&pause_mutex);
-    working_threads--;
-    pthread_mutex_unlock(&pause_mutex);
 
 
 
@@ -2015,7 +1981,18 @@ void Evaluate() {
 common::eqs_max = 0;
 common::eqs_cur = 0;
 
+int pid = (int) getpid();
+char sname[20];
+char rname[20];
+sprintf(sname,"FIRE_w%d",pid);				
+worker_sem = sem_open(sname, O_CREAT|O_EXCL, 0666, 0);
+sprintf(sname,"FIRE_d%d",pid);				
+worker_done_sem = sem_open(rname, O_CREAT|O_EXCL, 0666, 0);
 
+int just_i[MAX_THREADS];
+
+for (int i=0;i!=common::threads_number;++i) just_i[i] = i;
+for (int i=0;i!=common::threads_number;++i) pthread_create(worker+i, NULL, worker_thread, (void*) (just_i+i));
 
 
 int last_level=common::max_level;
@@ -2026,7 +2003,7 @@ int last_level=common::max_level;
   gettimeofday(&start_time,NULL);
 
 
-threads_running=0;
+
 
 
 
@@ -2043,9 +2020,18 @@ threads_running=0;
 	    //  !!!!!!!!!!!!!!!!!!!
 	    //  here we have to prepare the list of sectors in current level
 	    
-	    sector_set_this_level.clear();
+	    
+	    // list of sectors of this level
+	    set<unsigned short> sector_set_this_level;
+	    set<unsigned short>::reverse_iterator sector_set_this_level_itr;
+
+
+
 	    
 	    map<unsigned short,vector<vector<t_index> > >::iterator local_sectors=common::sectors.find(common::global_pn);
+	    
+	    
+	    
 	    
 	    for (unsigned short test_sector = 2; test_sector <= common::max_sector; ++ test_sector) {
 		vector<t_index> ssector=local_sectors->second[test_sector];
@@ -2056,24 +2042,34 @@ threads_running=0;
 		if ((inlsectorsbool==in_lsectors(test_sector)) && (current_level == last_level) 
 		    
 		   ) { 
-		   sector_set_this_level.insert(test_sector);		  
+		   sector_set_this_level.insert(test_sector);				   
 		}	      
 	    }
 	    
 	    
-	    sector_set_this_level_itr = sector_set_this_level.rbegin();
+	    
+	    
+	    //sector_set_this_level_itr = sector_set_this_level.rbegin();
 	    
 
 	    cout<<"STARTING LEVEL "<<last_level<<"."<<inlsectors+1<<endl;
 
 
-
-
-            for (int i=0;i!=common::threads_number;++i) thread_numbers[i]=i;
-
-            for (int i=0;i!=common::threads_number;++i) pthread_create( &(threads[i]), NULL, Laporta_wrapper, (void*) (thread_numbers+i));
-
-            for (int i=0;i!=common::threads_number;++i) pthread_join( threads[i], NULL);
+	    pthread_mutex_lock(&worker_mutex);
+	    for (sector_set_this_level_itr = sector_set_this_level.rbegin();sector_set_this_level_itr!=sector_set_this_level.rend();++sector_set_this_level_itr) {
+		worker_tasks.push_back(*sector_set_this_level_itr);  // we created the list of jobs
+	    }
+	    pthread_mutex_unlock(&worker_mutex);
+	    
+	    for (sector_set_this_level_itr = sector_set_this_level.rbegin();sector_set_this_level_itr!=sector_set_this_level.rend();++sector_set_this_level_itr) {
+		sem_post(worker_sem); // we told the workers they can start
+	    }
+	    
+	    for (sector_set_this_level_itr = sector_set_this_level.rbegin();sector_set_this_level_itr!=sector_set_this_level.rend();++sector_set_this_level_itr) {
+		sem_wait(worker_done_sem); // we need to wait untill all are ready
+	    }
+	    
+	    
 
 	    
 	    
@@ -2269,32 +2265,6 @@ if (not common::only_masters) {
 	process_mem_usage();
 
 
-/*
- * we will try to get rid of this clearing stage
-        if (last_level<common::max_level) {
-
-            static_needed_sectors.clear();
-
-            for (int i=common::abs_min_sector;i!=common::max_sector;i++) {
-                for (set<unsigned short>::iterator itr=needed_for[i].begin();itr!=needed_for[i].end();itr++) {
-                    if ((*itr!=1) && (positive_index(common::sectors.find(common::global_pn)->second[*itr])<=last_level))
-                        static_needed_sectors.insert(*itr);
-                    }
-            }
-
-
-            static_last_level=last_level;
-            static_needed_sectors_itr=static_needed_sectors.begin();
-  
-            for (int i=0;i!=common::threads_number;++i) pthread_create( &(threads[i]), NULL, clear_on_substitutions_thread, NULL);
-
-            for (int i=0;i!=common::threads_number;++i) pthread_join( threads[i], NULL);
-
-            cout<<"Clearing done"<<endl;
-
-        }
-*/
-
         last_level++;
     } //while (level<=common::max_level)
 
@@ -2308,7 +2278,11 @@ if (not common::only_masters) {
 gettimeofday(&stop_time,NULL);
 
 
-
+worker_stop = true;
+for (int i=0;i!=common::threads_number;++i) sem_post(worker_sem);
+for (int i=0;i!=common::threads_number;++i) pthread_join( worker[i], NULL);
+sem_unlink(sname);
+sem_unlink(rname);
 
 double thread_time_here=((double)round(common::thread_time/1000))/1000;
 
