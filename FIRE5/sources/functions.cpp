@@ -24,21 +24,6 @@ list<int> worker_tasks; // protected by the worker_mutex
 
 
 
-
-
-pthread_mutex_t substitution_mutex = PTHREAD_MUTEX_INITIALIZER;
-
-
-
-pthread_t threads[MAX_THREADS];
-
-
-
-// sectors that we need to work with
-set<unsigned short> static_needed_sectors;
-set<unsigned short>::iterator static_needed_sectors_itr;
-
-
 __uint64_t max_vsize=0;
 __uint64_t max_rss=0;
 
@@ -1713,60 +1698,6 @@ void perform_substitution(unsigned short thread_number,unsigned short ssector_nu
 
 
 
-/* substitution thread in a sector at the backward stage
- */
-void* substitution_thread(void* par)  {
-    unsigned short thread_number=((unsigned short *) par)[0];
-    
-    
-    
-    int test_sector;
-    while (true) {
-        pthread_mutex_lock(&substitution_mutex);
-            if (static_needed_sectors_itr==static_needed_sectors.end()) break;
-            test_sector=*static_needed_sectors_itr;
-            static_needed_sectors_itr++;	    
-	pthread_mutex_unlock(&substitution_mutex);
-	
-	timeval start_timeA,stop_timeA;
-        gettimeofday(&start_timeA,NULL);
-	
-	    int pipe_from_child[2];
-	    int pipe_to_child[2];
-	    if (pipe(pipe_from_child)<0) {
-		perror("pipe");
-		throw 1;
-	    }
-	    if (pipe(pipe_to_child)<0) {
-		perror("pipe");
-		throw 1;
-	    }
-	
-	    pid_t pid = fork();
-	    
-	    if (pid == -1) {
-		cerr<<"Error on fork"<<endl;
-		throw 1;
-	    } else if (pid > 0) {
-		watch_child(pipe_from_child,pipe_to_child,-test_sector,thread_number,pid);
-	    } else {
-		run_child(pipe_from_child,pipe_to_child,-test_sector,thread_number);
-	    }
-	  
-	
-	gettimeofday(&stop_timeA,NULL);	
-	
-	 __sync_fetch_and_add_8(&common::thread_time,1000000*(stop_timeA.tv_sec-start_timeA.tv_sec)+(stop_timeA.tv_usec-start_timeA.tv_usec));
-
-	
-        
-
-    }
-    pthread_mutex_unlock(&substitution_mutex);
-
-
-
-}
 
 
 // runs the flame child
@@ -1905,7 +1836,7 @@ void* worker_thread(void * par) {
 
     
 
-    unsigned short test_sector;
+    int test_sector;
 
     unsigned short thread_ready=((unsigned short*) par)[0];
 
@@ -1917,12 +1848,7 @@ void* worker_thread(void * par) {
 	test_sector = *(worker_tasks.begin()); // take the sector to work with
 	worker_tasks.pop_front(); // remove it from the queue
 	pthread_mutex_unlock(&worker_mutex); // we unlock it. other threads can pick up jobs		
-            
-            if (!database_exists(test_sector)) {
-	      sem_post(worker_done_sem); // job is done
-	      continue;        // !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!    
-	    }
-	    
+
 	    timeval start_timeA,stop_timeA;
 	    gettimeofday(&start_timeA,NULL);	    	    
 
@@ -2012,11 +1938,7 @@ int last_level=common::max_level;
             bool inlsectorsbool=(inlsectors==0);
             inlsectors--;
 
-	    
-	    //  !!!!!!!!!!!!!!!!!!!
-	    //  here we have to prepare the list of sectors in current level
-	    
-	    
+    
 	    // list of sectors of this level
 	    set<unsigned short> sector_set_this_level;
 	    set<unsigned short>::reverse_iterator sector_set_this_level_itr;
@@ -2035,17 +1957,13 @@ int last_level=common::max_level;
 		for (vector<t_index>::iterator itr = ssector.begin(); itr!=ssector.end(); ++itr) {
 		  if (*itr==1) ++current_level;
 		}
-		if ((inlsectorsbool==in_lsectors(test_sector)) && (current_level == last_level) 
-		    
-		   ) { 
+		if ((inlsectorsbool==in_lsectors(test_sector)) && (current_level == last_level) && database_exists(test_sector)) { 
 		   sector_set_this_level.insert(test_sector);				   
 		}	      
 	    }
 	    
 	    
 	    
-	    
-	    //sector_set_this_level_itr = sector_set_this_level.rbegin();
 	    
 
 	    cout<<"STARTING LEVEL "<<last_level<<"."<<inlsectors+1<<endl;
@@ -2075,9 +1993,7 @@ int last_level=common::max_level;
 	    
 	    for (sector_set_this_level_itr = sector_set_this_level.rbegin();sector_set_this_level_itr != sector_set_this_level.rend();++sector_set_this_level_itr) {
 		unsigned short test_sector=(*sector_set_this_level_itr);
-		
-		if (!database_exists(test_sector)) continue;      
-		
+				
 		// first we need the needed list from each higher level database and add it to the map
 		
 		open_database(common::points+test_sector,common::msiz,test_sector);
@@ -2161,18 +2077,21 @@ if (not common::only_masters) {
         while (inlsectors!=2) {
             bool inlsectorsbool=(inlsectors==0);
 
+	    // list of sectors of this level
+	    set<unsigned short> sector_set_this_level;
+	    set<unsigned short>::iterator sector_set_this_level_itr;
 
-            static_needed_sectors.clear();
+     
 
 
             for (int i=common::abs_min_sector;i!=common::max_sector+1;i++) {
 		if (database_exists(i) && (positive_index(common::sectors.find(common::global_pn)->second[i])==last_level) && (in_lsectors(i)==inlsectorsbool)) {
-		  static_needed_sectors.insert(i);      
+		  sector_set_this_level.insert(i);      
 		}
             }
             
             inlsectors++;
-            if (static_needed_sectors.empty()) continue;	    
+            if (sector_set_this_level.empty()) continue;	    
 	    
 	    cout<<"Copying results from lower sectors";
 	    
@@ -2182,9 +2101,9 @@ if (not common::only_masters) {
 	    gettimeofday(&start_timeP,NULL);
 	
 	    
-	    for (static_needed_sectors_itr=static_needed_sectors.begin();static_needed_sectors_itr!=static_needed_sectors.end();++static_needed_sectors_itr) {
+	    for (sector_set_this_level_itr=sector_set_this_level.begin();sector_set_this_level_itr!=sector_set_this_level.end();++sector_set_this_level_itr) {
 	      
-	      unsigned short test_sector=*static_needed_sectors_itr;
+	      unsigned short test_sector=*sector_set_this_level_itr;
             
 	      open_database(common::points+test_sector,common::msiz,test_sector);
 	      
@@ -2234,7 +2153,7 @@ if (not common::only_masters) {
 	      
 	      close_database(common::points+test_sector,test_sector);
 	      
-	    }// for (static_needed_sectors_itr=static_needed_sectors.begin();static_needed_sectors_itr!=static_needed_sectors.end();++static_needed_sectors) {
+	    }// for (sector_set_this_level_itr=sector_set_this_level.begin();sector_set_this_level_itr!=sector_set_this_level.end();++sector_set_this_level) {
 	    
 	    
 	    gettimeofday(&stop_timeP,NULL);	
@@ -2243,15 +2162,22 @@ if (not common::only_masters) {
 	    cout<<": "<<((stop_timeP.tv_sec-start_timeP.tv_sec)+(double)(stop_timeP.tv_usec-start_timeP.tv_usec)/1000000.0)<<" seconds."<<endl;
 
 	    
-            static_needed_sectors_itr=static_needed_sectors.begin();                        	    
-	                
 	    
-            for (int i=0;i!=common::sthreads_number;++i) thread_numbers[i]=i;
-
-            for (int i=0;i!=common::sthreads_number;++i) pthread_create( &(threads[i]), NULL, substitution_thread, (void*) (thread_numbers+i));
-
-            for (int i=0;i!=common::sthreads_number;++i) pthread_join( threads[i], NULL);
+	    pthread_mutex_lock(&worker_mutex);
+	    for (sector_set_this_level_itr = sector_set_this_level.begin();sector_set_this_level_itr!=sector_set_this_level.end();++sector_set_this_level_itr) {
+		worker_tasks.push_back(-(*sector_set_this_level_itr));  // we created the list of jobs
+	    }
+	    pthread_mutex_unlock(&worker_mutex);
 	    
+	    for (sector_set_this_level_itr = sector_set_this_level.begin();sector_set_this_level_itr!=sector_set_this_level.end();++sector_set_this_level_itr) {
+		sem_post(worker_sem); // we told the workers they can start
+	    }
+	    
+	    for (sector_set_this_level_itr = sector_set_this_level.begin();sector_set_this_level_itr!=sector_set_this_level.end();++sector_set_this_level_itr) {
+		sem_wait(worker_done_sem); // we need to wait untill all are ready
+	    }
+	    
+                        
 	    if (inlsectorsbool) cout<<"STARTING HIGHER SECTORS OF SAME LEVEL"<<endl;
 
         }  //while (inlsectors!=2)
