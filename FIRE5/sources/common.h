@@ -14,7 +14,7 @@
 
 
 #define MAX_SECTORS 128*256
-#define MAX_NODES 16
+#define MAX_SOCKET_THREADS 64
 
 
 #include <iostream>

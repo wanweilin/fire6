@@ -1897,7 +1897,41 @@ void* worker_thread(void * par) {
 
 }
 
-
+void* socket_worker_thread(void * par) {
+    char buffer[256];
+    bzero(buffer,256);
+    
+    int current_socket = *((int *) par);
+    
+    cout<<"!!!!!!!!!!!!!!Socket worker thread waits for input"<<endl;
+    
+    while (true) {
+	int n = read(current_socket,buffer,255);
+	cout<<"!!!!!!! Socket worker got from buffer "<<buffer<<endl;
+	if (!strcmp(buffer,"Ready")) {
+	    sem_wait(worker_sem); // we wait untill there is some job
+	    if (worker_stop) { // time to stop
+		sprintf(buffer,"0"); // indication to stop for the worker
+		write(current_socket,buffer,strlen(buffer)+1); // write it
+		break;
+	    }
+	    pthread_mutex_lock(&worker_mutex); // we lock the mutex to work with the list
+	    int test_sector = *(worker_tasks.begin()); // take the sector to work with
+	    worker_tasks.pop_front(); // remove it from the queue
+	    pthread_mutex_unlock(&worker_mutex); // we unlock it. other threads can pick up jobs	 
+	    sprintf(buffer,"%d",test_sector); // prepare sector number as a string
+	    write(current_socket,buffer,strlen(buffer)+1); // write it to the socket	      
+	} else if (!strcmp(buffer,"Done")) {
+	    sem_post(worker_done_sem);	  // work finished by socket worker
+	} else {
+	    cout<<"Unexpected output from socket"<<endl;
+	    break;
+	}
+    }
+    
+    
+  
+}
 
 void* socket_listen_thread(void * par) {
     struct sockaddr_in serv_addr;
@@ -1922,9 +1956,10 @@ void* socket_listen_thread(void * par) {
     listen(sockfd,5);
   
      
-    struct sockaddr_in cli_addr[MAX_NODES];
-    socklen_t  clilen[MAX_NODES];
-    int newsockfd[MAX_NODES];
+    struct sockaddr_in cli_addr[MAX_SOCKET_THREADS];
+    socklen_t  clilen[MAX_SOCKET_THREADS];
+    int newsockfd[MAX_SOCKET_THREADS];
+    pthread_t socket_worker[MAX_SOCKET_THREADS];
     
     int current_node = 0;
     while (true) {
@@ -1939,19 +1974,27 @@ void* socket_listen_thread(void * par) {
 	bzero(buffer,256);
 	int n = read(newsockfd[current_node],buffer,255);
 	
-	++current_node;
 	
-	if (!strcmp(buffer,"Stop")) {
+	
+	if (!strcmp(buffer,"Stop")) {	  
+	    break;
+	} else if (strcmp(buffer,"FIRE!!!")) {	    
+	    cout<<"!!!!Unexpected greeting from the worker, waiting for FIRE!!!"<<endl;
+	    cout<<"Greeting was "<<buffer<<endl;
 	    break;
 	}
 	
+	pthread_create(socket_worker+current_node, NULL, socket_worker_thread, (void*) (newsockfd+current_node));
+	++current_node;
 	
     }
         
+    ++current_node;    
     while (current_node!=0) {
 	--current_node;
 	cout<<"Closing socket "<<current_node<<endl;
 	close(newsockfd[current_node]);
+	if (current_node!=0) pthread_join(socket_worker[current_node], NULL);
     }
         
     close(sockfd);
@@ -1967,7 +2010,6 @@ void Evaluate() {
 common::eqs_max = 0;
 common::eqs_cur = 0;
 
-common::port = 8080;
 
 pthread_t socket_listen;
 
@@ -2348,7 +2390,7 @@ cout<<"Maximum total size of databases: "<<GBsize(total_size)<<endl;
 	n = write(sockfd,buffer,5);
 	
 
-	close(sockfd);
+	//close(sockfd);
 	pthread_join(socket_listen, NULL);
     }
     
