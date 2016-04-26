@@ -7,6 +7,11 @@
 #include "parser.h"
 #include <sys/stat.h>
 #include <sys/wait.h>
+#include <sys/socket.h>
+#include <netinet/in.h>
+#include <netdb.h> 
+
+
 
 uint64_t total_size=0;
 // counting database size
@@ -1894,6 +1899,41 @@ void* worker_thread(void * par) {
 
 
 
+void* socket_listen_thread(void * par) {
+    struct sockaddr_in serv_addr;
+    int sockfd;
+
+    sockfd = socket(AF_INET, SOCK_STREAM, 0);
+    if (sockfd < 0) {
+      cout<<"ERROR opening socket"<<endl;
+      throw 1;
+    }
+    bzero((char *) &serv_addr, sizeof(serv_addr));
+
+    serv_addr.sin_family = AF_INET;
+    serv_addr.sin_addr.s_addr = INADDR_ANY;
+    serv_addr.sin_port = htons(common::port);
+
+    if (bind(sockfd, (struct sockaddr *) &serv_addr, sizeof(serv_addr)) < 0) {
+	cout<<"ERROR on binding"<<endl;
+	throw 1;
+    }
+
+    listen(sockfd,5);
+  
+    struct sockaddr_in cli_addr;
+    socklen_t  clilen = sizeof(cli_addr);
+    int newsockfd = accept(sockfd, (struct sockaddr *) &cli_addr, &clilen);
+    if (newsockfd < 0) {
+        cout<<"ERROR on accept"<<endl;
+	throw 1;
+    }
+    //cout<<"!!!!!!!!!!!!!!!!!!!!!!!"<<endl;  
+    close(newsockfd);
+    close(sockfd);
+    return 0; 
+}
+
 
 // main evaluation routine
 
@@ -1902,6 +1942,20 @@ void Evaluate() {
 
 common::eqs_max = 0;
 common::eqs_cur = 0;
+
+common::port = 8080;
+
+pthread_t socket_listen;
+
+if (common::port!=0) {
+    pthread_create(&socket_listen, NULL, socket_listen_thread, (void*) NULL);
+}
+
+
+              
+
+
+
 
 int pid = (int) getpid();
 char sname[20];
@@ -2231,11 +2285,45 @@ if (!common::memory_db) {
 cout<<"Maximum total size of databases: "<<GBsize(total_size)<<endl;
 }
 
+	//char something[256]="222";
 
 
+    if (common::port!=0) {
+      
+	// we connect to ourself to make the socket_listen_thread stop
+      
+	int sockfd, portno, n;
+	struct sockaddr_in serv_addr;
+	struct hostent *server;
 
 
-
+	sockfd = socket(AF_INET, SOCK_STREAM, 0);
+	
+	if (sockfd < 0) {
+	   cout<<"ERROR opening socket"<<endl;
+	   throw 1;
+	}
+	
+	server = gethostbyname("localhost");
+	if (server == NULL) {
+	    fprintf(stderr,"ERROR, no such host\n");
+	    throw 1;
+	}
+	bzero((char *) &serv_addr, sizeof(serv_addr));
+	serv_addr.sin_family = AF_INET;
+	bcopy((char *)server->h_addr, 
+	    (char *)&serv_addr.sin_addr.s_addr,
+	    server->h_length);
+	serv_addr.sin_port = htons(common::port);
+	if (connect(sockfd,(struct sockaddr *) &serv_addr,sizeof(serv_addr)) < 0) {
+	    cout<<"Error connecting"<<endl;
+	    throw 1;
+	}
+	close(sockfd);
+	pthread_join(socket_listen, NULL);
+    }
+    
+   
 }
 
 

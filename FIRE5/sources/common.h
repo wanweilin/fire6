@@ -251,6 +251,7 @@ private:
     static bool receive_from_child;
     static bool send_to_parent;
     
+    static unsigned short port;
     
     // keep all entries
     static bool keep_all;

@@ -38,6 +38,7 @@ FILE* common::child_stream_to_child;
 bool common::receive_from_child=false;
 bool common::send_to_parent=false;
     
+unsigned short common::port;
 
 
 int common::abs_min_sector=2;
