@@ -1921,15 +1921,39 @@ void* socket_listen_thread(void * par) {
 
     listen(sockfd,5);
   
-    struct sockaddr_in cli_addr;
-    socklen_t  clilen = sizeof(cli_addr);
-    int newsockfd = accept(sockfd, (struct sockaddr *) &cli_addr, &clilen);
-    if (newsockfd < 0) {
-        cout<<"ERROR on accept"<<endl;
-	throw 1;
+     
+    struct sockaddr_in cli_addr[MAX_NODES];
+    socklen_t  clilen[MAX_NODES];
+    int newsockfd[MAX_NODES];
+    
+    int current_node = 0;
+    while (true) {
+	clilen[current_node] = sizeof(cli_addr[current_node]);
+	newsockfd[current_node] = accept(sockfd, (struct sockaddr *) cli_addr+current_node, clilen+current_node);
+        if (newsockfd[current_node] < 0) {
+	    cout<<"ERROR on accept"<<endl;
+	    throw 1;
+	} 
+	
+	char buffer[256];
+	bzero(buffer,256);
+	int n = read(newsockfd[current_node],buffer,255);
+	
+	++current_node;
+	
+	if (!strcmp(buffer,"Stop")) {
+	    break;
+	}
+	
+	
     }
-    //cout<<"!!!!!!!!!!!!!!!!!!!!!!!"<<endl;  
-    close(newsockfd);
+        
+    while (current_node!=0) {
+	--current_node;
+	cout<<"Closing socket "<<current_node<<endl;
+	close(newsockfd[current_node]);
+    }
+        
     close(sockfd);
     return 0; 
 }
@@ -2319,6 +2343,11 @@ cout<<"Maximum total size of databases: "<<GBsize(total_size)<<endl;
 	    cout<<"Error connecting"<<endl;
 	    throw 1;
 	}
+	char buffer[] = "Stop";
+	//bzero(buffer,256);
+	n = write(sockfd,buffer,5);
+	
+
 	close(sockfd);
 	pthread_join(socket_listen, NULL);
     }
