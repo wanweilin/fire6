@@ -1962,8 +1962,10 @@ char sname[20];
 char rname[20];
 sprintf(sname,"FIRE_w%d",pid);				
 worker_sem = sem_open(sname, O_CREAT|O_EXCL, 0666, 0);
-sprintf(sname,"FIRE_d%d",pid);				
+sprintf(rname,"FIRE_d%d",pid);				
 worker_done_sem = sem_open(rname, O_CREAT|O_EXCL, 0666, 0);
+
+
 
 int just_i[MAX_THREADS];
 
@@ -2284,8 +2286,6 @@ cout<<"Points with eqs: "<<common::eqs_max<<endl;
 if (!common::memory_db) {
 cout<<"Maximum total size of databases: "<<GBsize(total_size)<<endl;
 }
-
-	//char something[256]="222";
 
 
     if (common::port!=0) {
