@@ -51,6 +51,7 @@ try {
     in=(string)argv[0];
     if ((argc>1) && (((string)argv[1])=="-c")) {
         in=(string)argv[2];
+	common::config_file = in;
     }
 
     if ((argc!=4) && (argc!=7)) {
@@ -80,10 +81,13 @@ try {
     } else
       thread_number = 0;
     
- if (sector!=0) {  
+ //if (sector!=0) {  
     // the 0 sector of FLAME is the job receiver, it does not need to parse
-    if (parse_config((in+".config").c_str(),points,output,sector)!=0) return -1;
- }
+    
+    // for now let the FLAME also parse it
+    
+    if (parse_config((in+".config").c_str(),points,output,sector==0 ? INT_MAX : sector)!=0) return -1;
+ //}
 
 
     
@@ -107,75 +111,22 @@ try {
    
     if (sector>0) // forward    
 	Laporta(thread_number,sector);
-    else if (sector<0)
+    else if (sector<0) // backward
 	perform_substitution(thread_number,-sector);
-    else {// should not be
-	int sockfd, portno, n;
-	struct sockaddr_in serv_addr;
-	struct hostent *server;
-
-
-	sockfd = socket(AF_INET, SOCK_STREAM, 0);
-	
-	if (sockfd < 0) {
-	   cout<<"ERROR opening socket"<<endl;
-	   throw 1;
-	}
-	
-	server = gethostbyname("localhost");
-	if (server == NULL) {
-	    fprintf(stderr,"ERROR, no such host\n");
-	    throw 1;
-	}
-	bzero((char *) &serv_addr, sizeof(serv_addr));
-	serv_addr.sin_family = AF_INET;
-	bcopy((char *)server->h_addr, 
-	    (char *)&serv_addr.sin_addr.s_addr,
-	    server->h_length);
-	serv_addr.sin_port = htons(common::port);
-	
-	if (connect(sockfd,(struct sockaddr *) &serv_addr,sizeof(serv_addr)) < 0) {
-	    cout<<"Error connecting"<<endl;
-	    throw 1;
-	}
-	
-	char buffer[256];
-	bzero(buffer,256);
-	
-	sprintf(buffer,"FIRE!!!");
-	n = write(sockfd,buffer,8);
-	
-	while (true) {
-	    cout<<"!!!!!!!!!!!!!!!! FLAME worker going to write it's ready"<<endl;
-	    sprintf(buffer,"Ready");
-	    n = write(sockfd,buffer,6);
-	    cout<<"!!!!!!!!!!!!!!!! FLAME worker wrote it's ready"<<endl;
-	    bzero(buffer,256);
-	    n = read(sockfd,buffer,255);
-	    int current_sector;
-	    s2i(buffer,current_sector);
-	    if (current_sector==0) {
-		cout<<"Stopping remote worker"<<endl;
-		cout<<"Received message: "<<buffer<<endl;
-		break;
-	    }
-	    cout<<"Remote worker received sector "<<current_sector<<endl;
-	    if (sector>0) // forward    
-		Laporta(thread_number,sector);
-	    else if (sector<0)
-		perform_substitution(thread_number,-sector);
-	    sprintf(buffer,"Done");
-	    n = write(sockfd,buffer,5);	    
-	}
-	
+    else { // receive tasks from master
+	work_with_master();
     }
+
   if (argc>5) {
     	fclose(common::child_stream_from_child);
 	fclose(common::child_stream_to_child);
   }
     
+    
+    
+
   
-  if (!common::send_to_parent) {
+  if ((!common::send_to_parent) || (common::receive_from_child)) {
     equation::f_stop=true;
 
     for (int i=0;i!=common::f_number;++i) sem_post(equation::f_submit_sem[i%common::f_queues]);

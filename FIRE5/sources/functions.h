@@ -54,6 +54,7 @@ void watch_child(int* pipe_from_child,int* pipe_to_child,int test_sector,int thr
 	void perform_substitution(unsigned short thread_number,unsigned short ssector_number);
 
         void Evaluate();
+	void work_with_master();
 
 	int s2i(const char* digit, int& result);
 	int s2v(const char* digit, vector<t_index>& result);

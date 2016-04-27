@@ -1787,7 +1787,7 @@ void watch_child(int* pipe_from_child,int* pipe_to_child,int test_sector,int thr
 			  for (list<pair<int,pair<point,string> > >::iterator itr=to_submit.begin();itr!=to_submit.end();++itr) equation::f_jobs[(thread_ready%common::f_queues)].push_back(*itr);
 		    pthread_mutex_unlock(equation::f_submit_mutex+(thread_ready%common::f_queues));
 		    
-		    // indicate the f workers they can starn
+		    // indicate the f workers they can start
 		    for (int i=0;i!=len;++i) sem_post(equation::f_submit_sem[(thread_ready%common::f_queues)]);
 			
 		    // waiting for results and sending them back
@@ -1905,6 +1905,10 @@ void* socket_worker_thread(void * par) {
     
     cout<<"!!!!!!!!!!!!!!Socket worker thread waits for input"<<endl;
     
+    // also need two threads here
+    // one waits for job:  sem_wait(worker_sem)  and writes the number to the thread
+    // the other waits for ......................
+    
     while (true) {
 	int n = read(current_socket,buffer,255);
 	cout<<"!!!!!!! Socket worker got from buffer "<<buffer<<endl;
@@ -1924,7 +1928,7 @@ void* socket_worker_thread(void * par) {
 	} else if (!strcmp(buffer,"Done")) {
 	    sem_post(worker_done_sem);	  // work finished by socket worker
 	} else {
-	    cout<<"Unexpected output from socket"<<endl;
+	    cout<<"Unexpected output from socket: "<<buffer<<endl;
 	    break;
 	}
     }
@@ -1999,6 +2003,132 @@ void* socket_listen_thread(void * par) {
         
     close(sockfd);
     return 0; 
+}
+
+void* master_receiver_thread(void * par) {
+    int sockfd = *((int*) par);
+    int n;
+    while (true) {
+	    char buffer[256];
+	    bzero(buffer,256);
+	    n = read(sockfd,buffer,255);
+	    int current_sector;
+	    s2i(buffer,current_sector);	
+       
+	    if (current_sector==0) {
+		cout<<"Stopping remote worker"<<endl;
+		cout<<"Received message: "<<buffer<<endl;
+		break;
+	    }
+	    cout<<"Remote worker received sector "<<current_sector<<endl;
+	    
+	    
+	    // each time we receive something from the socket, we put it as a task for the worker
+	    pthread_mutex_lock(&worker_mutex);
+	    worker_tasks.push_back(current_sector);  
+	    pthread_mutex_unlock(&worker_mutex);
+	    sem_post(worker_sem); 
+	    
+    }
+  
+  
+    worker_stop = true;
+    sem_post(worker_sem);  // to get the master thread out of the cycle
+}
+
+void work_with_master() {
+  
+  
+  
+int pid = (int) getpid();
+char sname[20];
+char rname[20];
+sprintf(sname,"FIRE_w%d",pid);				
+worker_sem = sem_open(sname, O_CREAT|O_EXCL, 0666, 0);
+sprintf(rname,"FIRE_d%d",pid);				
+worker_done_sem = sem_open(rname, O_CREAT|O_EXCL, 0666, 0);
+
+
+
+int just_i[MAX_THREADS];
+
+// we open the child threads like in evaluate
+
+for (int i=0;i!=common::threads_number;++i) just_i[i] = i;
+for (int i=0;i!=common::threads_number;++i) pthread_create(worker+i, NULL, worker_thread, (void*) (just_i+i));
+  
+
+// connect to master process at another node
+  
+	int sockfd, portno, n;
+	struct sockaddr_in serv_addr;
+	struct hostent *server;
+
+
+	sockfd = socket(AF_INET, SOCK_STREAM, 0);
+	
+	if (sockfd < 0) {
+	   cout<<"ERROR opening socket"<<endl;
+	   throw 1;
+	}
+	
+	server = gethostbyname("localhost");
+	if (server == NULL) {
+	    fprintf(stderr,"ERROR, no such host\n");
+	    throw 1;
+	}
+	bzero((char *) &serv_addr, sizeof(serv_addr));
+	serv_addr.sin_family = AF_INET;
+	bcopy((char *)server->h_addr, 
+	    (char *)&serv_addr.sin_addr.s_addr,
+	    server->h_length);
+	serv_addr.sin_port = htons(common::port);
+	
+	if (connect(sockfd,(struct sockaddr *) &serv_addr,sizeof(serv_addr)) < 0) {
+	    cout<<"Error connecting"<<endl;
+	    throw 1;
+	}
+
+	
+// create a thread for receiving tasks from master
+	pthread_t master_receiver;
+	pthread_create(&master_receiver, NULL, master_receiver_thread, (void*) &sockfd);
+	
+	
+	char buffer[256];
+	bzero(buffer,256);
+	
+	sprintf(buffer,"FIRE!!!");
+	n = write(sockfd,buffer,8);
+	
+	while (true) {
+	    cout<<"!!!!!!!!!!!!!!!! FLAME worker going to write it's ready"<<endl;
+	    sprintf(buffer,"Ready");
+	    n = write(sockfd,buffer,6);
+	    cout<<"!!!!!!!!!!!!!!!! FLAME worker wrote it's ready"<<endl;
+	    bzero(buffer,256);
+	   
+	    
+	    sem_wait(worker_done_sem);  // we wait while the worker says it's done 
+	   
+	    if (worker_stop) break;
+	    
+	    sprintf(buffer,"Done");    // and send it to the master node
+	    n = write(sockfd,buffer,5);	    
+	}  
+  
+ // close the receiver thread
+	pthread_join(master_receiver,NULL);
+  
+// we close the child worker threads
+
+for (int i=0;i!=common::threads_number;++i) sem_post(worker_sem);
+for (int i=0;i!=common::threads_number;++i) pthread_join( worker[i], NULL);
+sem_unlink(sname);
+sem_unlink(rname);  
+  
+  
+  
 }
 
 

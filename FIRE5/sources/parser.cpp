@@ -1274,7 +1274,7 @@ int mkpath(std::string s,mode_t mode)
 // parses the config file and calls other parsers
 int parse_config(const char* filename,set<point,indirect_more>&points,string& output,int sector) {
 
-	      if (sector==0) {
+	      if ((sector==0) || (sector == INT_MAX)) {
 		  common::receive_from_child = true;
 		  common::send_to_parent = false;		 
 	      } else {
@@ -1419,12 +1419,12 @@ file = fopen(filename,"r");
             if(bucket_value<=0) {cerr<<"No proper #bucket setting, exiting"<<endl;return 1;}
             if(common::threads_number<=0) {cerr<<"No proper #threads setting, exiting"<<endl;return 1;}
 	    
-	    if (sector!=0) {
+	    if ((sector!=0) && (sector!=INT_MAX)) {
 		common::threads_number = 1; // only one thread inside			 
 		common::f_number/=common::threads_number; // child has less workers
 		// however if sending parent, we are not even launching those workers
 	    }
-            if (((sector!=0) && (!common::send_to_parent)) || ((sector==0) && (common::receive_from_child))) {
+            if (((sector!=0) && (!common::send_to_parent)) || (((sector==0) || (sector==INT_MAX)) && (common::receive_from_child))) {
 		
 		if (iniCalc(fermat.c_str(),variables.c_str(),common::f_number)!=0) {cerr<<"Error starting fermat, exiting"<<endl;return 1;}
 		
@@ -1628,7 +1628,7 @@ file = fopen(filename,"r");
 
             }
             if (str.substr(0,6)=="#rules") {
-		//if (sector==0) {
+		if (sector!=INT_MAX) {
 	        // we need to load prefered from rules anyway
 		  int pos=6;
 		  while(str[pos]==' ') pos++;
@@ -1648,10 +1648,10 @@ file = fopen(filename,"r");
 		    closeCalc();
 		  }
 		  loaded_rules = true;
-		//}
+		}
             }
             if (str.substr(0,7)=="#lbases") {
-	      if (sector >= 0) {  // only for particular sector work, but still for the main thread to produce warnings
+	      if ((sector >= 0) && (sector != INT_MAX)) {  // only for particular sector work, but still for the main thread to produce warnings
                 int pos=7;
                 while(str[pos]==' ') pos++;
                 str=str.substr(pos);
@@ -1687,7 +1687,7 @@ file = fopen(filename,"r");
             }
 // parse preferred right here
             if ((str.substr(0,9)=="#prefered") || (str.substr(0,10)=="#preferred")) {
-	      if (sector >= 0) { // on main for rules and in Laporta. it is needed for points creation
+	      if ((sector >= 0) && (sector!=INT_MAX)) { // on main for rules and in Laporta. it is needed for points creation
 		if (loaded_rules) {
 		    cout<<"List of preferred master-integrals should be loaded before rules!";
 		    return 1;
