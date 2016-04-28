@@ -2002,6 +2002,12 @@ void* socket_listen_thread(void * par) {
       cout<<"ERROR opening socket"<<endl;
       throw 1;
     }
+    int enable = 1;
+    if (setsockopt(sockfd, SOL_SOCKET, SO_REUSEADDR, &enable, sizeof(int)) < 0) {
+    	cout<<"ERROR setting reuse"<<endl;
+	throw 1;    
+    }
+    
     bzero((char *) &serv_addr, sizeof(serv_addr));
 
     serv_addr.sin_family = AF_INET;
@@ -2200,7 +2206,7 @@ for (int i=0;i!=common::threads_number;++i) sem_post(worker_sem);
 for (int i=0;i!=common::threads_number;++i) pthread_join( worker[i], NULL);
 sem_unlink(sname);
 sem_unlink(rname);  
-  
+close(sockfd);
   
   
 }
