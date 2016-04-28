@@ -1949,7 +1949,7 @@ void* socket_reader_thread(void * par) {   // parent reading from child
 	    map<int,pthread_cond_t* >::iterator itr = remote_signals.find(current_socket);
 	    pthread_cond_signal(itr->second); // signal the submitter that it can again wait for a job
 	}
-	temp.erase(*(temp.begin()));  // not the right way now, but just remove one element
+	temp.erase(current_sector);  // the done sector
 	itr->second = temp;
 	pthread_mutex_unlock(&worker_mutex); 	
     }
