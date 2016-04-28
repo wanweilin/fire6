@@ -1897,43 +1897,65 @@ void* worker_thread(void * par) {
 
 }
 
-void* socket_worker_thread(void * par) {
+
+// when we start it, socket_reader always waits for "Done" from the child, indicating that another work is done
+// the socket_writer always waits fora job to appear, when it is ready, writes it to the child
+
+// in the end we set worker_stop, connect to ourself and send "Done" to the socket listen_thread
+// it writes posts sem_worker for each socket_writer
+// the socket_writer sends 0 to the child and stops
+// master_receiver_thread on child recieve 0, breaks from the cycle, sets worker_stop, posts worker_done_sem
+// work_with_master still send "done" to the parent, breaks from the cycle, joins master_receiver
+// the child ends
+// socket_reader receives "done", but because of worker_done breaks from the cycle and stops
+// socket_listen_thread joins both
+// evaluate joins socket_listen
+
+
+void* socket_reader_thread(void * par) {   // parent reading from child
     char buffer[256];
     bzero(buffer,256);
     
     int current_socket = *((int *) par);
     
-    cout<<"!!!!!!!!!!!!!!Socket worker thread waits for input"<<endl;
-    
-    // also need two threads here
-    // one waits for job:  sem_wait(worker_sem)  and writes the number to the thread
-    // the other waits for ......................
-    
     while (true) {
-	int n = read(current_socket,buffer,255);
-	cout<<"!!!!!!! Socket worker got from buffer "<<buffer<<endl;
-	if (!strcmp(buffer,"Ready")) {
-	    sem_wait(worker_sem); // we wait untill there is some job
-	    if (worker_stop) { // time to stop
-		sprintf(buffer,"0"); // indication to stop for the worker
-		write(current_socket,buffer,strlen(buffer)+1); // write it
-		break;
-	    }
-	    pthread_mutex_lock(&worker_mutex); // we lock the mutex to work with the list
-	    int test_sector = *(worker_tasks.begin()); // take the sector to work with
-	    worker_tasks.pop_front(); // remove it from the queue
-	    pthread_mutex_unlock(&worker_mutex); // we unlock it. other threads can pick up jobs	 
-	    sprintf(buffer,"%d",test_sector); // prepare sector number as a string
-	    write(current_socket,buffer,strlen(buffer)+1); // write it to the socket	      
-	} else if (!strcmp(buffer,"Done")) {
+	int n = read(current_socket,buffer,4);
+	if (!strcmp(buffer,"Done")) {
+	    cout<<"!!!!!!!!! Child finished job"<<endl;
+	    if (worker_stop) break;
 	    sem_post(worker_done_sem);	  // work finished by socket worker
 	} else {
 	    cout<<"Unexpected output from socket: "<<buffer<<endl;
 	    break;
-	}
+	}      
     }
+  
+}
+
+void* socket_writer_thread(void * par) {  // parent writing to child
+    char buffer[256];
+    bzero(buffer,256);
     
+    int current_socket = *((int *) par);
     
+   
+    while (true) {
+	sem_wait(worker_sem); // we wait untill there is some job
+	if (worker_stop) { // time to stop
+	    sprintf(buffer,"0\n"); // indication to stop for the worker
+	    write(current_socket,buffer,strlen(buffer)); // write it
+	    break;
+	}
+	cout<<"!!!!!!!!! Going to send job to child"<<endl;
+	pthread_mutex_lock(&worker_mutex); // we lock the mutex to work with the list
+	int test_sector = *(worker_tasks.begin()); // take the sector to work with
+	worker_tasks.pop_front(); // remove it from the queue
+	pthread_mutex_unlock(&worker_mutex); // we unlock it. other threads can pick up jobs	 
+	sprintf(buffer,"%d\n",test_sector); // prepare sector number as a string
+	write(current_socket,buffer,strlen(buffer)); // write it to the socket	      	
+	cout<<"!!!!!!!!! Sent job "<<test_sector<<" to child"<<endl;
+    }
+        
   
 }
 
@@ -1963,7 +1985,8 @@ void* socket_listen_thread(void * par) {
     struct sockaddr_in cli_addr[MAX_SOCKET_THREADS];
     socklen_t  clilen[MAX_SOCKET_THREADS];
     int newsockfd[MAX_SOCKET_THREADS];
-    pthread_t socket_worker[MAX_SOCKET_THREADS];
+    pthread_t socket_writer[MAX_SOCKET_THREADS];
+    pthread_t socket_reader[MAX_SOCKET_THREADS];
     
     int current_node = 0;
     while (true) {
@@ -1988,30 +2011,45 @@ void* socket_listen_thread(void * par) {
 	    break;
 	}
 	
-	pthread_create(socket_worker+current_node, NULL, socket_worker_thread, (void*) (newsockfd+current_node));
+	pthread_create(socket_writer+current_node, NULL, socket_writer_thread, (void*) (newsockfd+current_node));
+	pthread_create(socket_reader+current_node, NULL, socket_reader_thread, (void*) (newsockfd+current_node));
 	++current_node;
 	
     }
+        
+        
+    for (int i=0;i!=current_node;++i) sem_post(worker_sem);   // for socket_worker to stop 
         
     ++current_node;    
     while (current_node!=0) {
 	--current_node;
 	cout<<"Closing socket "<<current_node<<endl;
 	close(newsockfd[current_node]);
-	if (current_node!=0) pthread_join(socket_worker[current_node], NULL);
+	if (current_node!=0) {
+	    pthread_join(socket_writer[current_node], NULL);
+	    pthread_join(socket_reader[current_node], NULL);
+	}	    
     }
         
     close(sockfd);
     return 0; 
 }
 
-void* master_receiver_thread(void * par) {
+void* master_receiver_thread(void * par) {   // child reads from parent
     int sockfd = *((int*) par);
     int n;
     while (true) {
 	    char buffer[256];
 	    bzero(buffer,256);
-	    n = read(sockfd,buffer,255);
+	    char* pos = buffer;
+	    while (true) {
+		n = read(sockfd,pos,1);
+		if (*pos == '\n') {
+		    *pos = '\0';
+		    break;
+		}
+		++pos;
+	    }
 	    int current_sector;
 	    s2i(buffer,current_sector);	
        
@@ -2033,7 +2071,7 @@ void* master_receiver_thread(void * par) {
   
   
     worker_stop = true;
-    sem_post(worker_sem);  // to get the master thread out of the cycle
+    sem_post(worker_done_sem);  // to get the master thread out of the cycle
 }
 
 void work_with_master() {
@@ -2084,9 +2122,9 @@ for (int i=0;i!=common::threads_number;++i) pthread_create(worker+i, NULL, worke
 	    server->h_length);
 	serv_addr.sin_port = htons(common::port);
 	
-	if (connect(sockfd,(struct sockaddr *) &serv_addr,sizeof(serv_addr)) < 0) {
+	while (connect(sockfd,(struct sockaddr *) &serv_addr,sizeof(serv_addr)) < 0) {
 	    cout<<"Error connecting"<<endl;
-	    throw 1;
+	    sleep(1);
 	}
 
 	
@@ -2102,19 +2140,17 @@ for (int i=0;i!=common::threads_number;++i) pthread_create(worker+i, NULL, worke
 	n = write(sockfd,buffer,8);
 	
 	while (true) {
-	    cout<<"!!!!!!!!!!!!!!!! FLAME worker going to write it's ready"<<endl;
-	    sprintf(buffer,"Ready");
-	    n = write(sockfd,buffer,6);
-	    cout<<"!!!!!!!!!!!!!!!! FLAME worker wrote it's ready"<<endl;
-	    bzero(buffer,256);
-	   
-	    
+    
 	    sem_wait(worker_done_sem);  // we wait while the worker says it's done 
 	   
-	    if (worker_stop) break;
 	    
-	    sprintf(buffer,"Done");    // and send it to the master node
-	    n = write(sockfd,buffer,5);	    
+	    cout<<"Going to send done to parent"<<endl;
+	    sprintf(buffer,"Done");    // and send it to the master node; even at the end to stop the master
+	    n = write(sockfd,buffer,4);	    
+	    cout<<"Sent done to parent"<<endl;
+	    
+	    
+	    if (worker_stop) break;
 	}  
   
  // close the receiver thread
@@ -2452,11 +2488,7 @@ if (not common::only_masters) {
 gettimeofday(&stop_time,NULL);
 
 
-worker_stop = true;
-for (int i=0;i!=common::threads_number;++i) sem_post(worker_sem);
-for (int i=0;i!=common::threads_number;++i) pthread_join( worker[i], NULL);
-sem_unlink(sname);
-sem_unlink(rname);
+
 
 double thread_time_here=((double)round(common::thread_time/1000))/1000;
 
@@ -2482,6 +2514,10 @@ cout<<"Points with eqs: "<<common::eqs_max<<endl;
 if (!common::memory_db) {
 cout<<"Maximum total size of databases: "<<GBsize(total_size)<<endl;
 }
+
+
+worker_stop = true;
+for (int i=0;i!=common::threads_number;++i) sem_post(worker_sem);
 
 
     if (common::port!=0) {
@@ -2521,8 +2557,17 @@ cout<<"Maximum total size of databases: "<<GBsize(total_size)<<endl;
 	
 
 	//close(sockfd);
+	
+    }
+    
+for (int i=0;i!=common::threads_number;++i) pthread_join( worker[i], NULL);
+
+    if (common::port!=0) {
 	pthread_join(socket_listen, NULL);
     }
+    
+sem_unlink(sname);
+sem_unlink(rname);    
     
    
 }
