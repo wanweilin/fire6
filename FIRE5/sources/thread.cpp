@@ -16,13 +16,13 @@ int main(int argc, char *argv[])
 
 
 {
-  
+    common::remote_worker = true;
      int sector; 
         int thread_number;
 	    string output;
 	    string in;
 	     set<point,indirect_more> points;
-try {
+//try {
     if ((argc==2) && !strcmp(argv[1],"-test")) {
       printf("Ok\n");
       return 0;
@@ -54,14 +54,16 @@ try {
 	common::config_file = in;
     }
 
-    if ((argc!=4) && (argc!=7)) {
+    if ((argc!=3) && (argc!=4) && (argc!=7)) {
       cerr<<"Incorrect arguments ("<<argc<<")"<<endl;
       cerr<<"Syntax is "<<endl<<"-c CONFIGNAME sector"<<endl<<"or"<<endl<<"-c CONFIGNAME sector thread_number pipe_out pipe_in"<<endl;
       throw 1;
     }
     
-
-    s2i(argv[3],sector);
+    if (argc==3) 
+      sector = 0;
+    else
+      s2i(argv[3],sector);
     
     
     
@@ -81,32 +83,25 @@ try {
     } else
       thread_number = 0;
     
- //if (sector!=0) {  
-    // the 0 sector of FLAME is the job receiver, it does not need to parse
     
-    // for now let the FLAME also parse it
     
-    if (parse_config((in+".config").c_str(),points,output,sector==0 ? INT_MAX : sector)!=0) return -1;
- //}
-
+    if (parse_config((in+".config").c_str(),points,output,sector)) return -1;
+ 
 
     
-} catch(int a)
+/*} catch(int a)
   {
     cout << "Caught exception number:  " << a << endl;
     cout << argc <<endl;
     cout << argv[0] <<endl;
     cout << argv[1] <<endl;
     cout << argv[2] <<endl;
-    cout << argv[3] <<endl;
-    cout << argv[4] <<endl;
+    if (argc>=3) cout << argv[3] <<endl;
+    if (argc>=4) cout << argv[4] <<endl;
     throw 1;
   }    
-    
-    //parsing input
-    // points is for the list of points to be reduced.............................. just skip it?
-    // output is the returned output path
-   
+  */  
+
 
    
     if (sector>0) // forward    

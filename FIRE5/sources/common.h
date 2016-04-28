@@ -256,6 +256,9 @@ private:
     // keep all entries
     static bool keep_all;
     
+    // it's the FLAME binary called with 0
+    static bool remote_worker;
+    
     // folder with input and output
     static string FIRE_folder;
 

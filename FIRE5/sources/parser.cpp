@@ -1274,7 +1274,7 @@ int mkpath(std::string s,mode_t mode)
 // parses the config file and calls other parsers
 int parse_config(const char* filename,set<point,indirect_more>&points,string& output,int sector) {
 
-	      if ((sector==0) || (sector == INT_MAX)) {
+	      if (sector==0) {
 		  common::receive_from_child = true;
 		  common::send_to_parent = false;		 
 	      } else {
@@ -1419,12 +1419,12 @@ file = fopen(filename,"r");
             if(bucket_value<=0) {cerr<<"No proper #bucket setting, exiting"<<endl;return 1;}
             if(common::threads_number<=0) {cerr<<"No proper #threads setting, exiting"<<endl;return 1;}
 	    
-	    if ((sector!=0) && (sector!=INT_MAX)) {
+	    if (sector!=0) {
 		common::threads_number = 1; // only one thread inside			 
 		common::f_number/=common::threads_number; // child has less workers
 		// however if sending parent, we are not even launching those workers
 	    }
-            if (((sector!=0) && (!common::send_to_parent)) || (((sector==0) || (sector==INT_MAX)) && (common::receive_from_child))) {
+            if (((sector!=0) && (!common::send_to_parent)) || ((sector==0) && (common::receive_from_child))) {
 		
 		if (iniCalc(fermat.c_str(),variables.c_str(),common::f_number)!=0) {cerr<<"Error starting fermat, exiting"<<endl;return 1;}
 		
@@ -1482,7 +1482,7 @@ file = fopen(filename,"r");
 	   common::path=database+"/";
 	   common::cpath=cdatabase+"/";
 	   if (common::cpath=="/") common::cpath = "";
-           if (sector==0) {	        
+           if ((sector==0) && (!common::remote_worker)) {	        
                 umask(0);
                 cout<<"Database path: "<<database<<endl;
                 if ( access(database.c_str(), 0 ) == 0 ) {
@@ -1603,7 +1603,8 @@ file = fopen(filename,"r");
 	      folder = str;
 	    }
             if (str.substr(0,8)=="#problem") {
-	        // progblem should be parsed even for substitutions, however coefficients should not be loaded
+	      if ((sector!=0) || (!common::remote_worker)) {
+	        // problem should be parsed even for substitutions, however coefficients should not be loaded
                 int pos=8;
                 int pn;
                 while(str[pos]==' ') pos++;
@@ -1625,10 +1626,10 @@ file = fopen(filename,"r");
 		    }
 
                 }
-
+	      }
             }
             if (str.substr(0,6)=="#rules") {
-		if (sector!=INT_MAX) {
+		if ((sector!=0) || (!common::remote_worker)) {
 	        // we need to load prefered from rules anyway
 		  int pos=6;
 		  while(str[pos]==' ') pos++;
@@ -1651,7 +1652,7 @@ file = fopen(filename,"r");
 		}
             }
             if (str.substr(0,7)=="#lbases") {
-	      if ((sector >= 0) && (sector != INT_MAX)) {  // only for particular sector work, but still for the main thread to produce warnings
+	      if ((sector > 0) || ((sector==0) && (!common::remote_worker))) {  // only for particular sector work, but still for the main thread to produce warnings
                 int pos=7;
                 while(str[pos]==' ') pos++;
                 str=str.substr(pos);
@@ -1666,7 +1667,7 @@ file = fopen(filename,"r");
 	      }
             }
             if (str.substr(0,7)=="#output") {
-	      if (sector==0) {
+	      if ((sector==0) && (!common::remote_worker)) {
                 int pos=7;
                 while(str[pos]==' ') pos++;
                 str=str.substr(pos);
@@ -1676,7 +1677,7 @@ file = fopen(filename,"r");
 	      }
             }
             if (str.substr(0,8)=="#masters") {
-	     if (sector==0) {
+	     if ((sector==0) && (!common::remote_worker)) {
                 int pos=8;
                 while(str[pos]==' ') pos++;
                 str=str.substr(pos);
@@ -1687,7 +1688,7 @@ file = fopen(filename,"r");
             }
 // parse preferred right here
             if ((str.substr(0,9)=="#prefered") || (str.substr(0,10)=="#preferred")) {
-	      if ((sector >= 0) && (sector!=INT_MAX)) { // on main for rules and in Laporta. it is needed for points creation
+	      if ((sector > 0) || ((sector==0) && (!common::remote_worker))) { // on main for rules and in Laporta. it is needed for points creation
 		if (loaded_rules) {
 		    cout<<"List of preferred master-integrals should be loaded before rules!";
 		    return 1;
@@ -1742,7 +1743,7 @@ file = fopen(filename,"r");
             }
 // parse integrals right here            
             if (str.substr(0,10)=="#integrals") {
-	      if (sector==0) {
+	      if ((sector==0) && (!common::remote_worker))  {
                 common::max_level=common::abs_min_level;
                 common::max_sector=common::abs_max_sector;
                 int pos=10;
