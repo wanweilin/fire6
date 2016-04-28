@@ -127,6 +127,7 @@ try {
 
   
   if ((!common::send_to_parent) || (common::receive_from_child)) {
+    closeCalc();
     equation::f_stop=true;
 
     for (int i=0;i!=common::f_number;++i) sem_post(equation::f_submit_sem[i%common::f_queues]);
