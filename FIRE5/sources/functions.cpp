@@ -1835,6 +1835,8 @@ void watch_child(int* pipe_from_child,int* pipe_to_child,int test_sector,int thr
 }
 
 
+list<int> remote_done_sectors; // in child only
+
 
 // worker. either forward reduction or substitution
 void* worker_thread(void * par) {
@@ -1881,7 +1883,9 @@ void* worker_thread(void * par) {
 	    }
 	  
 
-	 
+	pthread_mutex_lock(&worker_mutex); // we lock the mutex to work with the list
+	remote_done_sectors.push_back(test_sector); // fill the list of done sectors for the remote
+	pthread_mutex_unlock(&worker_mutex); // we unlock it. other threads can pick up jobs		 
 
 	 
 	    gettimeofday(&stop_timeA,NULL);
@@ -1904,8 +1908,8 @@ void* worker_thread(void * par) {
 // in the end we set worker_stop, connect to ourself and send "Done" to the socket listen_thread
 // it writes posts sem_worker for each socket_writer
 // the socket_writer sends 0 to the child and stops
-// master_receiver_thread on child recieve 0, breaks from the cycle, sets worker_stop, posts worker_done_sem
-// work_with_master still send "done" to the parent, breaks from the cycle, joins master_receiver
+// master_receiver_thread on child recieve 0, breaks from the cycle, sets worker_stop, posts worker_done_sem (adding 0 to the list of done)
+// work_with_master still send "0" to the parent, breaks from the cycle, joins master_receiver
 // the child ends
 // socket_reader receives "done", but because of worker_done breaks from the cycle and stops
 // socket_listen_thread joins both
@@ -1922,26 +1926,32 @@ void* socket_reader_thread(void * par) {   // parent reading from child
     int current_socket = *((int *) par);
     
     while (true) {
-	int n = read(current_socket,buffer,4);
-	if (!strcmp(buffer,"Done")) {
-	    cout<<"!!!!!!!!! Child finished job"<<endl;
-	    if (worker_stop) break;
+	char* pos = buffer;
+	while (true) {
+	  int n = read(current_socket,pos,1);
+	  if (*pos == '\n') {
+	      *pos = '\0';
+	      break;
+	  }
+	++pos;
+	}
+	int current_sector;
+	s2i(buffer,current_sector);	
+	
+	cout<<"!!!!!!!!! Child finished job "<<current_sector<<endl;
+	if (worker_stop) break;
 	    
-	    sem_post(worker_done_sem);	  // work finished by socket worker
-	    pthread_mutex_lock(&worker_mutex); // we will reduce the set of remote jobs
-	    map<int,set<int> >::iterator itr = remote_tasks.find(current_socket);
-	    set<int> temp = itr->second;	    
-	    if (temp.size()==common::threads_number) {  // the child was full and now has a slot
-		map<int,pthread_cond_t* >::iterator itr = remote_signals.find(current_socket);
-		pthread_cond_signal(itr->second); // signal the submitter that it can again wait for a job
-	    }
-	    temp.erase(*(temp.begin()));  // not the right way now, but just remove one element
-	    itr->second = temp;
-	    pthread_mutex_unlock(&worker_mutex); 
-	} else {
-	    cout<<"Unexpected output from socket: "<<buffer<<endl;
-	    break;
-	}      
+	sem_post(worker_done_sem);	  // work finished by socket worker
+	pthread_mutex_lock(&worker_mutex); // we will reduce the set of remote jobs
+	map<int,set<int> >::iterator itr = remote_tasks.find(current_socket);
+	set<int> temp = itr->second;	    
+	if (temp.size()==common::threads_number) {  // the child was full and now has a slot
+	    map<int,pthread_cond_t* >::iterator itr = remote_signals.find(current_socket);
+	    pthread_cond_signal(itr->second); // signal the submitter that it can again wait for a job
+	}
+	temp.erase(*(temp.begin()));  // not the right way now, but just remove one element
+	itr->second = temp;
+	pthread_mutex_unlock(&worker_mutex); 	
     }
   
 }
@@ -2079,6 +2089,8 @@ void* socket_listen_thread(void * par) {
     return 0; 
 }
 
+
+
 void* master_receiver_thread(void * par) {   // child reads from parent
     int sockfd = *((int*) par);
     int n;
@@ -2113,6 +2125,9 @@ void* master_receiver_thread(void * par) {   // child reads from parent
 	    
     }
   
+    pthread_mutex_lock(&worker_mutex);
+    remote_done_sectors.push_back(0);  
+    pthread_mutex_unlock(&worker_mutex);
   
     worker_stop = true;
     sem_post(worker_done_sem);  // to get the master thread out of the cycle
@@ -2187,10 +2202,14 @@ for (int i=0;i!=common::threads_number;++i) pthread_create(worker+i, NULL, worke
     
 	    sem_wait(worker_done_sem);  // we wait while the worker says it's done 
 	   
+	    pthread_mutex_lock(&worker_mutex); // we lock the mutex to work with the list
+	    int test_sector = *(remote_done_sectors.begin()); // fill the list of done sectors for the remote
+	    remote_done_sectors.pop_front();
+	    pthread_mutex_unlock(&worker_mutex); // we unlock it. other threads can pick up jobs	
 	    
-	    cout<<"Going to send done to parent"<<endl;
-	    sprintf(buffer,"Done");    // and send it to the master node; even at the end to stop the master
-	    n = write(sockfd,buffer,4);	    
+	    cout<<"Going to send done "<<test_sector<<"to parent"<<endl;
+	    sprintf(buffer,"%d\n",test_sector);    // and send it to the master node; even at the end to stop the master
+	    n = write(sockfd,buffer,strlen(buffer));	    
 	    cout<<"Sent done to parent"<<endl;
 	    
 	    
