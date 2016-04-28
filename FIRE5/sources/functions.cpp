@@ -1838,7 +1838,7 @@ void watch_child(int* pipe_from_child,int* pipe_to_child,int test_sector,int thr
 list<int> remote_done_sectors; // in child only
 
 
-// worker. either forward reduction or substitution
+// worker. either forward reduction or substitution  // it is inside the main routine, remote or local
 void* worker_thread(void * par) {
 
     
@@ -1856,6 +1856,14 @@ void* worker_thread(void * par) {
 	worker_tasks.pop_front(); // remove it from the queue
 	pthread_mutex_unlock(&worker_mutex); // we unlock it. other threads can pick up jobs		
 
+	if ((common::cpath!="") && (common::remote_worker)) {   // we need the file here locally
+	      string name = int2string(abs(test_sector))+"." + (common::memory_db ? "tmp" : "kch");		    
+	      cout<<"Copying file "<<name<<" from storage"<<endl;		    
+	      ifstream  src((common::cpath+name).c_str(), ios::binary);
+	      ofstream  dst((common::path+name).c_str(),   ios::binary);
+	      dst << src.rdbuf();		  
+	}
+	
 	    timeval start_timeA,stop_timeA;
 	    gettimeofday(&start_timeA,NULL);	    	    
 
@@ -1882,11 +1890,13 @@ void* worker_thread(void * par) {
 		// we do not get out here
 	    }
 	  
-
-	pthread_mutex_lock(&worker_mutex); // we lock the mutex to work with the list
-	remote_done_sectors.push_back(test_sector); // fill the list of done sectors for the remote
-	pthread_mutex_unlock(&worker_mutex); // we unlock it. other threads can pick up jobs		 
-
+	if (common::remote_worker) {
+	    pthread_mutex_lock(&worker_mutex); // we lock the mutex to work with the list
+	    remote_done_sectors.push_back(test_sector); // fill the list of done sectors for the remote
+	    pthread_mutex_unlock(&worker_mutex); // we unlock it. other threads can pick up jobs		 
+	}
+	
+	
 	 
 	    gettimeofday(&stop_timeA,NULL);
 
@@ -1941,6 +1951,15 @@ void* socket_reader_thread(void * par) {   // parent reading from child
 	cout<<"!!!!!!!!! Child finished job "<<current_sector<<endl;
 	if (worker_stop) break;
 	    
+	
+	if ((common::cpath!="")) {   // we need the file here back again after the child put it to the storage and finished
+	      string name = int2string(abs(current_sector))+"." + (common::memory_db ? "tmp" : "kch");		    
+	      cout<<"Copying file "<<name<<" from storage"<<endl;		    
+	      ifstream  src((common::cpath+name).c_str(), ios::binary);
+	      ofstream  dst((common::path+name).c_str(),   ios::binary);
+	      dst << src.rdbuf();		  
+	}
+	
 	sem_post(worker_done_sem);	  // work finished by socket worker
 	pthread_mutex_lock(&worker_mutex); // we will reduce the set of remote jobs
 	map<int,set<int> >::iterator itr = remote_tasks.find(current_socket);
@@ -1973,10 +1992,23 @@ void* socket_writer_thread(void * par) {  // parent writing to child
 	    write(current_socket,buffer,strlen(buffer)); // write it
 	    break;
 	}
-	cout<<"!!!!!!!!! Going to send job to child"<<endl;
+
 	pthread_mutex_lock(&worker_mutex); // we lock the mutex to work with the list
 	int test_sector = *(worker_tasks.begin()); // take the sector to work with
 	worker_tasks.pop_front(); // remove it from the queue
+	pthread_mutex_unlock(&worker_mutex); // unlock for now, we need to copy the file
+	
+	if (common::cpath!="") {
+		    string name = int2string(abs(test_sector))+"." + (common::memory_db ? "tmp" : "kch");		    
+		    cout<<"Copying file "<<name<<" to storage"<<endl;		    
+		    ifstream  src((common::path+name).c_str(), ios::binary);
+		    ofstream  dst((common::cpath+name).c_str(),   ios::binary);
+		    dst << src.rdbuf();
+		  
+	}
+	
+	pthread_mutex_lock(&worker_mutex); // lock again
+	cout<<"!!!!!!!!! Going to send job to child"<<endl;		
 	set<int> temp;
 	if (test_sector!=0) {
 	    //  we have to store the number
@@ -2125,9 +2157,11 @@ void* master_receiver_thread(void * par) {   // child reads from parent
 	    
     }
   
-    pthread_mutex_lock(&worker_mutex);
-    remote_done_sectors.push_back(0);  
-    pthread_mutex_unlock(&worker_mutex);
+    if (common::remote_worker) {
+      pthread_mutex_lock(&worker_mutex);
+      remote_done_sectors.push_back(0);  
+      pthread_mutex_unlock(&worker_mutex);
+    }
   
     worker_stop = true;
     sem_post(worker_done_sem);  // to get the master thread out of the cycle
@@ -2207,7 +2241,7 @@ for (int i=0;i!=common::threads_number;++i) pthread_create(worker+i, NULL, worke
 	    remote_done_sectors.pop_front();
 	    pthread_mutex_unlock(&worker_mutex); // we unlock it. other threads can pick up jobs	
 	    
-	    cout<<"Going to send done "<<test_sector<<"to parent"<<endl;
+	    cout<<"Going to send done "<<test_sector<<" to parent"<<endl;
 	    sprintf(buffer,"%d\n",test_sector);    // and send it to the master node; even at the end to stop the master
 	    n = write(sockfd,buffer,strlen(buffer));	    
 	    cout<<"Sent done to parent"<<endl;
