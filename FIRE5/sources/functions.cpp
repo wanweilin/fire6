@@ -1912,6 +1912,9 @@ void* worker_thread(void * par) {
 // evaluate joins socket_listen
 
 
+map<int,set<int> > remote_tasks; // first in map is socket number
+map<int,pthread_cond_t*> remote_signals; // the remote thread has free workers
+
 void* socket_reader_thread(void * par) {   // parent reading from child
     char buffer[256];
     bzero(buffer,256);
@@ -1923,7 +1926,18 @@ void* socket_reader_thread(void * par) {   // parent reading from child
 	if (!strcmp(buffer,"Done")) {
 	    cout<<"!!!!!!!!! Child finished job"<<endl;
 	    if (worker_stop) break;
+	    
 	    sem_post(worker_done_sem);	  // work finished by socket worker
+	    pthread_mutex_lock(&worker_mutex); // we will reduce the set of remote jobs
+	    map<int,set<int> >::iterator itr = remote_tasks.find(current_socket);
+	    set<int> temp = itr->second;	    
+	    if (temp.size()==common::threads_number) {  // the child was full and now has a slot
+		map<int,pthread_cond_t* >::iterator itr = remote_signals.find(current_socket);
+		pthread_cond_signal(itr->second); // signal the submitter that it can again wait for a job
+	    }
+	    temp.erase(*(temp.begin()));  // not the right way now, but just remove one element
+	    itr->second = temp;
+	    pthread_mutex_unlock(&worker_mutex); 
 	} else {
 	    cout<<"Unexpected output from socket: "<<buffer<<endl;
 	    break;
@@ -1931,6 +1945,9 @@ void* socket_reader_thread(void * par) {   // parent reading from child
     }
   
 }
+
+
+
 
 void* socket_writer_thread(void * par) {  // parent writing to child
     char buffer[256];
@@ -1950,10 +1967,27 @@ void* socket_writer_thread(void * par) {  // parent writing to child
 	pthread_mutex_lock(&worker_mutex); // we lock the mutex to work with the list
 	int test_sector = *(worker_tasks.begin()); // take the sector to work with
 	worker_tasks.pop_front(); // remove it from the queue
-	pthread_mutex_unlock(&worker_mutex); // we unlock it. other threads can pick up jobs	 
+	set<int> temp;
+	if (test_sector!=0) {
+	    //  we have to store the number
+	    map<int,set<int> >::iterator itr = remote_tasks.find(current_socket);
+	    temp = itr->second;
+	    temp.insert(test_sector);
+	    itr->second = temp;
+	}
 	sprintf(buffer,"%d\n",test_sector); // prepare sector number as a string
 	write(current_socket,buffer,strlen(buffer)); // write it to the socket	      	
 	cout<<"!!!!!!!!! Sent job "<<test_sector<<" to child"<<endl;
+	
+	if (temp.size()==common::threads_number) {
+	    map<int,pthread_cond_t* >::iterator itr = remote_signals.find(current_socket);
+	    cout<<"!!!!!!!!! Child cannot accept more jobs"<<endl;
+	    pthread_cond_wait(itr->second, &worker_mutex);  // we simultaneously unlock the mutex and start waiting on the signal, that will be produced by a reader on the first "done"
+	    cout<<"!!!!!!!!! Child ready to accept again"<<endl;
+	}   // upon receiving the signal we will lock the mutex again
+	    
+	pthread_mutex_unlock(&worker_mutex); // we unlock it. other threads can pick up jobs	 
+	
     }
         
   
@@ -1987,6 +2021,7 @@ void* socket_listen_thread(void * par) {
     int newsockfd[MAX_SOCKET_THREADS];
     pthread_t socket_writer[MAX_SOCKET_THREADS];
     pthread_t socket_reader[MAX_SOCKET_THREADS];
+    pthread_cond_t socket_signals[MAX_SOCKET_THREADS];
     
     int current_node = 0;
     while (true) {
@@ -2010,6 +2045,9 @@ void* socket_listen_thread(void * par) {
 	    cout<<"Greeting was "<<buffer<<endl;
 	    break;
 	}
+	set<int> temp_set;
+	remote_tasks.insert(make_pair<int,set<int> >(newsockfd[current_node],temp_set));	
+	remote_signals.insert(make_pair<int,pthread_cond_t*>(newsockfd[current_node],socket_signals+current_node));	
 	
 	pthread_create(socket_writer+current_node, NULL, socket_writer_thread, (void*) (newsockfd+current_node));
 	pthread_create(socket_reader+current_node, NULL, socket_reader_thread, (void*) (newsockfd+current_node));
