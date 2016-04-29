@@ -1482,7 +1482,7 @@ file = fopen(filename,"r");
 	   common::path=database+"/";
 	   common::cpath=cdatabase+"/";
 	   if (common::cpath=="/") common::cpath = "";
-           if ((sector==0) && (!common::remote_worker)) {	        
+           if (sector==0) {	        
                 umask(0);
                 cout<<"Database path: "<<database<<endl;
                 if ( access(database.c_str(), 0 ) == 0 ) {
@@ -1512,37 +1512,40 @@ file = fopen(filename,"r");
                     }
                     cout<<"Created"<<endl;
                 }
-                FILE* f=fopen((database+"/test").c_str(),"w");
-                if (f==NULL) {
+                if (!common::remote_worker) {
+		  FILE* f=fopen((database+"/test").c_str(),"w");
+		  if (f==NULL) {
                     cerr<<"Error creating temporary file"<<endl;
                     throw 1;
-                }
-                fclose(f);
-                if (remove((database+"/test").c_str())!=0) {
+		  }
+		  fclose(f);
+		  if (remove((database+"/test").c_str())!=0) {
                     cerr<<"Error removing temporary file"<<endl;
                     throw 1;
-                }
-                
+		  }
+		}
 
 		DIR *dp;
 		struct dirent *ep;
 		struct stat st;
   
-		dp = opendir (common::path.c_str());
-		if (dp != NULL) {
-		  while (ep = readdir (dp)) {
-		    stat((common::path+ep->d_name).c_str(), &st);
-		    if (S_ISDIR(st.st_mode) == 0) {
+		if ((!common::remote_worker) || (cdatabase!="")) {
+		  dp = opendir (common::path.c_str());
+		  if (dp != NULL) {
+		    while (ep = readdir (dp)) {
+		      stat((common::path+ep->d_name).c_str(), &st);
+		      if (S_ISDIR(st.st_mode) == 0) {
 			cout << "Deleting file \"" << ep->d_name << "\"" << endl;
 			remove((common::path+ep->d_name).c_str());
+		      }
 		    }
+		    (void) closedir (dp);
 		  }
-		  (void) closedir (dp);
-		}
-		else {
+		  else {
 		    cerr << "Couldn't open the directory." << endl;
 		    throw 1;
-		}	
+		  }	
+		}
 		
 		if (cdatabase!="") {
 		    cout<<"Storage path: "<<cdatabase<<endl;
