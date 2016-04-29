@@ -2115,19 +2115,22 @@ void* socket_listen_thread(void * par) {
 	
     }
         
+    cout<<"Closing socket "<<current_node<<endl;
+    close(newsockfd[current_node]);
+	
         
-    for (int i=0;i!=current_node;++i) sem_post(worker_sem);   // for socket_worker to stop 
-        
-    ++current_node;    
-    while (current_node!=0) {
-	--current_node;
-	cout<<"Closing socket "<<current_node<<endl;
-	close(newsockfd[current_node]);
-	if (current_node!=0) {
-	    pthread_join(socket_writer[current_node], NULL);
-	    pthread_join(socket_reader[current_node], NULL);
-	}	    
+    for (int i=0;i!=current_node;++i) {
+	sem_post(worker_sem);   // for socket_worker to stop 
     }
+    
+    for (int i=0;i!=current_node;++i) {
+	cout<<"Closing socket "<<i<<endl;
+	close(newsockfd[i]);
+	pthread_join(socket_writer[i], NULL);
+	pthread_join(socket_reader[i], NULL);
+    }
+    
+    
         
     close(sockfd);
     return 0; 
