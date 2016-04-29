@@ -700,7 +700,8 @@ void finish_sector(set<point> needed_lower_temp,set<unsigned short> set_needed_l
 		    ifstream  src((common::path+name).c_str(), ios::binary);
 		    ofstream  dst((common::cpath+name).c_str(),   ios::binary);
 		    dst << src.rdbuf();
-		  
+		    src.close();
+		    dst.close();
 		}
 	    
 }	    
@@ -1691,7 +1692,8 @@ void perform_substitution(unsigned short thread_number,unsigned short ssector_nu
 		    ifstream  src((common::path+name).c_str(), ios::binary);
 		    ofstream  dst((common::cpath+name).c_str(),   ios::binary);
 		    dst << src.rdbuf();
-		  
+		    src.close();
+		    dst.close();
 	}
 
 	gettimeofday(&stop_timeP,NULL);	
@@ -1863,6 +1865,8 @@ void* worker_thread(void * par) {
 	      ifstream  src((common::cpath+name).c_str(), ios::binary);
 	      ofstream  dst((common::path+name).c_str(),   ios::binary);
 	      dst << src.rdbuf();		  
+	      src.close();
+	      dst.close();
 	}
 	
 	    timeval start_timeA,stop_timeA;
@@ -1960,6 +1964,8 @@ void* socket_reader_thread(void * par) {   // parent reading from child
 	      ifstream  src((common::cpath+name).c_str(), ios::binary);
 	      ofstream  dst((common::path+name).c_str(),   ios::binary);
 	      dst << src.rdbuf();		  
+	      src.close();
+	      dst.close();
 	}
 	
 	sem_post(worker_done_sem);	  // work finished by socket worker
@@ -2006,6 +2012,8 @@ void* socket_writer_thread(void * par) {  // parent writing to child
 		    ifstream  src((common::path+name).c_str(), ios::binary);
 		    ofstream  dst((common::cpath+name).c_str(),   ios::binary);
 		    dst << src.rdbuf();
+		    src.close();
+		    dst.close();
 		  
 	}
 	
