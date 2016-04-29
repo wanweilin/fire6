@@ -1954,6 +1954,8 @@ void* socket_reader_thread(void * par) {   // parent reading from child
 	int current_sector;
 	s2i(buffer,current_sector);	
 	
+	if (current_sector==0) break;
+	
 	cout<<"!!!!!!!!! Child finished job "<<current_sector<<endl;
 	if (worker_stop) break;
 	    
@@ -2224,39 +2226,27 @@ for (int i=0;i!=common::threads_number;++i) pthread_create(worker+i, NULL, worke
 	else
 	    filename = common::path+"IP";
 	
-	char* fbuffer = NULL;
+	string fbuffer;
 	
 	
 	while(true) {
 	      FILE *file;
 	      if (file = fopen(filename.c_str(), "r"))
 	      {
-		  fseek (file, 0, SEEK_END);
-		  long length = ftell (file);
-		  fseek (file, 0, SEEK_SET);
-		  fbuffer = (char*) malloc (length);
-		  fread (fbuffer, 1, length, file);
-		  
-		  if (fbuffer[strlen(fbuffer)-1]=='\n') {
-		      fbuffer[strlen(fbuffer)-1]='\0';
-		      int result = inet_pton(AF_INET, fbuffer, &ipv4addr); 		      
-		      if (result!=0) 
-			  break;
-		      else {
-			  cout<<"Incorrect IP"<<endl;
-			  free(fbuffer);
-		      }
-		  } else {
-		      cout<<"No line end in IP file "<<fbuffer<<endl;
-		      free(fbuffer);		      
-		  }
+		  fclose(file);
+		  ifstream  src(filename.c_str(), ios::binary);
+		  getline(src,fbuffer);
+		  int result = inet_pton(AF_INET, fbuffer.c_str(), &ipv4addr); 		      
+		  if (result!=0) 
+		    break;
+		  else 
+		    cout<<"Incorrect IP"<<endl;		
 	      }
 		else cout<<"Waiting for IP file"<<endl;
 	      sleep(1);
 	}
 	
 	cout<<"Read from IP file: "<<fbuffer<<endl;
-	free(fbuffer);
 	 // "129.13.38.172"				
 	
 	
