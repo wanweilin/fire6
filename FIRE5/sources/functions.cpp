@@ -12,6 +12,7 @@
 #include <netdb.h> 
 
 
+#include <arpa/inet.h>
 
 uint64_t total_size=0;
 // counting database size
@@ -2196,6 +2197,10 @@ for (int i=0;i!=common::threads_number;++i) pthread_create(worker+i, NULL, worke
 	struct hostent *server;
 
 
+	struct in_addr ipv4addr;
+
+
+
 	sockfd = socket(AF_INET, SOCK_STREAM, 0);
 	
 	if (sockfd < 0) {
@@ -2203,7 +2208,53 @@ for (int i=0;i!=common::threads_number;++i) pthread_create(worker+i, NULL, worke
 	   throw 1;
 	}
 	
-	server = gethostbyname("localhost");
+
+	string filename;
+	if (common::cpath!="") 
+	    filename = common::cpath+"IP";
+	else
+	    filename = common::path+"IP";
+	
+	char* fbuffer = NULL;
+	
+	
+	while(true) {
+	      FILE *file;
+	      if (file = fopen(filename.c_str(), "r"))
+	      {
+		  fseek (file, 0, SEEK_END);
+		  long length = ftell (file);
+		  fseek (file, 0, SEEK_SET);
+		  fbuffer = (char*) malloc (length);
+		  fread (fbuffer, 1, length, file);
+		  
+		  if (fbuffer[strlen(fbuffer)-1]=='\n') {
+		      fbuffer[strlen(fbuffer)-1]='\0';
+		      int result = inet_pton(AF_INET, fbuffer, &ipv4addr); 		      
+		      if (result!=0) 
+			  break;
+		      else {
+			  cout<<"Incorrect IP"<<endl;
+			  free(fbuffer);
+		      }
+		  } else {
+		      cout<<"No line end in IP file"<<endl;
+		      free(fbuffer);		      
+		  }
+	      }
+		else cout<<"Waiting for IP file"<<endl;
+	      sleep(1);
+	}
+	
+	cout<<"Read from IP file: "<<fbuffer<<endl;
+	free(fbuffer);
+	 // "129.13.38.172"				
+	
+	
+	server = gethostbyaddr(&ipv4addr, sizeof ipv4addr, AF_INET);
+
+	
+	//server = gethostbyname("localhost");
 	if (server == NULL) {
 	    fprintf(stderr,"ERROR, no such host\n");
 	    throw 1;
@@ -2216,7 +2267,7 @@ for (int i=0;i!=common::threads_number;++i) pthread_create(worker+i, NULL, worke
 	serv_addr.sin_port = htons(common::port);
 	
 	while (connect(sockfd,(struct sockaddr *) &serv_addr,sizeof(serv_addr)) < 0) {
-	    cout<<"Error connecting"<<endl;
+	    cout<<"Waiting for connection"<<endl;
 	    sleep(1);
 	}
 
