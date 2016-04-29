@@ -2247,7 +2247,7 @@ for (int i=0;i!=common::threads_number;++i) pthread_create(worker+i, NULL, worke
 			  free(fbuffer);
 		      }
 		  } else {
-		      cout<<"No line end in IP file"<<endl;
+		      cout<<"No line end in IP file "<<fbuffer<<endl;
 		      free(fbuffer);		      
 		  }
 	      }
