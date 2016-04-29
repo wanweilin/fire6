@@ -1938,6 +1938,7 @@ void* socket_reader_thread(void * par) {   // parent reading from child
     
     while (true) {
 	char* pos = buffer;
+	bzero(buffer,256);
 	while (true) {
 	  int n = read(current_socket,pos,1);
 	  if (*pos == '\n') {
@@ -2310,7 +2311,7 @@ for (int i=0;i!=common::threads_number;++i) sem_post(worker_sem);
 for (int i=0;i!=common::threads_number;++i) pthread_join( worker[i], NULL);
 sem_unlink(sname);
 sem_unlink(rname);  
-close(sockfd);
+
   
   
 }
