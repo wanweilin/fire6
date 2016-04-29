@@ -126,6 +126,17 @@ if (sizeof(point)!=24) {
 	cout<<"Current IP: "<<address<<endl;      
     }
     
+    ofstream write;
+    if (common::cpath!="") 
+	write.open((common::cpath+"IP").c_str(), ios::out | ios::binary);
+    else
+	write.open((common::path+"IP").c_str(), ios::out | ios::binary);
+    write << address<<endl;
+    write.close();
+    
+    
+    
+    
 map<unsigned short,set<point> > needed;
 
 
