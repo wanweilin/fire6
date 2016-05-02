@@ -4,6 +4,7 @@
 *kate-swp
 sources/FIRE5
 sources/FLAME5
+sources/Ftool5
 temp/*
 !temp/.*
 usr/include/*

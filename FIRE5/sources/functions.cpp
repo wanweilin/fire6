@@ -1999,7 +1999,7 @@ void* socket_writer_thread(void * par) {  // parent writing to child
 	sem_wait(worker_sem); // we wait untill there is some job
 	if (worker_stop) { // time to stop
 	    sprintf(buffer,"0\n"); // indication to stop for the worker
-	    write(current_socket,buffer,strlen(buffer)); // write it
+	    int n = write(current_socket,buffer,strlen(buffer)); // write it
 	    break;
 	}
 
@@ -2030,7 +2030,7 @@ void* socket_writer_thread(void * par) {  // parent writing to child
 	    itr->second = temp;
 	}
 	sprintf(buffer,"%d\n",test_sector); // prepare sector number as a string
-	write(current_socket,buffer,strlen(buffer)); // write it to the socket	      	
+	int n = write(current_socket,buffer,strlen(buffer)); // write it to the socket	      	
 	cout<<"!!!!!!!!! Sent job "<<test_sector<<" to child"<<endl;
 	
 	if (temp.size()==common::threads_number) {

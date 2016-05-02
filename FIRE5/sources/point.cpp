@@ -8,7 +8,7 @@
 
 
 set<vector<t_index> > point::preferred;
-
+bool point::print_g = false;
 
 
 // no, we do not need copy constructors or similar
@@ -167,17 +167,17 @@ bool operator<=(const point &p1,const point &p2) {
 // output
 ostream& operator << (ostream& out,const point& p) {
 
-              out << "{" << common::global_pn << ",{";
+              out << (point::print_g ? "G[" : "{" ) << common::global_pn << ",{";
               unsigned int it=0;
               if (p.virt()) {
-                    out<<"sector "<<p.s_number();
-                  out<<" - virtual "<<(((virt_t*)(p.ww+1))[0]);
+                    out<<p.s_number()<<",";
+                  out<<(((virt_t*)(p.ww+1))[0]);
               } else {
                 vector<t_index> v=p.get_vector();
                 out<<(int)v[it];
                 for (it++;(it!=v.size());it++) out << "," << (int)(v[it]);
               }
-                out << "}}";
+                out << "}" << (point::print_g ? "]" : "}" ) ;
 
 
 

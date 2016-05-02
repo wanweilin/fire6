@@ -18,7 +18,7 @@ class point{
  public:
     // preferred points - masters and those in rules
     static set<vector<t_index> > preferred;
-    
+    static bool print_g;
    
 
     ~point();
