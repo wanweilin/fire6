@@ -1350,6 +1350,14 @@ file = fopen(filename,"r");
             str=str.substr(pos);
             s2i(str.data(),common::sthreads_number);
 	} else
+        if (str.substr(0,5)=="#port") {
+            int pos=9;
+            while(str[pos]==' ') pos++;
+            str=str.substr(pos);
+	    int port;
+            s2i(str.data(),port);
+	    common::port = port;
+	} else
         if (str.substr(0,9)=="#fthreads") {
             int pos=9;
             while(str[pos]==' ') pos++;

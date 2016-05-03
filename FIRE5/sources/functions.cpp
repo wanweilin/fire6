@@ -2069,8 +2069,8 @@ void* socket_listen_thread(void * par) {
     serv_addr.sin_port = htons(common::port);
 
     if (bind(sockfd, (struct sockaddr *) &serv_addr, sizeof(serv_addr)) < 0) {
-	cout<<"ERROR on binding"<<endl;
-	throw 1;
+	cout<<"ERROR on binding port "<<common::port<<", we won't be accepting child connections!"<<endl;
+	return NULL;
     }
 
     listen(sockfd,5);
@@ -2330,7 +2330,7 @@ common::eqs_cur = 0;
 pthread_t socket_listen;
 
 if (common::port!=0) {
-    pthread_create(&socket_listen, NULL, socket_listen_thread, (void*) NULL);
+    pthread_create(&socket_listen, NULL, socket_listen_thread, (void*) NULL);           
 }
 
 
