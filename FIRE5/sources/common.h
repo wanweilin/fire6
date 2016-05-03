@@ -366,7 +366,7 @@ void reopen_database(KCDB** db,int msiz,int number);
 void close_database(KCDB** db,int number);
 bool in_lsectors(unsigned short test_sector);
 void read_from_stream(char** buf, int* buf_size, FILE* stream_from_child);
-
+void file_not_needed(string path);
 
 
 

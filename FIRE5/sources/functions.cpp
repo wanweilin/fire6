@@ -702,6 +702,8 @@ void finish_sector(set<point> needed_lower_temp,set<unsigned short> set_needed_l
 		    dst << src.rdbuf();
 		    src.close();
 		    dst.close();
+		    file_not_needed(common::path+name);
+		    file_not_needed(common::cpath+name);
 		}
 	    
 }	    
@@ -1694,6 +1696,8 @@ void perform_substitution(unsigned short thread_number,unsigned short ssector_nu
 		    dst << src.rdbuf();
 		    src.close();
 		    dst.close();
+		    file_not_needed(common::path+name);
+		    file_not_needed(common::cpath+name);
 	}
 
 	gettimeofday(&stop_timeP,NULL);	
@@ -1867,6 +1871,8 @@ void* worker_thread(void * par) {
 	      dst << src.rdbuf();		  
 	      src.close();
 	      dst.close();
+	      file_not_needed(common::path+name);
+	      file_not_needed(common::cpath+name);
 	}
 	
 	    timeval start_timeA,stop_timeA;
@@ -1968,6 +1974,8 @@ void* socket_reader_thread(void * par) {   // parent reading from child
 	      dst << src.rdbuf();		  
 	      src.close();
 	      dst.close();
+	      file_not_needed(common::path+name);
+	      file_not_needed(common::cpath+name);
 	}
 	
 	sem_post(worker_done_sem);	  // work finished by socket worker
@@ -2016,6 +2024,8 @@ void* socket_writer_thread(void * par) {  // parent writing to child
 		    dst << src.rdbuf();
 		    src.close();
 		    dst.close();
+		    file_not_needed(common::path+name);
+		    file_not_needed(common::cpath+name);
 		  
 	}
 	
