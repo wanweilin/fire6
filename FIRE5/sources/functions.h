@@ -69,7 +69,7 @@ void watch_child(int* pipe_from_child,int* pipe_to_child,int test_sector,int thr
         vector<unsigned int> needed_level(const unsigned int, const unsigned int);
 
 
-	int parse_config(const char* filename,set<point,indirect_more>&,string&,int sector);
+	int parse_config(const char* filename,set<point,indirect_more>&,string&,int sector,bool force_no_send_to_parent=false);
 	void add_needed(map<unsigned short,set<point> >& needed_lower,point p);
 
 

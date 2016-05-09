@@ -1272,7 +1272,7 @@ int mkpath(std::string s,mode_t mode)
 }
 
 // parses the config file and calls other parsers
-int parse_config(const char* filename,set<point,indirect_more>&points,string& output,int sector) {
+int parse_config(const char* filename,set<point,indirect_more>&points,string& output,int sector,bool force_no_send_to_parent) {
 
 	      if (sector==0) {
 		  common::receive_from_child = true;
@@ -1281,6 +1281,8 @@ int parse_config(const char* filename,set<point,indirect_more>&points,string& ou
 		  common::receive_from_child = false;
 		  common::send_to_parent = true;
 	      }
+  
+  if (force_no_send_to_parent) common::send_to_parent = false;
   
 FILE* file;
 
