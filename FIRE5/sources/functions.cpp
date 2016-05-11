@@ -1371,9 +1371,10 @@ map<pair<unsigned short,unsigned short>,pair<vector<t_index>,vector<pair<vector<
             generate_ibps(Corner,current_level[0],current_level[1],eqs,0); // thread_number was here, but currently we use one queue in Laporta
         }
 
-
+int i=0;
             for(vector<equation* >::iterator itr2=eqs.begin();itr2!=eqs.end();++itr2) {
-
+i++;
+cout<<"Now done "<<i<<"/"<<eqs.size()<<endl;
                 equation* current=*itr2;
                 set<point,indirect_more> needed;
                 for(int l=0;l!=current->length;++l) {
@@ -1389,8 +1390,22 @@ map<pair<unsigned short,unsigned short>,pair<vector<t_index>,vector<pair<vector<
                 bool changed=false;
                 point after=apply_table(0,s,m,&changed,ssector_number,NULL,&virts_number,&ivpl,&ivpl_counter); // thread_number was here, but currently we use one queue in Laporta
                 if ((after!=point()) && (after.s_number()>=ssector_number) && (!after.virt())) {
+		 // cout<<"Made table for "<<after<<endl;
                     p_set(after,s,m,2*sector_level);
-                }
+                } else if (after!=point()) {
+		     cout<<"External relation"<<endl; 
+		     int pos = 0;		     
+		     point::print_g = true; 
+		     cerr<<"{";
+		     for (vector<point>::iterator vitr=m.begin();vitr!=m.end();++vitr) {
+			 int next=s.find("|",pos);
+			 cerr<<"{" << s.substr(pos,next-pos) << "," << *vitr <<"}, ";
+			 pos=next+1;  
+		    
+		     }
+		     cerr<<"0},"<<endl;
+		     point::print_g = false;
+		}
                 eq_free(current);
 
 
@@ -2889,7 +2904,7 @@ point apply_table(int thread_number,string& s,vector<point>& m,bool* changed,uns
             normalize(s1,m1,thread_number);
 
 
-            if (!m1.empty() && (sector_number!=0) && ((*m1.rbegin()).s_number()==sector_number) && (!(*m1.rbegin()).virt())) split(s1,m1,sector_number,virts_number,ivpl,ivpl_counter);
+           // if (!m1.empty() && (sector_number!=0) && ((*m1.rbegin()).s_number()==sector_number) && (!(*m1.rbegin()).virt())) split(s1,m1,sector_number,virts_number,ivpl,ivpl_counter);
 
 	    if (m1.empty()) return point();
 
