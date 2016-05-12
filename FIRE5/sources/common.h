@@ -357,6 +357,7 @@ private:
     static int f_queues;
     
     static bool save_external;
+    static int print_step;
 };
 
 

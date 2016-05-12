@@ -1374,9 +1374,17 @@ map<pair<unsigned short,unsigned short>,pair<vector<t_index>,vector<pair<vector<
             generate_ibps(Corner,current_level[0],current_level[1],eqs,0); // thread_number was here, but currently we use one queue in Laporta
         }
 
+        int print_counter = 0;
 
             for(vector<equation* >::iterator itr2=eqs.begin();itr2!=eqs.end();++itr2) {
 
+		if (common::print_step!=0) {
+		    ++print_counter;
+		    if (print_counter%common::print_step == 0) {
+			cout<<"Thread "<<thread_number<<", sector "<<ssector_number<<": "<<print_counter<<"/"<<eqs.size()<<endl;
+		    }
+		}
+	      
                 equation* current=*itr2;
                 set<point,indirect_more> needed;
                 for(int l=0;l!=current->length;++l) {
@@ -1665,6 +1673,12 @@ void perform_substitution(unsigned short thread_number,unsigned short ssector_nu
         class VisitorImpl : public kyotocabinet::DB::Visitor {
             // call back function for an existing record
             const char* visit_full(const char* kbuf, size_t ksiz, const char* vbuf, size_t vsiz, size_t *sp) {
+		if (print_step!=0) {
+		    ++print_counter;
+		    if (print_counter%print_step == 0) {
+			cout<<"Thread "<<thread_number<<", sector "<<ssector_number<<": "<<print_counter<<"/"<<total<<endl;
+		    }
+		}
 		if (ksiz<24) return NOP;
                 point test= *((point *) kbuf);
 		//cout<<test<<": "<<(int)(((unsigned char *)vbuf)[2])<<endl;
@@ -1674,12 +1688,18 @@ void perform_substitution(unsigned short thread_number,unsigned short ssector_nu
             }
             const char* visit_empty(const char* kbuf, size_t ksiz, size_t *sp) {
                 return NOP;
-            }
+            }	   
+	    
             public:
+	    int print_counter;
             set<point,indirect_more> s;
 	    unsigned short ssector_number;
-	    unsigned short level;
+	    unsigned short level;	    
+	    int print_step;
+	    int total;
+	    unsigned short thread_number;
         } visitor;
+
 
 	if (common::keep_all) {
 	      visitor.level = (1-in_lsectors(ssector_number)) + 2*positive_index(common::sectors.find(common::global_pn)->second[ssector_number]);
@@ -1688,6 +1708,10 @@ void perform_substitution(unsigned short thread_number,unsigned short ssector_nu
 	      // if we do not keep all entries, we just can pick all
 	}
 	 visitor.ssector_number = ssector_number;
+	 visitor.print_counter = 0;
+	 visitor.print_step = common::print_step;
+	 visitor.total = pdb->count();
+	 visitor.thread_number = thread_number;
 	 //cout<<visitor.level<<endl;
         if (!pdb->iterate(&visitor, false)) {
             cerr << "iterate error: " << ssector_number << endl;

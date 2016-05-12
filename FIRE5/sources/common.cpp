@@ -19,6 +19,7 @@ bool common::nolock=false;
 bool common::all_ibps=false;
 
 bool common::save_external = false;
+int common::print_step = 0;
 
 
 int common::virtual_sector=0;

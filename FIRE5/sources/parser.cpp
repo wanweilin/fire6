@@ -1404,6 +1404,12 @@ file = fopen(filename,"r");
             s2i(str.data(),bucket_value);
             if (sector==0) cout<<"Bucket: "<<bucket_value-4<<" for sector databases"<<endl;            
         } else
+        if (str.substr(0,6)=="#print") {
+            int pos=7;
+            while(str[pos]==' ') pos++;
+            str=str.substr(pos);
+            s2i(str.data(),common::print_step);      
+        } else
         if (str.substr(0,7)=="#memory") {
 	    common::memory_db=true;
 	    if (sector==0) cout<<"Active databases will be stored in RAM"<<endl;
