@@ -1408,6 +1408,10 @@ file = fopen(filename,"r");
 	    common::memory_db=true;
 	    if (sector==0) cout<<"Active databases will be stored in RAM"<<endl;
         } else
+	if (str.substr(0,9)=="#external") {
+	    common::save_external=true;
+	    if (sector==0) cout<<"Saving external relations"<<endl;
+        } else
 	if (str.substr(0,8)=="#keepall") {
 	    common::keep_all=true;
 	    if (sector==0) cout<<"Keeping all entries"<<endl;

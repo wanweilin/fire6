@@ -18,6 +18,8 @@ t_compressor common::compressor=C_LZ4;
 bool common::nolock=false;
 bool common::all_ibps=false;
 
+bool common::save_external = false;
+
 
 int common::virtual_sector=0;
 string common::path;

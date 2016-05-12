@@ -1285,7 +1285,17 @@ map<pair<unsigned short,unsigned short>,pair<vector<t_index>,vector<pair<vector<
     }
 // ok, back to Laporta
 
+    ofstream external;
 
+    if (common::save_external) {	
+	external.open(((common::cpath=="" ? common::path : common::cpath) + "external" + int2string(ssector_number) + ".m").c_str());	
+    }
+
+    
+    external << "{\n";
+	
+    
+    
 
     set<vector<unsigned int>,level_smaller> levels;
     for (set<vector<unsigned int> >::iterator itr=input_levels.begin();itr!=input_levels.end();++itr) {
@@ -1315,7 +1325,8 @@ map<pair<unsigned short,unsigned short>,pair<vector<t_index>,vector<pair<vector<
     if (levels.size()==0) {
 	  cout<<"No levels"<<endl;
 	  //throw 1;                
-
+	external << "{}}\n";
+	external.close();      
         finish_sector(set_needed_lower,set_needed_lower_sector,ssector_number);
         return;
     }
@@ -1382,7 +1393,20 @@ map<pair<unsigned short,unsigned short>,pair<vector<t_index>,vector<pair<vector<
                 point after=apply_table(0,s,m,&changed,ssector_number,NULL,&virts_number,&ivpl,&ivpl_counter); // thread_number was here, but currently we use one queue in Laporta
                 if ((after!=point()) && (after.s_number()>=ssector_number) && (!after.virt())) {
                     p_set(after,s,m,2*sector_level);
-                }
+                } else if ((common::save_external) && (after!=point())) {
+		     cout<<"External relation in sector "<<ssector_number<<endl; 
+		     int pos = 0;		     
+		     point::print_g = true; 
+		     external<<"{";
+		     for (vector<point>::iterator vitr=m.begin();vitr!=m.end();++vitr) {
+			 int next=s.find("|",pos);
+			 external<<"{" << s.substr(pos,next-pos) << "," << *vitr <<"}, ";
+			 pos=next+1;  
+		    
+		     }
+		     external<<"0},"<<endl;
+		     point::print_g = false;
+		}
                 eq_free(current);
 
 
@@ -1462,8 +1486,9 @@ map<pair<unsigned short,unsigned short>,pair<vector<t_index>,vector<pair<vector<
                     
                     clear_sector(ssector_number,&ivpl);
                     
-
-                    finish_sector(set_needed_lower,set_needed_lower_sector,ssector_number);
+		    external << "{}}\n";
+		    external.close();      
+		    finish_sector(set_needed_lower,set_needed_lower_sector,ssector_number);
 		    return;
                 }
 
