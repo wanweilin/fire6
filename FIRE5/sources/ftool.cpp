@@ -82,13 +82,7 @@ int main(int argc, char *argv[])
  
 
     if (common::cpath!="")  {   // we need the file here locally
-	      string name = int2string(abs(sector))+"." + (common::memory_db ? "tmp" : "kch");		    
-	      cout<<"Copying file "<<name<<" from storage"<<endl;		    
-	      ifstream  src((common::cpath+name).c_str(), ios::binary);
-	      ofstream  dst((common::path+name).c_str(),   ios::binary);
-	      dst << src.rdbuf();		  
-	      src.close();
-	      dst.close();
+	copy_database(abs(sector),true);	      
      }
 	
     

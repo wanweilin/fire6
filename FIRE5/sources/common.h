@@ -367,6 +367,7 @@ void close_database(KCDB** db,int number);
 bool in_lsectors(unsigned short test_sector);
 void read_from_stream(char** buf, int* buf_size, FILE* stream_from_child);
 void file_not_needed(string path);
+void copy_database(unsigned short number,bool from_storage);
 
 
 

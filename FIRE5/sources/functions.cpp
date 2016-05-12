@@ -695,15 +695,7 @@ void finish_sector(set<point> needed_lower_temp,set<unsigned short> set_needed_l
 	    //set_needed_lower_sector is not currently used, but it could be another entry !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 	    
 		if (common::cpath!="") {
-		    string name = int2string(test_sector)+"." + (common::memory_db ? "tmp" : "kch");		    
-		    cout<<"Copying file "<<name<<" to storage"<<endl;		    
-		    ifstream  src((common::path+name).c_str(), ios::binary);
-		    ofstream  dst((common::cpath+name).c_str(),   ios::binary);
-		    dst << src.rdbuf();
-		    src.close();
-		    dst.close();
-		    file_not_needed(common::path+name);
-		    file_not_needed(common::cpath+name);
+		    copy_database(test_sector,false);		    
 		}
 	    
 }	    
@@ -1689,15 +1681,7 @@ void perform_substitution(unsigned short thread_number,unsigned short ssector_nu
         close_database(common::points+ssector_number,ssector_number);
 
 	if (common::cpath!="") {
-		    string name = int2string(ssector_number)+"." + (common::memory_db ? "tmp" : "kch");		    
-		    cout<<"Copying file "<<name<<" to storage"<<endl;		    
-		    ifstream  src((common::path+name).c_str(), ios::binary);
-		    ofstream  dst((common::cpath+name).c_str(),   ios::binary);
-		    dst << src.rdbuf();
-		    src.close();
-		    dst.close();
-		    file_not_needed(common::path+name);
-		    file_not_needed(common::cpath+name);
+	    copy_database(ssector_number,false);		    
 	}
 
 	gettimeofday(&stop_timeP,NULL);	
@@ -1864,15 +1848,7 @@ void* worker_thread(void * par) {
 	pthread_mutex_unlock(&worker_mutex); // we unlock it. other threads can pick up jobs		
 
 	if ((common::cpath!="") && (common::remote_worker)) {   // we need the file here locally
-	      string name = int2string(abs(test_sector))+"." + (common::memory_db ? "tmp" : "kch");		    
-	      cout<<"Copying file "<<name<<" from storage"<<endl;		    
-	      ifstream  src((common::cpath+name).c_str(), ios::binary);
-	      ofstream  dst((common::path+name).c_str(),   ios::binary);
-	      dst << src.rdbuf();		  
-	      src.close();
-	      dst.close();
-	      file_not_needed(common::path+name);
-	      file_not_needed(common::cpath+name);
+	      copy_database(abs(test_sector),true);	      
 	}
 	
 	    timeval start_timeA,stop_timeA;
@@ -1967,15 +1943,7 @@ void* socket_reader_thread(void * par) {   // parent reading from child
 	    
 	
 	if ((common::cpath!="")) {   // we need the file here back again after the child put it to the storage and finished
-	      string name = int2string(abs(current_sector))+"." + (common::memory_db ? "tmp" : "kch");		    
-	      cout<<"Copying file "<<name<<" from storage"<<endl;		    
-	      ifstream  src((common::cpath+name).c_str(), ios::binary);
-	      ofstream  dst((common::path+name).c_str(),   ios::binary);
-	      dst << src.rdbuf();		  
-	      src.close();
-	      dst.close();
-	      file_not_needed(common::path+name);
-	      file_not_needed(common::cpath+name);
+	      copy_database(abs(current_sector),true);	      
 	}
 	
 	sem_post(worker_done_sem);	  // work finished by socket worker
@@ -2017,16 +1985,7 @@ void* socket_writer_thread(void * par) {  // parent writing to child
 	pthread_mutex_unlock(&worker_mutex); // unlock for now, we need to copy the file
 	
 	if (common::cpath!="") {
-		    string name = int2string(abs(test_sector))+"." + (common::memory_db ? "tmp" : "kch");		    
-		    cout<<"Copying file "<<name<<" to storage"<<endl;		    
-		    ifstream  src((common::path+name).c_str(), ios::binary);
-		    ofstream  dst((common::cpath+name).c_str(),   ios::binary);
-		    dst << src.rdbuf();
-		    src.close();
-		    dst.close();
-		    file_not_needed(common::path+name);
-		    file_not_needed(common::cpath+name);
-		  
+	    copy_database(abs(test_sector),false);		    		  
 	}
 	
 	pthread_mutex_lock(&worker_mutex); // lock again
@@ -2483,7 +2442,8 @@ int last_level=common::max_level;
 		    p_set(*itr2,s,m,2*last_level+inlsectors+1);	    
 		}      
 		close_database(common::points+(itr->first),(itr->first));
-	      
+		
+		copy_database(itr->first,false);
 	    }
 		
 
