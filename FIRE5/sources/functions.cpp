@@ -2443,7 +2443,7 @@ int last_level=common::max_level;
 		}      
 		close_database(common::points+(itr->first),(itr->first));
 		
-		copy_database(itr->first,false);
+		if (common::cpath!="") copy_database(itr->first,false);
 	    }
 		
 
@@ -2501,7 +2501,7 @@ if (not common::only_masters) {
             inlsectors++;
             if (sector_set_this_level.empty()) continue;	    
 	    
-	    cout<<"Copying results from lower sectors";
+	    
 	    
 	    fflush(stdout);
 	    
@@ -2560,13 +2560,13 @@ if (not common::only_masters) {
 	      }
 	      
 	      close_database(common::points+test_sector,test_sector);
-	      
+	      if (common::cpath!="") copy_database(test_sector,false);
 	    }// for (sector_set_this_level_itr=sector_set_this_level.begin();sector_set_this_level_itr!=sector_set_this_level.end();++sector_set_this_level) {
 	    
 	    
 	    gettimeofday(&stop_timeP,NULL);	
 	
-	 	
+	    cout<<"Copying results from lower sectors";	
 	    cout<<": "<<((stop_timeP.tv_sec-start_timeP.tv_sec)+(double)(stop_timeP.tv_usec-start_timeP.tv_usec)/1000000.0)<<" seconds."<<endl;
 
 	    
