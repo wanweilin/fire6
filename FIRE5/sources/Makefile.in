@@ -58,6 +58,13 @@ functions.o: parser.h
 parser.o: common.h
 parser.o: point.h
 parser.o: equation.h
-
+thread.o: functions.h
+thread.o: equation.h
+thread.o: point.h
+thread.o: gateToFermat.h
+ftool.o: functions.h
+ftool.o: equation.h
+ftool.o: point.h
+ftool.o: gateToFermat.h
 
 
