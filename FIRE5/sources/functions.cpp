@@ -2146,11 +2146,15 @@ void* socket_listen_thread(void * par) {
 	close(newsockfd[i]);
 	pthread_join(socket_writer[i], NULL);
 	pthread_join(socket_reader[i], NULL);
+	
+	cout<<"Closed socket "<<i<<endl;
     }
     
     
         
     close(sockfd);
+    
+    cout<<"Return in socket_listen_thread"<<endl;
     return 0; 
 }
 
