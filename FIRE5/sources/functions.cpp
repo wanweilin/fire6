@@ -2144,10 +2144,12 @@ void* socket_listen_thread(void * par) {
     for (int i=0;i!=current_node;++i) {
 	cout<<"Closing socket "<<i<<endl;
 	close(newsockfd[i]);
+	cerr<<"Closed socket "<<i<<endl;
+	sleep(1);
 	pthread_join(socket_writer[i], NULL);
 	pthread_join(socket_reader[i], NULL);
 	
-	cout<<"Closed socket "<<i<<endl;
+	
     }
     
     
