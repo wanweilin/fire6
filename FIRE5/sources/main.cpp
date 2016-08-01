@@ -41,7 +41,7 @@ int main(int argc, char *argv[])
 
 
 {
-cout<<"FIRE 5.4"<<endl;
+cout<<"FIRE 5.5.dev"<<endl;
 
   if ((argc==2) && !strcmp(argv[1],"-test")) {
       printf("Ok\n");
