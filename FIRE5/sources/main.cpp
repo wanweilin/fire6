@@ -3,6 +3,7 @@
  */
 
 
+#include "common.h"
 #include "functions.h"
 #include <stdio.h>      
 #include <sys/types.h>
@@ -153,6 +154,31 @@ for (map<unsigned short,set<point> >::iterator itr=needed.begin();itr!=needed.en
 	  }      
       close_database(common::points+(itr->first),(itr->first));
 }
+
+if (common::reverse) {
+  for (map<unsigned short,set<point> >::iterator itr=needed.begin();itr!=needed.end();++itr) {      
+      set<vector<unsigned int> > levels;
+      for (set<point>::iterator pitr = itr->second.begin(); pitr != itr->second.end(); ++pitr) {
+	  vector<t_index> v = pitr->get_vector();
+	  vector<unsigned int> llevel = level(v);
+	  llevel=needed_level(llevel[0],llevel[1]);
+	  levels.insert(llevel);
+      }
+      set<vector<unsigned int> > sector_levels;
+      for (set<vector<unsigned int> >::iterator litr = levels.begin(); litr != levels.end(); ++litr) {
+	  vector<vector<unsigned int> > here_levels=under_levels((*litr)[0],(*litr)[1]);
+	  for (vector<vector<unsigned int> >::iterator hitr = here_levels.begin(); hitr != here_levels.end(); ++hitr) {
+	      sector_levels.insert(*hitr);
+	  }
+      }
+      
+      for (set<vector<unsigned int> >::iterator litr = sector_levels.begin(); litr != sector_levels.end(); ++litr) {
+	  const vector<unsigned int> llevel = *litr;
+	  cout<<"Needed level "<<llevel[0]<<", "<<llevel[1]<<" in sector "<<itr->first<<endl;
+      }
+  }
+}
+
 
 
 //return 0;

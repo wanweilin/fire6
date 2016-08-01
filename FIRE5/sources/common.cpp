@@ -12,6 +12,7 @@
  */
 
 
+bool common::reverse = false;
 
 t_compressor common::compressor=C_LZ4;
 

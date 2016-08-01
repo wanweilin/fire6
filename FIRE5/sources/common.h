@@ -206,6 +206,8 @@ private:
   class common{
   public:
 
+    static bool reverse;
+    
     // compressor for entries
     static t_compressor compressor;
     
