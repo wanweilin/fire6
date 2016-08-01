@@ -175,7 +175,40 @@ if (common::reverse) {
       global_levels.insert(make_pair<unsigned short,set<vector<unsigned int> > > (itr->first,sector_levels));
   }  
   for (map<unsigned short,set<vector<unsigned int> > >::reverse_iterator itr=global_levels.rbegin();itr!=global_levels.rend();++itr) {              
+      vector<t_index> svector = common::sectors.find(common::global_pn)->second[itr->first];
+      for (int i =0;i!=svector.size();++i) {
+	  //we are estimated needed levels in lower sectors, but currently do not care for any type of symmetries !!!!
+	  vector<t_index> nvector = svector;
+	  if (svector[i]==1) {
+	      nvector[i]=-1;
+	      unsigned short new_sector = sector_number(nvector);
+	      if (new_sector!=0) {
+		  // moving down there
+		  set<vector<unsigned int> > levels_lower;
+		  for (set<vector<unsigned int> >::iterator litr = itr->second.begin(); litr != itr->second.end(); ++litr) {
+		      vector<unsigned int> llevel = *litr;
+		      levels_lower.insert(llevel);
+		      llevel[0]++;
+		      levels_lower.insert(llevel);
+		      llevel[0]--;
+		      llevel[1]++;		      
+		      levels_lower.insert(llevel);		      
+		  }
+		  map<unsigned short,set<vector<unsigned int> > >::iterator nitr = global_levels.find(new_sector);
+		  if (nitr==global_levels.end()) {
+		    // not met that sector yet
+		    global_levels.insert(make_pair<unsigned short,set<vector<unsigned int> > > (new_sector,levels_lower));
+		  } else
+		  for (set<vector<unsigned int> >::iterator litr = levels_lower.begin(); litr != levels_lower.end(); ++litr) {
+		    nitr->second.insert(*litr);
+		  }
+	      }	      
+	  }
+      }
+    
       for (set<vector<unsigned int> >::iterator litr = itr->second.begin(); litr != itr->second.end(); ++litr) {
+
+	
 	  const vector<unsigned int> llevel = *litr;
 	  cout<<"Needed level "<<llevel[0]<<", "<<llevel[1]<<" in sector "<<itr->first<<endl;
       }
