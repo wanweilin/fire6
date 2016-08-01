@@ -156,7 +156,8 @@ for (map<unsigned short,set<point> >::iterator itr=needed.begin();itr!=needed.en
 }
 
 if (common::reverse) {
-  for (map<unsigned short,set<point> >::iterator itr=needed.begin();itr!=needed.end();++itr) {      
+  map<unsigned short,set<vector<unsigned int> > > global_levels;
+  for (map<unsigned short,set<point> >::reverse_iterator itr=needed.rbegin();itr!=needed.rend();++itr) {      
       set<vector<unsigned int> > levels;
       for (set<point>::iterator pitr = itr->second.begin(); pitr != itr->second.end(); ++pitr) {
 	  vector<t_index> v = pitr->get_vector();
@@ -171,8 +172,10 @@ if (common::reverse) {
 	      sector_levels.insert(*hitr);
 	  }
       }
-      
-      for (set<vector<unsigned int> >::iterator litr = sector_levels.begin(); litr != sector_levels.end(); ++litr) {
+      global_levels.insert(make_pair<unsigned short,set<vector<unsigned int> > > (itr->first,sector_levels));
+  }  
+  for (map<unsigned short,set<vector<unsigned int> > >::reverse_iterator itr=global_levels.rbegin();itr!=global_levels.rend();++itr) {              
+      for (set<vector<unsigned int> >::iterator litr = itr->second.begin(); litr != itr->second.end(); ++litr) {
 	  const vector<unsigned int> llevel = *litr;
 	  cout<<"Needed level "<<llevel[0]<<", "<<llevel[1]<<" in sector "<<itr->first<<endl;
       }
