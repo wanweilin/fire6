@@ -51,9 +51,11 @@ void watch_child(int* pipe_from_child,int* pipe_to_child,int test_sector,int thr
 
 	
 	void Laporta(unsigned short thread_number,unsigned short ssector_number);
+	void Laporta_reverse(unsigned short thread_number,unsigned short ssector_number);
 	void perform_substitution(unsigned short thread_number,unsigned short ssector_number);
 
         void Evaluate();
+	void Evaluate_reverse(map<unsigned short,set<vector<unsigned int> > > global_levels);
 	void work_with_master();
 
 	int s2i(const char* digit, int& result);

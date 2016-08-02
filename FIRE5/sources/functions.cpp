@@ -700,6 +700,16 @@ void finish_sector(set<point> needed_lower_temp,set<unsigned short> set_needed_l
 	    
 }	    
 	         
+	         
+	         
+	         
+		 // one pass version
+void Laporta_reverse(unsigned short thread_number,unsigned short ssector_number) {	         
+  
+  
+  
+  
+}
      
      
 /* main worker in a sector
@@ -1878,6 +1888,9 @@ void watch_child(int* pipe_from_child,int* pipe_to_child,int test_sector,int thr
 list<int> remote_done_sectors; // in child only
 
 
+
+
+
 // worker. either forward reduction or substitution  // it is inside the main routine, remote or local
 void* worker_thread(void * par) {
 
@@ -2340,6 +2353,120 @@ sem_unlink(rname);
   
   
 }
+
+
+
+
+
+
+void Evaluate_reverse(map<unsigned short,set<vector<unsigned int> > > global_levels) {
+    // the one-pass version
+    // global_levels is a map from the set of sectors to the set of levels in this sector
+    
+    // dp we need them?
+    common::eqs_max = 0;
+    common::eqs_cur = 0;
+    
+    pthread_t socket_listen;
+
+    // that's the thread that accepts connections from children
+    if (common::port!=0) {
+	pthread_create(&socket_listen, NULL, socket_listen_thread, (void*) NULL);           
+    }
+
+    // semaphores, we need them in the reverse version too       
+    int pid = (int) getpid();
+    char sname[20];
+    char rname[20];
+    sprintf(sname,"FIRE_w%d",pid);				
+    worker_sem = sem_open(sname, O_CREAT|O_EXCL, 0666, 0);
+    sprintf(rname,"FIRE_d%d",pid);				
+    worker_done_sem = sem_open(rname, O_CREAT|O_EXCL, 0666, 0);
+
+
+
+    int just_i[MAX_THREADS];
+
+    for (int i=0;i!=common::threads_number;++i) just_i[i] = i;
+    // now we start the reverse worker thread
+    for (int i=0;i!=common::threads_number;++i) pthread_create(worker+i, NULL, worker_thread, (void*) (just_i+i));
+
+
+    int last_level=1;  // or should it be some other number ???
+
+    // measure time anyway
+    timeval start_time,subst_time,stop_time;
+    gettimeofday(&start_time,NULL);
+
+    while (last_level<=common::max_level) {
+        int inlsectors=0;
+        while (inlsectors!=2) {
+            bool inlsectorsbool=(inlsectors==0);
+
+	    // list of sectors of this level
+	    set<unsigned short> sector_set_this_level;
+	    set<unsigned short>::iterator sector_set_this_level_itr;
+
+     
+
+
+            for (int i=common::abs_min_sector;i!=common::max_sector+1;i++) {
+		// the new check version - we work in the sectors needed according to global_levels of the current level
+		if ((global_levels.find(i)!=global_levels.end()) && (positive_index(common::sectors.find(common::global_pn)->second[i])==last_level) && (in_lsectors(i)==inlsectorsbool)) {
+		  sector_set_this_level.insert(i);      
+		}
+            }
+            
+            inlsectors++;
+            if (sector_set_this_level.empty()) continue;	    
+	    
+	    
+	    
+	    fflush(stdout);
+	    
+	    timeval start_timeP,stop_timeP;
+	    gettimeofday(&start_timeP,NULL);
+		    	    
+	    
+	    pthread_mutex_lock(&worker_mutex);
+	    for (sector_set_this_level_itr = sector_set_this_level.begin();sector_set_this_level_itr!=sector_set_this_level.end();++sector_set_this_level_itr) {
+		worker_tasks.push_back(-(*sector_set_this_level_itr));  // we created the list of jobs
+	    }
+	    pthread_mutex_unlock(&worker_mutex);
+	    
+	    for (sector_set_this_level_itr = sector_set_this_level.begin();sector_set_this_level_itr!=sector_set_this_level.end();++sector_set_this_level_itr) {
+		sem_post(worker_sem); // we told the workers they can start
+	    }
+	    
+	    for (sector_set_this_level_itr = sector_set_this_level.begin();sector_set_this_level_itr!=sector_set_this_level.end();++sector_set_this_level_itr) {
+		sem_wait(worker_done_sem); // we need to wait untill all are ready
+	    }
+	    
+                      
+            // AND HERE WE NEED TO COPY RESULTS TO HIGHER DATABASES!!!!!!!!!!!!!!!!
+                      
+                      
+	    if (inlsectorsbool) cout<<"STARTING HIGHER SECTORS OF SAME LEVEL"<<endl;
+
+        }  //while (inlsectors!=2)
+
+
+        cout<<"FINISHED LEVEL "<<last_level<<endl;
+	process_mem_usage();
+
+
+        last_level++;
+    } //while (level<=common::max_level)
+
+    cout<<"Totally substituted "<<total_substituted<<" points"<<endl;
+    
+    
+    
+  
+}
+
+
+
 
 
 // main evaluation routine

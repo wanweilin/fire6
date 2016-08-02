@@ -104,8 +104,14 @@ int main(int argc, char *argv[])
 
 
    
-    if (sector>0) // forward    
-	Laporta(thread_number,sector);
+    if (sector>0) // forward or just the one pass in case of reverse mode!
+    {
+	if (common::reverse) 
+	  Laporta_reverse(thread_number,sector);
+	else
+	  Laporta(thread_number,sector);
+	
+    }
     else if (sector<0) // backward
 	perform_substitution(thread_number,-sector);
     else { // receive tasks from master

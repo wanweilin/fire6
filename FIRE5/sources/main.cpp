@@ -155,8 +155,10 @@ for (map<unsigned short,set<point> >::iterator itr=needed.begin();itr!=needed.en
       close_database(common::points+(itr->first),(itr->first));
 }
 
+
+map<unsigned short,set<vector<unsigned int> > > global_levels;
 if (common::reverse) {
-  map<unsigned short,set<vector<unsigned int> > > global_levels;
+  
   for (map<unsigned short,set<point> >::reverse_iterator itr=needed.rbegin();itr!=needed.rend();++itr) {      
       set<vector<unsigned int> > levels;
       for (set<point>::iterator pitr = itr->second.begin(); pitr != itr->second.end(); ++pitr) {
@@ -222,8 +224,9 @@ if (common::reverse) {
 
 // the main call t reduction in functions.cpp
 // the data to be evaluated is already in tables
-if (!points.empty()) Evaluate();
-
+if (!points.empty()) {
+  if (common::reverse) Evaluate_reverse(global_levels); else Evaluate();
+}
 
 if (common::receive_from_child) {
     closeCalc();
