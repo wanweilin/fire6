@@ -705,9 +705,157 @@ void finish_sector(set<point> needed_lower_temp,set<unsigned short> set_needed_l
 	         
 		 // one pass version
 void Laporta_reverse(unsigned short thread_number,unsigned short ssector_number) {	         
-  
-  
-  
+    cout<<"STARTING THREAD "<<thread_number<<" for {"<<common::global_pn<<",";
+            print_vector(common::sectors.find(common::global_pn)->second[ssector_number]);
+                    cout<<"} "<<ssector_number<<endl;
+	
+		    
+    //  thread number is now purely for printing information
+    common::c_time = 0; // track fermat
+    gettimeofday(&thread_start_time,NULL); // laporta in sector
+    open_database(common::points+ssector_number,common::msiz,ssector_number);	
+	
+    
+    map<unsigned short,vector<vector<t_index> > >::iterator local_sectors=common::sectors.find(common::global_pn);
+    vector<t_index> ssector=local_sectors->second[ssector_number];
+    unsigned int virts_number=1;
+    unsigned short sector_level = 0;
+	for (vector<t_index>::iterator itr = ssector.begin(); itr!=ssector.end(); ++itr) {
+		  if (*itr==1) ++sector_level;
+	}
+	
+    
+    vector<t_index> c=corner(ssector);
+
+    point Corner=point_reference(c);
+    set<point> masters;
+    
+    set<vector<unsigned int>,level_smaller> levels;
+	// that is the full set of levels that we need here
+
+    // now we try only the Laporta approach
+    
+    
+    if (levels.size()==0) {
+	cout<<"No levels"<<endl;	  
+	set<point> empty1;
+	set<unsigned short> empty2;
+        finish_sector(empty1,empty2,ssector_number);
+        return;
+    }
+
+    int max_sum=(*levels.rbegin())[0]+(*levels.rbegin())[1];
+    set<vector<unsigned int> >::const_iterator itr=levels.begin();
+    for (int current_sum=2;
+            //current_sum!=max_sum+1;
+            (itr!=levels.end());
+            ++current_sum) {
+        set<vector<unsigned int> > current_levels;
+        while((itr!=levels.end()) && (((*itr)[0])+((*itr)[1])<=current_sum)) {
+            vector<unsigned int> current_level=*itr;
+            pair<pair<unsigned short,vector<t_index> >,pair<int,int> > triple = pair<pair<unsigned short,vector<t_index> >,pair<int,int> >
+                    (pair<unsigned short,vector<t_index> >(common::global_pn,ssector),
+                    pair<int,int>(current_level[0],current_level[1]));
+
+            current_levels.insert(current_level);
+            ++itr;
+
+
+        }
+        if (current_levels.size()==0) continue;
+
+
+        
+
+        cout<<"Thread "<<thread_number<<": ";
+        for (set<vector<unsigned int> >::const_iterator litr=current_levels.begin();litr!=current_levels.end();++litr) {
+            vector<unsigned int> current_level=*litr;
+            cout<<"("<<current_level[0]<<","<<current_level[1]<<") ";
+        }
+            cout<<endl;
+
+
+            //time_t start_time=time(NULL);
+            timeval start_time;
+            gettimeofday(&start_time,NULL);
+
+
+           vector<equation* > eqs;
+
+        for (set<vector<unsigned int> >::const_iterator litr=current_levels.begin();litr!=current_levels.end();++litr)  {
+            vector<unsigned int> current_level=*litr;
+            generate_ibps(Corner,current_level[0],current_level[1],eqs,0); // thread_number was here, but currently we use one queue in Laporta
+        }
+
+        int print_counter = 0;
+
+            for(vector<equation* >::iterator itr2=eqs.begin();itr2!=eqs.end();++itr2) {
+
+		if (common::print_step!=0) {
+		    ++print_counter;
+		    if (print_counter%common::print_step == 0) {
+			cout<<"Thread "<<thread_number<<", sector "<<ssector_number<<": "<<print_counter<<"/"<<eqs.size()<<endl;
+		    }
+		}
+	      
+                equation* current=*itr2;
+                set<point,indirect_more> needed;
+                for(int l=0;l!=current->length;++l) {
+                    needed.insert(current->vmonoms[l]);
+                };
+                
+                set<point,indirect_more> current_set=expressed_by(needed,masters,ssector_number,NULL,true); 
+ 
+                pass_back(0,current_set,ssector_number,NULL,NULL,NULL,ssector_number); 
+                    string s;
+                    vector<point> m;
+                    eq_get(current,s,m);
+                bool changed=false;
+                point after=apply_table(0,s,m,&changed,ssector_number,NULL,NULL,NULL,NULL,ssector_number); 
+                if ((after!=point()) && (after.s_number()>=ssector_number) && (!after.virt())) {
+                    p_set(after,s,m,2*sector_level,ssector_number);  // we use only this database
+                } else if ((common::save_external) && (after!=point())) {
+		     cout<<"External relation in sector "<<ssector_number<<endl; 		     		     
+		}
+                eq_free(current);
+
+
+
+
+
+            } //equation cycle
+
+            timeval stop_time;
+            gettimeofday(&stop_time,NULL);
+            timeval diff_time;
+            timeval_subtract(&diff_time,&stop_time,&start_time);
+            cout<<"Thread "<<thread_number<<": ";
+            cout<<"Equations: "<<eqs.size()<<", ";
+            cout<<"reduction time: "<<(double)diff_time.tv_sec+((double)diff_time.tv_usec/1000000.0)<<endl;
+            eqs.clear();
+
+
+	    
+            for (set<vector<unsigned int> >::const_iterator litr=current_levels.begin();litr!=current_levels.end();++litr)  {
+                vector<unsigned int> current_level=*litr;
+		
+		if (common::keep_all) {
+		    char buf[128];
+		    sprintf(buf,"$USED_%d_%d",current_level[0],current_level[1]);
+	
+		    kcdbset(common::points[ssector_number],buf,strlen(buf),"True",4);		
+		}
+
+		mark_master_integrals(Corner,current_level[0],current_level[1],masters);
+            }
+
+    }
+    
+    set<point> empty1;
+    set<unsigned short> empty2;
+    finish_sector(empty1,empty2,ssector_number);
+        
+    return;         
   
 }
      
@@ -1731,7 +1879,7 @@ void perform_substitution(unsigned short thread_number,unsigned short ssector_nu
 
 
 	set<point> no;
-        if (common::keep_all) needed=expressed_by(needed,no,ssector_number,NULL);  // if all entried are kept we have to pick the remaining
+        if (common::keep_all) needed=expressed_by(needed,no,ssector_number,NULL);  // if all entries are kept we have to pick the remaining
                 
 	
 
@@ -2424,9 +2572,113 @@ void Evaluate_reverse(map<unsigned short,set<vector<unsigned int> > > global_lev
 	    
 	    fflush(stdout);
 	    
+	    
+	    
+	    
+	    
+	    
+	    
+	    
 	    timeval start_timeP,stop_timeP;
 	    gettimeofday(&start_timeP,NULL);
-		    	    
+	
+	    
+	    for (sector_set_this_level_itr=sector_set_this_level.begin();sector_set_this_level_itr!=sector_set_this_level.end();++sector_set_this_level_itr) {
+	      
+	      unsigned short test_sector=*sector_set_this_level_itr;
+            
+	      open_database(common::points+test_sector,common::msiz,test_sector);
+	      
+	      map<unsigned short,set<vector<unsigned int> > >::iterator gitr = global_levels.find(test_sector);
+	      set<vector<unsigned int> > levels = gitr->second;
+	      
+	      
+	      map<unsigned short,pair<set<vector<unsigned int> >,unsigned short> > needed_lower;	    	      
+	      // set of levels and coordinate
+	      
+	      vector<t_index> svector = common::sectors.find(common::global_pn)->second[test_sector];
+	      for (int i =0;i!=svector.size();++i) {	  
+		  vector<t_index> nvector = svector;
+		  if (svector[i]==1) {
+		      nvector[i]=-1;
+		      unsigned short new_sector = sector_number(nvector);
+		      if (new_sector!=0) {
+			  // moving down there
+			  set<vector<unsigned int> > levels_lower;
+			  for (set<vector<unsigned int> >::iterator litr = levels.begin(); litr != levels.end(); ++litr) {
+			      vector<unsigned int> llevel = *litr;
+			      levels_lower.insert(llevel);
+			      llevel[0]++;
+			      levels_lower.insert(llevel);
+			      //I think those are not needed here
+			      //llevel[0]--;
+			      //llevel[1]++;		      
+			      //levels_lower.insert(llevel);		      
+			  }
+			  
+			  needed_lower.insert(make_pair<unsigned short,pair<set<vector<unsigned int> >,unsigned short> >
+						  (new_sector,make_pair<set<vector<unsigned int> >,unsigned short>(levels_lower,i))
+				       );
+		      }	      
+		  }
+	    }
+	    
+	      	
+	      // we are moving entries from lower database to higher
+	      for (map<unsigned short,pair<set<vector<unsigned int> >,unsigned short> >::iterator itr=needed_lower.begin();itr!=needed_lower.end();++itr) {
+                    open_database(common::points+itr->first,common::msiz,itr->first);		    		    
+		    
+		    
+		    
+		    
+		    
+		    // instead of this we need to iterate lower database
+		    // copy those with the proper coordinate and level or masters
+		    
+		    total_size += realsize(common::points[test_sector]);    
+		    for (set<point>::iterator pitr = itr->second.begin(); pitr != itr->second.end();++pitr) {
+		        size_t size;
+			point p = *pitr;
+			char* res=(char *)kcdbget(common::points[itr->first],(const char*)&p,sizeof(point),&size);
+			if (res==NULL) {
+			    cerr<<"Error on point transfer: "<<p.s_number()<<p<<((string)kcdbemsg(common::points[itr->first]))<<endl;
+			    throw 1;
+			}
+			if (!kcdbset(common::points[test_sector],(const char*)&p,sizeof(point),res,size)) {
+			    cerr<<"Can't write on point transfer"<<endl;
+			    throw 1;
+			}
+			kcfree(res);		      
+		    }         
+		    
+		    
+		    
+		    
+		    
+		    
+		    close_database(common::points+itr->first,itr->first);
+                
+	      }
+	      
+	      close_database(common::points+test_sector,test_sector);
+	      if (common::cpath!="") copy_database(test_sector,false);
+	    }// for (sector_set_this_level_itr=sector_set_this_level.begin();sector_set_this_level_itr!=sector_set_this_level.end();++sector_set_this_level) {
+	    
+	    
+	    gettimeofday(&stop_timeP,NULL);	
+	
+	    cout<<"Copying results from lower sectors";	
+	    cout<<": "<<((stop_timeP.tv_sec-start_timeP.tv_sec)+(double)(stop_timeP.tv_usec-start_timeP.tv_usec)/1000000.0)<<" seconds."<<endl;
+
+	    
+	    
+	    
+	    
+	    
+	    
+	    	    	    	    	    	    	    	    	    	    	    	    	    	    	    
+	    
+	    
 	    
 	    pthread_mutex_lock(&worker_mutex);
 	    for (sector_set_this_level_itr = sector_set_this_level.begin();sector_set_this_level_itr!=sector_set_this_level.end();++sector_set_this_level_itr) {
@@ -2442,9 +2694,6 @@ void Evaluate_reverse(map<unsigned short,set<vector<unsigned int> > > global_lev
 		sem_wait(worker_done_sem); // we need to wait untill all are ready
 	    }
 	    
-                      
-            // AND HERE WE NEED TO COPY RESULTS TO HIGHER DATABASES!!!!!!!!!!!!!!!!
-                      
                       
 	    if (inlsectorsbool) cout<<"STARTING HIGHER SECTORS OF SAME LEVEL"<<endl;
 
@@ -2876,8 +3125,10 @@ sem_unlink(rname);
 
 
 // the whole list of integrals "recursevly" obtained by table forward pass from a given integral
-set<point,indirect_more> expressed_by(const set<point,indirect_more>& in,const set<point>& no, unsigned short sector,bool* has_high) {
+set<point,indirect_more> expressed_by(const set<point,indirect_more>& in,const set<point>& no, unsigned short sector,bool* has_high,bool fixed_sector) {
 
+	
+  
         if (has_high!=NULL) *has_high=false;
         set<point,indirect_more> tested;
     
@@ -2889,10 +3140,10 @@ set<point,indirect_more> expressed_by(const set<point,indirect_more>& in,const s
 
             point p=*itr;
 
-	    if ((p.s_number()!=sector) || (p.virt() && (has_high!=NULL))) break;
+	    if ((!fixed_sector) && ((p.s_number()!=sector) || (p.virt() && (has_high!=NULL)))) break;
             
 	
-	    vector<point> monoms=p_get_monoms(p);	
+	    vector<point> monoms=p_get_monoms(p,sector); //in case of non-fixed-sector it does not change anything
             
             if (!monoms.empty()) {
 
@@ -2900,7 +3151,7 @@ set<point,indirect_more> expressed_by(const set<point,indirect_more>& in,const s
                 
                 for (vector<point>::iterator mitr=monoms.begin();mitr!=monoms.end();++mitr) {
                     if ((*mitr)!=p) {
-			if ((p.s_number()==sector) && ((!p.virt()) || (has_high==NULL))) {
+			if ((!fixed_sector) || ((p.s_number()==sector) && ((!p.virt()) || (has_high==NULL)))) {
                             to_test.insert(itr,(*mitr));
                         }
                     }
