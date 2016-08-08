@@ -3345,7 +3345,7 @@ point apply_table(int thread_number,string& s,vector<point>& m,bool* changed,uns
             normalize(s1,m1,thread_number);
 
 
-            if ((!common::save_external) && !m1.empty() && (sector_number!=0) && ((*m1.rbegin()).s_number()==sector_number) && (!(*m1.rbegin()).virt())) split(s1,m1,sector_number,virts_number,ivpl,ivpl_counter);
+            if ((!common::save_external) && (!common::reverse) && !m1.empty() && (sector_number!=0) && ((*m1.rbegin()).s_number()==sector_number) && (!(*m1.rbegin()).virt())) split(s1,m1,sector_number,virts_number,ivpl,ivpl_counter);
 
 	    if (m1.empty()) return point();
 
