@@ -2627,34 +2627,57 @@ void Evaluate_reverse(map<unsigned short,set<vector<unsigned int> > > global_lev
 	      // we are moving entries from lower database to higher
 	      for (map<unsigned short,pair<set<vector<unsigned int> >,unsigned short> >::iterator itr=needed_lower.begin();itr!=needed_lower.end();++itr) {
                     open_database(common::points+itr->first,common::msiz,itr->first);		    		    
-		    
-		    
-		    
-		    
-		    
-		    // instead of this we need to iterate lower database
-		    // copy those with the proper coordinate and level or masters
-		    
-		    total_size += realsize(common::points[test_sector]);    
-		    for (set<point>::iterator pitr = itr->second.begin(); pitr != itr->second.end();++pitr) {
-		        size_t size;
-			point p = *pitr;
-			char* res=(char *)kcdbget(common::points[itr->first],(const char*)&p,sizeof(point),&size);
-			if (res==NULL) {
-			    cerr<<"Error on point transfer: "<<p.s_number()<<p<<((string)kcdbemsg(common::points[itr->first]))<<endl;
-			    throw 1;
+		    		    		    
+		    kyotocabinet::PolyDB* pdb = (kyotocabinet::PolyDB*)common::points[itr->first];
+
+		    class VisitorImpl : public kyotocabinet::DB::Visitor {
+			// call back function for an existing record
+			const char* visit_full(const char* kbuf, size_t ksiz, const char* vbuf, size_t vsiz, size_t *sp) {
+			    if (ksiz<24) return NOP;
+			    point test= *((point *) kbuf);		     
+			    unsigned short l = ((unsigned char *)vbuf)[0]; // length
+			    bool to_copy = false;
+			    if (l==0) {
+			      to_copy = true; // we copy all masters for consistency
+			    } else {
+			      vector<t_index> v=test.get_vector();
+			      if (v[coordinate]==0) { // only those should go up
+				vector<unsigned int> lev=level(v);
+				if (levels.find(lev)!=levels.end()) {
+				    to_copy = true;
+				}
+			      }			      
+			    }
+			    
+			    if (to_copy) {
+				if (!kcdbset(common::points[sector],kbuf,ksiz,vbuf,vsiz)) {
+				    cerr<<"Can't write on point transfer"<<endl;
+				    throw 1;
+				}      			      
+			    }
+			    
+			    return NOP;
 			}
-			if (!kcdbset(common::points[test_sector],(const char*)&p,sizeof(point),res,size)) {
-			    cerr<<"Can't write on point transfer"<<endl;
-			    throw 1;
+			// call back function for an empty record space
+			const char* visit_empty(const char* kbuf, size_t ksiz, size_t *sp) {
+			    return NOP;
 			}
-			kcfree(res);		      
-		    }         
-		    
-		    
-		    
-		    
-		    
+			public:                                            
+			    set<vector<unsigned int> > levels;
+			    unsigned short coordinate;
+			    unsigned short sector;
+                  
+		    } visitor;
+
+		    visitor.levels = itr->second.first;
+		    visitor.coordinate = itr->second.second;
+		    visitor.sector = itr->first;
+	 
+		    if (!pdb->iterate(&visitor, false)) {
+			cerr << "Iterate error on point move: " << itr->first << endl;
+			throw 1;
+		    }
+	
 		    
 		    close_database(common::points+itr->first,itr->first);
                 
