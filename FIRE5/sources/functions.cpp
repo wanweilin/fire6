@@ -731,8 +731,34 @@ void Laporta_reverse(unsigned short thread_number,unsigned short ssector_number)
     set<point> masters;
     
     set<vector<unsigned int>,level_smaller> levels;
-	// that is the full set of levels that we need here
-
+    // that is the full set of levels that we need here
+    
+    size_t size;
+    unsigned int* vbuf = (unsigned int *)kcdbget(common::points[ssector_number],"needed_levels",13,&size);    
+    
+    if (vbuf == NULL) {
+	cout<< "Cannot get levels list"<<endl;
+	throw 1;     
+    }
+    
+      
+    unsigned int* read = vbuf;
+    //cout<<size<<endl;
+    while (size!=0) {
+	vector<unsigned int> level;
+	level.push_back(*read);
+	read++;
+	level.push_back(*read);
+	read++;
+	levels.insert(level);
+	size -= (2*sizeof(unsigned int));
+	//cout<<size<<endl;
+    }
+    
+    kcfree(vbuf);
+	    
+    
+    
     // now we try only the Laporta approach
     
     
@@ -2671,18 +2697,32 @@ void Evaluate_reverse(map<unsigned short,set<vector<unsigned int> > > global_lev
 
 		    visitor.levels = itr->second.first;
 		    visitor.coordinate = itr->second.second;
-		    visitor.sector = itr->first;
+		    visitor.sector = test_sector;
 	 
 		    if (!pdb->iterate(&visitor, false)) {
 			cerr << "Iterate error on point move: " << itr->first << endl;
 			throw 1;
 		    }
 	
-		    
 		    close_database(common::points+itr->first,itr->first);
                 
 	      }
 	      
+	      char* vbuf = (char*) malloc(2*sizeof(unsigned int)*levels.size());
+	      unsigned int* write = (unsigned int*) vbuf;
+	      for (set<vector<unsigned int> >::iterator litr = levels.begin(); litr!=levels.end(); ++litr) {
+		  *write = (*litr)[0];
+		  write++;
+		  *write = (*litr)[1];
+		  write++;		  
+	      }	      
+	    
+	      if (!kcdbset(common::points[test_sector],"needed_levels",13,vbuf,2*sizeof(unsigned int)*levels.size())) {
+		     cout<< "Cannot set levels list"<<endl;
+		     throw 1;
+	      }
+	    
+	    
 	      close_database(common::points+test_sector,test_sector);
 	      if (common::cpath!="") copy_database(test_sector,false);
 	    }// for (sector_set_this_level_itr=sector_set_this_level.begin();sector_set_this_level_itr!=sector_set_this_level.end();++sector_set_this_level) {
@@ -2705,7 +2745,7 @@ void Evaluate_reverse(map<unsigned short,set<vector<unsigned int> > > global_lev
 	    
 	    pthread_mutex_lock(&worker_mutex);
 	    for (sector_set_this_level_itr = sector_set_this_level.begin();sector_set_this_level_itr!=sector_set_this_level.end();++sector_set_this_level_itr) {
-		worker_tasks.push_back(-(*sector_set_this_level_itr));  // we created the list of jobs
+		worker_tasks.push_back((*sector_set_this_level_itr));  // we created the list of jobs
 	    }
 	    pthread_mutex_unlock(&worker_mutex);
 	    
