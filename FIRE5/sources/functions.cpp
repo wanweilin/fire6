@@ -830,7 +830,7 @@ void Laporta_reverse(unsigned short thread_number,unsigned short ssector_number)
                     needed.insert(current->vmonoms[l]);
                 };
                 
-                set<point,indirect_more> current_set=expressed_by(needed,masters,ssector_number,NULL,false); 
+                set<point,indirect_more> current_set=expressed_by(needed,masters,ssector_number,NULL,true); // fixed sector means going to the bottom
  
                 pass_back(0,current_set,0,NULL,NULL,NULL,ssector_number); 
                     string s;
@@ -840,8 +840,8 @@ void Laporta_reverse(unsigned short thread_number,unsigned short ssector_number)
                 point after=apply_table(0,s,m,&changed,0,NULL,NULL,NULL,NULL,ssector_number); 
                 if ((after!=point()) && (after.s_number()>=ssector_number) && (!after.virt())) {
                     p_set(after,s,m,2*sector_level,ssector_number);  // we use only this database
-                } else if ((common::save_external) && (after!=point())) {
-		     cout<<"External relation in sector "<<ssector_number<<endl; 		     		     
+                } else if (after!=point()) {
+		     cout<<"External relation in sector "<<ssector_number<<" for point "<<after<<endl; 		     		     
 		}
                 eq_free(current);
 
