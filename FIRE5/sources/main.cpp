@@ -212,7 +212,7 @@ if (common::reverse) {
 
 	
 	  const vector<unsigned int> llevel = *litr;
-	  cout<<"Needed level "<<llevel[0]<<", "<<llevel[1]<<" in sector "<<itr->first<<endl;
+	  //cout<<"Needed level "<<llevel[0]<<", "<<llevel[1]<<" in sector "<<itr->first<<endl;
       }
   }
 }

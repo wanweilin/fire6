@@ -830,14 +830,14 @@ void Laporta_reverse(unsigned short thread_number,unsigned short ssector_number)
                     needed.insert(current->vmonoms[l]);
                 };
                 
-                set<point,indirect_more> current_set=expressed_by(needed,masters,ssector_number,NULL,true); 
+                set<point,indirect_more> current_set=expressed_by(needed,masters,ssector_number,NULL,false); 
  
-                pass_back(0,current_set,ssector_number,NULL,NULL,NULL,ssector_number); 
+                pass_back(0,current_set,0,NULL,NULL,NULL,ssector_number); 
                     string s;
                     vector<point> m;
                     eq_get(current,s,m);
                 bool changed=false;
-                point after=apply_table(0,s,m,&changed,ssector_number,NULL,NULL,NULL,NULL,ssector_number); 
+                point after=apply_table(0,s,m,&changed,0,NULL,NULL,NULL,NULL,ssector_number); 
                 if ((after!=point()) && (after.s_number()>=ssector_number) && (!after.virt())) {
                     p_set(after,s,m,2*sector_level,ssector_number);  // we use only this database
                 } else if ((common::save_external) && (after!=point())) {
@@ -2665,21 +2665,25 @@ void Evaluate_reverse(map<unsigned short,set<vector<unsigned int> > > global_lev
 			    bool to_copy = false;
 			    if (l==0) {
 			      to_copy = true; // we copy all masters for consistency
-			    } else {
+			    } else if (test.s_number() == sector_from) {
 			      vector<t_index> v=test.get_vector();
 			      if (v[coordinate]==0) { // only those should go up
 				vector<unsigned int> lev=level(v);
+				if (lev[0]==0) lev[0]=1;
+				if (lev[1]==0) lev[1]=1;
 				if (levels.find(lev)!=levels.end()) {
 				    to_copy = true;
 				}
 			      }			      
 			    }
 			    
+		    
 			    if (to_copy) {
 				if (!kcdbset(common::points[sector],kbuf,ksiz,vbuf,vsiz)) {
 				    cerr<<"Can't write on point transfer"<<endl;
 				    throw 1;
-				}      			      
+				}      	
+				//cout<<test<<" | "<<l<<endl;
 			    }
 			    
 			    return NOP;
@@ -2692,13 +2696,17 @@ void Evaluate_reverse(map<unsigned short,set<vector<unsigned int> > > global_lev
 			    set<vector<unsigned int> > levels;
 			    unsigned short coordinate;
 			    unsigned short sector;
+			    unsigned short sector_from;
                   
 		    } visitor;
 
 		    visitor.levels = itr->second.first;
 		    visitor.coordinate = itr->second.second;
 		    visitor.sector = test_sector;
+		    visitor.sector_from = itr->first;
 	 
+		    //cout<<visitor.sector_from<<endl;
+		    
 		    if (!pdb->iterate(&visitor, false)) {
 			cerr << "Iterate error on point move: " << itr->first << endl;
 			throw 1;
@@ -3345,7 +3353,7 @@ point apply_table(int thread_number,string& s,vector<point>& m,bool* changed,uns
             normalize(s1,m1,thread_number);
 
 
-            if ((!common::save_external) && (!common::reverse) && !m1.empty() && (sector_number!=0) && ((*m1.rbegin()).s_number()==sector_number) && (!(*m1.rbegin()).virt())) split(s1,m1,sector_number,virts_number,ivpl,ivpl_counter);
+            if ((!common::save_external) && !m1.empty() && (sector_number!=0) && ((*m1.rbegin()).s_number()==sector_number) && (!(*m1.rbegin()).virt())) split(s1,m1,sector_number,virts_number,ivpl,ivpl_counter);
 
 	    if (m1.empty()) return point();
 
