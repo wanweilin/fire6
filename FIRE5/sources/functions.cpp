@@ -2778,7 +2778,84 @@ void Evaluate_reverse(map<unsigned short,set<vector<unsigned int> > > global_lev
         last_level++;
     } //while (level<=common::max_level)
 
-    cout<<"Totally substituted "<<total_substituted<<" points"<<endl;
+    
+    double thread_time_here=((double)round(common::thread_time/1000))/1000;
+
+
+    gettimeofday(&stop_time,NULL);
+
+    cout<<"STATISTICS"<<endl;
+  
+    cout<<"Total time: "<<((stop_time.tv_sec-start_time.tv_sec)+(double)(stop_time.tv_usec-start_time.tv_usec)/1000000.0)<<endl;
+    
+    cout<<"Thread time: "<< thread_time_here<<endl;
+    //cout<<"Points with eqs: "<<common::eqs_max<<endl;
+// not counting now
+  
+    cout<<"Maximal memory by the main process (virtual|resident): ";   
+    print_memory(max_vsize,0);
+    cout<<" | ";
+    print_memory(max_rss,1);
+    cout<<endl;
+
+    if (!common::memory_db) {
+    //  cout<<"Maximum total size of databases: "<<GBsize(total_size)<<endl;
+    }
+    
+    
+
+worker_stop = true;
+for (int i=0;i!=common::threads_number;++i) sem_post(worker_sem);
+
+
+    if (common::port!=0) {
+      
+	// we connect to ourself to make the socket_listen_thread stop
+      
+	int sockfd, portno, n;
+	struct sockaddr_in serv_addr;
+	struct hostent *server;
+
+
+	sockfd = socket(AF_INET, SOCK_STREAM, 0);
+	
+	if (sockfd < 0) {
+	   cout<<"ERROR opening socket"<<endl;
+	   throw 1;
+	}
+	
+	server = gethostbyname("localhost");
+	if (server == NULL) {
+	    fprintf(stderr,"ERROR, no such host\n");
+	    throw 1;
+	}
+	bzero((char *) &serv_addr, sizeof(serv_addr));
+	serv_addr.sin_family = AF_INET;
+	bcopy((char *)server->h_addr, 
+	    (char *)&serv_addr.sin_addr.s_addr,
+	    server->h_length);
+	serv_addr.sin_port = htons(common::port);
+	if (connect(sockfd,(struct sockaddr *) &serv_addr,sizeof(serv_addr)) < 0) {
+	    cout<<"Error connecting"<<endl;
+	    throw 1;
+	}
+	char buffer[] = "Stop";
+	//bzero(buffer,256);
+	n = write(sockfd,buffer,5);
+	
+
+	//close(sockfd);
+	
+    }
+    
+for (int i=0;i!=common::threads_number;++i) pthread_join( worker[i], NULL);
+
+    if (common::port!=0) {
+	pthread_join(socket_listen, NULL);
+    }
+    
+sem_unlink(sname);
+sem_unlink(rname);    
     
     
     

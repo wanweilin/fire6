@@ -3750,9 +3750,17 @@ NewLeeOrdering[sector_] :=
 
 
 
-AnalyzeRule2[rule2_, name2_jRules,pn_Integer] := Module[{rule,expand,temp,temp2,condition,name},
+AnalyzeRule2[rule2_, name2_,pn_Integer] := Module[{rule,expand,temp,temp2,condition,name},
+  
+
   name=List@@name2;
-  rule=NormalizePattern[rule2,Table[ToExpression["n"<>ToString[i]],{i,Length[name]-1}]];
+  rule=rule2;
+  If[Head[rule]===List,
+    If[Length[rule]>1,Print["rule has too many members"]];
+    rule = rule[[1]];
+  ];
+  rule=NormalizePattern[rule,Table[ToExpression["n"<>ToString[i]],{i,Length[name]-1}]];
+  If[Head[rule]===List,rule=rule[[1]]];
   If[Head[rule]===Rule,
     temp=If[##===1,1,-1]&/@Drop[name,1];
     SBasisO[0,temp]=NewLeeOrdering[temp];
@@ -3760,8 +3768,10 @@ AnalyzeRule2[rule2_, name2_jRules,pn_Integer] := Module[{rule,expand,temp,temp2,
   ];
   If[Head[rule]===RuleDelayed,
       temp=If[##===1,1,-1]&/@Drop[name,1];
-      SBasisN[0,temp]=.;
-   (* Print[rule[[1]]];*)
+      If[Head[name2]===jRules,
+	SBasisN[0,temp]=.;
+      ];
+    (*Print[rule[[1]]];*)
     If[Head[(rule //. Expand -> expand)[[2]]]=!=expand,
       Print["Impossible rule"];
       Print[rule2];
@@ -3828,18 +3838,24 @@ AnalyzeRules[file_String,pn_Integer] := Module[{name, temp, temp1,temp2,sector},
 
   (*SBasisO[0,sector]=LOrdering[sector];*)
   If[Head[temp]=!=List,temp={temp}];
+(*Print[temp];*)
 (*Print[vAnalyzeRule2[##, name, pn] & /@ temp];*)
   temp = AnalyzeRule2[##, name, pn] & /@ temp;  (*temp comes as a list of pairs*)
 (*Print[temp];*)
   temp=Flatten[temp,1];
   temp1=First/@Cases[temp,{_,"rule"}];
   temp2=First/@Cases[temp,{_,"delayedrule"}];
-  If[Or[Length[temp2]>1,And[Length[temp1]>0,Length[temp2]>0]],Print["Too many delayed rules"];Print[file];Abort[]];
-
+  If[Head[name]===jRules,
+    If[Or[Length[temp2]>1,And[Length[temp1]>0,Length[temp2]>0]],Print["Too many delayed rules"];Print[file];Abort[]];
+  ];
+  If[Head[name]===jSymmetries,    
+    If[Length[temp1]>0,Print["Improper symmetries"];Print[file];Abort[]];
+  ];
+  (*Print[{temp1,temp2}];*)
   Return[{temp1,temp2}];
 ] (* returning on first place for normal rules and on second for delayed*)
 
-TransformRules[directory_String,output_String,pn_Integer] := Module[{temp,files,i}, (*transforms all rules into one file*)
+TransformRules[directory_String,output_String,pn_Integer] := Module[{temp,temp2,files,i,n}, (*transforms all rules into one file*)
   SetDirectory[directory];
  (*  Remove[SBasisN];*)
   (Set @@ {SBasisN @@ ##, {}}) & /@ DefinedFor[SBasisL];
@@ -3862,7 +3878,28 @@ TransformRules[directory_String,output_String,pn_Integer] := Module[{temp,files,
   ];
   temp=Transpose[temp];
   temp=Flatten[##,1]&/@temp;
-(*  temp = Flatten[AnalyzeRules[##,pn]& /@ FileNames[], 1];*)
+  
+  (* now jSymmetries *)
+  files=Select[FileNames[],And[FileType[##]===File,StringLength[##]>=11,StringTake[##,11]==="jSymmetries"]&];
+  temp2=Table[{},{Length[files]}];
+  For[i=1,i<=Length[files],i++,
+    Print[i,": ",files[[i]]];
+    temp2[[i]]=AnalyzeRules[files[[i]],pn];
+  ];
+  
+  If[temp2=={},
+    temp2={{},{}};
+  ];  
+  temp2=Last/@temp2;
+  temp2 = Flatten[temp2,1];
+  If[Length[temp2]>0,
+    n = Length[temp2[[1]][[2]]];
+    temp2 = DeleteCases[temp2,{_,Range[n],{}}];
+  ];
+  
+  
+  AppendTo[temp,temp2]; (*now 3 members *)
+  
   ResetDirectory[];    
   Put[temp,output];
   Return[temp];

@@ -552,7 +552,13 @@ bool add_lbases(const char* c,unsigned short ssector) {
        // cout<<*it<<*(it+1)<<*(it+2)<<endl;
      }
     it++;
-    if(*it!='}') {cout<<"wrong end"<<endl;throw 1;}
+    
+    if(*it!='}') { // old files had only 2 members
+      if (*it!=',') {cout<<"wrong end"<<endl;throw 1;}
+	
+	// nothing yet, just to be ready to accept new files
+	
+      }
 
    
 fclose(file);
