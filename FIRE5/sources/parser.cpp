@@ -411,6 +411,11 @@ bool add_lbases(const char* c,unsigned short ssector) {
     while (*it==' ') it++;
     if(*it!=',') {cout<<"missing comma after normal rules"<<endl;throw 1;}
     it++;
+    
+    
+    // here we started the second part
+    
+    
     while (*it==' ') it++;
     if(*it!='{') {cout<<"wrong start of delayed rules (should be a list)"<<endl;throw 1;}
     it++;
@@ -553,14 +558,170 @@ bool add_lbases(const char* c,unsigned short ssector) {
      }
     it++;
     
-    if(*it!='}') { // old files had only 2 members
-      if (*it!=',') {cout<<"wrong end"<<endl;throw 1;}
-	
-	// nothing yet, just to be ready to accept new files
-	
-      }
+ if(*it!='}') { // old files had only 2 members
+  if (*it!=',') {cout<<"wrong end"<<endl;throw 1;}
+	it++;
+	    while (*it==' ') it++;
+    if(*it!='{') {cout<<"wrong start of symmetry rules (should be a list)"<<endl;throw 1;}
+    it++;
+    bool debug2=false;
+    while (*it!='}') {
+        while (*it==' ') it++;
+        if(*it!='{') {cout<<"wrong start of a symmetry term (should be a tripple)"<<endl;throw 1;}
+        it++;
+        while (*it==' ') it++;
+        vector<t_index> sector;
+        int here_pn;
+        if(*it!='{') {cout<<"wrong start of a point in symmetry rule"<<*it<<endl;throw 1;}
+        it++;
+        move=s2i(it,here_pn);
+        if (debug2) {cout<<here_pn<<endl;}
+        if (here_pn!=common::global_pn) {cout<<"wrong problem number"<<endl;throw 1;}
+        it+=move;
+        while (*it==' ') it++;
+        if(*it!=',') {cout<<"missing comma after a problem number in symmetry rule"<<endl;throw 1;}
+        it++;
+        while (*it==' ') it++;
+        if(*it!='{') {cout<<"wrong start of a sector"<<*it<<endl;throw 1;}
+        move=s2v(it,sector);
+        if (debug2) {print_vector(sector);cout<<endl;}
+        it+=move;
+        while (*it==' ') it++;
+        if(*it!='}') {cout<<"missing closing bracket after a sector"<<endl;throw 1;}
+        it++;
+        while (*it==' ') it++;
+        if(*it!=',') {cout<<"missing comma after a point"<<endl;throw 1;}
+        it++;
+        unsigned short sn=sector_number(sector);
+       // print_vector(sector);
+        //cout<<endl<<sn<<endl;
+        if (((sn==0) || (sn==1) || (sn==common::virtual_sector)) && (ssector==0)) {  // printing only in main thread
+            cout<<"Ignoring rule for sector: {"<<common::global_pn<<", ";
+            print_vector(sector);
+            cout<<"}, reason: ";
+            if (sn==0) cout<<"zero sector";
+            if (sn==1) cout<<"sector does not exist";
+            if (sn==common::virtual_sector) cout<<"global symmetry used";
+            cout<<endl;
+            //throw 1;
+        }
+        while (*it==' ') it++;
+        vector<t_index> permutation;
+        if(*it!='{') {cout<<"wrong start of a permutation"<<*it<<endl;throw 1;}
+        move=s2v(it,permutation);
+                       //  print_vector(permutation);
+        if (debug2) {print_vector(permutation);cout<<endl;}
+        it+=move;
+        while (*it==' ') it++;
+        if(*it!=',') {cout<<"missing comma after a permutation"<<endl;throw 1;}
+        it++;
+        while (*it==' ') it++;
+        if(*it!='{') {cout<<"wrong start of product (should be a list)"<<*it<<endl;throw 1;}
+        it++;
+        pair<vector<t_index>,vector<pair<vector<pair<string,vector<t_index> > >,t_index> > > right;
+        right.first=permutation;
+        while (*it!='}') { //product
+            pair<vector<pair<string,vector<t_index> > >,t_index> pterm;
+            while (*it==' ') it++;
+            if(*it!='{') {cout<<"wrong start of a product term (should be a pair)"<<endl;throw 1;}
+            it++;
+            while (*it==' ') it++;
+            if(*it!='{') {cout<<"wrong start of a sum (should be a list)"<<endl;throw 1;}
+            it++;
+            while (*it!='}') {  //sum
+                pair<string,vector<t_index> > term;
+                while (*it==' ') it++;
+                if(*it!='{') {cout<<"wrong start of a sum term (should be a pair)"<<endl;throw 1;}
+                it++;
+                while (*it==' ') it++;
+                if(*it!='"') {cout<<"starting qoute missing for a coefficient"<<*it<<endl;throw 1;}
+                it++;
+                move=0;
+                while(*(it+move)!='"') move++;
+                char * itw=(char *) it+move;
+                *itw='\0';
+                if (debug2) cout<<'"'<<(string)it<<'"'<<endl;
+                term.first=(string)it;
+                for (string::iterator sit=term.first.begin();sit!=term.first.end();++sit) {
+                    if (*sit=='[') *sit='(';
+                    if (*sit==']') *sit=')';
+                    if (*sit=='x') *sit='a';
+                }
+                term.first.erase(remove(term.first.begin(), term.first.end(), ' '), term.first.end());
+                it+=move;
+                it++;
+                while (*it==' ') it++;
+                if(*it!=',') {cout<<"no comma after coefficient"<<endl;throw 1;}
+                it++;
+                while (*it==' ') it++;
+                if(*it!='{') {cout<<"wrong start of a sum term indices (should be a list)"<<endl;throw 1;}
+                move=s2v(it,term.second);
+                if (debug2) {print_vector(term.second);cout<<endl;}
+                it+=move;
+                while (*it==' ') it++;
+                if(*it!='}') {cout<<"wrong end of a sum term (should be a pair)"<<endl;throw 1;}
+                it++;
+                while (*it==' ') it++;
+                if (*it==',') it++;
+                while (*it==' ') it++;
+                pterm.first.push_back(term);
+            }
+            it++;
+            while (*it==' ') it++;
+            if(*it!=',') {cout<<"comma missing after sum"<<endl;throw 1;}
+            it++;
+            int n;
+            while (*it==' ') it++;
+            move=s2i(it,n);
+            if (debug2) {cout<<n<<endl;}
+            pterm.second=n;
+            it+=move;
+            while (*it==' ') it++;
+            if(*it!='}') {cout<<"missing closing bracket after product term"<<endl;throw 1;}
+            it++;
+            while (*it==' ') it++;
+            if (*it==',') it++;
+            while (*it==' ') it++;
+            right.second.push_back(pterm);
+        }
+        
+        // loading only our sector
+        
+        if ((sn!=0) && (sn!=1) && (sn!=common::virtual_sector) && (ssector==sn)){  
+            map<pair<unsigned short,unsigned short>,vector<pair<vector<t_index>,vector<pair<vector<pair<string,vector<t_index> > >,t_index> > > > >::iterator it0=common::ibases.find(pair<unsigned short,unsigned short>(common::global_pn,sn));
+	    
+	    vector<pair<vector<t_index>,vector<pair<vector<pair<string,vector<t_index> > >,t_index> > > > irules;	     
+            if (it0!=common::ibases.end()) {
+                irules = it0->second;
+            }
+            irules.push_back(right);
+            cout<<"New internal symmetry for sector "<<sn<<endl;
+	    if (it0!=common::ibases.end()) {
+		it0->second = irules;
+	    } else {
+	      common::ibases.insert(pair<pair<unsigned short,unsigned short>,vector<pair<vector<t_index>,vector<pair<vector<pair<string,vector<t_index> > >,t_index> > > > >
+		    (pair<unsigned short,unsigned short>(common::global_pn,sn),irules));
+	    }
+        }
+        
+        it++;
+        while (*it==' ') it++;
+        if(*it!='}') {cout<<"missing closing bracket after delayed rule"<<endl;throw 1;}
+        it++;
+        while (*it==' ') it++;
+        if (*it==',') it++;
+        while (*it==' ') it++;
+       // cout<<*it<<*(it+1)<<*(it+2)<<endl;
+     }
+    it++;
 
-   
+	
+ }
+
+   if (*it!='}') {cout<<"missing final closing bracket"<<endl;throw 1;}
+ 
+ 
+ 
 fclose(file);
     return true;
 }
