@@ -440,6 +440,179 @@ bool Smaller2(const equation* lhs, const equation* rhs)
 }
 
 
+// generates Lee symmetries with the given complexity level
+
+void generate_symmetries(point& p,const unsigned int pos,const unsigned int neg,vector<equation* >& r,unsigned short thread_number,int sector_level) {
+ 
+  map<pair<unsigned short,unsigned short>,vector<pair<vector<t_index>,vector<pair<vector<pair<string,vector<t_index> > >,t_index> > > > >::iterator iitr = common::ibases.find(pair<unsigned short,unsigned short>(common::global_pn,p.s_number()));
+  if (iitr!=common::ibases.end()) {
+      // get the list of points
+	map<unsigned short,vector<vector<t_index> > >::iterator local_sectors=common::sectors.find(common::global_pn);
+        vector<t_index> Sector=local_sectors->second[p.s_number()];
+        set<point> s=level_points(p,pos,neg);
+        if (neg==1) {
+            set<point> s2=level_points(p,pos,0);
+            for(set<point>::iterator itr=s2.begin();itr!=s2.end();++itr) s.insert(*itr);
+        }
+        if (pos==1) {
+            set<point> s2=level_points(p,0,neg);
+            for(set<point>::iterator itr=s2.begin();itr!=s2.end();++itr) s.insert(*itr);
+        }
+        if ((neg==1) && (pos==1)) {
+            set<point> s2=level_points(p,0,0);
+            for(set<point>::iterator itr=s2.begin();itr!=s2.end();++itr) s.insert(*itr);
+        }
+        
+        for(set<point>::iterator itr=s.begin();itr!=s.end();++itr){
+	    // go through points
+	    point p=*itr;
+	    if (!p_is_empty(p)) continue;
+	    // no need for symmetries here more
+	  
+	    for (vector<pair<vector<t_index>,vector<pair<vector<pair<string,vector<t_index> > >,t_index> > > >::iterator vitr=iitr->second.begin();vitr!=iitr->second.end();++vitr) {
+		// go through symmetries
+	     
+	         
+		 
+		 vector<t_index> y=p.get_vector();
+		 vector<vector<pair<string,vector<t_index> > > > product;
+		 pair<vector<t_index>,vector<pair<vector<pair<string,vector<t_index> > >,t_index> > > ibasis=*vitr; 
+		 vector<t_index> new_y;
+		 for (int j=0;j!=y.size();j++) {  // here we use the permutation
+		    if (ibasis.first[j]==0) new_y.push_back(0); else new_y.push_back(y[ibasis.first[j]-1]);
+		 }
+		 vector<pair<string,vector<t_index> > > new_term;
+		 new_term.push_back(pair<string,vector<t_index> >("1",new_y));
+		 product.push_back(new_term);  // starting a product, next parts will be in a cycle
+		 for(vector<pair<vector<pair<string,vector<t_index> > >,t_index> >::iterator pitr=ibasis.second.begin();pitr!=ibasis.second.end();pitr++) {
+		      int power=-y[pitr->second-1];
+		      if (power<0) {cout<<"Wrong internal symmetry rule: ";print_vector(y);cout<<endl;throw 1;}
+		      for (int j=0;j!=power;j++) {
+			product.push_back(pitr->first);
+		      }
+		 }
+		 
+		 // let's calculate the product
+
+		map<vector<t_index>,string> local_coeffs;
+
+
+		for(vector<vector<pair<string,vector<t_index> > > >::iterator pitr=product.begin();pitr!=product.end();++pitr) {
+		    map<vector<t_index>,string> new_local_coeffs;
+		    vector<pair<string,vector<t_index> > > v1=*pitr;
+		    if (local_coeffs.empty()) {
+			for (vector<pair<string,vector<t_index> > >::iterator i1=v1.begin();i1!=v1.end();i1++) {
+			    new_local_coeffs.insert(pair<vector<t_index>,string>(i1->second,i1->first));
+			}
+		    } else {
+			for (vector<pair<string,vector<t_index> > >::iterator i1=v1.begin();i1!=v1.end();i1++) {
+			    for (map<vector<t_index>,string>::iterator i2=local_coeffs.begin();i2!=local_coeffs.end();i2++) {
+				vector<t_index> new_v;
+				for (unsigned short u=0;u!=i1->second.size();u++) new_v.push_back(i1->second[u]+i2->first[u]);
+				map<vector<t_index>,string>::iterator i3=new_local_coeffs.find(new_v);
+				string new_c="("+i1->first+")*("+i2->second+")";
+				if (i3==new_local_coeffs.end()) {
+				    new_local_coeffs.insert(i3,pair<vector<t_index>,string>(new_v,"("+new_c+")"));
+				} else {
+				    i3->second=i3->second+"+"+"("+new_c+")";
+				}
+			    }
+			}
+		    }
+		    local_coeffs.clear();
+		    for (map<vector<t_index>,string>::iterator i3=new_local_coeffs.begin();i3!=new_local_coeffs.end();++i3) {
+			string &ss=i3->second;
+			calc_wrapper(ss,0); // thread_number was here, but currently we use one queue in Laporta
+			if (ss!="0") {
+			    local_coeffs.insert(*i3);
+			}
+		    }
+		    //cout<<local_coeffs.size()<<endl;
+		}
+		// product calculated, now it is time to get the rule
+
+
+		vector<pair<point,string> > mon;
+
+		for (map<vector<t_index>,string>::iterator local_coeffs_itr=local_coeffs.begin();local_coeffs_itr!=local_coeffs.end();++local_coeffs_itr) {
+		    string &ss=local_coeffs_itr->second;
+                
+		    if (ss!="0") {
+			point new_p=point_reference(local_coeffs_itr->first);
+			if (new_p==point()) continue;
+			if (new_p.s_number()==1) { // it can send to sector 1???
+			    cout<<"Incorrect internal symmetry for "<<p<<endl;
+			    cout<<"Sending to "<<new_p<<endl;
+			    throw 1;
+			}
+			if ((new_p.s_number()!=p.s_number())) { // internal symmetry should not map to another sector
+			    cout<<"Incorrect internal symmetry for "<<p<<endl;
+			    cout<<"Sending to "<<new_p<<endl;
+			    throw 1;
+			}
+                    
+			mon.push_back(pair<point,string>(new_p,ss));
+		    }
+		}
+
+
+
+		mon.push_back(pair<point,string>(p,"-1"));
+		// product ready, now sorting, joining, evaluating
+
+		sort(mon.begin(),mon.end(),Sort6);
+				
+		string ss;
+		vector<point> mr1;
+		for(vector<pair<point,string> >::iterator read=mon.begin();read!=mon.end();++read) {
+		    ss+=read->second;
+		    vector<pair<point,string> >::iterator read2=read;
+		    read2++;
+		    while ((read2!=mon.end()) && (read2->first==read->first)) {
+			ss+="+("+read2->second+")";
+			read2++;
+		    }
+		    read2--;
+		    read=read2;
+		    ss+="|";
+		    mr1.push_back(read->first);
+		}
+
+
+		if ((mr1.empty()) || mr1[mr1.size()-1]!=p) {
+		    continue;
+		    // trivial or sending higher symmetries are simply ignored
+		}
+
+		p_set(p,ss,mr1,2*sector_level+1);
+
+		/*
+		for (int j=0;j!=mr1.size();++j) {
+		    point new_p=mr1[j];                
+		    if (mr1[j]!=p) {
+			ivpl.insert(ivpl_counter,mr1[j]);
+		    }
+		}
+*/
+		// do we need ivpl here?
+	      
+	      
+	      
+	      
+	      
+	      
+	      
+	      
+	    }	// go through symmetries end
+	}  // go through points end
+	
+    
+  }
+  
+}
+
+
+
 // generates IBPs with the given complexity level
 
 void generate_ibps(point& p,const unsigned int pos,const unsigned int neg,vector<equation* >& r,unsigned short thread_number) {
