@@ -34,14 +34,12 @@ void watch_child(int* pipe_from_child,int* pipe_to_child,int test_sector,int thr
         bool add_problem(const unsigned short,const char*);
         void normalize(string&,vector<point>&,unsigned short thread_number);
 	
-        point apply_table(int thread_number,string& s,vector<point>& m,bool* changed,unsigned short sector_number = 0,point* save=NULL,unsigned int* virts_number=NULL,set<point,indirect_more>* ivpl=NULL,set<point,indirect_more>::iterator* ivpl_counter=NULL,unsigned short fixed_database_sector = 0) ;
+        point apply_table(int thread_number,string& s,vector<point>& m,bool* changed,unsigned short sector_number = 0,point* save=NULL,unsigned int* virts_number=NULL,unsigned short fixed_database_sector = 0) ;
 	
         set<point,indirect_more> expressed_by(const set<point,indirect_more> &, const set<point> & no, unsigned short sector_number,bool* has_high,bool fixed_sector = false);
 
-	void pass_back(int thread_number,const set<point,indirect_more> &,unsigned short sector = 0,unsigned int* virts_number=NULL,set<point,indirect_more>* ivpl=NULL,set<point,indirect_more>::iterator* ivpl_counter=NULL
-	    ,unsigned short fixed_database_sector = 0
-	);
-        void split(string&,vector<point>&,unsigned short sector_number,unsigned int* virts_number=NULL,set<point,indirect_more>* ivpl=NULL,set<point,indirect_more>::iterator* ivpl_counter=NULL);
+	void pass_back(int thread_number,const set<point,indirect_more> &,unsigned short sector = 0,unsigned int* virts_number=NULL,unsigned short fixed_database_sector = 0);
+        void split(string&,vector<point>&,unsigned short sector_number,unsigned int* virts_number=NULL);
         vector<t_index>  apply_find_highest (const string& s,const vector<vector<t_index> >& m,const vector<t_index>& vz,unsigned short thread_number);
 
 

@@ -440,10 +440,12 @@ bool Smaller2(const equation* lhs, const equation* rhs)
 }
 
 
-// generates Lee symmetries with the given complexity level
+// writes Lee symmetries with the given complexity level to the database
 
-void generate_symmetries(point& p,const unsigned int pos,const unsigned int neg,vector<equation* >& r,unsigned short thread_number,int sector_level) {
+int write_symmetries(point& p,const unsigned int pos,const unsigned int neg,int sector_level,unsigned int* virts_number) {
  
+  int result = 0;
+  
   map<pair<unsigned short,unsigned short>,vector<pair<vector<t_index>,vector<pair<vector<pair<string,vector<t_index> > >,t_index> > > > >::iterator iitr = common::ibases.find(pair<unsigned short,unsigned short>(common::global_pn,p.s_number()));
   if (iitr!=common::ibases.end()) {
       // get the list of points
@@ -545,11 +547,14 @@ void generate_symmetries(point& p,const unsigned int pos,const unsigned int neg,
 			    cout<<"Sending to "<<new_p<<endl;
 			    throw 1;
 			}
-			if ((new_p.s_number()!=p.s_number())) { // internal symmetry should not map to another sector
-			    cout<<"Incorrect internal symmetry for "<<p<<endl;
-			    cout<<"Sending to "<<new_p<<endl;
-			    throw 1;
-			}
+			
+			if ((new_p.s_number()!=p.s_number())) { // internal symmetry should not map to another sector of same level?
+			    if (new_p.level()>=p.level()) {
+			      cout<<"Incorrect internal symmetry for "<<p<<endl;
+			      cout<<"Sending to "<<new_p<<endl;
+			      throw 1;
+			    }
+			}		
                     
 			mon.push_back(pair<point,string>(new_p,ss));
 		    }
@@ -578,36 +583,25 @@ void generate_symmetries(point& p,const unsigned int pos,const unsigned int neg,
 		    mr1.push_back(read->first);
 		}
 
-
+		normalize(ss,mr1,0);
 		if ((mr1.empty()) || mr1[mr1.size()-1]!=p) {
 		    continue;
 		    // trivial or sending higher symmetries are simply ignored
 		}
 
-		p_set(p,ss,mr1,2*sector_level+1);
-
-		/*
-		for (int j=0;j!=mr1.size();++j) {
-		    point new_p=mr1[j];                
-		    if (mr1[j]!=p) {
-			ivpl.insert(ivpl_counter,mr1[j]);
-		    }
-		}
-*/
-		// do we need ivpl here?
-	      
-	      
-	      
-	      
-	      
-	      
-	      
+		
+		split(ss,mr1,p.s_number(),virts_number);
+		p_set(p,ss,mr1,2*sector_level);			      
+				
+		++result;
 	      
 	    }	// go through symmetries end
 	}  // go through points end
 	
     
   }
+  
+  return result;
   
 }
 
@@ -981,6 +975,8 @@ void Laporta_reverse(unsigned short thread_number,unsigned short ssector_number)
 
            vector<equation* > eqs;
 
+	   
+	   
         for (set<vector<unsigned int> >::const_iterator litr=current_levels.begin();litr!=current_levels.end();++litr)  {
             vector<unsigned int> current_level=*litr;
             generate_ibps(Corner,current_level[0],current_level[1],eqs,0); // thread_number was here, but currently we use one queue in Laporta
@@ -1005,12 +1001,12 @@ void Laporta_reverse(unsigned short thread_number,unsigned short ssector_number)
                 
                 set<point,indirect_more> current_set=expressed_by(needed,masters,ssector_number,NULL,true); // fixed sector means going to the bottom
  
-                pass_back(0,current_set,0,NULL,NULL,NULL,ssector_number); 
+                pass_back(0,current_set,0,NULL,ssector_number); 
                     string s;
                     vector<point> m;
                     eq_get(current,s,m);
                 bool changed=false;
-                point after=apply_table(0,s,m,&changed,0,NULL,NULL,NULL,NULL,ssector_number); 
+                point after=apply_table(0,s,m,&changed,0,NULL,NULL,ssector_number); 
                 if ((after!=point()) && (after.s_number()>=ssector_number) && (!after.virt())) {
                     p_set(after,s,m,2*sector_level,ssector_number);  // we use only this database
                 } else if (after!=point()) {
@@ -1723,8 +1719,20 @@ map<pair<unsigned short,unsigned short>,pair<vector<t_index>,vector<pair<vector<
             timeval start_time;
             gettimeofday(&start_time,NULL);
 
-
-           vector<equation* > eqs;
+	int symmetries = 0;
+	for (set<vector<unsigned int> >::const_iterator litr=current_levels.begin();litr!=current_levels.end();++litr)  {
+            vector<unsigned int> current_level=*litr;            
+	    symmetries+=write_symmetries(Corner,current_level[0],current_level[1],sector_level,&virts_number);
+	    symmetries+=write_symmetries(Corner,current_level[0]+1,current_level[1],sector_level,&virts_number);
+	    symmetries+=write_symmetries(Corner,current_level[0],current_level[1]+1,sector_level,&virts_number);
+	    symmetries+=write_symmetries(Corner,current_level[0]+1,current_level[1]+1,sector_level,&virts_number);
+	}
+	    
+	if (symmetries!=0) {	  
+	    cout<<"Thread "<<thread_number<<", sector "<<ssector_number<<": wrote "<<symmetries<<" symmetries."<<endl;
+	}
+           
+        vector<equation* > eqs;
 
         for (set<vector<unsigned int> >::const_iterator litr=current_levels.begin();litr!=current_levels.end();++litr)  {
             vector<unsigned int> current_level=*litr;
@@ -1750,12 +1758,12 @@ map<pair<unsigned short,unsigned short>,pair<vector<t_index>,vector<pair<vector<
                 bool has_high;
                 set<point,indirect_more> current_set=expressed_by(needed,masters,ssector_number,&has_high);
                 if (!(has_high)) {eq_free(current);continue;}
-                pass_back(0,current_set,ssector_number,&virts_number,&ivpl,&ivpl_counter); // thread_number was here, but currently we use one queue in Laporta
+                pass_back(0,current_set,ssector_number,&virts_number); // thread_number was here, but currently we use one queue in Laporta
                     string s;
                     vector<point> m;
                     eq_get(current,s,m);
                 bool changed=false;
-                point after=apply_table(0,s,m,&changed,ssector_number,NULL,&virts_number,&ivpl,&ivpl_counter); // thread_number was here, but currently we use one queue in Laporta
+                point after=apply_table(0,s,m,&changed,ssector_number,NULL,&virts_number); // thread_number was here, but currently we use one queue in Laporta
                 if ((after!=point()) && (after.s_number()>=ssector_number) && (!after.virt())) {
                     p_set(after,s,m,2*sector_level);
                 } else if ((common::save_external) && (after!=point())) {
@@ -2082,7 +2090,7 @@ void perform_substitution(unsigned short thread_number,unsigned short ssector_nu
                 
 	
 
-        pass_back(0,needed,0,NULL,NULL,NULL,ssector_number);
+        pass_back(0,needed,0,NULL,ssector_number);
          
         close_database(common::points+ssector_number,ssector_number);
 
@@ -3547,7 +3555,7 @@ void add_to(string& s1,vector<point>& m1,const string& s2,const vector<point> m2
 
 
 // this is a substitution of lower table values into a given table expression
-point apply_table(int thread_number,string& s,vector<point>& m,bool* changed,unsigned short sector_number,point* save,unsigned int* virts_number,set<point,indirect_more>* ivpl,set<point,indirect_more>::iterator* ivpl_counter,unsigned short fixed_database_sector) {
+point apply_table(int thread_number,string& s,vector<point>& m,bool* changed,unsigned short sector_number,point* save,unsigned int* virts_number,unsigned short fixed_database_sector) {
 
 
             *changed=false;
@@ -3603,7 +3611,7 @@ point apply_table(int thread_number,string& s,vector<point>& m,bool* changed,uns
             normalize(s1,m1,thread_number);
 
 
-            if ((!common::save_external) && !m1.empty() && (sector_number!=0) && ((*m1.rbegin()).s_number()==sector_number) && (!(*m1.rbegin()).virt())) split(s1,m1,sector_number,virts_number,ivpl,ivpl_counter);
+            if ((!common::save_external) && !m1.empty() && (sector_number!=0) && ((*m1.rbegin()).s_number()==sector_number) && (!(*m1.rbegin()).virt())) split(s1,m1,sector_number,virts_number);
 
 	    if (m1.empty()) return point();
 
@@ -3621,7 +3629,7 @@ point apply_table(int thread_number,string& s,vector<point>& m,bool* changed,uns
 /* this is a backward reduction stage, either for a single integral, or after the whole reduction
  * only substitutions are made but they have to be done from lowest integrals upwards
  */
-void pass_back(int thread_number,const set<point,indirect_more>& cur_set,unsigned short sector_number,unsigned int* virts_number,set<point,indirect_more>* ivpl,set<point,indirect_more>::iterator* ivpl_counter,unsigned short fixed_database_sector) {
+void pass_back(int thread_number,const set<point,indirect_more>& cur_set,unsigned short sector_number,unsigned int* virts_number,unsigned short fixed_database_sector) {
 
 
     for (set<point,indirect_more>::reverse_iterator itr=cur_set.rbegin();itr!=cur_set.rend();++itr) {
@@ -3634,7 +3642,7 @@ void pass_back(int thread_number,const set<point,indirect_more>& cur_set,unsigne
             	
         if (!m.empty()) {
             bool changed=false;
-            apply_table(thread_number,s,m,&changed,sector_number,&p,virts_number,ivpl,ivpl_counter,fixed_database_sector);
+            apply_table(thread_number,s,m,&changed,sector_number,&p,virts_number,fixed_database_sector);
             if (changed) p_set(p,s,m,0,fixed_database_sector); // 0 means keep old value since we take max
 
 
@@ -3650,7 +3658,7 @@ void pass_back(int thread_number,const set<point,indirect_more>& cur_set,unsigne
  * a new virtual integral is introduces ans its table is set to be equal to the tail
  * the tail in the original expression is replaced by this new integral
  */
-void split(string& s,vector<point>& m,unsigned short sector_number,unsigned int* virts_number,set<point,indirect_more>* ivpl,set<point,indirect_more>::iterator* ivpl_counter) {
+void split(string& s,vector<point>& m,unsigned short sector_number,unsigned int* virts_number) {
 
     int pos=0;
     if (m.empty()) return;
