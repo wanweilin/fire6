@@ -1721,11 +1721,14 @@ map<pair<unsigned short,unsigned short>,pair<vector<t_index>,vector<pair<vector<
 
 	int symmetries = 0;
 	for (set<vector<unsigned int> >::const_iterator litr=current_levels.begin();litr!=current_levels.end();++litr)  {
-            vector<unsigned int> current_level=*litr;            
-	    symmetries+=write_symmetries(Corner,current_level[0],current_level[1],sector_level,&virts_number);
-	    symmetries+=write_symmetries(Corner,current_level[0]+1,current_level[1],sector_level,&virts_number);
-	    symmetries+=write_symmetries(Corner,current_level[0],current_level[1]+1,sector_level,&virts_number);
-	    symmetries+=write_symmetries(Corner,current_level[0]+1,current_level[1]+1,sector_level,&virts_number);
+            vector<unsigned int> current_level=*litr;       
+	    if ((current_level[0]==1) && (current_level[1]==1)) {
+		symmetries+=write_symmetries(Corner,current_level[0],current_level[1],sector_level,&virts_number);
+	    }
+	    //symmetries+=write_symmetries(Corner,current_level[0],current_level[1],sector_level,&virts_number);
+	    //symmetries+=write_symmetries(Corner,current_level[0]+1,current_level[1],sector_level,&virts_number);
+	    //symmetries+=write_symmetries(Corner,current_level[0],current_level[1]+1,sector_level,&virts_number);
+	    //symmetries+=write_symmetries(Corner,current_level[0]+1,current_level[1]+1,sector_level,&virts_number);
 	}
 	    
 	if (symmetries!=0) {	  

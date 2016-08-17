@@ -1537,7 +1537,7 @@ file = fopen(filename,"r");
 	    }
             str=str.substr(pos);
             s2i(str.data(),common::f_number);
-	    if (sector == 0) cout<<"Fermat: "<<common::threads_number;
+	    if (sector == 0) cout<<"Fermat: "<<common::f_number;
 	    if (fermat_separate) {
 	      common::receive_from_child = false;
 	      common::send_to_parent = false;
