@@ -908,6 +908,7 @@ bool add_rules(const char* c, unsigned short sector) {
 // parser of start or sbases file
 bool add_problem(const unsigned short i,const char* cc,unsigned short sector) {
 
+cout<<"Parsing sector "<<sector<<endl;
 
       common::global_pn=i;
 
@@ -1441,6 +1442,8 @@ int mkpath(std::string s,mode_t mode)
 // parses the config file and calls other parsers
 int parse_config(const char* filename,set<point,indirect_more>&points,string& output,int sector,bool force_no_send_to_parent) {
 
+  cout<<"Parsing config in sector "<<sector<<endl;
+  
 	      if (sector==0) {
 		  common::receive_from_child = true;
 		  common::send_to_parent = false;		 
