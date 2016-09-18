@@ -3823,9 +3823,59 @@ AnalyzeRule[rule_Rule, name_List,pn_Integer] := Module[{temp, left, right,i}, (*
   {Append[left,right]}
   ]
 
-AnalyzeRules[file_String,pn_Integer] := Module[{name, temp, temp1,temp2,sector},  (*a set of rules in a file*)
+  
+ToOurOrdering[sector_, matrix_] := Module[{temp, i, j, min, result},
+  temp = (sector*##) & /@ matrix;
+  If[temp[[1]] =!= Table[1, {Length[sector]}],
+   Print["Strange ordering in file"];
+   Abort[];
+   ];
+  For[i = 2, i <= Length[temp], i++,
+   min = Min @@ (temp[[i]]);
+   If[min < 0,
+    temp[[i]] -= (min*temp[[1]])
+    ]
+   ]; (* getting rid of minus*)
+  For[i = 2, i <= Length[temp], i++,
+   For[j = 1, j < i, j++,
+     While[
+      And[(Min @@ (temp[[i]] - temp[[j]])) >= 0, 
+       temp[[j]] =!= Table[0, {Length[sector]}]],
+      temp[[i]] -= temp[[j]];
+      ]
+     ];
+   ];
+  temp = DeleteCases[temp, Table[0, {Length[sector]}]];
+  result = {temp[[1]]};
+  For[i = 2, i <= Length[temp], i++,
+   If[MatrixRank[result] =!= MatrixRank[Append[result, temp[[i]]]],
+     AppendTo[result, temp[[i]]];
+     ];
+   ];
+  If[Length[result] =!= Length[sector],
+   Print["Strange ordering in file"];
+   Print[result];
+   Abort[];
+   ];
+  If[Det[result] == 0,
+   Print["Strange ordering in file"];
+   Print[result];
+   Abort[];
+   ];
+  result
+]  
+  
+  
+AnalyzeRules[file_String,pn_Integer] := Module[{name, temp, temp1,temp2,sector,matrix={}},  (*a set of rules in a file*)
   name = ToExpression[file];
-  temp = Get[file];
+  
+  Block[{Last}, 
+      temp = Get[file];
+      If[Head[temp]===Last,
+	  matrix = temp[[1,1]];
+	  temp = temp[[1,2]];
+      ]
+  ];
   sector=List@@(If[##===1,1,-1]&/@Drop[name,1]);
   If[SBasisR[0,sector],
     Print["File corresponds to a zero sector: ",name];
@@ -3836,6 +3886,11 @@ AnalyzeRules[file_String,pn_Integer] := Module[{name, temp, temp1,temp2,sector},
     Return[{{},{}}]
   ];
 
+  If[matrix=!={},
+      matrix = ToOurOrdering[sector,matrix];
+      SBasisO[0,sector] = matrix;
+  ];
+  
   (*SBasisO[0,sector]=LOrdering[sector];*)
   If[Head[temp]=!=List,temp={temp}];
 (*Print[temp];*)
