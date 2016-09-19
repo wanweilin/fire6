@@ -908,7 +908,7 @@ bool add_rules(const char* c, unsigned short sector) {
 // parser of start or sbases file
 bool add_problem(const unsigned short i,const char* cc,unsigned short sector) {
 
-cout<<"Parsing sector "<<sector<<endl;
+//cout<<"Parsing sector "<<sector<<endl;
 
       common::global_pn=i;
 
@@ -1442,7 +1442,7 @@ int mkpath(std::string s,mode_t mode)
 // parses the config file and calls other parsers
 int parse_config(const char* filename,set<point,indirect_more>&points,string& output,int sector,bool force_no_send_to_parent) {
 
-  cout<<"Parsing config in sector "<<sector<<endl;
+  cout<<"Starting config in sector "<<sector<<endl;
   
 	      if (sector==0) {
 		  common::receive_from_child = true;
@@ -1476,6 +1476,8 @@ file = fopen(filename,"r");
     fermat=common::FIRE_folder+"../extra/ferl64/fer64";
 #endif
 
+    cout<<"Parsing config in sector "<<sector<<endl;
+    
     while (fgets( load_string, 1000 , file )) {
         string str=load_string;
         if (str.substr(0,7)=="#fermat") {
@@ -1605,6 +1607,7 @@ file = fopen(filename,"r");
 	    if (sector==0) cout<<"The database will not be locked"<<endl;
         } else        
         if (str.substr(0,6)=="#start") {
+	    cout<<"Reading #start in sector "<<sector<<endl;
             if (started) {cerr<<"extra #start directive, exiting"<<endl;return 1;}
             if(fermat=="") {cerr<<"No proper #fermat setting, exiting"<<endl;return 1;}
             if(variables=="") {cerr<<"No proper #variables setting, exiting"<<endl;return 1;}
