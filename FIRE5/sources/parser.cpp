@@ -1803,6 +1803,7 @@ file = fopen(filename,"r");
 	      folder = str;
 	    }
             if (str.substr(0,8)=="#problem") {
+	      cout<<"Reading #problem in sector "<<sector<<endl;
 	      if ((sector!=0) || (!common::remote_worker)) {
 	        // problem should be parsed even for substitutions, however coefficients should not be loaded
                 int pos=8;
