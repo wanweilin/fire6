@@ -85,7 +85,7 @@ int main(int argc, char *argv[])
     
     
     
-    if (parse_config((in+".config").c_str(),points,output,sector,true)) return -1;
+    if (parse_config((in+".config").c_str(),points,output,sector,false)) return -1;
  
 
     

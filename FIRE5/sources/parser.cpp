@@ -1621,6 +1621,9 @@ file = fopen(filename,"r");
 		common::f_number/=common::threads_number; // child has less workers
 		// however if sending parent, we are not even launching those workers
 	    }
+	    
+	    cout<<"Starting fqueues in sector "<<sector<<endl;
+	    
             if (((sector!=0) && (!common::send_to_parent)) || ((sector==0) && (common::receive_from_child))) {
 		
 		if (iniCalc(fermat.c_str(),variables.c_str(),common::f_number)!=0) {cerr<<"Error starting fermat, exiting"<<endl;return 1;}
@@ -1652,7 +1655,7 @@ file = fopen(filename,"r");
 		
 	    }
 
-      
+	   cout<<"Started fqueues in sector "<<sector<<endl;
 	    
 	   switch (common::compressor) {
 	      case C_SNAPPY: if (sector==0) cout<<"Compressor: snappy"<<endl;
