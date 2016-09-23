@@ -1647,6 +1647,8 @@ file = fopen(filename,"r");
 		    equation::f_receive_sem[i] = sem_open(rname, O_CREAT|O_EXCL,0666,0);
 		}
 		
+		cout<<"Starting fthreads in sector "<<sector<<endl;
+		
 		for (int i=0;i!=common::f_number;++i) {
                     paramsF[i].fermat_number=i;
 		    paramsF[i].queue_number=i%common::f_queues;
