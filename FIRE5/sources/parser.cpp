@@ -1639,12 +1639,34 @@ file = fopen(filename,"r");
 		    pthread_mutex_init (equation::f_submit_mutex+i, NULL);		                				
 		    sprintf(sname,"FIRE_fs%d:%d",i,pid);				
 		    equation::f_submit_sem[i] = sem_open(sname, O_CREAT|O_EXCL, 0666, 0);
+		    if (equation::f_submit_sem[i]==SEM_FAILED) {
+			cerr<<"Cannot open semaphore with error "<<errno<<endl;
+			if (errno == EACCES) cerr<<"EACCES"<<endl;
+			if (errno == EEXIST) cerr<<"EEXIST"<<endl;
+			if (errno == EINVAL) cerr<<"EINVAL"<<endl;
+			if (errno == EMFILE) cerr<<"EMFILE"<<endl;
+			if (errno == ENAMETOOLONG) cerr<<"ENAMETOOLONG"<<endl;
+			if (errno == ENFILE) cerr<<"ENFILE"<<endl;
+			if (errno == ENOENT) cerr<<"ENOENT"<<endl;
+			if (errno == ENOMEM) cerr<<"ENOMEM"<<endl;
+		    }
 		}        		
     
 		for (int i=0;i!=common::threads_number;++i) {	
 		    pthread_mutex_init (equation::f_receive_mutex+i, NULL);		
 		    sprintf(rname,"FIRE_fr%d:%d",i,pid);
 		    equation::f_receive_sem[i] = sem_open(rname, O_CREAT|O_EXCL,0666,0);
+		    if (equation::f_receive_sem[i]==SEM_FAILED) {
+			cerr<<"Cannot open semaphore with error "<<errno<<endl;
+			if (errno == EACCES) cerr<<"EACCES"<<endl;
+			if (errno == EEXIST) cerr<<"EEXIST"<<endl;
+			if (errno == EINVAL) cerr<<"EINVAL"<<endl;
+			if (errno == EMFILE) cerr<<"EMFILE"<<endl;
+			if (errno == ENAMETOOLONG) cerr<<"ENAMETOOLONG"<<endl;
+			if (errno == ENFILE) cerr<<"ENFILE"<<endl;
+			if (errno == ENOENT) cerr<<"ENOENT"<<endl;
+			if (errno == ENOMEM) cerr<<"ENOMEM"<<endl;
+		    }
 		}
 		
 		cout<<"Starting fthreads in sector "<<sector<<endl;
