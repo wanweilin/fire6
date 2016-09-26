@@ -1439,6 +1439,35 @@ int mkpath(std::string s,mode_t mode)
     return mdret;
 }
 
+
+
+
+int sem_list(int sector)
+{
+
+  FILE *fp;
+  char path[1035];
+
+  /* Open the command for reading. */
+  fp = popen("/bin/ls /dev/shm/sem.FIRE_*", "r");
+  if (fp == NULL) {
+    printf("Failed to run command\n" );
+    exit(1);
+  }
+
+  /* Read the output a line at a time - output it. */
+  while (fgets(path, sizeof(path)-1, fp) != NULL) {
+    printf("Sector %d listing opened semaphores: %s", sector, path);
+  }
+
+  /* close */
+  pclose(fp);
+
+  return 0;
+}
+
+
+
 // parses the config file and calls other parsers
 int parse_config(const char* filename,set<point,indirect_more>&points,string& output,int sector,bool force_no_send_to_parent) {
 
@@ -1633,14 +1662,14 @@ file = fopen(filename,"r");
 		int pid = (int) getpid();
 		  
             
-	    
+		sem_list(sector);
 	    
 		for (int i=0;i!=common::f_queues;++i) {	
 		    pthread_mutex_init (equation::f_submit_mutex+i, NULL);		                				
 		    sprintf(sname,"FIRE_fs%d:%d",i,pid);				
 		    equation::f_submit_sem[i] = sem_open(sname, O_CREAT|O_EXCL, 0666, 0);
 		    if (equation::f_submit_sem[i]==SEM_FAILED) {
-			cerr<<"Cannot open semaphore with error "<<errno<<endl;
+			cerr<<"Cannot open semaphore with error "<<errno<<" for pid "<<pid<<endl;
 			if (errno == EACCES) cerr<<"EACCES"<<endl;
 			if (errno == EEXIST) cerr<<"EEXIST"<<endl;
 			if (errno == EINVAL) cerr<<"EINVAL"<<endl;
@@ -1657,7 +1686,7 @@ file = fopen(filename,"r");
 		    sprintf(rname,"FIRE_fr%d:%d",i,pid);
 		    equation::f_receive_sem[i] = sem_open(rname, O_CREAT|O_EXCL,0666,0);
 		    if (equation::f_receive_sem[i]==SEM_FAILED) {
-			cerr<<"Cannot open semaphore with error "<<errno<<endl;
+			cerr<<"Cannot open semaphore with error "<<errno<<" for pid "<<pid<<endl;
 			if (errno == EACCES) cerr<<"EACCES"<<endl;
 			if (errno == EEXIST) cerr<<"EEXIST"<<endl;
 			if (errno == EINVAL) cerr<<"EINVAL"<<endl;
