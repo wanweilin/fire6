@@ -1472,7 +1472,7 @@ int sem_list(int sector)
 // parses the config file and calls other parsers
 int parse_config(const char* filename,set<point,indirect_more>&points,string& output,int sector,bool force_no_send_to_parent) {
 
-  cout<<"Starting config in sector "<<sector<<endl;
+  //cout<<"Starting config in sector "<<sector<<endl;
   
 	      if (sector==0) {
 		  common::receive_from_child = true;
@@ -1506,7 +1506,7 @@ file = fopen(filename,"r");
     fermat=common::FIRE_folder+"../extra/ferl64/fer64";
 #endif
 
-    cout<<"Parsing config in sector "<<sector<<endl;
+    //cout<<"Parsing config in sector "<<sector<<endl;
     
     while (fgets( load_string, 1000 , file )) {
         string str=load_string;
@@ -1648,7 +1648,7 @@ file = fopen(filename,"r");
 	    if (sector==0) cout<<"The database will not be locked"<<endl;
         } else        
         if (str.substr(0,6)=="#start") {
-	    cout<<"Reading #start in sector "<<sector<<endl;
+	    //cout<<"Reading #start in sector "<<sector<<endl;
             if (started) {cerr<<"extra #start directive, exiting"<<endl;return 1;}
             if(fermat=="") {cerr<<"No proper #fermat setting, exiting"<<endl;return 1;}
             if(variables=="") {cerr<<"No proper #variables setting, exiting"<<endl;return 1;}
@@ -1663,7 +1663,7 @@ file = fopen(filename,"r");
 		// however if sending parent, we are not even launching those workers
 	    }
 	    
-	    cout<<"Starting fqueues in sector "<<sector<<endl;
+	    //cout<<"Starting fqueues in sector "<<sector<<endl;
 	    
             if (((sector!=0) && (!common::send_to_parent)) || ((sector==0) && (common::receive_from_child))) {
 		
@@ -1713,7 +1713,7 @@ file = fopen(filename,"r");
 		    }
 		}
 		
-		cout<<"Starting fthreads in sector "<<sector<<endl;
+		//cout<<"Starting fthreads in sector "<<sector<<endl;
 		
 		for (int i=0;i!=common::f_number;++i) {
                     paramsF[i].fermat_number=i;
@@ -1723,7 +1723,7 @@ file = fopen(filename,"r");
 		
 	    }
 
-	   cout<<"Started fqueues in sector "<<sector<<endl;
+	  // cout<<"Started fqueues in sector "<<sector<<endl;
 	    
 	   switch (common::compressor) {
 	      case C_SNAPPY: if (sector==0) cout<<"Compressor: snappy"<<endl;
@@ -1874,7 +1874,7 @@ file = fopen(filename,"r");
 	      folder = str;
 	    }
             if (str.substr(0,8)=="#problem") {
-	      cout<<"Reading #problem in sector "<<sector<<endl;
+	      //cout<<"Reading #problem in sector "<<sector<<endl;
 	      if ((sector!=0) || (!common::remote_worker)) {
 	        // problem should be parsed even for substitutions, however coefficients should not be loaded
                 int pos=8;
