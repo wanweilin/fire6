@@ -1615,6 +1615,15 @@ file = fopen(filename,"r");
 	    common::memory_db=true;
 	    if (sector==0) cout<<"Active databases will be stored in RAM"<<endl;
         } else
+	if (str.substr(0,6)=="#clean") {
+	    if (sector==0) {
+		  cout<<"Trying to clean all FIRE semaphores"<<endl;
+		  if (system("/bin/rm -rf /dev/shm/sem.FIRE_*")==-1) {
+		      cout<<"FAILED!"<<endl;
+		      throw 1;
+		  }
+	    }
+        } else
 	if (str.substr(0,9)=="#external") {
 	    common::save_external=true;
 	    if (sector==0) cout<<"Saving external relations"<<endl;
