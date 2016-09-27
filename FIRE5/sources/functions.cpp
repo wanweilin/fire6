@@ -2582,11 +2582,11 @@ void work_with_master() {
   
   
 int pid = (int) getpid();
-char sname[20];
-char rname[20];
-sprintf(sname,"FIRE_w%d",pid);				
+char sname[128];
+char rname[128];
+sprintf(sname,"%s:FIRE_w%d",common::username,pid);				
 worker_sem = sem_open(sname, O_CREAT|O_EXCL, 0666, 0);
-sprintf(rname,"FIRE_d%d",pid);				
+sprintf(rname,"%s:FIRE_d%d",common::username,pid);				
 worker_done_sem = sem_open(rname, O_CREAT|O_EXCL, 0666, 0);
 
 
@@ -2734,11 +2734,11 @@ void Evaluate_reverse(map<unsigned short,set<vector<unsigned int> > > global_lev
 
     // semaphores, we need them in the reverse version too       
     int pid = (int) getpid();
-    char sname[20];
-    char rname[20];
-    sprintf(sname,"FIRE_w%d",pid);				
+    char sname[128];
+    char rname[128];
+    sprintf(sname,"%s:FIRE_w%d",common::username,pid);				
     worker_sem = sem_open(sname, O_CREAT|O_EXCL, 0666, 0);
-    sprintf(rname,"FIRE_d%d",pid);				
+    sprintf(rname,"%s:FIRE_d%d",common::username,pid);				
     worker_done_sem = sem_open(rname, O_CREAT|O_EXCL, 0666, 0);
 
 
@@ -3072,11 +3072,11 @@ if (common::port!=0) {
 
 
 int pid = (int) getpid();
-char sname[20];
-char rname[20];
-sprintf(sname,"FIRE_w%d",pid);				
+char sname[128];
+char rname[128];
+sprintf(sname,"%s:FIRE_w%d",common::username,pid);				
 worker_sem = sem_open(sname, O_CREAT|O_EXCL, 0666, 0);
-sprintf(rname,"FIRE_d%d",pid);				
+sprintf(rname,"%s:FIRE_d%d",common::username,pid);				
 worker_done_sem = sem_open(rname, O_CREAT|O_EXCL, 0666, 0);
 
 

@@ -22,6 +22,7 @@ bool common::all_ibps=false;
 bool common::save_external = false;
 int common::print_step = 0;
 
+char common::username[128];
 
 int common::virtual_sector=0;
 string common::path;

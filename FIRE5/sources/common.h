@@ -230,6 +230,8 @@ private:
 
     //whether not to lock the database
     static bool nolock;
+
+    static char username[128];
     
     //database handlers
     static KCDB *points[MAX_SECTORS+1];

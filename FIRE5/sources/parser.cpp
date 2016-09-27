@@ -1447,9 +1447,10 @@ int sem_list(int sector)
 
   FILE *fp;
   char path[1035];
-
+  sprintf(path,"/bin/ls /dev/shm/%s:sem.FIRE_*",common::username);
+  
   /* Open the command for reading. */
-  fp = popen("/bin/ls /dev/shm/sem.FIRE_*", "r");
+  fp = popen(path, "r");
   if (fp == NULL) {
     printf("Failed to run command\n" );
     exit(1);
@@ -1618,7 +1619,9 @@ file = fopen(filename,"r");
 	if (str.substr(0,6)=="#clean") {
 	    if (sector==0) {
 		  cout<<"Trying to clean all FIRE semaphores"<<endl;
-		  if (system("/bin/rm -rf /dev/shm/sem.FIRE_*")==-1) {
+		  char path[1035];
+		  sprintf(path,"/bin/rm -rf /dev/shm/%s:sem.FIRE_*",common::username);  
+		  if (system(path)==-1) {
 		      cout<<"FAILED!"<<endl;
 		      throw 1;
 		  }
@@ -1675,7 +1678,10 @@ file = fopen(filename,"r");
 	    
 		for (int i=0;i!=common::f_queues;++i) {	
 		    pthread_mutex_init (equation::f_submit_mutex+i, NULL);		                				
-		    sprintf(sname,"FIRE_fs%d:%d",i,pid);				
+		    sprintf(sname,"%s:FIRE_fs%d:%d",common::username,i,pid);		
+		    
+		//    cout<<sname<<endl;
+		    
 		    equation::f_submit_sem[i] = sem_open(sname, O_CREAT|O_EXCL, 0666, 0);
 		    if (equation::f_submit_sem[i]==SEM_FAILED) {
 			cerr<<"Cannot open semaphore with error "<<errno<<" for pid "<<pid<<endl;
@@ -1692,7 +1698,7 @@ file = fopen(filename,"r");
     
 		for (int i=0;i!=common::threads_number;++i) {	
 		    pthread_mutex_init (equation::f_receive_mutex+i, NULL);		
-		    sprintf(rname,"FIRE_fr%d:%d",i,pid);
+		    sprintf(rname,"%s:FIRE_fr%d:%d",common::username,i,pid);
 		    equation::f_receive_sem[i] = sem_open(rname, O_CREAT|O_EXCL,0666,0);
 		    if (equation::f_receive_sem[i]==SEM_FAILED) {
 			cerr<<"Cannot open semaphore with error "<<errno<<" for pid "<<pid<<endl;

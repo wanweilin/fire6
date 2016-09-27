@@ -39,6 +39,9 @@ int main(int argc, char *argv[])
     string srun=(string)argv[0];
     srun = srun.substr(0,srun.length()-6);  // this is important, there's the length of program name here!
 
+    getlogin_r(common::username, 128);
+    
+    
     if (srun[0]=='/') {  // running with full path
       common::FIRE_folder=srun;
     }  else  { //relative path, using current dir
@@ -143,11 +146,11 @@ int main(int argc, char *argv[])
 	    
 
     for (int i=0;i!=common::f_queues;++i) {
-	sprintf(sname,"FIRE_fs%d:%d",i,pid);
+	sprintf(sname,"%s:FIRE_fs%d:%d",common::username,i,pid);
 	sem_unlink(sname);      
     }
     for (int i=0;i!=common::threads_number;++i) {
-	sprintf(rname,"FIRE_fr%d:%d",i,pid);
+	sprintf(rname,"%s:FIRE_fr%d:%d",common::username,i,pid);
 	sem_unlink(rname);      
     }
   }
