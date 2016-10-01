@@ -1,15 +1,15 @@
 #include "common.h"
 
 /* common.h by Alexander Smirnov
- * This file is a part of the FIRE package
- * It contains the initializations of static variables in the common class
- * and a number of general functions used in other parts of the program
- */
+* This file is a part of the FIRE package
+* It contains the initializations of static variables in the common class
+* and a number of general functions used in other parts of the program
+*/
 
 
-/* initializations of static variables 
- * refer to common.h for details
- */
+/* initializations of static variables
+* refer to common.h for details
+*/
 
 
 bool common::reverse = false;
@@ -42,8 +42,8 @@ FILE* common::child_stream_from_child;
 FILE* common::child_stream_to_child;
 bool common::receive_from_child=false;
 bool common::send_to_parent=false;
-    
-unsigned short common::port = 8080; 
+
+unsigned short common::port = 8080;
 
 bool common::remote_worker = false;
 
@@ -61,10 +61,10 @@ uint64_t common::c_time;
 uint64_t common::thread_time;
 int common::current_level=0;
 
-    unsigned long common::eqs_total=0;
-    unsigned long common::eqs_cur=0;
-    unsigned long common::eqs_max=0;
-    int common::msiz=26;
+unsigned long common::eqs_total=0;
+unsigned long common::eqs_cur=0;
+unsigned long common::eqs_max=0;
+int common::msiz=26;
 
 unsigned short common::global_pn=0;
 int common::threads_number=0;
@@ -138,49 +138,49 @@ vector<unsigned int> level(const vector<t_index>& v){
 
 // output routines for vectors and double vectors
 void print_vector(const vector<unsigned int>& v) {
- vector<unsigned int>::const_iterator it = v.begin();
-              cout<<"{" <<(int)(*it);
-              for (it++;it != v.end();it++) cout << "," << (int)(*it);
-             cout << "}";
+    vector<unsigned int>::const_iterator it = v.begin();
+    cout<<"{" <<(int)(*it);
+    for (it++;it != v.end();it++) cout << "," << (int)(*it);
+    cout << "}";
 
 }
 
 void print_vector(const vector<t_index>& v) {
- vector<t_index>::const_iterator it = v.begin();
-              cout<<"{" <<(int)(*it);
-              for (it++;it != v.end();it++) cout << "," << (int)(*it);
-             cout << "}";
+    vector<t_index>::const_iterator it = v.begin();
+    cout<<"{" <<(int)(*it);
+    for (it++;it != v.end();it++) cout << "," << (int)(*it);
+    cout << "}";
 
 }
 
 void print_2vector(const vector<vector<t_index> >& v) {
- vector<vector<t_index> >::const_iterator it = v.begin();
-              cout<<"{";print_vector(*it);
-              for (it++;it != v.end();it++) {cout << ","<<endl; print_vector(*it);};
-             cout << "}";
+    vector<vector<t_index> >::const_iterator it = v.begin();
+    cout<<"{";print_vector(*it);
+    for (it++;it != v.end();it++) {cout << ","<<endl; print_vector(*it);};
+    cout << "}";
 
 }
 
 // symmetry orbit of a point
 void Orbit(const vector<t_index>& v,vector<vector<t_index> >& orbit,vector<vector<vector<t_index> > >& sym) {
-    
-	    for(vector<vector<vector<t_index> > >::iterator itr=sym.begin();itr!=sym.end();++itr) {
-            
-                if ((*itr).size()==4) {
-                    vector<t_index>& restrictions=(*itr)[2];
-                    for (int i=0;i!=v.size();++i) {
-                            if ((restrictions[i]==1) && (v[i]<=0)) continue;
-                            if ((restrictions[i]==-1) && (v[i]>0)) continue;
-                    }
-                }
-                vector<t_index>& permutation=(*itr)[0];
-                vector<t_index> result;
-                for (int i=0;i!=v.size();++i) {result.push_back(v[permutation[i]-1]);}
-                bool to_add=true;
-                for (int i=(*((*itr).rbegin()))[0];i!=result.size();++i) if(result[i]>0)  to_add=false;
 
-                if (to_add) orbit.push_back(result);
+    for(vector<vector<vector<t_index> > >::iterator itr=sym.begin();itr!=sym.end();++itr) {
+
+        if ((*itr).size()==4) {
+            vector<t_index>& restrictions=(*itr)[2];
+            for (int i=0;i!=v.size();++i) {
+                if ((restrictions[i]==1) && (v[i]<=0)) continue;
+                if ((restrictions[i]==-1) && (v[i]>0)) continue;
             }
+        }
+        vector<t_index>& permutation=(*itr)[0];
+        vector<t_index> result;
+        for (int i=0;i!=v.size();++i) {result.push_back(v[permutation[i]-1]);}
+        bool to_add=true;
+        for (int i=(*((*itr).rbegin()))[0];i!=result.size();++i) if(result[i]>0)  to_add=false;
+
+        if (to_add) orbit.push_back(result);
+    }
 }
 
 
@@ -313,123 +313,123 @@ void clear_database(int number) {
 bool database_exists(int number) {
     string name = common::path+int2string(number);
     if (common::memory_db) {
-      name+=".tmp";
+        name+=".tmp";
     } else {
-      name+=".kch";
+        name+=".kch";
     }
-    
+
     return ( access( name.c_str(), F_OK ) != -1 );
-  
+
 }
 
 // open a database (either on disk, or in RAM)
 void open_database(KCDB** db,int msiz,int number,bool reorganize) {
-    
-      common::buckets_full[number]=pow(2.0,common::buckets[number]);
-      if (common::memory_db) common::buckets_full[number]*=2;  //we need less buckets for memory_db
-      
-        
-        *db=kcdbnew();
-        kyotocabinet::PolyDB* pdb = (kyotocabinet::PolyDB*)*db;
 
-	int flags = KCOWRITER | KCOCREATE;
-      
-	if (reorganize) flags|= KCOREORGANIZE;
-	
-	if (common::nolock) flags |= KCONOLOCK;
-		
-	if (number==0) {
-	    cout<<"We should not be opening database 0 here!"<<endl;
-	    throw 1;
-	 }
-	 
-	
-// no preprocessor instructions for zlib and lzo since it will be compiled properly anyway
-// we do not allow the options at parser level
-	
-	if (common::memory_db) {
-	    kyotocabinet::CacheDB* ldb=new kyotocabinet::CacheDB();
-	    ldb->tune_buckets((long long int)pow(2.0,common::buckets[number]));
-	    if (common::compressor!=C_NONE) ldb->tune_options(kyotocabinet::HashDB::TLINEAR | kyotocabinet::HashDB::TCOMPRESS);
-	    switch (common::compressor) {
-	      case C_SNAPPY:
-#ifdef WITH_SNAPPY
-		ldb->tune_compressor(new SnappyCompressor());
-#endif		
-		break;
-	      case C_ZLIB:
-		ldb->tune_compressor(new kyotocabinet::ZLIBCompressor<kyotocabinet::ZLIB::RAW>);
-		break;
-	      case C_LZO:
-		ldb->tune_compressor(new kyotocabinet::LZOCompressor<kyotocabinet::LZO::RAW>);
-		break;
-	      case C_LZ4:
-		ldb->tune_compressor(new LZ4Compressor);
-		break;	      
-	      case C_LZ4HC:
-		ldb->tune_compressor(new LZ4HCCompressor);
-		break;	      
-	      case C_NONE:
-		;
-	    }
+    common::buckets_full[number]=pow(2.0,common::buckets[number]);
+    if (common::memory_db) common::buckets_full[number]*=2;  //we need less buckets for memory_db
 
-	    if (!ldb->open("*",KCOWRITER | KCOCREATE)) {
-	      cerr<<"Error opening database, exiting"<<endl;
-	      throw 1;
-	    }
-	    pdb->type_=kyotocabinet::BasicDB::TYPECACHE;
-	    pdb->db_=(kyotocabinet::BasicDB*)ldb;
-	    kcdbloadsnap(*db,(common::path+int2string(number)+".tmp").c_str());    
-        } else  {
-            kyotocabinet::HashDB* ldb=new kyotocabinet::HashDB();
-            ldb->tune_buckets((long long int)pow(2.0,common::buckets[number]));
-            ldb->tune_defrag(1);
-            ldb->tune_fbp(10);
-            ldb->tune_alignment(8);
-            ldb->tune_map((long long int)pow(2.0,msiz));
-            if (common::compressor!=C_NONE) ldb->tune_options(kyotocabinet::HashDB::TLINEAR | kyotocabinet::HashDB::TCOMPRESS);
-	    switch (common::compressor) {
-	      case C_SNAPPY:
-#ifdef WITH_SNAPPY
-		ldb->tune_compressor(new SnappyCompressor());
-#endif
-		break;
-	      case C_ZLIB:
-		ldb->tune_compressor(new kyotocabinet::ZLIBCompressor<kyotocabinet::ZLIB::RAW>);
-		break;
-	      case C_LZO:
-		ldb->tune_compressor(new kyotocabinet::LZOCompressor<kyotocabinet::LZO::RAW>);
-		break;
-	      case C_LZ4:
-		ldb->tune_compressor(new LZ4Compressor);
-		break;	      
-	      case C_LZ4HC:
-		ldb->tune_compressor(new LZ4HCCompressor);
-		break;	      
-	      case C_NONE:
-		;
-	    }
-            if (!ldb->open((common::path+int2string(number)+".kch").c_str(),flags)) {	      
-                cerr<<"Error opening database ("<<ldb->error().message()<<"), exiting"<<endl;
-                throw 1;
-            }
-            pdb->type_=kyotocabinet::BasicDB::TYPEHASH;
-            pdb->db_=(kyotocabinet::BasicDB*)ldb;
+
+    *db=kcdbnew();
+    kyotocabinet::PolyDB* pdb = (kyotocabinet::PolyDB*)*db;
+
+    int flags = KCOWRITER | KCOCREATE;
+
+    if (reorganize) flags|= KCOREORGANIZE;
+
+    if (common::nolock) flags |= KCONOLOCK;
+
+    if (number==0) {
+        cout<<"We should not be opening database 0 here!"<<endl;
+        throw 1;
+    }
+
+
+    // no preprocessor instructions for zlib and lzo since it will be compiled properly anyway
+    // we do not allow the options at parser level
+
+    if (common::memory_db) {
+        kyotocabinet::CacheDB* ldb=new kyotocabinet::CacheDB();
+        ldb->tune_buckets((long long int)pow(2.0,common::buckets[number]));
+        if (common::compressor!=C_NONE) ldb->tune_options(kyotocabinet::HashDB::TLINEAR | kyotocabinet::HashDB::TCOMPRESS);
+        switch (common::compressor) {
+            case C_SNAPPY:
+            #ifdef WITH_SNAPPY
+            ldb->tune_compressor(new SnappyCompressor());
+            #endif
+            break;
+            case C_ZLIB:
+            ldb->tune_compressor(new kyotocabinet::ZLIBCompressor<kyotocabinet::ZLIB::RAW>);
+            break;
+            case C_LZO:
+            ldb->tune_compressor(new kyotocabinet::LZOCompressor<kyotocabinet::LZO::RAW>);
+            break;
+            case C_LZ4:
+            ldb->tune_compressor(new LZ4Compressor);
+            break;
+            case C_LZ4HC:
+            ldb->tune_compressor(new LZ4HCCompressor);
+            break;
+            case C_NONE:
+            ;
         }
-     
+
+        if (!ldb->open("*",KCOWRITER | KCOCREATE)) {
+            cerr<<"Error opening database, exiting"<<endl;
+            throw 1;
+        }
+        pdb->type_=kyotocabinet::BasicDB::TYPECACHE;
+        pdb->db_=(kyotocabinet::BasicDB*)ldb;
+        kcdbloadsnap(*db,(common::path+int2string(number)+".tmp").c_str());
+    } else  {
+        kyotocabinet::HashDB* ldb=new kyotocabinet::HashDB();
+        ldb->tune_buckets((long long int)pow(2.0,common::buckets[number]));
+        ldb->tune_defrag(1);
+        ldb->tune_fbp(10);
+        ldb->tune_alignment(8);
+        ldb->tune_map((long long int)pow(2.0,msiz));
+        if (common::compressor!=C_NONE) ldb->tune_options(kyotocabinet::HashDB::TLINEAR | kyotocabinet::HashDB::TCOMPRESS);
+        switch (common::compressor) {
+            case C_SNAPPY:
+            #ifdef WITH_SNAPPY
+            ldb->tune_compressor(new SnappyCompressor());
+            #endif
+            break;
+            case C_ZLIB:
+            ldb->tune_compressor(new kyotocabinet::ZLIBCompressor<kyotocabinet::ZLIB::RAW>);
+            break;
+            case C_LZO:
+            ldb->tune_compressor(new kyotocabinet::LZOCompressor<kyotocabinet::LZO::RAW>);
+            break;
+            case C_LZ4:
+            ldb->tune_compressor(new LZ4Compressor);
+            break;
+            case C_LZ4HC:
+            ldb->tune_compressor(new LZ4HCCompressor);
+            break;
+            case C_NONE:
+            ;
+        }
+        if (!ldb->open((common::path+int2string(number)+".kch").c_str(),flags)) {
+            cerr<<"Error opening database ("<<ldb->error().message()<<"), exiting"<<endl;
+            throw 1;
+        }
+        pdb->type_=kyotocabinet::BasicDB::TYPEHASH;
+        pdb->db_=(kyotocabinet::BasicDB*)ldb;
+    }
+
     common::entries[number]=kcdbcount(*db);
 
     if (2*common::entries[number]>common::buckets_full[number]) {
-	//cout<<"IMMIDIATE REOPEN!!!!!!!!"<<endl;
+        //cout<<"IMMIDIATE REOPEN!!!!!!!!"<<endl;
         while (2*common::entries[number]>common::buckets_full[number]) {
-                common::buckets[number]++;
-		common::buckets_full[number]*=2;
-	}
-	
-	reopen_database(db,msiz,number);
-   }
-    
-    
+            common::buckets[number]++;
+            common::buckets_full[number]*=2;
+        }
+
+        reopen_database(db,msiz,number);
+    }
+
+
 }
 
 // an instruction to the operating system to stop caching the file
@@ -440,19 +440,19 @@ void file_not_needed(string path) {
         cout<<"File open error";
         throw 1;
     }
-#ifdef F_FULLFSYNC
-// OS X 
-  fcntl(fd, F_FULLFSYNC);
-#else  
-  fdatasync(fd);
-#endif
+    #ifdef F_FULLFSYNC
+    // OS X
+    fcntl(fd, F_FULLFSYNC);
+    #else
+    fdatasync(fd);
+    #endif
 
-#ifndef POSIX_FADV_DONTNEED
-  fcntl(fd, F_NOCACHE, 1);
-#else
-  // the preferred old way
-  posix_fadvise64(fd, 0,0,POSIX_FADV_DONTNEED);
-#endif
+    #ifndef POSIX_FADV_DONTNEED
+    fcntl(fd, F_NOCACHE, 1);
+    #else
+    // the preferred old way
+    posix_fadvise64(fd, 0,0,POSIX_FADV_DONTNEED);
+    #endif
     close(fd);
 }
 
@@ -472,8 +472,8 @@ void reopen_database(KCDB** db,int msiz,int number) {
 // close database by number
 void close_database(KCDB** db,int number) {
     if (common::memory_db) {
-      kcdbdumpsnap(*db,(common::path+int2string(number)+".tmp").c_str());
-      file_not_needed((common::path+int2string(number)+".tmp").c_str());
+        kcdbdumpsnap(*db,(common::path+int2string(number)+".tmp").c_str());
+        file_not_needed((common::path+int2string(number)+".tmp").c_str());
     }
     kcdbclose(*db);
     kcdbdel(*db);
@@ -503,40 +503,40 @@ string int2string(int i) {
 
 
 void read_from_stream(char** buf, int* buf_size, FILE* stream_from_child) {
-		    char* pos = *buf;
-		    int read = 0;
-		    int rem_size = *buf_size;
-		    while (true) {
-		      pos[rem_size-2] = '\r'; // just to check whether it will be overwritten		      
-		      char* temp = fgets(pos, rem_size, stream_from_child);
-		      if (ferror(stream_from_child)) {
-			cerr<<"Error reading from stream"<<endl;
-			throw 1;
-		      }
-		      if (feof(stream_from_child)) return;
-		      if (pos[rem_size-2] == '\r') return; // we did not overwrite the prelast symbol, so we are done with reading the new line
-		      // if we are here, this means that the prelast symbol was overwritten
-		      if (pos[rem_size-2] == '\n') return; // '\n' is the last symbol of what we've been sending
-		      if (pos[rem_size-2] == '\0') return; // prelast overwritten with end
-		      *buf_size = (*buf_size)*2;
-		      *buf = (char*) realloc((void*)*buf,*buf_size);
-		      read += (rem_size-1);
-		      rem_size = (*buf_size)-read;
-		      pos = (*buf)+read;		      
-		    }   
-  
-  
+    char* pos = *buf;
+    int read = 0;
+    int rem_size = *buf_size;
+    while (true) {
+        pos[rem_size-2] = '\r'; // just to check whether it will be overwritten
+        char* temp = fgets(pos, rem_size, stream_from_child);
+        if (ferror(stream_from_child)) {
+            cerr<<"Error reading from stream"<<endl;
+            throw 1;
+        }
+        if (feof(stream_from_child)) return;
+        if (pos[rem_size-2] == '\r') return; // we did not overwrite the prelast symbol, so we are done with reading the new line
+        // if we are here, this means that the prelast symbol was overwritten
+        if (pos[rem_size-2] == '\n') return; // '\n' is the last symbol of what we've been sending
+        if (pos[rem_size-2] == '\0') return; // prelast overwritten with end
+        *buf_size = (*buf_size)*2;
+        *buf = (char*) realloc((void*)*buf,*buf_size);
+        read += (rem_size-1);
+        rem_size = (*buf_size)-read;
+        pos = (*buf)+read;
+    }
+
+
 }
 
 
 void copy_database(unsigned short number,bool from_storage) {
-		    string name = int2string(number)+"." + (common::memory_db ? "tmp" : "kch");		    		    
-		    cout<<"Copying file "<<name<<" "<<(from_storage ? "from" : "to") <<" storage"<<endl;		    
-		    ifstream  src(((from_storage ? common::cpath : common::path)+name).c_str(), ios::binary);
-		    ofstream  dst(((from_storage ? common::path : common::cpath)+name).c_str(),   ios::binary);
-		    dst << src.rdbuf();
-		    src.close();
-		    dst.close();
-		    file_not_needed(common::path+name);
-		    file_not_needed(common::cpath+name);  
+    string name = int2string(number)+"." + (common::memory_db ? "tmp" : "kch");
+    cout<<"Copying file "<<name<<" "<<(from_storage ? "from" : "to") <<" storage"<<endl;
+    ifstream  src(((from_storage ? common::cpath : common::path)+name).c_str(), ios::binary);
+    ofstream  dst(((from_storage ? common::path : common::cpath)+name).c_str(),   ios::binary);
+    dst << src.rdbuf();
+    src.close();
+    dst.close();
+    file_not_needed(common::path+name);
+    file_not_needed(common::cpath+name);
 }
