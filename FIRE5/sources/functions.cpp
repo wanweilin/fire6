@@ -1779,8 +1779,9 @@ void Laporta_reverse(unsigned short thread_number,unsigned short ssector_number)
                             cout<<"("<<pos<<","<<neg<<")"<<"| ";
                         };
                         cout<<endl;
-                        p_set(after,s,m,2*sector_level);
                         */
+                        p_set(after,s,m,2*sector_level);
+
                     } else if ((common::save_external) && (after!=point())) {
                         cout<<"External relation in sector "<<ssector_number<<endl;
                         int pos = 0;
