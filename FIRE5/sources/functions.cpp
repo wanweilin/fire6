@@ -616,7 +616,7 @@ void generate_ibps(point& p,const unsigned int pos,const unsigned int neg,vector
     vector<t_index> Sector=local_sectors->second[p.s_number()];
     set<point> s=level_points(p,pos,neg);
     if (neg==1) {
-        set<point> s2=level_points(p,pos,0);
+        set<point> s2=level_points(p,pos+1,0);
         for(set<point>::iterator itr=s2.begin();itr!=s2.end();++itr) s.insert(*itr);
     }
     if (pos==1) {
@@ -625,6 +625,8 @@ void generate_ibps(point& p,const unsigned int pos,const unsigned int neg,vector
     }
     if ((neg==1) && (pos==1)) {
         set<point> s2=level_points(p,0,0);
+        for(set<point>::iterator itr=s2.begin();itr!=s2.end();++itr) s.insert(*itr);
+        s2=level_points(p,1,0);
         for(set<point>::iterator itr=s2.begin();itr!=s2.end();++itr) s.insert(*itr);
     }
 
@@ -3265,7 +3267,7 @@ void Evaluate() {
                 set<unsigned short> sector_set_this_level;
                 set<unsigned short>::iterator sector_set_this_level_itr;
 
-                
+
 
 
                 for (int i=common::abs_min_sector;i!=common::max_sector+1;i++) {
