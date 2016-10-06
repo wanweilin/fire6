@@ -48,9 +48,9 @@ If[Not[ValueQ[ReductionOutput]],
 
 If[Not[ValueQ[RelationOutput]],
   RelationOutput=False;
-];  
- 
-If[Not[ValueQ[DatabaseDebug]], 
+];
+
+If[Not[ValueQ[DatabaseDebug]],
   DatabaseDebug=False;
 ];
 
@@ -151,13 +151,13 @@ SaveTables;LoadTables;SaveData;DumpSaveData;LoadData;
 IBPSector;
 
 {ProblemNumber,ExampleDimension, SBasis0L, SBasis0D, SBasis0C, SBasisL, SBasisD,
-          SBasisA, SBasisH, SBasisO, SBasisC, SBasisS, SBasisR, 
+          SBasisA, SBasisH, SBasisO, SBasisC, SBasisS, SBasisR,
             SBasisRL, SBasisM, Burning, MaxDimension, SectorNumber, MaxRegion,
           RealRegion,RealSectors,RealSector2Number,Number2RealSector,HPI,SBasisN,LRules};
 
-FEval;FInit;    
+FEval;FInit;
 QOpen;QClose;QGet;QPut;QSafeGet;QList;QRemove;
-          
+
 Begin["FIRE`"];
 
 
@@ -211,7 +211,7 @@ StartFermat[]:=Module[{temp}, (*starts the fermat program*)
 ]
 
 CodeInfo[]:=Module[{temp}, (*just some usefull output*)
-    Print["FIRE, version 5.5.dev"];
+    Print["FIRE, version 5.6.dev"];
     Print["DatabaseUsage: ",DatabaseUsage];
     If[DatabaseUsage>0,
         Print["Path to QLink: ",QLinkPath];
@@ -221,7 +221,7 @@ CodeInfo[]:=Module[{temp}, (*just some usefull output*)
     If[UsingFermat,
         Print["Path to FLink: ",FLinkPath];
         Print["Path to Fermat: ",FermatPath];
-    ];    
+    ];
 ]
 
 CodeInfo[] (*and we run it when loading the code*)
@@ -267,7 +267,7 @@ DataConnectionInitialize[]:=Module[{temp}, (*opens the database and starts Ferma
         RemoveDatabase[DataPathII];
         RemoveDatabase[DataPathNN];
         RemoveDatabase[DataPathIN];
-        RemoveDatabase[DataPathD];        
+        RemoveDatabase[DataPathD];
         If[QSetBucketSize[BucketSize],
             Print["You are using the new version of QLink, that's nice!"];
             Print["Bucket size set to 2^",BucketSize];
@@ -275,17 +275,17 @@ DataConnectionInitialize[]:=Module[{temp}, (*opens the database and starts Ferma
                 Print["QLink will use ",Round[(If[DatabaseUsage<=2,DatabaseUsage,DatabaseUsage+1]*8*(2^BucketSize))/(2^20)]," MB of RAM"];
             ];
         ];
-        If[DatabaseUsage===0,Return[True]]; 
+        If[DatabaseUsage===0,Return[True]];
         If[Not[QOpen[DataPathC]],
             Print["Failed to open the database"];
             Return[False]
         ];
-        If[DatabaseUsage===1,Return[True]];        
+        If[DatabaseUsage===1,Return[True]];
         If[Not[QOpen[DataPathIN]],
             Print["Failed to open the database"];
             Return[False]
-        ];        
-        If[DatabaseUsage===2,Return[True]];        
+        ];
+        If[DatabaseUsage===2,Return[True]];
         If[Not[QOpen[DataPathII]],
             Print["Failed to open the database"];
             Return[False]
@@ -294,7 +294,7 @@ DataConnectionInitialize[]:=Module[{temp}, (*opens the database and starts Ferma
             Print["Failed to open the database"];
             Return[False]
         ];
-        If[DatabaseUsage===3,Return[True]];        
+        If[DatabaseUsage===3,Return[True]];
         RemoveDatabase[DataPathD];
         If[Not[QOpen[DataPathD]],
             Print["Failed to open the database"];
@@ -318,8 +318,8 @@ SetDatabaseUsage[NewDatabaseUsage_]:=Module[{temp},
             If[QSetBucketSize[BucketSize],
                 Print["You are using the new version of QLink, that's nice!"];
                 Print["Bucket size set to 2^",BucketSize];
-            ];            
-        ];      
+            ];
+        ];
         If[And[DatabaseUsage===0,DatabaseUsage<NewDatabaseUsage],
             If[Not[QOpen[DataPathC]],
                 Print["Failed to open the database"];
@@ -329,7 +329,7 @@ SetDatabaseUsage[NewDatabaseUsage_]:=Module[{temp},
             QPut[DataPathC,MyToString[##[[1]]],MyToString[TableC[##[[1]]],InputForm]]&/@temp;
             Clear[TableC];
             DatabaseUsage++;
-        ]; 
+        ];
         If[And[DatabaseUsage===1,DatabaseUsage<NewDatabaseUsage],
             If[Not[QOpen[DataPathIN]],
                 Print["Failed to open the database"];
@@ -339,7 +339,7 @@ SetDatabaseUsage[NewDatabaseUsage_]:=Module[{temp},
             QPut[DataPathIN,MyToString[##[[1]]],MyToString[IntegralNumber[##[[1]]],InputForm]]&/@temp;
             Clear[IntegralNumber];
             DatabaseUsage++;
-        ];    
+        ];
         If[And[DatabaseUsage===2,DatabaseUsage<NewDatabaseUsage],
             If[Not[QOpen[DataPathII]],
                 Print["Failed to open the database"];
@@ -356,7 +356,7 @@ SetDatabaseUsage[NewDatabaseUsage_]:=Module[{temp},
             QPut[DataPathNN,##[[1]],ToString[NN[##[[1]]]]]&/@temp;
             Clear[NN];
             DatabaseUsage++;
-        ];    
+        ];
         If[And[DatabaseUsage===3,DatabaseUsage<NewDatabaseUsage],
             If[Not[QOpen[DataPathD]],
                 Print["Failed to open the database"];
@@ -366,7 +366,7 @@ SetDatabaseUsage[NewDatabaseUsage_]:=Module[{temp},
             QPut[DataPathD,MyToString[##[[1]]],MyToString[TableD[##[[1]]],InputForm]]&/@temp;
             Clear[TableD];
             DatabaseUsage++;
-        ];    
+        ];
     ][[1]]," seconds"]];
     Return[True];
 ]
@@ -381,13 +381,13 @@ If[Head[LastMemoryInfo]===Symbol,LastMemoryInfo=MemoryInfo*1000000];
     ];
     While[And[MemoryInUse[]>=MemoryLimit*1000000,DatabaseUsage<4],
         temp=SetDatabaseUsage[DatabaseUsage+1];
-        MyClearCache[];    
+        MyClearCache[];
         If[temp,
             Print["DatabaseUsage increased to ",DatabaseUsage];
             If[MemoryInUse[]>=1000000,
                 Print["MEMORY INFORMATION: ",Floor[MemoryInUse[]/1000000]," MEGABYTES USED"];
             ];
-            LastMemoryInfo=(Floor[MemoryInUse[]/(1000000*MemoryInfo)]+1)*1000000*MemoryInfo;            
+            LastMemoryInfo=(Floor[MemoryInUse[]/(1000000*MemoryInfo)]+1)*1000000*MemoryInfo;
         ,
             Print["FAILED TO INCREASE DATABASE USAGE, MEMORY LIMIT SET TO INFINITY"];
             MemoryLimit=Infinity;
@@ -448,18 +448,18 @@ MultiMore[pn_,x_, y_]:=Module[{xx,yy},
 
 
 UseSymmetry[x_, y_] := Module[{result},
-    
+
         result=Table[y[[x[[here]]]], {here, 1, Length[x]}];
-    
+
     result
 ]
 SatisfiesCondition[x_,y_]:=Module[{result},
-    
+
     result=And@@Table[If[y[[ii]]===0,True,If[y[[ii]]>0,x[[ii]]>0,x[[ii]]<=0]],{ii,Length[x]}];
-    
+
     result
     ]
-    
+
 
 DoubleOrbit[xx_] := Module[{result},
         result=If[SatisfiesCondition[xx[[2]],##[[3]]],
@@ -538,7 +538,7 @@ SetNN[x_,y_]:=Module[{temp},
 ]
 
 
-MakeMaster[x_,n_]:=Module[{x2,s,temp}, 
+MakeMaster[x_,n_]:=Module[{x2,s,temp},
     InitializeValues[];
     x2={x[[1]],NewSPoint[x[[1]],x[[2]]]};
     s=ToString[x2,InputForm];
@@ -613,15 +613,15 @@ ClearTables[]:=Module[{temp}, (*how did you guess? it clears the tables!*)
             RemoveDatabase[DataPathIN];
             QOpen[DataPathIN];
             If[DatabaseUsage>2,
-                QClose[DataPathII];                        
+                QClose[DataPathII];
                 QClose[DataPathNN];
                 RemoveDatabase[DataPathII];
                 RemoveDatabase[DataPathNN];
                 QOpen[DataPathII];
                 QOpen[DataPathNN];
                 If[DatabaseUsage>3,
-                    QClose[DataPathD];        
-                    RemoveDatabase[DataPathD];        
+                    QClose[DataPathD];
+                    RemoveDatabase[DataPathD];
                     QOpen[DataPathD];
                 ]
             ]
@@ -702,7 +702,7 @@ GetTableD[x_]:=Module[{temp}, (*inverse to SetTableC*)
         ,
         temp=TableD[x]
     ];
-    temp    
+    temp
 ]
 
 GetTableC[x_]:=Module[{temp}, (*inverse to SetTableC*)
@@ -756,7 +756,7 @@ If[Not[Length[z]===Length[zz]],Print["!"]];*)
 MakeTable2[y_,z_]:=Module[{i,zn,zp}, (*a complicated version of
                             MakeTable that also performs
                             tail-masking*)
-                            
+
     If[And[Length[z]>0,HigherNumber[HighestNumber[z],y]],Print[II[y]];Print[II/@z];Abort[]];
 MemoryTest[];
     zn=Select[z,(Not[SameSector[##,y]]) &];
@@ -980,10 +980,10 @@ LOrdering[sector_] := Module[{temp, n,i,lpos,neg,zzz},
    temp = Prepend[Drop[DiagonalMatrix[sector], -1], Table[1, {n}]];
    ,
    temp = {Table[1, {n}], If[## === 1, 0, 1] & /@ sector};
- (*  temp = 
-    Join[temp, 
-     Delete[Delete[DiagonalMatrix[sector], 
-       Last[Position[sector, -1]][[1]] 1], 
+ (*  temp =
+    Join[temp,
+     Delete[Delete[DiagonalMatrix[sector],
+       Last[Position[sector, -1]][[1]] 1],
       Last[Position[sector, 1]][[1]]]];*)
 
 
@@ -1004,7 +1004,7 @@ LOrdering[sector_] := Module[{temp, n,i,lpos,neg,zzz},
 	]
 
      ]
-  
+
    ];
   (*(## - Min @@ Join[##, 0]) & /@ temp*)
   (*temp*)
@@ -1031,7 +1031,7 @@ R2HO[last_,xx_, n_] := Module[{temp1, temp2,temp3,x},
     If[last>0,temp3={Delta[last,n]},temp3={}];
     Join[temp1, temp2,temp3]
     ]
-    
+
 R3HO[last_,xx_, n_] := Module[{temp1, temp2,temp3,temp4,temp5,x,y},
     x=Complement[xx,{last}];
     y=Complement[Range[n],{last}];
@@ -1054,16 +1054,16 @@ R3HO[last_,xx_, n_] := Module[{temp1, temp2,temp3,temp4,temp5,x,y},
     ,
         temp3 = {}
     ];
-    If[Length[x]<Length[y],    
+    If[Length[x]<Length[y],
         temp4 = RHO[Length[y] - Length[x]];
         temp4 = Drop[(PutAtPositions[Complement[y, x], ##, n]) & /@ temp4,1];
     ,
         temp4 = {}
-    ];    
+    ];
     If[last>0,temp5={Delta[last,n]},temp5={}];
     Join[temp1, temp3,temp4,temp5]
-]    
-    
+]
+
 
 (*the orderings have been described*)
 (*-----------------------------------------------------------------------*)
@@ -1080,17 +1080,17 @@ HigherPair[xx_,yy_]:=Module[{temp,xs,ys,i,xd,yd,x,y,pn,totaltemp},
     If[xx[[1]]>yy[[1]],Return[False]];
     pn=xx[[1]];
     x=xx[[2]];
-    y=yy[[2]];    
+    y=yy[[2]];
     If[x==y,Return[True]];
-    
+
     If[Head[ExampleDimension[pn]]===ExampleDimension,
 	For[i=1,i<=Length[x],i++,
 	  If[x[[i]]<y[[i]],Return[True]];
 	  If[x[[i]]>y[[i]],Return[False]];
 	];
     ];
-    
-    
+
+
         (*finding sectors*)
     xs=SSector[pn,x];
     ys=SSector[pn,y];
@@ -1176,10 +1176,10 @@ HigherPair[xx_,yy_]:=Module[{temp,xs,ys,i,xd,yd,x,y,pn,totaltemp},
             integrals in a right direction*)
         If[And[SBasisL[pn,xs]==0,SBasisL[pn,ys]>0],Return[True]];
         If[And[SBasisL[pn,xs]>0,SBasisL[pn,ys]==0],Return[False]];
-            (*same for new type bases*)                 
+            (*same for new type bases*)
         If[And[Head[SBasisN[pn,xs]]===SBasisN,Head[SBasisN[pn,ys]]=!=SBasisN],Return[True]];
         If[And[Head[SBasisN[pn,xs]]=!=SBasisN,Head[SBasisN[pn,ys]]===SBasisN],Return[False]];
-            (*the same goes for rules in sectors*)                   
+            (*the same goes for rules in sectors*)
         rho=HOR[Length[x]];
             (*and if nothing is left, we compare the sector by a
             total ordering*)
@@ -1257,8 +1257,8 @@ F[number_,x_,PrintNumberQ_] := Module[{xx,list,temp},
     If[INTERNALERROR,Abort[]];
     CheckAbort[
     xx={number,x};
-    If[Head[GetTableD[ObtainNN[xx]]]===TableD,Print["EVALUATING ",xx]];         
-    If[Done[ObtainNN[xx]],Return[Answer[ObtainNN[xx],PrintNumberQ]]];        
+    If[Head[GetTableD[ObtainNN[xx]]]===TableD,Print["EVALUATING ",xx]];
+    If[Done[ObtainNN[xx]],Return[Answer[ObtainNN[xx],PrintNumberQ]]];
     (*For[i=1,i<=RealSectors,i++,ELLength[i]=0];*)
     Clear[ELLength];
     temp = Transpose[{Range[RealSectors], Table[0, {RealSectors}]}];
@@ -1297,7 +1297,7 @@ EvaluateAndSave[list_,file_] := Module[{xx},
     BackList=Sort[BackList,HigherNumber];
         timecounter=MyTimeUsed[]-timecounter;
     If[Length[BackList]>1,Print["SORTING THE LIST OF ",Length[BackList]," INTEGRALS: ",timecounter," seconds."]];
-    
+
     If[QuitAfterSorting === 1,
         AbortFromQuitAfterSorting = True;
         Abort[];
@@ -1307,7 +1307,7 @@ EvaluateAndSave[list_,file_] := Module[{xx},
         Quit[];
     ];
 
-    
+
         timecounter=MyTimeUsed[];
     Substitute[BackList,False];
         timecounter=MyTimeUsed[]-timecounter;
@@ -1375,7 +1375,7 @@ BackListAdd[x_]:=Module[{temp}, (*run by EvaluateList or
 ]
 
 
-ELAdd[x_,new_]:=Module[{n}, 
+ELAdd[x_,new_]:=Module[{n},
     If[new,stepcounter++];
     If[Head[ELMet[##]]===ELMet,
             ELMet[##]=True;
@@ -1401,12 +1401,12 @@ LaportaConditions[xx_]:=Module[{pn,x,ssector,r,temp},
         If[SBasisL[pn, ssector] > 0, Return[False]];
         If[SBasisR[pn, ssector], Return[False]];
 	If[Head[LRules[pn, ssector]]===List, Return[False]];
-        
+
         temp=DoubleOrbit[{pn,ssector}];
         min=LowestNumber[ObtainNN[##[[1]]]&/@temp];
         If[Not[GetII[min]==={pn,ssector}],Return[False]];
     ];
-    
+
     Return[True];
 ]
 
@@ -1416,7 +1416,7 @@ RealSector[{pn_, x_}] := Module[{s, r},
    If[SBasisR[pn, s], Return[{Infinity, {}}]];
    r = MaxRegion[pn, s];
    If[And[
-     Or[SBasisL[pn, SBasisM[pn][[r]]] === 0, 
+     Or[SBasisL[pn, SBasisM[pn][[r]]] === 0,
       Head[SBasisL[pn, SBasisM[pn][[r]]]] === SBasisL]],
     Return[{pn, s}],
     Return[{pn, (SBasisM[pn][[r]]) /. {0->1}}]
@@ -1428,7 +1428,7 @@ EnumerateRealSectors[] := Module[{tem, temp2},
    temp = Union[temp];
    temp = Complement[temp, {{Infinity, {}}}];
    temp = Sort[temp, HigherPair];
- (*  temp = 
+ (*  temp =
     Select[temp, (Or[Length[##[[2]]] < 12, ##[[2]][[12]] < 1]) &];*)
    RealSectors = Length[temp];
    Clear[RealSector2Number, Number2RealSector];
@@ -1486,7 +1486,7 @@ WorkInRealSector[SN_]:=Module[{temp,i,y,timecounter,BackList,ttt,tbd,LaportaSect
             TotalIntegralsInvolved=TotalIntegralsInvolved+i;
             If[i>0,Print["CLEARING ",i," INTEGRALS: ",timecounter," seconds."]];
         ];
-    ,        
+    ,
         While[ELcounter<=ELLength[SN],
             y=EL[SN,ELcounter];
 (*            If[ELMet[y],ELcounter++;Continue[]];*)
@@ -1518,8 +1518,8 @@ WorkInRealSector[SN_]:=Module[{temp,i,y,timecounter,BackList,ttt,tbd,LaportaSect
    ];
 
 
-        
-        
+
+
 ]
 
 
@@ -1544,7 +1544,7 @@ EvaluateList[list_,SNStart_]:=Module[{temp,i,y,timecounter,BackList,c},
         WorkInRealSector[SN];
     ];
     WorkInRealSector[Infinity];
-    
+
 
 
 
@@ -1566,8 +1566,8 @@ MakeBackList[list_,SPoint_]:=Module[{temp,i,y,timecounter,BackList,tbd},
         MyClearCache[];
         calculated++;
         y=Elements[calculated];
-        If[y<0,Continue[]];     
-        tbd=GetTableD[y];              
+        If[y<0,Continue[]];
+        tbd=GetTableD[y];
         If[Or[tbd==={y},Head[tbd]===TableD],
             If[HigherNumber[y,IPoint],IPoint=y]
         ,
@@ -1647,14 +1647,14 @@ RulesTransformation[xx_]:=Module[{sector,GG,i,el,dd,c,pn,x,yy},
     {pn,x}=xx;
     GG=G[pn,x];
     If[Head[NewRules[pn]]===NewRules,Return[xx]];
-    
-      
+
+
     temp=GG/.NewRules[pn];
     If[temp===GG,Return[xx]];
     Clear[tempCoeff];
     If[temp===0,Return[{}]];
-    
-    
+
+
     tempelement=Union[Cases[temp, G[yy__], {0, Infinity}]];
     temp={#,Coefficient[temp,#]}&/@tempelement;
     temp=temp/.G->List;
@@ -1663,11 +1663,11 @@ RulesTransformation[xx_]:=Module[{sector,GG,i,el,dd,c,pn,x,yy},
     Apply[Set, temp, {1}];
     Return[tempelement];
 
-    
+
 ]
 
 
-NewLeeOrdering[sector_] := 
+NewLeeOrdering[sector_] :=
  Module[{temp, n, ones, neg, hasneg, pos, haspos, i},
   n = Length[sector];
   temp = {};
@@ -1699,45 +1699,45 @@ NewLeeOrdering[sector_] :=
 
 
 
-LoadLRules[directory_String, pn_Integer] := 
+LoadLRules[directory_String, pn_Integer] :=
  Module[{temp, files, i, sector,heads},
   If[Burning,Print["FIRE is burning, can't load more rules"];Abort[]];
   (Set @@ {SBasisN @@ ##, {}}) & /@ DefinedFor[SBasisL];
   SetDirectory[directory];
-  
-  files = 
-   Select[FileNames[], 
+
+  files =
+   Select[FileNames[],
     And[FileType[##] === File, StringLength[##] >= 11, StringTake[##, 11] === "ZeroSectors"] &];
   temp = Get[files[[1]]];
   Set[SBasisR[pn,Replace[List@@Drop[##,1],0->-1,{0,Infinity}]],True]&/@temp;
-  
-  files = 
-   Select[FileNames[], 
-    And[FileType[##] === File, StringLength[##] >= 6, 
+
+  files =
+   Select[FileNames[],
+    And[FileType[##] === File, StringLength[##] >= 6,
       StringTake[##, 6] === "jRules"] &];
   For[i = 1, i <= Length[files], i++,
    (*Print[i, ": ", files[[i]]];*)
    temp = Get[files[[i]]];
-   sector = 
+   sector =
     If[## === 1, 1, -1] & /@ Drop[List @@ ToExpression[files[[i]]], 1];
    If[Head[temp] =!= List,
       temp={temp};
    ];
-   
+
    heads=Head/@temp;
    If[Length[Union[heads]]=!=1,
       Print["Bad rule mixture"];
       Print[files[[i]]];
       Abort[];
    ];
-   
+
    If[And[heads[[1]]===RuleDelayed,Length[heads]>1],
       Print["Too many delayed rules"];
       Print[files[[i]]];
       Abort[];
    ];
-    
-    
+
+
    If[heads[[1]]===RuleDelayed,  (*symmetry rule*)
       SBasisN[pn, sector] =.;
    ,
@@ -1755,7 +1755,7 @@ LRulesTransformation[xx_] := Module[{pn, x, sector, temp, tempelement,lrules},
   lrules=LRules[pn,sector];
   If[Head[lrules]===LRules, Return[xx]];
   temp = G[pn, x] /. lrules ;
-  temp = temp //. {G[a__] G[b__] :> G[{a}[[1]], {a}[[2]] + {b}[[2]]], 
+  temp = temp //. {G[a__] G[b__] :> G[{a}[[1]], {a}[[2]] + {b}[[2]]],
      Power[G[a__], b_Integer] :> G[{a}[[1]], b {a}[[2]]]};
   If[temp === G[pn, x], Return[xx]];
   If[temp === 0, Return[{}]];
@@ -1773,10 +1773,10 @@ TryLRules[y_] := Module[{sector, nnn},
    MyPrint["LRules applied"];
    If[temp === {}, MakeZeroTable[ObtainNN[y]]; Return[True]];
    nnn = ObtainNN /@ temp;
-   If[HigherNumber[HighestNumber[nnn], ObtainNN[y]], 
-    Print["Bad rule for ", y]; Print[GetII[HighestNumber[nnn]]]; 
+   If[HigherNumber[HighestNumber[nnn], ObtainNN[y]],
+    Print["Bad rule for ", y]; Print[GetII[HighestNumber[nnn]]];
     Abort[]];
-   (Coeff[ObtainNN[##]] = MyToString[tempCoeff[##], InputForm]) & /@ 
+   (Coeff[ObtainNN[##]] = MyToString[tempCoeff[##], InputForm]) & /@
     temp;
    MakeTable[ObtainNN[y], nnn];
    Return[True],
@@ -1813,7 +1813,7 @@ TryNewReduction[yy_]:=Module[{pn,y,sector,k,eq,shift,rule,coeff,temp},
             If[Or@@((SSector[pn,shift+##[[2]]]===sector)&/@eq[[2]]),Continue[]];
             If[Expand[eq[[1]][[1]][[1]]/.AVRulesD[shift]]===0,Contninue[]];
             eq=Join@@eq;
-            rule=AVRulesD[shift];    
+            rule=AVRulesD[shift];
             eq={Expand[##[[1]]/.rule],##[[2]]+shift}&/@eq;
             coeff=eq[[1]][[1]];
             eq=Drop[eq,1];
@@ -1824,7 +1824,7 @@ TryNewReduction[yy_]:=Module[{pn,y,sector,k,eq,shift,rule,coeff,temp},
             ,
                 Clear[Coeff];
                 temp=Reap[
-                    (Coeff[Sow[ObtainNN[{pn,##[[2]]}]]]=MyToString[-##[[1]]/coeff,InputForm])&/@eq            
+                    (Coeff[Sow[ObtainNN[{pn,##[[2]]}]]]=MyToString[-##[[1]]/coeff,InputForm])&/@eq
                 ][[2]][[1]];
                 MakeTable[ObtainNN[yy],temp];
             ];
@@ -1845,7 +1845,7 @@ TryReduction[yy_]:=Module[{sector,i,j,l,k,shiftlist,temp,y,c1,c2,iii,pn},
             If[Head[SBasisL[pn,sector]]===SBasisL,Continue[]];
             If[Head[SBasisD[pn,sector,1]]===SBasisD,Continue[]];
         ];
-        
+
         (*If[k===2,*)
         If[region>0,sector=SBasisM[pn][[region]]];
         (*];*)
@@ -1928,7 +1928,7 @@ TryReduction[yy_]:=Module[{sector,i,j,l,k,shiftlist,temp,y,c1,c2,iii,pn},
                         Print["UNEXPECTED MASTER INTEGRAL!!!"];
                     ];
                     Continue[]];
-                ];   
+                ];
                 (Coeff[ObtainNN[##]]=MyToString[-tempCoeff[##]/c2,InputForm])&/@tempelement;
                 MakeTable[ObtainNN[yy],nnn];
                 Return[True]
@@ -1954,7 +1954,7 @@ TryIBP[xx_]:=Module[{temp,x,i,ssector,pn},
             Return[False];
         ]
     ];
-    
+
     r=MaxRegion[pn,ssector];
     If[r>0,Return[False]];
     For[i=1,i<=SBasis0L[pn],i++,
@@ -2114,14 +2114,14 @@ AddZerosAndReg[MaxReg_,llevel_]:=Module[{level=llevel},
                 ,
                     level={{0,level[[2]]},{1,level[[2]]}}
                 ]
-            , 
+            ,
                 If[level[[2]]==1,
                     level={{level[[1]],0},{level[[1]],1}}
                 ,
                     level={level}
-                ]                           
+                ]
             ];
-            
+
             If[MaxReg>0,level=AppendDifferent[level,Range[-MaxReg,MaxReg]]];
     Return[level];
 
@@ -2137,7 +2137,7 @@ CheckPoints[SN_,AddNew_]:=Module[{y,tbd,lev1,lev,temp},
                 temp=GetII[y];
                 lev1=Take[LLevel@@temp,2];
                 lev={If[lev1[[1]]===0,1,lev1[[1]]],lev1[[2]]+1};
-                If[UsedIBPs[temp[[1]],SSector@@temp,lev],                
+                If[UsedIBPs[temp[[1]],SSector@@temp,lev],
                     MakeIrreducible[y];
                     ELcounter++;
                     Continue[]
@@ -2146,12 +2146,12 @@ CheckPoints[SN_,AddNew_]:=Module[{y,tbd,lev1,lev,temp},
                 If[AddNew,
                     If[Not[MemberQ[Levels,lev]],
                         Print["New level of integrals appeared: ",lev1];
-                        temp=Complement[UnderLLevels[lev],Levels];     
+                        temp=Complement[UnderLLevels[lev],Levels];
                         temp=Sort[temp,(If[#1[[1]]+#1[[2]]<#2[[1]]+#2[[2]],True,
                         If[#1[[1]]+#1[[2]]>#2[[1]]+#2[[2]],False,
                             #1[[1]]<#2[[1]]
                          ]
-                       ])&];                   
+                       ])&];
                         Levels=Join[Levels,temp];
                     ]
                 ];
@@ -2161,7 +2161,7 @@ CheckPoints[SN_,AddNew_]:=Module[{y,tbd,lev1,lev,temp},
             If[tbd=!={y},ELAdd[tbd,False]];
             ELcounter++;
             NewPoint=True;
-        ];                        
+        ];
     ];
     Return[True];
 ]
@@ -2181,13 +2181,13 @@ Laporta[SN_] := Module[{list, xx, x, d, i, j,k,l,iii,timecounter,ppp,temp},
         temp=HighestNumber[MakeRelation[##,{pn,5*ssector}]]&/@Range[SBasis0L[pn]];
         IBPOrdering[pn,ssector]=Ordering[temp,All,(HigherNumber[#1,#2])&];
         (IBPShift2[pn,ssector,##]=    (GetII[temp[[##]]][[2]]-5*ssector))    &/@Range[SBasis0L[pn]];
-        (IBPShift[pn,ssector,##]=   (Max[##,0]&/@ ((GetII[temp[[##]]][[2]]-5*ssector)*ssector))*ssector )    &/@Range[SBasis0L[pn]];       
-    ];  
+        (IBPShift[pn,ssector,##]=   (Max[##,0]&/@ ((GetII[temp[[##]]][[2]]-5*ssector)*ssector))*ssector )    &/@Range[SBasis0L[pn]];
+    ];
 
     temp=(GetII[##])&/@Table[EL[SN,i],{i,ELLength[SN]}];
 
     TrySymmetries/@temp;
-    
+
 
     temp=(##[[2]])&/@temp;
     temp=LLevel[pn,##]&/@temp;
@@ -2199,8 +2199,8 @@ Laporta[SN_] := Module[{list, xx, x, d, i, j,k,l,iii,timecounter,ppp,temp},
     ];
     temp=Union[temp];
     Print["Maximal levels: ",DoubleMaxPoints[temp]];
-    
-    temp=UnderLLevels[{Max[##[[1]],1],##[[2]]+1}]&/@temp;    
+
+    temp=UnderLLevels[{Max[##[[1]],1],##[[2]]+1}]&/@temp;
     temp=Flatten[temp,1];
     temp=Union[temp];
     temp=Sort[temp,(If[#1[[1]]+#1[[2]]<#2[[1]]+#2[[2]],True,
@@ -2210,40 +2210,40 @@ Laporta[SN_] := Module[{list, xx, x, d, i, j,k,l,iii,timecounter,ppp,temp},
                        ])&];
     Levels=temp;
 
-        
-       
+
+
         For[levelr=1,levelr<=Length[Levels],levelr++,
-            
+
             RealLevel=Levels[[levelr]];
             If[UsedIBPs[pn,ssector,RealLevel],Continue[]];
-            
+
             Print[RealLevel];
             timecounter=MyTimeUsed[];
 (*            sss4=sss4-TimeUsed[];*)
             (*symmetries in higher points*)
-            
 
-            
-            level=Join[            
+
+
+            level=Join[
                 AddZerosAndReg[MaxReg,RealLevel+{1,1}],
-                If[RealLevel[[2]]===1,AddZerosAndReg[MaxReg,RealLevel+{1,0}],{}],                                
+                If[RealLevel[[2]]===1,AddZerosAndReg[MaxReg,RealLevel+{1,0}],{}],
               (*  If[RealLevel==={1,1},AddZerosAndReg[MaxReg,RealLevel],{}]*)
               If[RealLevel[[1]]===1,AddZerosAndReg[MaxReg,RealLevel],{}]
             ];
-            
+
 
             list = ObtainNN/@(Union[Flatten[LevelPoints[pn,##,ssector]&/@level,1]]);
             TrySymmetries[GetII[##],True]&/@list;
-            
-            (*where to generate*)            
-      
+
+            (*where to generate*)
+
             level=AddZerosAndReg[MaxReg,RealLevel];
             list = ObtainNN/@(Union[Flatten[LevelPoints[pn,##,ssector]&/@level,1]]);
             list=Union[LowestNumber[NOrbit[##]]&/@list];
 
          (*   Print["Preparing symmetries: ",MyTimeUsed[]-timecounter," seconds."];*)
 (*            sss4=sss4+TimeUsed[];*)
-            
+
             RelationNumber = 1;
             Clear[EqCoeff,RelationList,IBPPointer,HML];
 
@@ -2291,7 +2291,7 @@ Laporta[SN_] := Module[{list, xx, x, d, i, j,k,l,iii,timecounter,ppp,temp},
             temp={RO[##[[1]]],##[[2]]}&/@temp;
             Apply[Set,temp,{1}];
             Clear[ro];
-            
+
             Print["Preparing points, symmetries and ",RelationNumber-1," IBP's: ",MyTimeUsed[]-timecounter," seconds."];
 (*            sss3=sss3+TimeUsed[];*)
                 GoodRelations=0;
@@ -2317,7 +2317,7 @@ Laporta[SN_] := Module[{list, xx, x, d, i, j,k,l,iii,timecounter,ppp,temp},
                     Goto[end];
                 ];
         ]; (*for*)
-    Label[end];        
+    Label[end];
 
     Clear[EqCoeff,RelationList,IBPPointer];
 ]
@@ -2428,7 +2428,7 @@ MakeRelation[n_,shift_]:=Module[{i,j,temp,Coe,p,pos,ssector},
     If[Length[tempelement]===0,Return[{}],tempelement=tempelement[[1]]];
     Return[tempelement];
   (*  ssector=SSector[shift[[1]],shift[[2]]];*)
-    
+
 (*    p=HighestNumberPosition[tempelement];
     temp=tempelement[[p]];
     Return[Prepend[Delete[tempelement,p],temp]];*)
@@ -2436,10 +2436,10 @@ MakeRelation[n_,shift_]:=Module[{i,j,temp,Coe,p,pos,ssector},
 
 
 
-ReduceRelation[list_,point_]:=Module[{temp,i,xx,BackList,timecounter,j,l},   
+ReduceRelation[list_,point_]:=Module[{temp,i,xx,BackList,timecounter,j,l},
 (*    mbl=mbl-TimeUsed[]; *)
 
-   (* mbl=mbl-TimeUsed[]; 
+   (* mbl=mbl-TimeUsed[];
                                                              *)
     BackList=MakeBackList[list,point];
 (*    mbl=mbl+TimeUsed[];                                *)
@@ -2581,7 +2581,7 @@ LoadStart[FILES_,pn_]:=Module[{temp},
     ProblemNumber=0;
     ClearStart[0];
         Get[FILES <> ".start"];
-     
+
         If[And[Not[Head[SBasis0L[0]]===SBasis0L],Not[NumberQ[Head[SBasis0L[0]]]]],
 
             If[Length[SBasisS[0][[1]]]===2,SBasisS[0]={##[[1]],##[[2]],Table[0,{Length[##[[1]]]}]}&/@SBasisS[0]];
@@ -2657,7 +2657,7 @@ SaveData[x_] := Module[{temp},
     Put[Null,x];
     Save[
         x, {ExampleDimension, SBasis0L, SBasis0D, SBasis0C, SBasisL, SBasisD,
-          SBasisA, SBasisH, SBasisO, SBasisC, SBasisS, SBasisR, 
+          SBasisA, SBasisH, SBasisO, SBasisC, SBasisS, SBasisR,
           SBasisRL, SBasisM, Burning, MaxDimension, SectorNumber, MaxRegion,
           RealRegion,RealSectors,RealSector2Number,Number2RealSector,HPI,SBasisN,LRules}];]
 
@@ -2666,7 +2666,7 @@ DumpSaveData[x_] := Module[{temp},
     Put[Null,x];
     DumpSave[
         x, {ExampleDimension, SBasis0L, SBasis0D, SBasis0C, SBasisL, SBasisD,
-          SBasisA, SBasisH, SBasisO, SBasisC, SBasisS, SBasisR, 
+          SBasisA, SBasisH, SBasisO, SBasisC, SBasisS, SBasisR,
           SBasisRL, SBasisM, Burning, MaxDimension, SectorNumber, MaxRegion,
           RealRegion,RealSectors,RealSector2Number,Number2RealSector,HPI,SBasisN,LRules}];]
 
@@ -2911,7 +2911,7 @@ ToDigits[x_, y_] := Module[{temp},
     (*sss2=sss2+TimeUsed[];*)
     result
 ]
-    
+
 PairNumber[x_] := Module[{temp, pn, ssector, r, ordering, sn, dd, i,l,result},
 (*    sss1=sss1-TimeUsed[];*)
     result=Reap[
@@ -2959,7 +2959,7 @@ PairNumber[x_] := Module[{temp, pn, ssector, r, ordering, sn, dd, i,l,result},
 
 
 
-DoubleMaxPoints[x_]:=Module[{temp,temp2,i,j,min},  
+DoubleMaxPoints[x_]:=Module[{temp,temp2,i,j,min},
     temp=x;
 Label[restart1];
     For[i=1,i<=Length[temp],i++,
@@ -3010,11 +3010,11 @@ Prepare[options___Rule]:=Module[{temp,temp2,j},
 	  LaunchKernels[];
 	,
 	  LaunchKernels[(Parallel/.{options})];
-	];	
+	];
 	DistributeDefinitions["FIRE`"];
 	temp2=ParallelMap[(
 	  temp=If[(AutoDetectRestrictions/.{options})===True,Or[RestrictionsPossible[SSector[0,##]],TestSectorZero[##]],RestrictionsPossible[SSector[0,##]]];
-	  {SBasisR[ProblemNumber,##],temp}	  
+	  {SBasisR[ProblemNumber,##],temp}
 	  )&,dirs,{1}];
 	(
         SBasisL[ProblemNumber,##] = 0;
@@ -3026,7 +3026,7 @@ Prepare[options___Rule]:=Module[{temp,temp2,j},
         SBasisL[ProblemNumber,##] = 0;
 	)&/@dirs;
     ];
-    
+
     SBasis0L[ProblemNumber]=Length[startinglist2];
     For[j = 1, j <= Length[startinglist2], j++,
         temp = Pol2List[startinglist2[[j]]];
@@ -3131,7 +3131,7 @@ Info[x_,z_]:=Module[{temp,i,j,T},
 
 
 
-MaxDegrees[x_,Sector_]:=Module[{temp,temp2,i,j,min},  
+MaxDegrees[x_,Sector_]:=Module[{temp,temp2,i,j,min},
     temp=(Sector*##)&/@x;
 Label[restart1];
     For[i=1,i<=Length[temp],i++,
@@ -3214,7 +3214,7 @@ False
 TryInstant[Sector_]:=Module[{temp},
     temp=FindOrdering[Sector];
     If[temp==False,Print["Failed to find an ordering for ",Sector];Return[]];
-    
+
      SBasisO[0,Sector]=temp;
      SBasisL[0,Sector]=1;
      temp=(##+TheOnlyShift)&/@SBasis0D[0,TheOnlyElement];
@@ -3239,34 +3239,34 @@ BuildAll[x_]:=Module[{temp,i},
 
 
 
-TestSectorZero[sector_] := 
+TestSectorZero[sector_] :=
  Module[{dim, temp, here, func, mat, vars, i, startinglist2},
-  dim = Max @@ 
-    Apply[## &, 
-     Union[Cases[startinglist, Y[y_], {0, Infinity}], 
-      Cases[startinglist, Ym[y_], {0, Infinity}], 
+  dim = Max @@
+    Apply[## &,
+     Union[Cases[startinglist, Y[y_], {0, Infinity}],
+      Cases[startinglist, Ym[y_], {0, Infinity}],
       Cases[startinglist, a[y_], {0, Infinity}]], {1}];
   	startinglist2 = Map[KillDenominator, startinglist, {1}];
   	If[Head[RegLineShift] === Symbol, RegLineShift = ((4 - d)/2)];
-  	If[Head[RegLine] =!= Symbol, 
-   startinglist2 = 
-    Expand[startinglist2 /. (a[RegLine] -> 
+  	If[Head[RegLine] =!= Symbol,
+   startinglist2 =
+    Expand[startinglist2 /. (a[RegLine] ->
         a[RegLine] + RegLineShift)]];
-  temp = 
-   Map[((## /. 
-           Join[Table[Y[here] -> 1, {here, 1, dim}], 
+  temp =
+   Map[((## /.
+           Join[Table[Y[here] -> 1, {here, 1, dim}],
             Table[Ym[here] -> 1, {here, 1, dim}]])*
          G[(Table[
-            Exponent[##, Y[here]] - Exponent[##, Ym[here]], {here, 1, 
-             dim}])]) &, ##, {If[Head[##] === Plus, 1, 0]}] & /@ 
+            Exponent[##, Y[here]] - Exponent[##, Ym[here]], {here, 1,
+             dim}])]) &, ##, {If[Head[##] === Plus, 1, 0]}] & /@
     startinglist2;
-  temp = 
-   temp /. Apply[Rule, 
+  temp =
+   temp /. Apply[Rule,
      Transpose[{Array[a, Length[sector]], SPoint[sector]}], {1}];
   temp = temp /. (G[aaa_] :> G[aaa + SPoint[sector]]);
   ttt = temp;
   vars = Cases[Variables[temp], G[aaa__]];
-  vars = 
+  vars =
    Prepend[DeleteCases[vars, G[SPoint[sector]]], G[SPoint[sector]]];
   mat = Outer[Coefficient, Append[temp, G[SPoint[sector]]], vars];
   Off[LinearSolve::"nosol"];
@@ -3279,9 +3279,9 @@ TestSectorZero[sector_] :=
   Return[False];
   ]
 
-  
+
   (* and from IBP ----------------------------------------------------*)
-  
+
   Off[General::spell1];
 Off[General::spell];
 MakeList[x_] := If[Head[x] === Plus, Apply[List, x, {0}], x]
@@ -3454,7 +3454,7 @@ PolynomialOrderings[
     (* result: canonical orderings *)
     cas];
 
-MyInversePermutation[x_] := 
+MyInversePermutation[x_] :=
  Table[Position[x, i][[1]][[1]], {i, Length[x]}]
 
 
@@ -3462,7 +3462,7 @@ MyInversePermutation[x_] :=
 
 
 
-FindEquivalents[listt_] := 
+FindEquivalents[listt_] :=
  Module[{corners, functions, up, fp, vs, upc, fpc, op, H, temp, pn,vector,result,rep},
 If[Head[Problems]===Symbol,
     If[Head[Propagators]===Symbol,Print["Please define propagators"];Return[{}]];
@@ -3474,12 +3474,12 @@ If[Head[Problems]===Symbol,
     )&/@Problems
 ];
   If[listt === All,
-   	corners = {Number2RealSector[##][[1]], 
+   	corners = {Number2RealSector[##][[1]],
        SPoint[Number2RealSector[##][[2]]]} & /@ Range[RealSectors]
    , corners = listt];
   functions = Map[({(
        temp = ##;
-  
+
 
      temp = {temp[[1]], If[## == 0, 0, 1] & /@ (temp[[2]])};
        pn = temp[[1]];
@@ -3492,12 +3492,12 @@ If[Head[Problems]===Symbol,
 
       vs=Array[x,Max@@(First/@vs)];
       rep=(x[ind_]:>If[##[[2]][[ind]]===1,x[ind],AAA[##[[2]][[ind]]]*x[ind]]);
-      If[Or[vs==={},up*fp===0],Print["Zero integral: ",temp];H[0,0,0],  
+      If[Or[vs==={},up*fp===0],Print["Zero integral: ",temp];H[0,0,0],
        op = PolynomialOrderings[Expand[(up*fp)/.rep], vs, 1];
 
 
 
-{upc, fpc} = {up, fp} /. 
+{upc, fpc} = {up, fp} /.
          Table[vs[[op[[1, i]]]]->vs[[i]], {i, Length[vs]}];
 
          temp = op[[1]];
@@ -3527,29 +3527,29 @@ FindRules[listt_] := Module[{temp},
   Replace[temp,G[Infinity]->0,{2}]
 ]
 
-  
 
 
 
-RulesForm[list_] := 
- Module[{temp,OldForm=False}, 
+
+RulesForm[list_] :=
+ Module[{temp,OldForm=False},
     Rule[##[[1]],
      If[##[[2]]===0,{},
      temp = Expand[
-       Collect[##[[2]], G[__], 
+       Collect[##[[2]], G[__],
          Hold] /. (G[a__] Hold[b__] :> Hold[{b, G[a]}])];
-     If[Head[temp] === Plus, temp = Apply[List, temp, {0}],temp={temp}]; 
+     If[Head[temp] === Plus, temp = Apply[List, temp, {0}],temp={temp}];
     temp = ReleaseHold[temp];
     If[OldForm,temp=temp[[1]][[2]]];
     temp]]
-  
+
 ] & /@ list
 
 SaveRulesToFile[rules_,file_]:=Module[{str},
   Print["Saving rules"];
   temp = RulesForm[rules];
   str = OpenWrite[file <> ".rules", BinaryFormat -> True];
-  (BinaryWrite[str, ToString[##, InputForm]]; BinaryWrite[str, ";"]; 
+  (BinaryWrite[str, ToString[##, InputForm]]; BinaryWrite[str, ";"];
     Write[str]; Write[str];) & /@ temp;
   Close[str];
 ]
@@ -3570,7 +3570,7 @@ ApplyRulesToSelf[list_]:=temp = Rule[##[[1]], ##[[2]] //. list] & /@ list;
 
 LoadRules[file_,pn_] := Module[{temp},
   InitializeValues[];
-  temp = ToExpression[StringReplace[##, ";" -> ""]] & /@  
+  temp = ToExpression[StringReplace[##, ";" -> ""]] & /@
     Select[Import[file <> ".rules","List"], (StringLength[##] > 5) &];
   temp = Apply[List, temp, {1}];
   temp = Transpose[temp];
@@ -3579,7 +3579,7 @@ LoadRules[file_,pn_] := Module[{temp},
   temp = Transpose[temp];
   temp = Apply[Rule, temp, {1}];
   NewRules[pn]=temp;
-  TryRules[List@@(##[[1]])]&/@temp; 
+  TryRules[List@@(##[[1]])]&/@temp;
 ]
 
 
@@ -3610,14 +3610,14 @@ AnalyzePattern[pattern_] := Module[{temp},  (*pattern for indices*)
 
 AnalyzeEquation[equation_,n_Integer] := Module[{temp,vars,coeffs},  (*one equation or non-equality for indices*)
   temp = False;
-  If[Head[equation] === Equal, 
+  If[Head[equation] === Equal,
    temp = {equation[[1]] - equation[[2]], 1}];
-  If[Head[equation] === Unequal, 
+  If[Head[equation] === Unequal,
    temp = {equation[[1]] - equation[[2]], 0}];
   If[equation === True, temp = {0, 1}];
   If[equation === False, temp = {0, 0}];
   If[temp === False,
-   Print["Incorrect equation: ", equation];   
+   Print["Incorrect equation: ", equation];
    Abort[]
    ];
   vars=ToExpression["n"<>ToString[##]]&/@Range[n];
@@ -3630,10 +3630,10 @@ AnalyzeCondition[condition_,n_Integer] := Module[{temp},  (*condition for rule t
    Print["Incorrect condition: ", condition];
    Abort[]
    ];
-  If[Head[condition] === And, temp = List @@ condition, 
+  If[Head[condition] === And, temp = List @@ condition,
    temp = {condition}];
   AnalyzeEquation[##,n]& /@ temp
-  ]  
+  ]
 
 AnalyzeTerm[term_,n_Integer]:=Module[{temp,vars,coeffs,temp2},     (*one term on the right-hand side of a rule*)
   temp={term/.{j[__]->1},Cases[term,j[__],{0,Infinity}]};
@@ -3652,14 +3652,14 @@ AnalyzeTerm[term_,n_Integer]:=Module[{temp,vars,coeffs,temp2},     (*one term on
   temp
 ]
 
-NormalizePattern[rule : (_Rule | _RuleDelayed), 
+NormalizePattern[rule : (_Rule | _RuleDelayed),
   newvars_] := (rule /. (Thread[# -> Take[newvars, Length@#]]) &[
-   Cases[First[rule], 
+   Cases[First[rule],
     HoldPattern[x_Pattern] :> First[x], {0, \[Infinity]}]])
 
 
 (*
-NormalizePattern[rule:(_Rule|_RuleDelayed),newvars_]:=(rule/.(Thread[#->Take[newvars,Length@#]])&[Union@Cases[First[rule],HoldPattern[x_Pattern]:>First[x],{0,\[Infinity]}]]) 
+NormalizePattern[rule:(_Rule|_RuleDelayed),newvars_]:=(rule/.(Thread[#->Take[newvars,Length@#]])&[Union@Cases[First[rule],HoldPattern[x_Pattern]:>First[x],{0,\[Infinity]}]])
 *)
 
 (* the sector without SBasisN is higher; we can set SBasisN for sectors without symmetry rules *)
@@ -3670,54 +3670,54 @@ AnalyzeDelayedRule[part_] := Module[{temp, main, vars, n},
   n = Length[Cases[part, j[__], {0, Infinity}][[1]]] - 1;
   vars = Table[ToExpression["n" <> ToString[i]], {i, n}];
   temp = CoefficientRules[PowerExpand[Log[part]], vars];
-  temp = {If[##[[1]] === Table[0, {Length[vars]}], 1, 
+  temp = {If[##[[1]] === Table[0, {Length[vars]}], 1,
        vars[[Position[##[[1]], 1][[1]][[1]]]]], ##[[2]]} & /@ temp;
   temp = {##[[1]], 1/Exp[##[[2]]]} & /@ temp;
   main = Cases[temp, {1, _}];
   temp = ExpandAll[Complement[temp, main]];
   If[Length[main] =!= 1, Abort[]];
   main = 1/main[[1]][[2]];
-  If[Head[main] =!= j, 
+  If[Head[main] =!= j,
    Print["error it the right part of delayed rule 2"]; Print[part];
    Abort[]];
   temp = {##[[2]], ##[[1]]} & /@ temp;
   If[temp =!= {},
    temp = Transpose[temp];
-   If[Not[MemberQ[vars, ##]], 
-      Print["error it the right part of delayed rule 5"]; 
+   If[Not[MemberQ[vars, ##]],
+      Print["error it the right part of delayed rule 5"];
       Print[part];
       Print[vars]; Print[##]; Abort[];] & /@ temp[[2]];
    temp[[2]] = Position[vars, ##][[1]][[1]] & /@ temp[[2]];
-   temp[[1]] = 
+   temp[[1]] =
     If[Head[##] === Plus, List @@ ##, {##}] & /@ temp[[1]];
-   temp[[1]] = 
+   temp[[1]] =
     Map[If[NumberQ[##] === True, ##*
-        j @@ Prepend[Table[0, {Length[main] - 1}], main[[1]]], ##] &, 
+        j @@ Prepend[Table[0, {Length[main] - 1}], main[[1]]], ##] &,
      temp[[1]], {2}];
-   temp[[1]] = 
+   temp[[1]] =
     Map[If[Head[##] === j, {1, ##}, ##] &, temp[[1]], {2}];
    temp[[1]] = Apply[List, temp[[1]], {2}];
    temp[[1]] = Map[{Times @@ DeleteCases[##, j[__]], Cases[##, j[__]][[1]]}&,temp[[1]],{2}];
-   temp[[1]] = 
-    Map[{ToString[##[[1]], InputForm], List @@ Drop[##[[2]], 1]} &, 
+   temp[[1]] =
+    Map[{ToString[##[[1]], InputForm], List @@ Drop[##[[2]], 1]} &,
      temp[[1]], {2}];
    temp = Transpose[temp];
    ];
-  main = {If[## === 0, 0, Position[vars, ##][[1]][[1]]] & /@ 
+  main = {If[## === 0, 0, Position[vars, ##][[1]][[1]]] & /@
      List @@ Drop[main, 1], temp};
   (*some check*)
   temp = Join[DeleteCases[main[[1]], 0], ##[[2]] & /@ main[[2]]];
-  If[Length[temp] =!= Length[vars], 
-   Print["error it the right part of delayed rule 6"]; Print[part]; 
+  If[Length[temp] =!= Length[vars],
+   Print["error it the right part of delayed rule 6"]; Print[part];
    Abort[]];
-  If[Length[Union[temp]] =!= Length[vars], 
-   Print["error it the right part of delayed rule 7"]; Print[part]; 
+  If[Length[Union[temp]] =!= Length[vars],
+   Print["error it the right part of delayed rule 7"]; Print[part];
    Abort[]];
   main
   ]
 
 
-NewLeeOrdering[sector_] := 
+NewLeeOrdering[sector_] :=
  Module[{temp, n, ones, neg, hasneg, pos, haspos, i},
   n = Length[sector];
   temp = {};
@@ -3751,7 +3751,7 @@ NewLeeOrdering[sector_] :=
 
 
 AnalyzeRule2[rule2_, name2_,pn_Integer] := Module[{rule,expand,temp,temp2,condition,name},
-  
+
 
   name=List@@name2;
   rule=rule2;
@@ -3785,7 +3785,7 @@ AnalyzeRule2[rule2_, name2_,pn_Integer] := Module[{rule,expand,temp,temp2,condit
   Print["Impossible rule"];
   Print[rule2];
   Abort[];
-]   
+]
 
 AnalyzeRule[rule_Rule, name_List,pn_Integer] := Module[{temp, left, right,i}, (*one rule from some file*)
                                                                  (* now returns a list since a rule may result in OR over all*)
@@ -3801,7 +3801,7 @@ AnalyzeRule[rule_Rule, name_List,pn_Integer] := Module[{temp, left, right,i}, (*
   temp[[1]] = List @@ (AnalyzePattern /@ Drop[(temp[[1]]),1]);
   If[If[##===1,1,0]&/@(temp[[1]]) =!= Drop[name,1],
    Print["Incorrect rule for this name: ", temp[[1]], " , ", name];
-   Abort[]; 
+   Abort[];
    ];
   temp[[1]] = {pn,temp[[1]]};
   temp[[2]] = LogicalExpand[temp[[2]]];
@@ -3823,7 +3823,7 @@ AnalyzeRule[rule_Rule, name_List,pn_Integer] := Module[{temp, left, right,i}, (*
   {Append[left,right]}
   ]
 
-  
+
 ToOurOrdering[sector_, matrix_] := Module[{temp, i, j, min, result},
   temp = (sector*##) & /@ matrix;
   If[temp[[1]] =!= Table[1, {Length[sector]}],
@@ -3839,7 +3839,7 @@ ToOurOrdering[sector_, matrix_] := Module[{temp, i, j, min, result},
   For[i = 2, i <= Length[temp], i++,
    For[j = 1, j < i, j++,
      While[
-      And[(Min @@ (temp[[i]] - temp[[j]])) >= 0, 
+      And[(Min @@ (temp[[i]] - temp[[j]])) >= 0,
        temp[[j]] =!= Table[0, {Length[sector]}]],
       temp[[i]] -= temp[[j]];
       ]
@@ -3863,13 +3863,13 @@ ToOurOrdering[sector_, matrix_] := Module[{temp, i, j, min, result},
    Abort[];
    ];
   result
-]  
-  
-  
+]
+
+
 AnalyzeRules[file_String,pn_Integer] := Module[{name, temp, temp1,temp2,sector,matrix={}},  (*a set of rules in a file*)
   name = ToExpression[file];
-  
-  Block[{Last}, 
+
+  Block[{Last},
       temp = Get[file];
       If[Head[temp]===Last,
 	  matrix = temp[[1,1]];
@@ -3890,7 +3890,7 @@ AnalyzeRules[file_String,pn_Integer] := Module[{name, temp, temp1,temp2,sector,m
       matrix = ToOurOrdering[sector,matrix];
       SBasisO[0,sector] = matrix;
   ];
-  
+
   (*SBasisO[0,sector]=LOrdering[sector];*)
   If[Head[temp]=!=List,temp={temp}];
 (*Print[temp];*)
@@ -3903,7 +3903,7 @@ AnalyzeRules[file_String,pn_Integer] := Module[{name, temp, temp1,temp2,sector,m
   If[Head[name]===jRules,
     If[Or[Length[temp2]>1,And[Length[temp1]>0,Length[temp2]>0]],Print["Too many delayed rules"];Print[file];Abort[]];
   ];
-  If[Head[name]===jSymmetries,    
+  If[Head[name]===jSymmetries,
     If[Length[temp1]>0,Print["Improper symmetries"];Print[file];Abort[]];
   ];
   (*Print[{temp1,temp2}];*)
@@ -3914,13 +3914,13 @@ TransformRules[directory_String,output_String,pn_Integer] := Module[{temp,temp2,
   SetDirectory[directory];
  (*  Remove[SBasisN];*)
   (Set @@ {SBasisN @@ ##, {}}) & /@ DefinedFor[SBasisL];
-  
-    files = 
-   Select[FileNames[], 
+
+    files =
+   Select[FileNames[],
     And[FileType[##] === File, StringLength[##] >= 11, StringTake[##, 11] === "ZeroSectors"] &];
   temp = Get[files[[1]]];
-  Set[SBasisR[0,Replace[List@@Drop[##,1],0->-1,{0,Infinity}]],True]&/@temp;  
-  
+  Set[SBasisR[0,Replace[List@@Drop[##,1],0->-1,{0,Infinity}]],True]&/@temp;
+
   files=Select[FileNames[],And[FileType[##]===File,StringLength[##]>=6,StringTake[##,6]==="jRules"]&];
   temp=Table[{},{Length[files]}];
   For[i=1,i<=Length[files],i++,
@@ -3933,7 +3933,7 @@ TransformRules[directory_String,output_String,pn_Integer] := Module[{temp,temp2,
   ];
   temp=Transpose[temp];
   temp=Flatten[##,1]&/@temp;
-  
+
   (* now jSymmetries *)
   files=Select[FileNames[],And[FileType[##]===File,StringLength[##]>=11,StringTake[##,11]==="jSymmetries"]&];
   temp2=Table[{},{Length[files]}];
@@ -3941,21 +3941,21 @@ TransformRules[directory_String,output_String,pn_Integer] := Module[{temp,temp2,
     Print[i,": ",files[[i]]];
     temp2[[i]]=AnalyzeRules[files[[i]],pn];
   ];
-  
+
   If[temp2=={},
     temp2={{},{}};
-  ];  
+  ];
   temp2=Last/@temp2;
   temp2 = Flatten[temp2,1];
   If[Length[temp2]>0,
     n = Length[temp2[[1]][[2]]];
     temp2 = DeleteCases[temp2,{_,Range[n],{}}];
   ];
-  
-  
+
+
   AppendTo[temp,temp2]; (*now 3 members *)
-  
-  ResetDirectory[];    
+
+  ResetDirectory[];
   Put[temp,output];
   Return[temp];
 ]
@@ -3965,7 +3965,7 @@ a>
  list of individual rules:
 each one is a tripple
 1: a pair of a problem number and a list indicating a sector (1 or -1)
-2: a list of conditions being a list of tripples  
+2: a list of conditions being a list of tripples
   2.1: a list of coefficients you should multiply indices by
   2.2: free term
   2.3: a number indicating whether it should be equal to zero (1) or not (0)
@@ -3978,7 +3978,7 @@ list of individual delayed rules
 each one is a tripple
 1: a pair of a problem number and a list indicating a sector (1 or -1)
 2: a permutation with zeros
-3: a list of terms that have to be multiplied being list of pairs 
+3: a list of terms that have to be multiplied being list of pairs
   3.1 a list of summed terms - coefficient and list of indices
   3.2 power meaning a variable number
 *)
@@ -3989,8 +3989,8 @@ ApplyNewRule[point_, rule_] := Module[{temp, sector, i,failure}, (*tries to appl
   If[rule[[1]][[1]] =!= point[[1]], Return[False]];
   failure=False;
   For[i = 1, i <= Length[rule[[2]]],
-   temp = 
-    Inner[Times, point[[2]], rule[[2]][[i]][[1]], Plus] + 
+   temp =
+    Inner[Times, point[[2]], rule[[2]][[i]][[1]], Plus] +
      rule[[2]][[i]][[2]];
    If[rule[[2]][[i]][[3]] === 1,
     If[temp =!= 0,failure=True];
@@ -4079,7 +4079,7 @@ CreateNewBasis[name_, path_] := Module[{temp, SetTemporary},
   Declare@@temp;
   (*kynematic invariants*)
   temp = If[
-      Complement[Variables[##[[1]]], 
+      Complement[Variables[##[[1]]],
         Join[Internal, External]] === {},
       If[Head[##[[1]]] === Power,
        SetTemporary[sp[##[[1]][[1]], ##[[1]][[1]]], ##[[2]]],
@@ -4089,13 +4089,8 @@ CreateNewBasis[name_, path_] := Module[{temp, SetTemporary},
   Set @@@ temp;
   (*basis*)
   temp=ReplaceRepeated[
-    Propagators, {Power[a_, 2] :> sp[a, a] /; And[Complement[Variables[a],Join[Internal, External]]==={},Not[NumberQ[a]]], 
+    Propagators, {Power[a_, 2] :> sp[a, a] /; And[Complement[Variables[a],Join[Internal, External]]==={},Not[NumberQ[a]]],
      Times[a_, b_] :> sp[a, b] /; And[Complement[Variables[{a,b}],Join[Internal, External]]==={},Not[NumberQ[a]],Not[NumberQ[b]]]}];
   Print["Lee propagators: ",temp];
   NewBasis[name, temp, Internal, path]
 ]
-
-
-
-
-
