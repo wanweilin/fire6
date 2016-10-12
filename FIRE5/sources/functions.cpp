@@ -710,12 +710,9 @@ vector<unsigned int> needed_level(const unsigned int p0,const unsigned int m0) {
     if (p0 == 0) {
         result.push_back(1);
         result.push_back(m0+1);
-    } else if (m0==0) {
-        result.push_back(p0);
-        result.push_back(1);
     } else {
         result.push_back(p0);
-        result.push_back(m0);
+        result.push_back(m0+1);
     }
     return result;
 }
@@ -753,11 +750,7 @@ vector<vector<unsigned int> > under_levels(const unsigned int p0,const unsigned 
 void mark_master_integrals(point& Corner,const unsigned int pos,const unsigned int neg,set<point>& masters) {
 
     if ((pos>0) && (neg>0)) {
-        set<point> s=level_points(Corner,pos,neg);
-        if (neg==1) {
-            set<point> s2=level_points(Corner,pos,0);
-            for(set<point>::iterator itr=s2.begin();itr!=s2.end();++itr) s.insert(*itr);
-        }
+        set<point> s=level_points(Corner,pos,neg-1);
         if (pos==1) {
             set<point> s2=level_points(Corner,0,neg-1);
             for(set<point>::iterator itr=s2.begin();itr!=s2.end();++itr) s.insert(*itr);
