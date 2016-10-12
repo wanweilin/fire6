@@ -1764,14 +1764,24 @@ void Laporta(unsigned short thread_number,unsigned short ssector_number) {
             if ((after!=point()) && (after.s_number()>=ssector_number) && (!after.virt())) {
                 /*
                     cout<<m.size()<<": ";
+                    int old_counter = 0;
+                    int old_pos = -1, old_neg = -1;
                     for (vector<point>::iterator mitr=m.begin();mitr!=m.end();++mitr) {
                         vector<t_index> v = mitr->get_vector();
                         int pos = 0; int neg = 0;
                         for (vector<t_index>::iterator vitr=v.begin();vitr!=v.end();++vitr) {
                             if (*vitr>0) pos+=(*vitr-1); else neg-=*vitr;
                         }
-                        cout<<"("<<pos<<","<<neg<<")"<<"| ";
+                        if ((old_pos==pos) && (old_neg==neg))
+                            ++old_counter;
+                        else {
+                            if (old_counter!=0) cout<<"("<<old_pos<<","<<old_neg<<") - "<<old_counter<<" | ";
+                            old_counter=1;
+                            old_pos = pos;
+                            old_neg = neg;
+                        }
                     };
+                    if (old_counter!=0) cout<<"("<<old_pos<<","<<old_neg<<") - "<<old_counter<<" | ";
                     cout<<endl;
                 */
 
