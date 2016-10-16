@@ -707,13 +707,8 @@ void generate_ibps(point& p,const unsigned int pos,const unsigned int neg,vector
 // needed complexity level ob IBPs for the current integral complexity
 vector<unsigned int> needed_level(const unsigned int p0,const unsigned int m0) {
     vector<unsigned int> result;
-    if (p0 == 0) {
-        result.push_back(1);
-        result.push_back(m0+1);
-    } else {
-        result.push_back(p0);
-        result.push_back(m0+1);
-    }
+    result.push_back(p0+1);
+    result.push_back(m0+1);
     return result;
 }
 
@@ -750,14 +745,9 @@ vector<vector<unsigned int> > under_levels(const unsigned int p0,const unsigned 
 void mark_master_integrals(point& Corner,const unsigned int pos,const unsigned int neg,set<point>& masters) {
 
     if ((pos>0) && (neg>0)) {
-        set<point> s=level_points(Corner,pos,neg-1);
-        if (pos==1) {
-            set<point> s2=level_points(Corner,0,neg-1);
-            for(set<point>::iterator itr=s2.begin();itr!=s2.end();++itr) s.insert(*itr);
-        }
+        set<point> p_refs=level_points(Corner,pos-1,neg-1);
 
-
-        for (set<point>::iterator pitr=s.begin();pitr!=s.end();++pitr) {
+        for (set<point>::iterator pitr=p_refs.begin();pitr!=p_refs.end();++pitr) {
             if ((p_is_empty(*pitr)) && (masters.find(*pitr)==masters.end())) {
                 cout<<"New master integral: "<<(*pitr)<<endl;
                 masters.insert(*pitr);
