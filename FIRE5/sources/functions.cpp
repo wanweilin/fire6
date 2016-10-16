@@ -1708,24 +1708,16 @@ void Laporta(unsigned short thread_number,unsigned short ssector_number) {
         }
         if (current_levels.size()==0) continue;
 
-
-
-
-        cout<<"Thread "<<thread_number<<": ";
         for (set<vector<unsigned int> >::const_iterator litr=current_levels.begin();litr!=current_levels.end();++litr) {
+            cout<<"Thread "<<thread_number<<": ";
             vector<unsigned int> current_level=*litr;
             cout<<"("<<current_level[0]<<","<<current_level[1]<<") ";
-        }
-        cout<<endl;
+            cout<<endl;
 
+            timeval start_time;
+            gettimeofday(&start_time,NULL);
 
-        //time_t start_time=time(NULL);
-        timeval start_time;
-        gettimeofday(&start_time,NULL);
-
-        int symmetries = 0;
-        for (set<vector<unsigned int> >::const_iterator litr=current_levels.begin();litr!=current_levels.end();++litr)  {
-            vector<unsigned int> current_level=*litr;
+            int symmetries = 0;
             if ((current_level[0]==1) && (current_level[1]==1)) {
                 symmetries+=write_symmetries(Corner,current_level[0],current_level[1],sector_level,&virts_number);
             }
@@ -1733,104 +1725,95 @@ void Laporta(unsigned short thread_number,unsigned short ssector_number) {
             //symmetries+=write_symmetries(Corner,current_level[0]+1,current_level[1],sector_level,&virts_number);
             //symmetries+=write_symmetries(Corner,current_level[0],current_level[1]+1,sector_level,&virts_number);
             //symmetries+=write_symmetries(Corner,current_level[0]+1,current_level[1]+1,sector_level,&virts_number);
-        }
 
-        if (symmetries!=0) {
-            cout<<"Thread "<<thread_number<<", sector "<<ssector_number<<": wrote "<<symmetries<<" symmetries."<<endl;
-        }
+            if (symmetries!=0) {
+                cout<<"Thread "<<thread_number<<", sector "<<ssector_number<<": wrote "<<symmetries<<" symmetries."<<endl;
+            }
 
-        vector<equation* > eqs;
+            vector<equation* > eqs;
 
-        for (set<vector<unsigned int> >::const_iterator litr=current_levels.begin();litr!=current_levels.end();++litr)  {
-            vector<unsigned int> current_level=*litr;
             generate_ibps(Corner,current_level[0],current_level[1],eqs,0); // thread_number was here, but currently we use one queue in Laporta
-        }
 
-        int print_counter = 0;
+            int print_counter = 0;
 
-        for(vector<equation* >::iterator itr2=eqs.begin();itr2!=eqs.end();++itr2) {
+            for(vector<equation* >::iterator itr2=eqs.begin();itr2!=eqs.end();++itr2) {
 
-            if (common::print_step!=0) {
-                ++print_counter;
-                if (print_counter%common::print_step == 0) {
-                    cout<<"Thread "<<thread_number<<", sector "<<ssector_number<<": "<<print_counter<<"/"<<eqs.size()<<endl;
+                if (common::print_step!=0) {
+                    ++print_counter;
+                    if (print_counter%common::print_step == 0) {
+                        cout<<"Thread "<<thread_number<<", sector "<<ssector_number<<": "<<print_counter<<"/"<<eqs.size()<<endl;
+                    }
                 }
-            }
 
-            equation* current=*itr2;
-            set<point,indirect_more> needed;
-            for(int l=0;l!=current->length;++l) {
-                needed.insert(current->vmonoms[l]);
-            };
-            bool has_high;
-            set<point,indirect_more> current_set=expressed_by(needed,masters,ssector_number,&has_high);
-            if (!(has_high)) {eq_free(current);continue;}
-            pass_back(0,current_set,ssector_number,&virts_number); // thread_number was here, but currently we use one queue in Laporta
-            string s;
-            vector<point> m;
-            eq_get(current,s,m);
-            bool changed=false;
-            point after=apply_table(0,s,m,&changed,ssector_number,NULL,&virts_number); // thread_number was here, but currently we use one queue in Laporta
-            if ((after!=point()) && (after.s_number()>=ssector_number) && (!after.virt())) {
-                /*
-                    cout<<m.size()<<": ";
-                    int old_counter = 0;
-                    int old_pos = -1, old_neg = -1;
-                    for (vector<point>::iterator mitr=m.begin();mitr!=m.end();++mitr) {
-                        vector<t_index> v = mitr->get_vector();
-                        int pos = 0; int neg = 0;
-                        for (vector<t_index>::iterator vitr=v.begin();vitr!=v.end();++vitr) {
-                            if (*vitr>0) pos+=(*vitr-1); else neg-=*vitr;
-                        }
-                        if ((old_pos==pos) && (old_neg==neg))
-                            ++old_counter;
-                        else {
-                            if (old_counter!=0) cout<<"("<<old_pos<<","<<old_neg<<") - "<<old_counter<<" | ";
-                            old_counter=1;
-                            old_pos = pos;
-                            old_neg = neg;
-                        }
-                    };
-                    if (old_counter!=0) cout<<"("<<old_pos<<","<<old_neg<<") - "<<old_counter<<" | ";
-                    cout<<endl;
-                */
+                equation* current=*itr2;
+                set<point,indirect_more> needed;
+                for(int l=0;l!=current->length;++l) {
+                    needed.insert(current->vmonoms[l]);
+                };
+                bool has_high;
+                set<point,indirect_more> current_set=expressed_by(needed,masters,ssector_number,&has_high);
+                if (!(has_high)) {eq_free(current);continue;}
+                pass_back(0,current_set,ssector_number,&virts_number); // thread_number was here, but currently we use one queue in Laporta
+                string s;
+                vector<point> m;
+                eq_get(current,s,m);
+                bool changed=false;
+                point after=apply_table(0,s,m,&changed,ssector_number,NULL,&virts_number); // thread_number was here, but currently we use one queue in Laporta
+                if ((after!=point()) && (after.s_number()>=ssector_number) && (!after.virt())) {
+                    /*
+                        cout<<m.size()<<": ";
+                        int old_counter = 0;
+                        int old_pos = -1, old_neg = -1;
+                        for (vector<point>::iterator mitr=m.begin();mitr!=m.end();++mitr) {
+                            vector<t_index> v = mitr->get_vector();
+                            int pos = 0; int neg = 0;
+                            for (vector<t_index>::iterator vitr=v.begin();vitr!=v.end();++vitr) {
+                                if (*vitr>0) pos+=(*vitr-1); else neg-=*vitr;
+                            }
+                            if ((old_pos==pos) && (old_neg==neg))
+                                ++old_counter;
+                            else {
+                                if (old_counter!=0) cout<<"("<<old_pos<<","<<old_neg<<") - "<<old_counter<<" | ";
+                                old_counter=1;
+                                old_pos = pos;
+                                old_neg = neg;
+                            }
+                        };
+                        if (old_counter!=0) cout<<"("<<old_pos<<","<<old_neg<<") - "<<old_counter<<" | ";
+                        cout<<endl;
+                    */
 
-                p_set(after,s,m,2*sector_level);
+                    p_set(after,s,m,2*sector_level);
 
-            } else if ((common::save_external) && (after!=point())) {
-                cout<<"External relation in sector "<<ssector_number<<endl;
-                int pos = 0;
-                point::print_g = true;
-                external<<"{";
-                for (vector<point>::iterator vitr=m.begin();vitr!=m.end();++vitr) {
-                    int next=s.find("|",pos);
-                    external<<"{" << s.substr(pos,next-pos) << "," << *vitr <<"}, ";
-                    pos=next+1;
+                } else if ((common::save_external) && (after!=point())) {
+                    cout<<"External relation in sector "<<ssector_number<<endl;
+                    int pos = 0;
+                    point::print_g = true;
+                    external<<"{";
+                    for (vector<point>::iterator vitr=m.begin();vitr!=m.end();++vitr) {
+                        int next=s.find("|",pos);
+                        external<<"{" << s.substr(pos,next-pos) << "," << *vitr <<"}, ";
+                        pos=next+1;
+                    }
+                    external<<"0},"<<endl;
+                    point::print_g = false;
                 }
-                external<<"0},"<<endl;
-                point::print_g = false;
-            }
-            eq_free(current);
+                eq_free(current);
 
 
 
 
 
-        } //equation cycle
+            } //equation cycle
 
-        timeval stop_time;
-        gettimeofday(&stop_time,NULL);
-        timeval diff_time;
-        timeval_subtract(&diff_time,&stop_time,&start_time);
-        cout<<"Thread "<<thread_number<<": ";
-        cout<<"Equations: "<<eqs.size()<<", ";
-        cout<<"reduction time: "<<(double)diff_time.tv_sec+((double)diff_time.tv_usec/1000000.0)<<endl;
-        eqs.clear();
-
-
-
-        for (set<vector<unsigned int> >::const_iterator litr=current_levels.begin();litr!=current_levels.end();++litr)  {
-            vector<unsigned int> current_level=*litr;
+            timeval stop_time;
+            gettimeofday(&stop_time,NULL);
+            timeval diff_time;
+            timeval_subtract(&diff_time,&stop_time,&start_time);
+            cout<<"Thread "<<thread_number<<": ";
+            cout<<"Equations: "<<eqs.size()<<", ";
+            cout<<"reduction time: "<<(double)diff_time.tv_sec+((double)diff_time.tv_usec/1000000.0)<<endl;
+            eqs.clear();
 
             if (common::keep_all) {
                 char buf[128];
@@ -1840,7 +1823,7 @@ void Laporta(unsigned short thread_number,unsigned short ssector_number) {
             }
 
             mark_master_integrals(Corner,current_level[0],current_level[1],masters);
-        }
+        } //current_level
 
         ivpl.clear();
         for (set<point>::iterator read=needed->begin();read!=needed->end();++read) ivpl.insert(*read);
