@@ -1734,6 +1734,27 @@ void Laporta(unsigned short thread_number,unsigned short ssector_number) {
 
             generate_ibps(Corner,current_level[0],current_level[1],eqs,0); // thread_number was here, but currently we use one queue in Laporta
 
+            set<point,indirect_more> in_eqs;
+            for(vector<equation* >::iterator itr2=eqs.begin();itr2!=eqs.end();++itr2) {
+                string s;
+                vector<point> m;
+                eq_get(*itr2,s,m);
+                for (vector<point>::iterator vitr = m.begin();vitr!=m.end();++vitr) {
+                    in_eqs.insert(*vitr);
+                }
+            }
+
+            cout<<"Thread "<<thread_number<<", "<<in_eqs.size()<<" unknown, "<<eqs.size()<<" equations."<<endl;
+
+            //map<point,int> point_numbers; // just some random numbering to use in a matrix
+            //unsigned int run=0;
+            //for(set<point,indirect_more>::iterator sitr=in_eqs.begin();sitr!=in_eqs.end();++sitr) {
+            //    point_numbers.insert(pair<point,unsigned int>(*sitr,run));
+            //    run++;
+            //}
+
+            //int gauss[(eqs.size()+1)*]
+
             int print_counter = 0;
 
             for(vector<equation* >::iterator itr2=eqs.begin();itr2!=eqs.end();++itr2) {
