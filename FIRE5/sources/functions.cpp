@@ -1730,7 +1730,7 @@ void Laporta(unsigned short thread_number,unsigned short ssector_number) {
                 vector<point> m;
                 eq_get(*itr2,s,m);
                 for (vector<point>::iterator vitr = m.begin();vitr!=m.end();++vitr) {
-                    in_eqs.insert(*vitr);
+                    if ((vitr->s_number()== ssector_number) && p_is_empty(*vitr)) in_eqs.insert(*vitr);
                 }
             }
 
