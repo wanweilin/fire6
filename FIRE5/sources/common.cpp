@@ -202,6 +202,7 @@ vector<vector<t_index> > make_ordering(vector<t_index>& sector) {
     vector<vector<t_index> > result;
     result.reserve(sector.size());
     vector<t_index> neg;
+    vector<t_index> pos;
     vector<t_index> one_vector;
     vector<t_index> zero_vector;
     zero_vector.reserve(sector.size());
@@ -223,10 +224,12 @@ vector<vector<t_index> > make_ordering(vector<t_index>& sector) {
         if (sector[i]==1) {
             l_pos=i;
             neg.push_back(0);
+            pos.push_back(1);
         }
         else {
             l_neg=i;
             neg.push_back(1);
+            pos.push_back(0);
         }
     }
 
@@ -245,7 +248,7 @@ vector<vector<t_index> > make_ordering(vector<t_index>& sector) {
 
 
     result.push_back(one_vector);
-    result.push_back(neg);
+    result.push_back(pos);
 
     for (int i=0;i<sector.size()-1;++i) {
         if(sector[i]==1) {
@@ -257,7 +260,9 @@ vector<vector<t_index> > make_ordering(vector<t_index>& sector) {
         } else {
             if (i!=l_neg) {
                 neg[i]=0;
-                result.push_back(neg);
+                vector<t_index> v=zero_vector;
+                v[i]=1;
+                result.push_back(v);
             }
 
         }
