@@ -1052,6 +1052,20 @@ void Laporta_reverse(unsigned short thread_number,unsigned short ssector_number)
 }
 
 
+// used to sort IBPs
+bool eqs_shorter(const equation* lhs, const equation* rhs)
+{
+    int i1=lhs->length;
+    int i2=rhs->length;
+    if (i1<i2) return true;
+    return false;
+
+}
+
+
+
+
+
 /* main worker in a sector
 * tries different methods
 * such as searching for an sbasis or lbases
@@ -1747,7 +1761,21 @@ void Laporta(unsigned short thread_number,unsigned short ssector_number) {
 
             int print_counter = 0;
 
-            for(vector<equation* >::iterator itr2=eqs.begin();itr2!=eqs.end();++itr2) {
+            //for(vector<equation* >::iterator itr2=eqs.begin();itr2!=eqs.end();++itr2)
+            while (!(eqs.empty())) {
+                //equation* current=*(eqs.begin());
+                //equation* current = *itr2;
+                int shortest_length = (*eqs.begin())->vmonoms.size();
+                vector<equation* >::iterator shorters_pos = eqs.begin();
+                for(vector<equation* >::iterator itr2=eqs.begin();itr2!=eqs.end();++itr2) {
+                    if ((*itr2)->vmonoms.size()<shortest_length) {
+                        shortest_length = (*itr2)->vmonoms.size();
+                        shorters_pos = itr2;
+                    }
+                    if (shortest_length==0) break;
+                }
+                equation* current = *shorters_pos;
+                //cout<<shortest_length<<endl;
 
                 if (common::print_step!=0) {
                     ++print_counter;
@@ -1755,15 +1783,15 @@ void Laporta(unsigned short thread_number,unsigned short ssector_number) {
                         cout<<"Thread "<<thread_number<<", sector "<<ssector_number<<": "<<print_counter<<"/"<<eqs.size()<<endl;
                     }
                 }
+                //cout<<"size is "<<current->vmonoms.size()<<endl;
 
-                equation* current=*itr2;
                 set<point,indirect_more> needed;
                 for(int l=0;l!=current->length;++l) {
                     needed.insert(current->vmonoms[l]);
                 };
                 bool has_high;
                 set<point,indirect_more> current_set=expressed_by(needed,masters,ssector_number,&has_high);
-                if (!(has_high)) {eq_free(current);continue;}
+                if (!(has_high)) {eq_free(current);eqs.erase(shorters_pos);continue;}
                 pass_back(0,current_set,ssector_number,&virts_number); // thread_number was here, but currently we use one queue in Laporta
                 string s;
                 vector<point> m;
@@ -1809,9 +1837,32 @@ void Laporta(unsigned short thread_number,unsigned short ssector_number) {
                     external<<"0},"<<endl;
                     point::print_g = false;
                 }
+
                 eq_free(current);
+                eqs.erase(shorters_pos);
+                //eqs.pop_back();
+                // applying to all existing equations
 
 
+                for (vector<equation* >::iterator itr_substitute=eqs.begin();itr_substitute!=eqs.end();++itr_substitute) {
+                    if (find((*itr_substitute)->vmonoms.begin(),(*itr_substitute)->vmonoms.end(),after)!=(*itr_substitute)->vmonoms.end()) {
+                        string s;
+                        vector<point> m;
+                        eq_get(*itr_substitute,s,m);
+                        bool changed=false;
+                        point after=apply_table(0,s,m,&changed,ssector_number,NULL,&virts_number);
+                        if ((after!=point()) && (after.s_number()>=ssector_number) && (!after.virt())) {
+                            eq_set(*itr_substitute,s,m);
+                        } else {
+                            s="";
+                            m = vector<point>();
+                            eq_set(*itr_substitute,s,m);
+                            //cout<<"CANCELLED"<<endl;
+                        }
+                    }
+                }
+
+                //sort(eqs.begin(),eqs.end(),eqs_shorter);
 
 
 
