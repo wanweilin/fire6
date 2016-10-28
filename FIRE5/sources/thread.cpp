@@ -4,7 +4,7 @@
 
 #include <sys/socket.h>
 #include <netinet/in.h>
-#include <netdb.h> 
+#include <netdb.h>
 
 #include "functions.h"
 
@@ -17,7 +17,7 @@ int main(int argc, char *argv[])
 
 {
     common::remote_worker = true;
-     int sector; 
+     int sector;
         int thread_number;
 	    string output;
 	    string in;
@@ -40,8 +40,8 @@ int main(int argc, char *argv[])
     srun = srun.substr(0,srun.length()-6);  // this is important, there's the length of program name here!
 
     getlogin_r(common::username, 128);
-    
-    
+
+
     if (srun[0]=='/') {  // running with full path
       common::FIRE_folder=srun;
     }  else  { //relative path, using current dir
@@ -49,7 +49,7 @@ int main(int argc, char *argv[])
     }
 
 
-    
+
 
     in=(string)argv[0];
     if ((argc>1) && (((string)argv[1])=="-c")) {
@@ -62,15 +62,15 @@ int main(int argc, char *argv[])
       cerr<<"Syntax is "<<endl<<"-c CONFIGNAME sector"<<endl<<"or"<<endl<<"-c CONFIGNAME sector thread_number pipe_out pipe_in"<<endl;
       throw 1;
     }
-    
-    if (argc==3) 
+
+    if (argc==3)
       sector = 0;
     else
       s2i(argv[3],sector);
-    
-    
-    
-    
+
+
+
+
     if (argc>5) {
 	s2i(argv[4],thread_number);
 	int fd;
@@ -80,18 +80,18 @@ int main(int argc, char *argv[])
 	common::child_stream_to_child = fdopen(fd,"r");
 
 
-	
-	
+
+
 
     } else
       thread_number = 0;
-    
-    
-    
-    if (parse_config((in+".config").c_str(),points,output,sector,false)) return -1;
- 
 
-    
+
+
+    if (parse_config((in+".config").c_str(),points,output,sector,false)) return -1;
+
+
+
 /*} catch(int a)
   {
     cout << "Caught exception number:  " << a << endl;
@@ -102,18 +102,18 @@ int main(int argc, char *argv[])
     if (argc>=3) cout << argv[3] <<endl;
     if (argc>=4) cout << argv[4] <<endl;
     throw 1;
-  }    
-  */  
+  }
+  */
 
 
-   
+
     if (sector>0) // forward or just the one pass in case of reverse mode!
     {
-	if (common::reverse) 
+	if (common::reverse)
 	  Laporta_reverse(thread_number,sector);
 	else
 	  Laporta(thread_number,sector);
-	
+
     }
     else if (sector<0) // backward
 	perform_substitution(thread_number,-sector);
@@ -125,37 +125,36 @@ int main(int argc, char *argv[])
     	fclose(common::child_stream_from_child);
 	fclose(common::child_stream_to_child);
   }
-    
-    
-    
 
-  
+
+
+
+
   if ((!common::send_to_parent) || (common::receive_from_child)) {
     closeCalc();
     equation::f_stop=true;
 
     for (int i=0;i!=common::f_number;++i) sem_post(equation::f_submit_sem[i%common::f_queues]);
     for (int i=0;i!=common::f_number;++i) pthread_join( equation::f_threads[i], NULL);
-    
+
     // clean up semaphores
-    char sname[20];
-    char rname[20];
-                
+    char sname[32];
+    char rname[32];
+
 
     int pid = (int) getpid();
-	    
+
 
     for (int i=0;i!=common::f_queues;++i) {
 	sprintf(sname,"%s:FIRE_fs%d:%d",common::username,i,pid);
-	sem_unlink(sname);      
+	sem_unlink(sname);
     }
     for (int i=0;i!=common::threads_number;++i) {
 	sprintf(rname,"%s:FIRE_fr%d:%d",common::username,i,pid);
-	sem_unlink(rname);      
+	sem_unlink(rname);
     }
   }
 
     return 0;
 
 }
-

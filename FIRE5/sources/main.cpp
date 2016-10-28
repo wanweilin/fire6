@@ -5,11 +5,11 @@
 
 #include "common.h"
 #include "functions.h"
-#include <stdio.h>      
+#include <stdio.h>
 #include <sys/types.h>
 #include <ifaddrs.h>
-#include <netinet/in.h> 
-#include <string.h> 
+#include <netinet/in.h>
+#include <string.h>
 #include <arpa/inet.h>
 
 // routines to save and load temporary tables
@@ -90,7 +90,7 @@ if (sizeof(point)!=24) {
     //parsing input
     if (parse_config((in+".config").c_str(),points,output,0)!=0) return -1;
 
-    
+
     struct ifaddrs * ifAddrStruct=NULL;
     struct ifaddrs * ifa=NULL;
     void * tmpAddrPtr=NULL;
@@ -98,7 +98,7 @@ if (sizeof(point)!=24) {
     getifaddrs(&ifAddrStruct);
 
     string address = "";
-    
+
     for (ifa = ifAddrStruct; ifa != NULL; ifa = ifa->ifa_next) {
         if (!ifa->ifa_addr) {
             continue;
@@ -110,7 +110,7 @@ if (sizeof(point)!=24) {
             inet_ntop(AF_INET, tmpAddrPtr, addressBuffer, INET_ADDRSTRLEN);
 	    if (strcmp(addressBuffer,"127.0.0.1")) {
 	      address = addressBuffer;
-	      //printf("%s IP Address %s\n", ifa->ifa_name, addressBuffer); 
+	      //printf("%s IP Address %s\n", ifa->ifa_name, addressBuffer);
 	    }
         } else if (ifa->ifa_addr->sa_family == AF_INET6) { // check it is IP6
             // is a valid IP6 Address
@@ -119,50 +119,50 @@ if (sizeof(point)!=24) {
             tmpAddrPtr=&((struct sockaddr_in6 *)ifa->ifa_addr)->sin6_addr;
             char addressBuffer[INET6_ADDRSTRLEN];
             inet_ntop(AF_INET6, tmpAddrPtr, addressBuffer, INET6_ADDRSTRLEN);
-            printf("%s IP Address %s\n", ifa->ifa_name, addressBuffer); 
+            printf("%s IP Address %s\n", ifa->ifa_name, addressBuffer);
             */
-        } 
+        }
     }
-    if (ifAddrStruct!=NULL) freeifaddrs(ifAddrStruct);    
-    
+    if (ifAddrStruct!=NULL) freeifaddrs(ifAddrStruct);
+
 
     if (address!="") {
-	cout<<"Current IP: "<<address<<endl;      
+	cout<<"Current IP: "<<address<<endl;
     }
-    
+
     ofstream write;
-    if (common::cpath!="") 
+    if (common::cpath!="")
 	write.open((common::cpath+"IP").c_str(), ios::out | ios::binary);
     else
 	write.open((common::path+"IP").c_str(), ios::out | ios::binary);
     write << address<<endl;
     write.close();
-    
-    
-    
-    
+
+
+
+
 map<unsigned short,set<point> > needed;
 
 
-for (set<point>::iterator itr=points.begin();itr!=points.end();++itr) {        
+for (set<point>::iterator itr=points.begin();itr!=points.end();++itr) {
 	add_needed(needed,*itr);
 }
 
-for (map<unsigned short,set<point> >::iterator itr=needed.begin();itr!=needed.end();++itr) {      
+for (map<unsigned short,set<point> >::iterator itr=needed.begin();itr!=needed.end();++itr) {
       open_database(common::points+(itr->first),common::msiz,(itr->first));
       string s="";
       vector<point> m;
 	  for (set<point>::iterator itr2 = itr->second.begin(); itr2 != itr->second.end(); ++itr2) {
-	    p_set(*itr2,s,m,254); 	    
-	  }      
+	    p_set(*itr2,s,m,254);
+	  }
       close_database(common::points+(itr->first),(itr->first));
 }
 
 
 map<unsigned short,set<vector<unsigned int> > > global_levels;
 if (common::reverse) {
-  
-  for (map<unsigned short,set<point> >::reverse_iterator itr=needed.rbegin();itr!=needed.rend();++itr) {      
+
+  for (map<unsigned short,set<point> >::reverse_iterator itr=needed.rbegin();itr!=needed.rend();++itr) {
       set<vector<unsigned int> > levels;
       for (set<point>::iterator pitr = itr->second.begin(); pitr != itr->second.end(); ++pitr) {
 	  vector<t_index> v = pitr->get_vector();
@@ -178,8 +178,8 @@ if (common::reverse) {
 	  }
       }
       global_levels.insert(make_pair<unsigned short,set<vector<unsigned int> > > (itr->first,sector_levels));
-  }  
-  for (map<unsigned short,set<vector<unsigned int> > >::reverse_iterator itr=global_levels.rbegin();itr!=global_levels.rend();++itr) {              
+  }
+  for (map<unsigned short,set<vector<unsigned int> > >::reverse_iterator itr=global_levels.rbegin();itr!=global_levels.rend();++itr) {
       vector<t_index> svector = common::sectors.find(common::global_pn)->second[itr->first];
       for (int i =0;i!=svector.size();++i) {
 	  //we are estimated needed levels in lower sectors, but currently do not care for any type of symmetries !!!!
@@ -196,8 +196,8 @@ if (common::reverse) {
 		      llevel[0]++;
 		      levels_lower.insert(llevel);
 		      llevel[0]--;
-		      llevel[1]++;		      
-		      levels_lower.insert(llevel);		      
+		      llevel[1]++;
+		      levels_lower.insert(llevel);
 		  }
 		  map<unsigned short,set<vector<unsigned int> > >::iterator nitr = global_levels.find(new_sector);
 		  if (nitr==global_levels.end()) {
@@ -207,13 +207,13 @@ if (common::reverse) {
 		  for (set<vector<unsigned int> >::iterator litr = levels_lower.begin(); litr != levels_lower.end(); ++litr) {
 		    nitr->second.insert(*litr);
 		  }
-	      }	      
+	      }
 	  }
       }
-    
+
       for (set<vector<unsigned int> >::iterator litr = itr->second.begin(); litr != itr->second.end(); ++litr) {
 
-	
+
 	  const vector<unsigned int> llevel = *litr;
 	  //cout<<"Needed level "<<llevel[0]<<", "<<llevel[1]<<" in sector "<<itr->first<<endl;
       }
@@ -237,25 +237,25 @@ if (common::receive_from_child) {
 
     for (int i=0;i!=common::f_number;++i) sem_post(equation::f_submit_sem[i%common::f_queues]);
     for (int i=0;i!=common::f_number;++i) pthread_join( equation::f_threads[i], NULL);
-    
+
     // clean up semaphores
-    char sname[20];
-    char rname[20];
-                
+    char sname[32];
+    char rname[32];
+
 
     int pid = (int) getpid();
-	    
+
 
     for (int i=0;i!=common::f_queues;++i) {
 	sprintf(sname,"%s:FIRE_fs%d:%d",common::username,i,pid);
-	sem_unlink(sname);      
+	sem_unlink(sname);
     }
     for (int i=0;i!=common::threads_number;++i) {
 	sprintf(rname,"%s:FIRE_fr%d:%d",common::username,i,pid);
-	sem_unlink(rname);      
+	sem_unlink(rname);
     }
-}		  
-		  
+}
+
 set<point,indirect_more> masters;
 
 
@@ -265,18 +265,18 @@ if (!common::only_masters) {
   vector<point> empty_vector;
   string empty_string="";
 
-  for (map<unsigned short,set<point> >::iterator nitr=needed.begin();nitr!=needed.end();++nitr) { 
- 
+  for (map<unsigned short,set<point> >::iterator nitr=needed.begin();nitr!=needed.end();++nitr) {
+
     open_database(common::points+(nitr->first),common::msiz,(nitr->first));
-  
+
     for (set<point>::iterator itr=nitr->second.begin();itr!=nitr->second.end();++itr) {
       string s;
       vector<point> m;
       p_get(*itr,s,m);
-       
+
       if (m.empty()) {
         masters.insert(*itr);
-      } else {        
+      } else {
         p_set_temp(*itr,s,m);
         for (vector<point>::iterator itr2=m.begin();itr2!=m.end();++itr2) {
             if (!((*itr2)==(*itr))) {
@@ -285,7 +285,7 @@ if (!common::only_masters) {
             }
         }
       }
-    
+
     }
     close_database(common::points+(nitr->first),(nitr->first));
   }
@@ -297,10 +297,10 @@ if (!common::only_masters) {
       map<unsigned short,vector<vector<t_index> > >::iterator local_sectors=common::sectors.find(common::global_pn);
 
       for (unsigned short test_sector = 2; test_sector <= common::max_sector; ++ test_sector) {
-	if (!database_exists(test_sector)) continue;     
+	if (!database_exists(test_sector)) continue;
 	open_database(common::points+test_sector,common::msiz,test_sector);
-	
-	
+
+
 	kyotocabinet::PolyDB* pdb = (kyotocabinet::PolyDB*)common::points[test_sector];
 
         class VisitorImpl : public kyotocabinet::DB::Visitor {
@@ -315,20 +315,20 @@ if (!common::only_masters) {
                const char* visit_empty(const char* kbuf, size_t ksiz, size_t *sp) {
                      return NOP;
                }
-	       public:                                            
+	       public:
 		  set<point,indirect_more> *masters;
          } visitor;
 
 	 visitor.masters = &masters;
-	 
+
          if (!pdb->iterate(&visitor, false)) {
                cerr << "Iterate error on master collection: " << test_sector << endl;
                throw 1;
          }
-	
-	close_database(common::points+test_sector,test_sector);		
+
+	close_database(common::points+test_sector,test_sector);
       }
-    
+
 
 }
 
@@ -455,4 +455,3 @@ out.close();
 return 0;
 
 }
-
