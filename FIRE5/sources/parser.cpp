@@ -168,7 +168,7 @@ int s2v(const char* digit, vector<t_index>& result) {
         int move_now=s2i(digit+move,number);
         result.push_back(number);
         {move+=move_now;}
-
+        
         while(*(digit+move)==' ') {move++;}
         if (*(digit+move)=='}') {move++;break;}
         if (*(digit+move)!=',') {cerr<<"!"<<(string)(digit)<<"!"<<endl;cerr<<endl;throw 1;}
@@ -181,7 +181,7 @@ int s2v(const char* digit, vector<t_index>& result) {
 
 int s2vv(const char* digit, vector<vector<t_index> >& result) {
     result.clear();
-
+    
     int move=0;
     while(*(digit+move)==' ') {move++;}
     if (*(digit+move)!='{') throw 1;
@@ -189,13 +189,13 @@ int s2vv(const char* digit, vector<vector<t_index> >& result) {
     if (*(digit+move)=='}') return 2;
     while(*digit!='}') {
 
-
+    
         vector<t_index> small;
         int move_now=s2v(digit+move,small);
 
         result.push_back(small);
         {move+=move_now;}
-
+    
         while(*(digit+move)==' ') {move++;}
         if (*(digit+move)=='}') {move++;break;}
         if (*(digit+move)!=',') {cerr<<*(digit+move)<<endl;throw 1;}
@@ -411,11 +411,11 @@ bool add_lbases(const char* c,unsigned short ssector) {
     while (*it==' ') it++;
     if(*it!=',') {cout<<"missing comma after normal rules"<<endl;throw 1;}
     it++;
-
-
+    
+    
     // here we started the second part
-
-
+    
+    
     while (*it==' ') it++;
     if(*it!='{') {cout<<"wrong start of delayed rules (should be a list)"<<endl;throw 1;}
     it++;
@@ -557,7 +557,7 @@ bool add_lbases(const char* c,unsigned short ssector) {
        // cout<<*it<<*(it+1)<<*(it+2)<<endl;
      }
     it++;
-
+    
  if(*it!='}') { // old files had only 2 members
   if (*it!=',') {cout<<"wrong end"<<endl;throw 1;}
 	it++;
@@ -684,13 +684,13 @@ bool add_lbases(const char* c,unsigned short ssector) {
             while (*it==' ') it++;
             right.second.push_back(pterm);
         }
-
+        
         // loading only our sector
-
-        if ((sn!=0) && (sn!=1) && (sn!=common::virtual_sector) && (ssector==sn)){
+        
+        if ((sn!=0) && (sn!=1) && (sn!=common::virtual_sector) && (ssector==sn)){  
             map<pair<unsigned short,unsigned short>,vector<pair<vector<t_index>,vector<pair<vector<pair<string,vector<t_index> > >,t_index> > > > >::iterator it0=common::ibases.find(pair<unsigned short,unsigned short>(common::global_pn,sn));
-
-	    vector<pair<vector<t_index>,vector<pair<vector<pair<string,vector<t_index> > >,t_index> > > > irules;
+	    
+	    vector<pair<vector<t_index>,vector<pair<vector<pair<string,vector<t_index> > >,t_index> > > > irules;	     
             if (it0!=common::ibases.end()) {
                 irules = it0->second;
             }
@@ -703,7 +703,7 @@ bool add_lbases(const char* c,unsigned short ssector) {
 		    (pair<unsigned short,unsigned short>(common::global_pn,sn),irules));
 	    }
         }
-
+        
         it++;
         while (*it==' ') it++;
         if(*it!='}') {cout<<"missing closing bracket after delayed rule"<<endl;throw 1;}
@@ -715,13 +715,13 @@ bool add_lbases(const char* c,unsigned short ssector) {
      }
     it++;
 
-
+	
  }
 
    if (*it!='}') {cout<<"missing final closing bracket"<<endl;throw 1;}
-
-
-
+ 
+ 
+ 
 fclose(file);
     return true;
 }
@@ -744,10 +744,10 @@ bool add_rules(const char* c, unsigned short sector) {
 
         str="";
 
-
-
+	
+	
    set<point> masters;	 // used only here for output
-
+	
     int rule_counter=0;
 
     while (fgets( load_string, 1000 , file )) {
@@ -778,9 +778,9 @@ bool add_rules(const char* c, unsigned short sector) {
                // point::shift=0;
 
 		point::preferred.insert(v);
-
+		
                 point p=point_reference(v);
-                if ((p==point()) && (sector == 0)) {
+                if ((p==point()) && (sector == 0)) {		    
                     cout<<"Attempt to create a rule for {"<<n<<", ";
                     print_vector(v);
                     cout<<"} ignored"<<endl;
@@ -817,16 +817,16 @@ bool add_rules(const char* c, unsigned short sector) {
                     vector<t_index> v2;
                     move=s2v(str.data(),v2);
                     str=str.substr(move+2);
-		    point::preferred.insert(v2);
-
+		    point::preferred.insert(v2);                    
+		    
 		    // reading is done, preferred is set, that's all we need for other sectors
-
-		    if (sector == 0) {
-		      point p2=point_reference(v2);
+		    
+		    if (sector == 0) {		      
+		      point p2=point_reference(v2);                    
 		      if (masters.find(p2)==masters.end()) {
 			masters.insert(p2);
 			cout<<"New master integral: "<<(p2)<<endl;
-		      }
+		      }		    		      
 		      v2.push_back(1);
 		      point::preferred.insert(v2);
 		      point p3=point_reference(v2);
@@ -837,19 +837,19 @@ bool add_rules(const char* c, unsigned short sector) {
 		      open_database(common::points+p2.s_number(),common::msiz,p2.s_number(),false);
 		      p_set(p2,coeff,mr1,254);  // the rule right-hand sides are absolutely needed
 		      close_database(common::points+p2.s_number(),p2.s_number());
-
-		      mon.push_back(pair<point,string> (p3,current_coeff));
+		      
+		      mon.push_back(pair<point,string> (p3,current_coeff));  
 		    }
 
 
-
+                    
 
                 }
 
                 if (sector==0) {
-
+		  
 		    // no need to write entry for the rule for other sectors
-
+                
 		    sort(mon.begin(),mon.end(),Sort6);
 
 
@@ -868,7 +868,7 @@ bool add_rules(const char* c, unsigned short sector) {
 			    read2++;
 			}
 			read2--;
-			read=read2;
+			read=read2;			
 			if ((sector==0) && (!common::receive_from_child)) {
 			   coeff2.erase(std::remove(coeff2.begin(), coeff2.end(), ' '), coeff2.end());
 			   coeff2 = calc(coeff2.c_str(),0);
@@ -928,7 +928,7 @@ bool add_problem(const unsigned short i,const char* cc,unsigned short sector) {
                 throw 1;
             }
        }
-       const char* c;
+       const char* c;  
        string tmp;
        if (*cc=='/') c = cc; else {
            tmp = folder+(string)(cc+move);
@@ -1339,7 +1339,7 @@ int dimension;
                             local_sectors.push_back(*lowest);
                             if (positive_index(*lowest)>common::abs_max_level) common::abs_max_level=positive_index(*lowest);
                             if (positive_index(*lowest)<common::abs_min_level) common::abs_min_level=positive_index(*lowest);
-
+                            
                             ++j;
                             if (j==MAX_SECTORS-1) {cerr<<"Too many non-zero sectors!";return false;}
                         }
@@ -1362,10 +1362,10 @@ int dimension;
 
                 //virtual
                 if (all.size()>0) v=&(*all.rbegin()); else v=&(*all0.rbegin());
-
+		
                 local_sectors.push_back(*v);
 
-
+                
 
                 common::abs_max_sector=j-1;
                 if (common::abs_min_level==0) {
@@ -1373,7 +1373,7 @@ int dimension;
                     throw 1;
                 }
 
-
+                
                 common::sectors.insert(pair<unsigned short,vector<vector<t_index> > >(i,local_sectors) );
 
 
@@ -1447,8 +1447,8 @@ int sem_list(int sector)
 
   FILE *fp;
   char path[1035];
-  sprintf(path,"/bin/ls /dev/shm/%s:sem.FIRE_* 2>/dev/null",common::username);
-
+  sprintf(path,"/bin/ls /dev/shm/%s:sem.FIRE_*",common::username);
+  
   /* Open the command for reading. */
   fp = popen(path, "r");
   if (fp == NULL) {
@@ -1473,25 +1473,25 @@ int sem_list(int sector)
 int parse_config(const char* filename,set<point,indirect_more>&points,string& output,int sector,bool force_no_send_to_parent) {
 
   //cout<<"Starting config in sector "<<sector<<endl;
-
+  
 	      if (sector==0) {
 		  common::receive_from_child = true;
-		  common::send_to_parent = false;
+		  common::send_to_parent = false;		 
 	      } else {
 		  common::receive_from_child = false;
 		  common::send_to_parent = true;
 	      }
-
+  
   if (force_no_send_to_parent) common::send_to_parent = false;
-
+  
 FILE* file;
 
 file = fopen(filename,"r");
     string fermat;
     string variables;
     string database="temp/db";
-
-    string cdatabase = "";
+    
+    string cdatabase = ""; 
     common::threads_number=0;
     common::f_queues = 1;   // always one queue now, either in thread, or general pool
     common::f_number = 0;
@@ -1499,7 +1499,7 @@ file = fopen(filename,"r");
     if( file == 0 ) {cerr<<"No "<<filename<<", exiting!"<<endl; return 1;}
     char load_string[1000] = "none";
     int bucket_value=20;
-
+    
 #ifdef __APPLE__
     fermat=common::FIRE_folder+"../extra/ferm64/fer64";
 #else
@@ -1507,36 +1507,36 @@ file = fopen(filename,"r");
 #endif
 
     //cout<<"Parsing config in sector "<<sector<<endl;
-
+    
     while (fgets( load_string, 1000 , file )) {
         string str=load_string;
         if (str.substr(0,7)=="#fermat") {
             int pos=7;
             while(str[pos]==' ') pos++;
-            fermat=str.substr(pos);
+            fermat=str.substr(pos);	    
             fermat[fermat.find('\n')]='\0';
         } else
-	if (str.substr(0,11)=="#compressor") {
+	if (str.substr(0,11)=="#compressor") {		  
 	    int pos=11;
             while(str[pos]==' ') pos++;
-            string compressor = str.substr(pos);
+            string compressor = str.substr(pos);	    
             compressor[compressor.find('\n')]='\0';
 
             if (!strcmp(compressor.c_str(),"lz4")) common::compressor = C_LZ4;
-#ifdef WITH_ZLIB
+#ifdef WITH_ZLIB	    
 	    else if (!strcmp(compressor.c_str(),"zlib")) common::compressor = C_ZLIB;
-#endif
+#endif	    
 	    else if (!strcmp(compressor.c_str(),"none")) common::compressor = C_NONE;
-#ifdef WITH_ZLIB
+#ifdef WITH_ZLIB	    	    
 	    else if (!strcmp(compressor.c_str(),"lzo")) common::compressor = C_LZO;
-#endif
+#endif	    
 #ifdef WITH_SNAPPY
 	    else if (!strcmp(compressor.c_str(),"snappy")) common::compressor = C_SNAPPY;
-#endif
+#endif	   
 	    else if (!strcmp(compressor.c_str(),"lz4hc")) common::compressor = C_LZ4HC;
 	    else {
 		cerr<<"Incorrect compressor! \n Options that are are always valid are lz4 (default), lz4hc, none. \n Depending on the ./configure options one can also have lzo, zlib, snappy."<<endl;
-		throw 1;
+		throw 1;	      
 	    }
 	} else
         if (str.substr(0,8)== "#threads") {
@@ -1545,9 +1545,9 @@ file = fopen(filename,"r");
             str=str.substr(pos);
             s2i(str.data(),common::threads_number);
 	    if (common::sthreads_number==0) common::sthreads_number=common::threads_number;
-            if (common::f_number==0) common::f_number=common::threads_number;
+            if (common::f_number==0) common::f_number=common::threads_number;  
 	    if (sector == 0) cout<<"Threads: "<<common::threads_number<<endl;
-        } else
+        } else     
 	if (str.substr(0,9)=="#sthreads") {
             int pos=9;
             while(str[pos]==' ') pos++;
@@ -1604,13 +1604,13 @@ file = fopen(filename,"r");
             while(str[pos]==' ') pos++;
             str=str.substr(pos);
             s2i(str.data(),bucket_value);
-            if (sector==0) cout<<"Bucket: "<<bucket_value-4<<" for sector databases"<<endl;
+            if (sector==0) cout<<"Bucket: "<<bucket_value-4<<" for sector databases"<<endl;            
         } else
         if (str.substr(0,6)=="#print") {
             int pos=7;
             while(str[pos]==' ') pos++;
             str=str.substr(pos);
-            s2i(str.data(),common::print_step);
+            s2i(str.data(),common::print_step);      
         } else
         if (str.substr(0,7)=="#memory") {
 	    common::memory_db=true;
@@ -1620,7 +1620,7 @@ file = fopen(filename,"r");
 	    if (sector==0) {
 		  cout<<"Trying to clean all FIRE semaphores"<<endl;
 		  char path[1035];
-		  sprintf(path,"/bin/rm -rf /dev/shm/%s:sem.FIRE_*",common::username);
+		  sprintf(path,"/bin/rm -rf /dev/shm/%s:sem.FIRE_*",common::username);  
 		  if (system(path)==-1) {
 		      cout<<"FAILED!"<<endl;
 		      throw 1;
@@ -1646,7 +1646,7 @@ file = fopen(filename,"r");
 	if (str.substr(0,7)=="#nolock") {
 	    common::nolock=true;
 	    if (sector==0) cout<<"The database will not be locked"<<endl;
-        } else
+        } else        
         if (str.substr(0,6)=="#start") {
 	    //cout<<"Reading #start in sector "<<sector<<endl;
             if (started) {cerr<<"extra #start directive, exiting"<<endl;return 1;}
@@ -1656,32 +1656,32 @@ file = fopen(filename,"r");
 
             if(bucket_value<=0) {cerr<<"No proper #bucket setting, exiting"<<endl;return 1;}
             if(common::threads_number<=0) {cerr<<"No proper #threads setting, exiting"<<endl;return 1;}
-
+	    
 	    if (sector!=0) {
-		common::threads_number = 1; // only one thread inside
+		common::threads_number = 1; // only one thread inside			 
 		common::f_number/=common::threads_number; // child has less workers
 		// however if sending parent, we are not even launching those workers
 	    }
-
+	    
 	    //cout<<"Starting fqueues in sector "<<sector<<endl;
-
+	    
             if (((sector!=0) && (!common::send_to_parent)) || ((sector==0) && (common::receive_from_child))) {
-
+		
 		if (iniCalc(fermat.c_str(),variables.c_str(),common::f_number)!=0) {cerr<<"Error starting fermat, exiting"<<endl;return 1;}
-
+		
 		char sname[20];
 		char rname[20];
 		int pid = (int) getpid();
-
-
+		  
+            
 		sem_list(sector);
-
-		for (int i=0;i!=common::f_queues;++i) {
-		    pthread_mutex_init (equation::f_submit_mutex+i, NULL);
-		    sprintf(sname,"%s:FIRE_fs%d:%d",common::username,i,pid);
-
+	    
+		for (int i=0;i!=common::f_queues;++i) {	
+		    pthread_mutex_init (equation::f_submit_mutex+i, NULL);		                				
+		    sprintf(sname,"%s:FIRE_fs%d:%d",common::username,i,pid);		
+		    
 		//    cout<<sname<<endl;
-
+		    
 		    equation::f_submit_sem[i] = sem_open(sname, O_CREAT|O_EXCL, 0666, 0);
 		    if (equation::f_submit_sem[i]==SEM_FAILED) {
 			cerr<<"Cannot open semaphore with error "<<errno<<" for pid "<<pid<<endl;
@@ -1694,10 +1694,10 @@ file = fopen(filename,"r");
 			if (errno == ENOENT) cerr<<"ENOENT"<<endl;
 			if (errno == ENOMEM) cerr<<"ENOMEM"<<endl;
 		    }
-		}
-
-		for (int i=0;i!=common::threads_number;++i) {
-		    pthread_mutex_init (equation::f_receive_mutex+i, NULL);
+		}        		
+    
+		for (int i=0;i!=common::threads_number;++i) {	
+		    pthread_mutex_init (equation::f_receive_mutex+i, NULL);		
 		    sprintf(rname,"%s:FIRE_fr%d:%d",common::username,i,pid);
 		    equation::f_receive_sem[i] = sem_open(rname, O_CREAT|O_EXCL,0666,0);
 		    if (equation::f_receive_sem[i]==SEM_FAILED) {
@@ -1712,19 +1712,19 @@ file = fopen(filename,"r");
 			if (errno == ENOMEM) cerr<<"ENOMEM"<<endl;
 		    }
 		}
-
+		
 		//cout<<"Starting fthreads in sector "<<sector<<endl;
-
+		
 		for (int i=0;i!=common::f_number;++i) {
                     paramsF[i].fermat_number=i;
 		    paramsF[i].queue_number=i%common::f_queues;
                     pthread_create( &(equation::f_threads[i]), NULL, f_worker, (void*) (&(paramsF[i])));
 		}
-
+		
 	    }
 
 	  // cout<<"Started fqueues in sector "<<sector<<endl;
-
+	    
 	   switch (common::compressor) {
 	      case C_SNAPPY: if (sector==0) cout<<"Compressor: snappy"<<endl;
 		break;
@@ -1735,22 +1735,22 @@ file = fopen(filename,"r");
 	      case C_NONE: if (sector==0) cout<<"Compressor: none"<<endl;
 		break;
 	      case C_LZ4: if (sector==0) cout<<"Compressor: lz4"<<endl;
-		break;
+		break;	      
 	      case C_LZ4HC: if (sector==0) cout<<"Compressor: lz4hc"<<endl;
-		break;
+		break;	      
 	      default:
 		cerr<<"Incorrect compressor"<<endl;
 	        throw 1;
 	    }
-
-
+	    
+           
 
            if (database[database.size()-1]=='/') database=database.substr(0,database.size()-1);
 	   if (cdatabase[cdatabase.size()-1]=='/') cdatabase=cdatabase.substr(0,cdatabase.size()-1);
 	   common::path=database+"/";
 	   common::cpath=cdatabase+"/";
 	   if (common::cpath=="/") common::cpath = "";
-           if (sector==0) {
+           if (sector==0) {	        
                 umask(0);
                 cout<<"Database path: "<<database<<endl;
                 if ( access(database.c_str(), 0 ) == 0 ) {
@@ -1796,7 +1796,7 @@ file = fopen(filename,"r");
 		DIR *dp;
 		struct dirent *ep;
 		struct stat st;
-
+  
 		if ((!common::remote_worker) || (cdatabase!="")) {
 		  dp = opendir (common::path.c_str());
 		  if (dp != NULL) {
@@ -1812,9 +1812,9 @@ file = fopen(filename,"r");
 		  else {
 		    cerr << "Couldn't open the directory." << endl;
 		    throw 1;
-		  }
+		  }	
 		}
-
+		
 		if (cdatabase!="") {
 		    cout<<"Storage path: "<<cdatabase<<endl;
 		    if ( access(cdatabase.c_str(), 0 ) == 0 ) {
@@ -1833,9 +1833,9 @@ file = fopen(filename,"r");
 			    cerr<<"Error creating directory"<<endl;
 			    throw 1;
 			}
-			cout<<"Created"<<endl;
+			cout<<"Created"<<endl;			
 		    }
-
+		  
 		    dp = opendir (common::cpath.c_str());
 		    if (dp != NULL) {
 			while (ep = readdir (dp)) {
@@ -1853,11 +1853,11 @@ file = fopen(filename,"r");
 		    else {
 			cerr << "Couldn't open storage folder." << endl;
 			throw 1;
-		    }
+		    }	
 		}
-
-
-
+		
+	
+		
 	   } // if (sector == 0)
 
 
@@ -1890,10 +1890,10 @@ file = fopen(filename,"r");
                 while (*(r+move)==' ') move++;
 
                 if (!add_problem(pn,(const char*)(((string)(r+move))).c_str(),sector)) return 1;
-
-
+		
+				
                 for (int i=1;i!=common::abs_max_sector+1;i++) {
-		    if ((i==1) || (i>=common::abs_min_sector)) {
+		    if ((i==1) || (i>=common::abs_min_sector)) {		      
 		      common::buckets[i]=bucket_value-4;
 		    }
 
@@ -1944,7 +1944,7 @@ file = fopen(filename,"r");
                 while(str[pos]==' ') pos++;
                 str=str.substr(pos);
                 if (str.find('\n')!=string::npos) str.erase(str.find('\n'));
-                if (str.data()[0]=='/') output=str; else output=folder+str;
+                if (str.data()[0]=='/') output=str; else output=folder+str;		
                 common::only_masters=false;
 	      }
             }
@@ -1954,7 +1954,7 @@ file = fopen(filename,"r");
                 while(str[pos]==' ') pos++;
                 str=str.substr(pos);
                 if (str.find('\n')!=string::npos) str.erase(str.find('\n'));
-                if (str.data()[0]=='/') output=str; else output=folder+str;
+                if (str.data()[0]=='/') output=str; else output=folder+str;		
                 common::only_masters=true;
 	     }
             }
@@ -2013,7 +2013,7 @@ file = fopen(filename,"r");
                 }
 	      }
             }
-// parse integrals right here
+// parse integrals right here            
             if (str.substr(0,10)=="#integrals") {
 	      if ((sector==0) && (!common::remote_worker))  {
                 common::max_level=common::abs_min_level;
