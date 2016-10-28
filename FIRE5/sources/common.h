@@ -27,7 +27,7 @@
 #include <unistd.h>
 #include <sys/time.h>
 #include <algorithm>
-#define private public // mean trick
+//#define private public // mean trick
 #include <kclangc.h>
 #include <kcpolydb.h>
 #include <kcdb.h>
@@ -53,7 +53,7 @@ enum t_compressor {
     C_NONE = 0,
     C_SNAPPY = 1,
     C_ZLIB = 2,
-    C_LZO = 3,  
+    C_LZO = 3,
     C_LZ4 = 4,
     C_LZ4HC = 5,
 };
@@ -97,19 +97,19 @@ private:
 class LZ4Compressor : public kyotocabinet::Compressor {
 private:
    //char workmem[LZ4_MEM_COMPRESS];
-  
+
    char* compress(const void* buf, size_t size, size_t* sp) {
     _assert_(buf && size <= MEMMAXSIZ && sp);
-    *sp =  LZ4_COMPRESSBOUND(size);    
+    *sp =  LZ4_COMPRESSBOUND(size);
     char *out = new char[*sp+2];
-    
-    *sp = LZ4_compress_default(((const char*)buf),out+1,size,*sp);    
+
+    *sp = LZ4_compress_default(((const char*)buf),out+1,size,*sp);
     if ((*sp)<=0) {
  	delete[] out;
 	fprintf(stderr,"Can't compress\n");
-        return NULL;     
+        return NULL;
     }
-    
+
     unsigned char ratio = ((unsigned int) size) / ((unsigned int) *sp);
     ++ratio;
     ++(*sp);
@@ -123,36 +123,36 @@ private:
     _assert_(buf && size <= MEMMAXSIZ && sp);
       //cout<<*sp<<" <- "<<size<<endl;
     unsigned int lim = size*(((unsigned char*) buf)[0]);
-    
+
     char *out = new char[lim];
     *sp = LZ4_decompress_safe (((char*)buf)+1, out, size-1, lim);
     if ((*sp)<=0) {
 	delete[] out;
 	fprintf(stderr,"Can't decompress\n");
-        return NULL;     
-    }    
+        return NULL;
+    }
     out[*sp]='\0';
     return out;
-  }  
-  
+  }
+
 };
 
 class LZ4HCCompressor : public kyotocabinet::Compressor {
 private:
    //char workmem[LZ4_MEM_COMPRESS];
-  
+
    char* compress(const void* buf, size_t size, size_t* sp) {
     _assert_(buf && size <= MEMMAXSIZ && sp);
-    *sp =  LZ4_COMPRESSBOUND(size);    
+    *sp =  LZ4_COMPRESSBOUND(size);
     char *out = new char[*sp+2];
-    
-    *sp = LZ4_compress_HC(((const char*)buf),out+1,size,*sp,9);    
+
+    *sp = LZ4_compress_HC(((const char*)buf),out+1,size,*sp,9);
     if ((*sp)<=0) {
  	delete[] out;
 	fprintf(stderr,"Can't compress\n");
-        return NULL;     
+        return NULL;
     }
-    
+
     unsigned char ratio = ((unsigned int) size) / ((unsigned int) *sp);
     ++ratio;
     ++(*sp);
@@ -166,18 +166,18 @@ private:
     _assert_(buf && size <= MEMMAXSIZ && sp);
       //cout<<*sp<<" <- "<<size<<endl;
     unsigned int lim = size*(((unsigned char*) buf)[0]);
-    
+
     char *out = new char[lim];
     *sp = LZ4_decompress_safe (((char*)buf)+1, out, size-1, lim);
     if ((*sp)<=0) {
 	delete[] out;
 	fprintf(stderr,"Can't decompress\n");
-        return NULL;     
-    }    
+        return NULL;
+    }
     out[*sp]='\0';
     return out;
-  }  
-  
+  }
+
 };
 
 
@@ -201,20 +201,20 @@ private:
   void make_array(vector<t_index>&,t_index*);
   string int2string(int);
 
-    
+
   // common class - only static members
   class common{
   public:
 
     static bool reverse;
-    
+
     // compressor for entries
     static t_compressor compressor;
-    
+
     // the number of a non-sector - the highest one that is used for all global symmetry mappings
     static int virtual_sector;
 
-    // maximal and minimal levels and sectors encountered 
+    // maximal and minimal levels and sectors encountered
     static int abs_max_level;
     static int abs_min_level;
     static int max_level;
@@ -232,7 +232,7 @@ private:
     static bool nolock;
 
     static char username[128];
-    
+
     //database handlers
     static KCDB *points[MAX_SECTORS+1];
 
@@ -240,7 +240,7 @@ private:
     static int buckets[MAX_SECTORS+1];
     static int64_t buckets_full[MAX_SECTORS+1];
     static int64_t entries[MAX_SECTORS+1];
-    
+
     // with equations those
     static int64_t entries_max[MAX_SECTORS+1];
     static int64_t entries_tot[MAX_SECTORS+1];
@@ -254,61 +254,61 @@ private:
     static FILE* child_stream_to_child;
     static bool receive_from_child;
     static bool send_to_parent;
-    
+
     static unsigned short port;
-    
+
     // keep all entries
     static bool keep_all;
-    
+
     // it's the FLAME binary called with 0
     static bool remote_worker;
-    
+
     // folder with input and output
     static string FIRE_folder;
 
     static string config_file;
-    
+
     // database tuning
     static int msiz;
 
-    
+
     // variables for statistics
     static uint64_t c_time;
     static uint64_t thread_time;
     static unsigned long eqs_total;
     static unsigned long eqs_cur;
     static unsigned long eqs_max;
-    
+
     // databse path
     static string path;
-    
+
     // for copies of databases
     static string cpath;
 
     // use all ibps
     static bool all_ibps;
-    
+
     // integration by part relations (without substituting indices)
     static map<unsigned short,vector<pair<string,vector<vector<t_index> > > > > ibps;
-    
+
     // sbases (the groebner approach)
     static map<pair<unsigned short,vector<t_index> >,vector<pair<pair<pair<string,vector<vector<t_index> > > ,vector<vector<t_index> > >,pair<vector<t_index>,vector<vector<t_index> > > > > > sbases;
-    
+
     // orderings in sectors and their inverse
     static map<pair<unsigned short,vector<t_index> >,vector<vector<t_index> > >  orderings;
     static map<pair<unsigned short,unsigned short>,vector<vector<t_index> > >  iorderings;
-    
+
     // maps sectors (as vectors) to numbers) and backwards
     static map<pair<unsigned short,vector<t_index> >,unsigned short> sector_numbers;
     static map<unsigned short,vector<vector<t_index> > > sectors;
-    
+
     // global symmetries
     static map<unsigned short,vector<vector<vector<t_index> > > > symmetries;
 
     //lower than others in their level
-    static set<pair<unsigned short,vector<t_index> > > lsectors; 
+    static set<pair<unsigned short,vector<t_index> > > lsectors;
 
-    
+
     // Lee bases
     static map<pair<unsigned short,unsigned short>,
             vector<
@@ -328,7 +328,7 @@ private:
                 >
             >
            > lbases;
-	   
+
     // Lee symmetries
     static map<pair<unsigned short,unsigned short>,
              pair<vector<t_index>,
@@ -357,25 +357,25 @@ private:
             >
            > ibases;
 
-	   
+
     // the diagram number in use
     static unsigned short global_pn;
-    
+
     // the number of threads
     static int threads_number;
-    
-    // substitution threads; should be decreased in case of 
+
+    // substitution threads; should be decreased in case of
     // terminate called after throwing an instance of 'std::runtime_error'
     // what():  pthread_key_create
     static int sthreads_number;
-    
+
     // the number of fermat processes
     static int f_number;
-    
+
     // the number of fermat separate queues
     // 1 by default which means all sectors use same fermat queue
     static int f_queues;
-    
+
     static bool save_external;
     static int print_step;
 };
