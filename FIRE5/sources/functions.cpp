@@ -26,6 +26,7 @@ sem_t* worker_sem; // when there is some job to do
 sem_t* worker_done_sem; // job is done
 pthread_t worker[MAX_THREADS];
 bool worker_stop = false; // time to stop for all workers
+bool child_stop = false; // time to stop for child jobs
 list<int> worker_tasks; // protected by the worker_mutex
 
 
@@ -2111,7 +2112,7 @@ void perform_substitution(unsigned short thread_number,unsigned short ssector_nu
     close_database(common::points+ssector_number,ssector_number);
 
     if (common::cpath!="") {
-        copy_database(ssector_number,false);
+        //copy_database(ssector_number,false);
     }
 
     gettimeofday(&stop_timeP,NULL);
@@ -2406,7 +2407,8 @@ void* socket_writer_thread(void * par) {  // parent writing to child
 
     while (true) {
         sem_wait(worker_sem); // we wait untill there is some job
-        if (worker_stop) { // time to stop
+        if (worker_stop || child_stop) { // time to stop
+            if (child_stop) sem_post(worker_sem); // if it is the child job it refuses the task and sends it further
             sprintf(buffer,"0\n"); // indication to stop for the worker
             int n = write(current_socket,buffer,strlen(buffer)); // write it
             break;
@@ -3250,7 +3252,7 @@ void Evaluate() {
 
     if (not common::only_masters) {
 
-
+        child_stop = true;
 
 
 
@@ -3265,7 +3267,7 @@ void Evaluate() {
                 set<unsigned short> sector_set_this_level;
                 set<unsigned short>::iterator sector_set_this_level_itr;
 
-                
+
 
 
                 for (int i=common::abs_min_sector;i!=common::max_sector+1;i++) {
@@ -3336,7 +3338,7 @@ void Evaluate() {
                     }
 
                     close_database(common::points+test_sector,test_sector);
-                    if (common::cpath!="") copy_database(test_sector,false);
+                    //if (common::cpath!="") copy_database(test_sector,false);
                 }// for (sector_set_this_level_itr=sector_set_this_level.begin();sector_set_this_level_itr!=sector_set_this_level.end();++sector_set_this_level) {
 
 
