@@ -2109,6 +2109,69 @@ void perform_substitution(unsigned short thread_number,unsigned short ssector_nu
 
     pass_back(0,needed,0,NULL,ssector_number);
 
+    // clearing here
+    gettimeofday(&stop_timeP,NULL);
+    cout<<"THREAD "<<thread_number<<" ("<<needed.size()<<" integrals): substituted ("<<((stop_timeP.tv_sec-start_timeP.tv_sec)+(double)(stop_timeP.tv_usec-start_timeP.tv_usec)/1000000.0)<<" seconds)."<<endl;
+
+
+
+    class ClearingVisitorImpl : public kyotocabinet::DB::Visitor {
+        // call back function for an existing record
+        const char* visit_full(const char* kbuf, size_t ksiz, const char* vbuf, size_t vsiz, size_t *sp) {
+            if (print_step!=0) {
+                ++print_counter;
+                if (print_counter%print_step == 0) {
+                    cout<<"Thread "<<thread_number<<", sector "<<ssector_number<<": "<<print_counter<<"/"<<total<<endl;
+                }
+            }
+            if (ksiz<24) return NOP;
+            point test= *((point *) kbuf);
+            //cout<<test<<": "<<(int)(((unsigned char *)vbuf)[2])<<endl;
+            if (((unsigned char *)vbuf)[2]<=level) {
+                ++removed;
+                return REMOVE;
+            }
+            //if (test.s_number()==ssector_number) s.insert(test);
+            return NOP;
+        }
+        const char* visit_empty(const char* kbuf, size_t ksiz, size_t *sp) {
+            return NOP;
+        }
+
+    public:
+        int print_counter;
+        set<point,indirect_more> s;
+        unsigned short ssector_number;
+        unsigned short level;
+        int print_step;
+        int total;
+        int removed;
+        unsigned short thread_number;
+    } clearing_visitor;
+
+
+    if (common::keep_all) {
+        clearing_visitor.level = 0;
+
+    } else {
+        clearing_visitor.level = (1-in_lsectors(ssector_number)) + 2*positive_index(common::sectors.find(common::global_pn)->second[ssector_number]);
+        // if we do not keep all entries, we just can pick all
+    }
+    clearing_visitor.ssector_number = ssector_number;
+    clearing_visitor.print_counter = 0;
+    clearing_visitor.print_step = common::print_step;
+    clearing_visitor.total = pdb->count();
+    clearing_visitor.thread_number = thread_number;
+    clearing_visitor.removed = 0;
+    //cout<<visitor.level<<endl;
+    if (!pdb->iterate(&clearing_visitor, false)) {
+        cerr << "iterate error on clearing: " << ssector_number << endl;
+        throw 1;
+    }
+
+
+
+
     close_database(common::points+ssector_number,ssector_number);
 
     if (common::cpath!="") {
@@ -2118,7 +2181,7 @@ void perform_substitution(unsigned short thread_number,unsigned short ssector_nu
     gettimeofday(&stop_timeP,NULL);
 
 
-    cout<<"THREAD "<<thread_number<<" ("<<needed.size()<<" integrals): done ("<<((stop_timeP.tv_sec-start_timeP.tv_sec)+(double)(stop_timeP.tv_usec-start_timeP.tv_usec)/1000000.0)<<" seconds)."<<endl;
+    cout<<"THREAD "<<thread_number<<" ("<<needed.size()<<" integrals): removed "<<clearing_visitor.removed<<", totally ("<<((stop_timeP.tv_sec-start_timeP.tv_sec)+(double)(stop_timeP.tv_usec-start_timeP.tv_usec)/1000000.0)<<" seconds)."<<endl;
 
 
 }
@@ -3339,455 +3402,455 @@ void Evaluate() {
 
                     close_database(common::points+test_sector,test_sector);
                     //if (common::cpath!="") copy_database(test_sector,false);
-                }// for (sector_set_this_level_itr=sector_set_this_level.begin();sector_set_this_level_itr!=sector_set_this_level.end();++sector_set_this_level) {
+                }// for (sector_set_this_level_itr=sector_set_this_level.begin();sector_set_this_level_itr!=sector_set_this_level.end();++sector_set_this_level)
 
 
-                    gettimeofday(&stop_timeP,NULL);
+                gettimeofday(&stop_timeP,NULL);
 
-                    cout<<"Copying results from lower sectors";
-                    cout<<": "<<((stop_timeP.tv_sec-start_timeP.tv_sec)+(double)(stop_timeP.tv_usec-start_timeP.tv_usec)/1000000.0)<<" seconds."<<endl;
+                cout<<"Copying results from lower sectors";
+                cout<<": "<<((stop_timeP.tv_sec-start_timeP.tv_sec)+(double)(stop_timeP.tv_usec-start_timeP.tv_usec)/1000000.0)<<" seconds."<<endl;
 
 
 
-                    pthread_mutex_lock(&worker_mutex);
-                    for (sector_set_this_level_itr = sector_set_this_level.begin();sector_set_this_level_itr!=sector_set_this_level.end();++sector_set_this_level_itr) {
-                        worker_tasks.push_back(-(*sector_set_this_level_itr));  // we created the list of jobs
+                pthread_mutex_lock(&worker_mutex);
+                for (sector_set_this_level_itr = sector_set_this_level.begin();sector_set_this_level_itr!=sector_set_this_level.end();++sector_set_this_level_itr) {
+                    worker_tasks.push_back(-(*sector_set_this_level_itr));  // we created the list of jobs
+                }
+                pthread_mutex_unlock(&worker_mutex);
+
+                for (sector_set_this_level_itr = sector_set_this_level.begin();sector_set_this_level_itr!=sector_set_this_level.end();++sector_set_this_level_itr) {
+                    sem_post(worker_sem); // we told the workers they can start
+                }
+
+                for (sector_set_this_level_itr = sector_set_this_level.begin();sector_set_this_level_itr!=sector_set_this_level.end();++sector_set_this_level_itr) {
+                    sem_wait(worker_done_sem); // we need to wait untill all are ready
+                }
+
+
+                if (inlsectorsbool) cout<<"STARTING HIGHER SECTORS OF SAME LEVEL"<<endl;
+
+            }  //while (inlsectors!=2)
+
+
+            cout<<"FINISHED LEVEL "<<last_level<<endl;
+            process_mem_usage();
+
+
+            last_level++;
+        } //while (level<=common::max_level)
+
+        cout<<"Totally substituted "<<total_substituted<<" points"<<endl;
+
+    }  // if making substitutions
+
+
+
+
+    gettimeofday(&stop_time,NULL);
+
+
+
+
+    double thread_time_here=((double)round(common::thread_time/1000))/1000;
+
+
+
+    cout<<"STATISTICS"<<endl;
+
+    cout<<"Total time: "<<((stop_time.tv_sec-start_time.tv_sec)+(double)(stop_time.tv_usec-start_time.tv_usec)/1000000.0)<<endl;
+    cout<<"Substitution time: "<<((stop_time.tv_sec-subst_time.tv_sec)+(double)(stop_time.tv_usec-subst_time.tv_usec)/1000000.0)<<endl;
+    cout<<"Thread time: "<< thread_time_here<<endl;
+    //cout<<"Points with eqs (max|total): "<<common::eqs_max<<" | "<<common::eqs_total<<endl;
+    // they seem to be the same
+    cout<<"Points with eqs: "<<common::eqs_max<<endl;
+
+
+    //process_mem_usage();
+    cout<<"Maximal memory by the main process (virtual|resident): ";
+    print_memory(max_vsize,0);
+    cout<<" | ";
+    print_memory(max_rss,1);
+    cout<<endl;
+
+    if (!common::memory_db) {
+        cout<<"Maximum total size of databases: "<<GBsize(total_size)<<endl;
+    }
+
+
+    worker_stop = true;
+    for (int i=0;i!=common::threads_number;++i) sem_post(worker_sem);
+
+
+    if (common::port!=0) {
+
+        // we connect to ourself to make the socket_listen_thread stop
+
+        int sockfd, portno, n;
+        struct sockaddr_in serv_addr;
+        struct hostent *server;
+
+
+        sockfd = socket(AF_INET, SOCK_STREAM, 0);
+
+        if (sockfd < 0) {
+            cout<<"ERROR opening socket"<<endl;
+            throw 1;
+        }
+
+        server = gethostbyname("localhost");
+        if (server == NULL) {
+            fprintf(stderr,"ERROR, no such host\n");
+            throw 1;
+        }
+        bzero((char *) &serv_addr, sizeof(serv_addr));
+        serv_addr.sin_family = AF_INET;
+        bcopy((char *)server->h_addr,
+        (char *)&serv_addr.sin_addr.s_addr,
+        server->h_length);
+        serv_addr.sin_port = htons(common::port);
+        if (connect(sockfd,(struct sockaddr *) &serv_addr,sizeof(serv_addr)) < 0) {
+            cout<<"Error connecting"<<endl;
+            throw 1;
+        }
+        char buffer[] = "Stop";
+        //bzero(buffer,256);
+        n = write(sockfd,buffer,5);
+
+
+        //close(sockfd);
+
+    }
+
+    for (int i=0;i!=common::threads_number;++i) pthread_join( worker[i], NULL);
+
+    if (common::port!=0) {
+        pthread_join(socket_listen, NULL);
+    }
+
+    sem_unlink(sname);
+    sem_unlink(rname);
+
+
+}
+
+
+// the whole list of integrals "recursevly" obtained by table forward pass from a given integral
+set<point,indirect_more> expressed_by(const set<point,indirect_more>& in,const set<point>& no, unsigned short sector,bool* has_high,bool fixed_sector) {
+
+
+
+    if (has_high!=NULL) *has_high=false;
+    set<point,indirect_more> tested;
+
+    set<point,indirect_more> to_test;
+    for(set<point,indirect_more>::const_iterator itr=in.begin();itr!=in.end();++itr) {
+        to_test.insert(*itr);
+    }
+    for(set<point,indirect_more>::iterator itr=to_test.begin();itr!=to_test.end();itr) {
+
+        point p=*itr;
+
+        if ((!fixed_sector) && ((p.s_number()!=sector) || (p.virt() && (has_high!=NULL)))) break;
+
+
+        vector<point> monoms=p_get_monoms(p,sector); //in case of non-fixed-sector it does not change anything
+
+        if (!monoms.empty()) {
+
+            tested.insert(p);
+
+            for (vector<point>::iterator mitr=monoms.begin();mitr!=monoms.end();++mitr) {
+                if ((*mitr)!=p) {
+                    if ((!fixed_sector) || ((p.s_number()==sector) && ((!p.virt()) || (has_high==NULL)))) {
+                        to_test.insert(itr,(*mitr));
                     }
-                    pthread_mutex_unlock(&worker_mutex);
+                }
+            }
+        } else {
+            if (no.find(p)==no.end()) {
+                if (has_high!=NULL) *has_high=true;
+            }
+        }
+        ++itr;
+    }
 
-                    for (sector_set_this_level_itr = sector_set_this_level.begin();sector_set_this_level_itr!=sector_set_this_level.end();++sector_set_this_level_itr) {
-                        sem_post(worker_sem); // we told the workers they can start
-                    }
+    return tested;
 
-                    for (sector_set_this_level_itr = sector_set_this_level.begin();sector_set_this_level_itr!=sector_set_this_level.end();++sector_set_this_level_itr) {
-                        sem_wait(worker_done_sem); // we need to wait untill all are ready
-                    }
+}
+
+// adds an equation to another one
+void add_to(string& s1,vector<point>& m1,const string& s2,const vector<point> m2,const string& coeff,bool skip_last) {
+    int pos1=0;
+    int pos2=0;
+    string result;
+    vector<point> r_monoms;
+
+    vector<point>::const_iterator eq2end=m2.end();
+    if (skip_last) eq2end--;
+    vector<point>::const_iterator itr1;
+    vector<point>::const_iterator itr2;
+    itr1=m1.begin();
+    itr2=m2.begin();
+    while (itr2!=eq2end) {
+        if ((itr1!=m1.end()) && (*itr1<*itr2)) {
+            int next1=s1.find("|",pos1);
+            result+=s1.substr(pos1,next1-pos1+1);
+            r_monoms.push_back(*itr1);
+            pos1=next1+1;
+            ++itr1;
+        } else
+        if ((itr1==m1.end()) || (*itr2<*itr1)) {
+            int next2=s2.find("|",pos2);
+            result+=coeff;
+            result+="*(";
+            result+=s2.substr(pos2,next2-pos2);
+            result+=")|";
+            pos2=next2+1;
+            r_monoms.push_back(*itr2);
+            ++itr2;
+        } else {
+            int next1=s1.find("|",pos1);
+            result+=s1.substr(pos1,next1-pos1);
+            pos1=next1+1;
+            result+="+";
+            result+=coeff;
+            result+="*(";
+            int next2=s2.find("|",pos2);
+            result+=s2.substr(pos2,next2-pos2);
+            result+=")|";
+            pos2=next2+1;
+            r_monoms.push_back(*itr2);
+            ++itr1;
+            ++itr2;
+
+        }
+    }
+
+    result+=s1.substr(pos1);
+    while(itr1!=m1.end()) {r_monoms.push_back(*itr1);++itr1;}
+    s1=result;
+    m1=r_monoms;
 
 
-                    if (inlsectorsbool) cout<<"STARTING HIGHER SECTORS OF SAME LEVEL"<<endl;
-
-                }  //while (inlsectors!=2)
+}
 
 
-                cout<<"FINISHED LEVEL "<<last_level<<endl;
-                process_mem_usage();
+// this is a substitution of lower table values into a given table expression
+point apply_table(int thread_number,string& s,vector<point>& m,bool* changed,unsigned short sector_number,point* save,unsigned int* virts_number,unsigned short fixed_database_sector) {
 
 
-                last_level++;
-            } //while (level<=common::max_level)
+    *changed=false;
+    int pos = 0;
 
-            cout<<"Totally substituted "<<total_substituted<<" points"<<endl;
+    string s1;
+    vector<point> m1;
 
-        }  // if making substitutions
+    point *points=(point *)malloc(sizeof(point)*m.size());
 
-
-
-
-        gettimeofday(&stop_time,NULL);
-
+    size_t j=0;
+    map<point,string> coeffs;
+    for (vector<point>::const_iterator itr=m.begin();itr!=m.end();++itr) {
+        int next=s.find("|",pos);
 
 
 
-        double thread_time_here=((double)round(common::thread_time/1000))/1000;
+        point p=*itr;
+
+
+        if (((sector_number!=0) && ((p.s_number()<sector_number) || p.virt())) || (p.s_number()==1) || p_is_empty(p,fixed_database_sector) || ((save!=NULL) && p==*save)) {
+            s1+=s.substr(pos,next-pos+1);
+            m1.push_back(p);
+        }
+        else {
+            *changed=true;
+            points[j]=p;
+            ++j;
+            coeffs.insert(pair<point,string>(p,s.substr(pos,next-pos)));
+        }
+        pos=next+1;
+    }
 
 
 
-        cout<<"STATISTICS"<<endl;
+    for (int64_t k=0;k!=j;++k) {
+        string s2;
+        vector<point> m2;
+        point p=points[k];
+        p_get(p,s2,m2,fixed_database_sector);
 
-        cout<<"Total time: "<<((stop_time.tv_sec-start_time.tv_sec)+(double)(stop_time.tv_usec-start_time.tv_usec)/1000000.0)<<endl;
-        cout<<"Substitution time: "<<((stop_time.tv_sec-subst_time.tv_sec)+(double)(stop_time.tv_usec-subst_time.tv_usec)/1000000.0)<<endl;
-        cout<<"Thread time: "<< thread_time_here<<endl;
-        //cout<<"Points with eqs (max|total): "<<common::eqs_max<<" | "<<common::eqs_total<<endl;
-        // they seem to be the same
-        cout<<"Points with eqs: "<<common::eqs_max<<endl;
+        int pos2=s2.rfind("|",s2.length()-2);
+        map<point,string>::iterator coeffs_iterator=coeffs.find(p);
+        if (coeffs_iterator==coeffs.end()) {
+            cerr<<"Error in apply table"<<endl;
+        }
+        add_to(s1,m1,s2,m2,"-("+coeffs_iterator->second+")/("+s2.substr(pos2+1,s2.length()-pos2-2)+")",true);
+    }
+
+    free(points);
+
+    if (!*changed) {return m1[m1.size()-1];}
+    normalize(s1,m1,thread_number);
 
 
-        //process_mem_usage();
-        cout<<"Maximal memory by the main process (virtual|resident): ";
-        print_memory(max_vsize,0);
+    if ((!common::save_external) && !m1.empty() && (sector_number!=0) && ((*m1.rbegin()).s_number()==sector_number) && (!(*m1.rbegin()).virt())) split(s1,m1,sector_number,virts_number);
+
+    if (m1.empty()) return point();
+
+
+    s=s1;
+    m=m1;
+    return m1[m1.size()-1];
+
+
+
+
+}
+
+
+/* this is a backward reduction stage, either for a single integral, or after the whole reduction
+* only substitutions are made but they have to be done from lowest integrals upwards
+*/
+void pass_back(int thread_number,const set<point,indirect_more>& cur_set,unsigned short sector_number,unsigned int* virts_number,unsigned short fixed_database_sector) {
+
+
+    for (set<point,indirect_more>::reverse_iterator itr=cur_set.rbegin();itr!=cur_set.rend();++itr) {
+        point p=*itr;
+        if ((sector_number!=0) && ((p.s_number()<sector_number) || p.virt())) continue;
+
+        string s;
+        vector<point> m;
+        p_get(p,s,m,fixed_database_sector);
+
+        if (!m.empty()) {
+            bool changed=false;
+            apply_table(thread_number,s,m,&changed,sector_number,&p,virts_number,fixed_database_sector);
+            if (changed) p_set(p,s,m,0,fixed_database_sector); // 0 means keep old value since we take max
+
+
+        }
+    }
+
+}
+
+
+/* that's a very important function creating tail masking and virtual integrals
+* the table expression for an integral is split into two parts -
+* the terms corresponding to the same sector and lower terms, the tail;
+* a new virtual integral is introduces ans its table is set to be equal to the tail
+* the tail in the original expression is replaced by this new integral
+*/
+void split(string& s,vector<point>& m,unsigned short sector_number,unsigned int* virts_number) {
+
+    int pos=0;
+    if (m.empty()) return;
+
+
+    vector<point>::iterator itr=m.begin();
+    while (((*itr).s_number()<sector_number) || (((*itr).virt()))) {
+        pos=s.find("|",pos)+1;
+        ++itr;
+    }
+    if ((itr!=m.begin()) && (itr!=m.end())) {
+
+
+
+        point p(common::sectors.find(common::global_pn)->second[sector_number],(*virts_number)+1);
+
+        int size;
+
+
+
+
+        (*virts_number)++;
+
+
+        vector<point> ms;
+        vector<point> mb;
+        vector<point>::iterator itr2=m.begin();
+
+        while(itr2!=itr) {ms.push_back(*itr2);++itr2;}
+        ms.push_back(p);
+
+        p_set(p,s.substr(0,pos)+"-1|",ms,2*positive_index(common::sectors.find(common::global_pn)->second[sector_number]));  // split won't happen in symmetries sector
+
+
+        mb.push_back(p);
+        while(itr2!=m.end()) {
+            mb.push_back(*itr2);
+            ++itr2;
+        }
+        s="1|"+s.substr(pos);
+        m=mb;
+
+
+    }
+}
+
+string mem_symbol(int power_level) {
+    switch (power_level) {
+        case 0: return "b"; break;
+        case 1: return "Kb"; break;
+        case 2: return "Mb"; break;
+        default: return "Gb"; break;
+    }
+}
+
+void print_memory(__uint64_t mem,int power_level=0) {
+    if ((mem < 64) || (power_level==3)) {
+        cout << mem << mem_symbol(power_level);
+    } else if (mem < 64*1024) {
+        cout << setprecision(4) << (mem / 1024.) << setprecision(6) << mem_symbol(power_level+1);
+    }  else
+    print_memory(mem/1024,power_level+1);
+    return;
+}
+
+
+// unix way to read out memory usage
+void process_mem_usage(bool silent)
+{
+    using std::ios_base;
+    using std::ifstream;
+    using std::string;
+
+    //  vm_usage     = 0.0;
+    //  resident_set = 0.0;
+
+    // 'file' stat seems to give the most reliable results
+    //
+    ifstream stat_stream("/proc/self/stat",ios_base::in);
+
+    // dummy vars for leading entries in stat that we don't care about
+    //
+    string pid, comm, state, ppid, pgrp, session, tty_nr;
+    string tpgid, flags, minflt, cminflt, majflt, cmajflt;
+    string utime, stime, cutime, cstime, priority, nice;
+    string O, itrealvalue, starttime;
+
+    // the two fields we want
+    //
+    __uint64_t vsize;
+    __int64_t rss;
+
+    stat_stream >> pid >> comm >> state >> ppid >> pgrp >> session >> tty_nr
+    >> tpgid >> flags >> minflt >> cminflt >> majflt >> cmajflt
+    >> utime >> stime >> cutime >> cstime >> priority >> nice
+    >> O >> itrealvalue >> starttime >> vsize >> rss; // don't care about the rest
+
+    __int32_t page_size_kb = sysconf(_SC_PAGE_SIZE) / 1024; // in case x86-64 is configured to use 2MB pages
+    rss*=page_size_kb;
+
+    if (!silent) {
+        cout<<"Memory (virtual|resident): ";
+        print_memory(vsize,0);
         cout<<" | ";
-        print_memory(max_rss,1);
+        print_memory(rss,1);
         cout<<endl;
-
-        if (!common::memory_db) {
-            cout<<"Maximum total size of databases: "<<GBsize(total_size)<<endl;
-        }
-
-
-        worker_stop = true;
-        for (int i=0;i!=common::threads_number;++i) sem_post(worker_sem);
-
-
-        if (common::port!=0) {
-
-            // we connect to ourself to make the socket_listen_thread stop
-
-            int sockfd, portno, n;
-            struct sockaddr_in serv_addr;
-            struct hostent *server;
-
-
-            sockfd = socket(AF_INET, SOCK_STREAM, 0);
-
-            if (sockfd < 0) {
-                cout<<"ERROR opening socket"<<endl;
-                throw 1;
-            }
-
-            server = gethostbyname("localhost");
-            if (server == NULL) {
-                fprintf(stderr,"ERROR, no such host\n");
-                throw 1;
-            }
-            bzero((char *) &serv_addr, sizeof(serv_addr));
-            serv_addr.sin_family = AF_INET;
-            bcopy((char *)server->h_addr,
-            (char *)&serv_addr.sin_addr.s_addr,
-            server->h_length);
-            serv_addr.sin_port = htons(common::port);
-            if (connect(sockfd,(struct sockaddr *) &serv_addr,sizeof(serv_addr)) < 0) {
-                cout<<"Error connecting"<<endl;
-                throw 1;
-            }
-            char buffer[] = "Stop";
-            //bzero(buffer,256);
-            n = write(sockfd,buffer,5);
-
-
-            //close(sockfd);
-
-        }
-
-        for (int i=0;i!=common::threads_number;++i) pthread_join( worker[i], NULL);
-
-        if (common::port!=0) {
-            pthread_join(socket_listen, NULL);
-        }
-
-        sem_unlink(sname);
-        sem_unlink(rname);
-
-
     }
 
-
-    // the whole list of integrals "recursevly" obtained by table forward pass from a given integral
-    set<point,indirect_more> expressed_by(const set<point,indirect_more>& in,const set<point>& no, unsigned short sector,bool* has_high,bool fixed_sector) {
-
-
-
-        if (has_high!=NULL) *has_high=false;
-        set<point,indirect_more> tested;
-
-        set<point,indirect_more> to_test;
-        for(set<point,indirect_more>::const_iterator itr=in.begin();itr!=in.end();++itr) {
-            to_test.insert(*itr);
-        }
-        for(set<point,indirect_more>::iterator itr=to_test.begin();itr!=to_test.end();itr) {
-
-            point p=*itr;
-
-            if ((!fixed_sector) && ((p.s_number()!=sector) || (p.virt() && (has_high!=NULL)))) break;
-
-
-            vector<point> monoms=p_get_monoms(p,sector); //in case of non-fixed-sector it does not change anything
-
-            if (!monoms.empty()) {
-
-                tested.insert(p);
-
-                for (vector<point>::iterator mitr=monoms.begin();mitr!=monoms.end();++mitr) {
-                    if ((*mitr)!=p) {
-                        if ((!fixed_sector) || ((p.s_number()==sector) && ((!p.virt()) || (has_high==NULL)))) {
-                            to_test.insert(itr,(*mitr));
-                        }
-                    }
-                }
-            } else {
-                if (no.find(p)==no.end()) {
-                    if (has_high!=NULL) *has_high=true;
-                }
-            }
-            ++itr;
-        }
-
-        return tested;
-
-    }
-
-    // adds an equation to another one
-    void add_to(string& s1,vector<point>& m1,const string& s2,const vector<point> m2,const string& coeff,bool skip_last) {
-        int pos1=0;
-        int pos2=0;
-        string result;
-        vector<point> r_monoms;
-
-        vector<point>::const_iterator eq2end=m2.end();
-        if (skip_last) eq2end--;
-        vector<point>::const_iterator itr1;
-        vector<point>::const_iterator itr2;
-        itr1=m1.begin();
-        itr2=m2.begin();
-        while (itr2!=eq2end) {
-            if ((itr1!=m1.end()) && (*itr1<*itr2)) {
-                int next1=s1.find("|",pos1);
-                result+=s1.substr(pos1,next1-pos1+1);
-                r_monoms.push_back(*itr1);
-                pos1=next1+1;
-                ++itr1;
-            } else
-            if ((itr1==m1.end()) || (*itr2<*itr1)) {
-                int next2=s2.find("|",pos2);
-                result+=coeff;
-                result+="*(";
-                result+=s2.substr(pos2,next2-pos2);
-                result+=")|";
-                pos2=next2+1;
-                r_monoms.push_back(*itr2);
-                ++itr2;
-            } else {
-                int next1=s1.find("|",pos1);
-                result+=s1.substr(pos1,next1-pos1);
-                pos1=next1+1;
-                result+="+";
-                result+=coeff;
-                result+="*(";
-                int next2=s2.find("|",pos2);
-                result+=s2.substr(pos2,next2-pos2);
-                result+=")|";
-                pos2=next2+1;
-                r_monoms.push_back(*itr2);
-                ++itr1;
-                ++itr2;
-
-            }
-        }
-
-        result+=s1.substr(pos1);
-        while(itr1!=m1.end()) {r_monoms.push_back(*itr1);++itr1;}
-        s1=result;
-        m1=r_monoms;
-
-
-    }
-
-
-    // this is a substitution of lower table values into a given table expression
-    point apply_table(int thread_number,string& s,vector<point>& m,bool* changed,unsigned short sector_number,point* save,unsigned int* virts_number,unsigned short fixed_database_sector) {
-
-
-        *changed=false;
-        int pos = 0;
-
-        string s1;
-        vector<point> m1;
-
-        point *points=(point *)malloc(sizeof(point)*m.size());
-
-        size_t j=0;
-        map<point,string> coeffs;
-        for (vector<point>::const_iterator itr=m.begin();itr!=m.end();++itr) {
-            int next=s.find("|",pos);
-
-
-
-            point p=*itr;
-
-
-            if (((sector_number!=0) && ((p.s_number()<sector_number) || p.virt())) || (p.s_number()==1) || p_is_empty(p,fixed_database_sector) || ((save!=NULL) && p==*save)) {
-                s1+=s.substr(pos,next-pos+1);
-                m1.push_back(p);
-            }
-            else {
-                *changed=true;
-                points[j]=p;
-                ++j;
-                coeffs.insert(pair<point,string>(p,s.substr(pos,next-pos)));
-            }
-            pos=next+1;
-        }
-
-
-
-        for (int64_t k=0;k!=j;++k) {
-            string s2;
-            vector<point> m2;
-            point p=points[k];
-            p_get(p,s2,m2,fixed_database_sector);
-
-            int pos2=s2.rfind("|",s2.length()-2);
-            map<point,string>::iterator coeffs_iterator=coeffs.find(p);
-            if (coeffs_iterator==coeffs.end()) {
-                cerr<<"Error in apply table"<<endl;
-            }
-            add_to(s1,m1,s2,m2,"-("+coeffs_iterator->second+")/("+s2.substr(pos2+1,s2.length()-pos2-2)+")",true);
-        }
-
-        free(points);
-
-        if (!*changed) {return m1[m1.size()-1];}
-        normalize(s1,m1,thread_number);
-
-
-        if ((!common::save_external) && !m1.empty() && (sector_number!=0) && ((*m1.rbegin()).s_number()==sector_number) && (!(*m1.rbegin()).virt())) split(s1,m1,sector_number,virts_number);
-
-        if (m1.empty()) return point();
-
-
-        s=s1;
-        m=m1;
-        return m1[m1.size()-1];
-
-
-
-
-    }
-
-
-    /* this is a backward reduction stage, either for a single integral, or after the whole reduction
-    * only substitutions are made but they have to be done from lowest integrals upwards
-    */
-    void pass_back(int thread_number,const set<point,indirect_more>& cur_set,unsigned short sector_number,unsigned int* virts_number,unsigned short fixed_database_sector) {
-
-
-        for (set<point,indirect_more>::reverse_iterator itr=cur_set.rbegin();itr!=cur_set.rend();++itr) {
-            point p=*itr;
-            if ((sector_number!=0) && ((p.s_number()<sector_number) || p.virt())) continue;
-
-            string s;
-            vector<point> m;
-            p_get(p,s,m,fixed_database_sector);
-
-            if (!m.empty()) {
-                bool changed=false;
-                apply_table(thread_number,s,m,&changed,sector_number,&p,virts_number,fixed_database_sector);
-                if (changed) p_set(p,s,m,0,fixed_database_sector); // 0 means keep old value since we take max
-
-
-            }
-        }
-
-    }
-
-
-    /* that's a very important function creating tail masking and virtual integrals
-    * the table expression for an integral is split into two parts -
-    * the terms corresponding to the same sector and lower terms, the tail;
-    * a new virtual integral is introduces ans its table is set to be equal to the tail
-    * the tail in the original expression is replaced by this new integral
-    */
-    void split(string& s,vector<point>& m,unsigned short sector_number,unsigned int* virts_number) {
-
-        int pos=0;
-        if (m.empty()) return;
-
-
-        vector<point>::iterator itr=m.begin();
-        while (((*itr).s_number()<sector_number) || (((*itr).virt()))) {
-            pos=s.find("|",pos)+1;
-            ++itr;
-        }
-        if ((itr!=m.begin()) && (itr!=m.end())) {
-
-
-
-            point p(common::sectors.find(common::global_pn)->second[sector_number],(*virts_number)+1);
-
-            int size;
-
-
-
-
-            (*virts_number)++;
-
-
-            vector<point> ms;
-            vector<point> mb;
-            vector<point>::iterator itr2=m.begin();
-
-            while(itr2!=itr) {ms.push_back(*itr2);++itr2;}
-            ms.push_back(p);
-
-            p_set(p,s.substr(0,pos)+"-1|",ms,2*positive_index(common::sectors.find(common::global_pn)->second[sector_number]));  // split won't happen in symmetries sector
-
-
-            mb.push_back(p);
-            while(itr2!=m.end()) {
-                mb.push_back(*itr2);
-                ++itr2;
-            }
-            s="1|"+s.substr(pos);
-            m=mb;
-
-
-        }
-    }
-
-    string mem_symbol(int power_level) {
-        switch (power_level) {
-            case 0: return "b"; break;
-            case 1: return "Kb"; break;
-            case 2: return "Mb"; break;
-            default: return "Gb"; break;
-        }
-    }
-
-    void print_memory(__uint64_t mem,int power_level=0) {
-        if ((mem < 64) || (power_level==3)) {
-            cout << mem << mem_symbol(power_level);
-        } else if (mem < 64*1024) {
-            cout << setprecision(4) << (mem / 1024.) << setprecision(6) << mem_symbol(power_level+1);
-        }  else
-        print_memory(mem/1024,power_level+1);
-        return;
-    }
-
-
-    // unix way to read out memory usage
-    void process_mem_usage(bool silent)
-    {
-        using std::ios_base;
-        using std::ifstream;
-        using std::string;
-
-        //  vm_usage     = 0.0;
-        //  resident_set = 0.0;
-
-        // 'file' stat seems to give the most reliable results
-        //
-        ifstream stat_stream("/proc/self/stat",ios_base::in);
-
-        // dummy vars for leading entries in stat that we don't care about
-        //
-        string pid, comm, state, ppid, pgrp, session, tty_nr;
-        string tpgid, flags, minflt, cminflt, majflt, cmajflt;
-        string utime, stime, cutime, cstime, priority, nice;
-        string O, itrealvalue, starttime;
-
-        // the two fields we want
-        //
-        __uint64_t vsize;
-        __int64_t rss;
-
-        stat_stream >> pid >> comm >> state >> ppid >> pgrp >> session >> tty_nr
-        >> tpgid >> flags >> minflt >> cminflt >> majflt >> cmajflt
-        >> utime >> stime >> cutime >> cstime >> priority >> nice
-        >> O >> itrealvalue >> starttime >> vsize >> rss; // don't care about the rest
-
-        __int32_t page_size_kb = sysconf(_SC_PAGE_SIZE) / 1024; // in case x86-64 is configured to use 2MB pages
-        rss*=page_size_kb;
-
-        if (!silent) {
-            cout<<"Memory (virtual|resident): ";
-            print_memory(vsize,0);
-            cout<<" | ";
-            print_memory(rss,1);
-            cout<<endl;
-        }
-
-        if (vsize>max_vsize) max_vsize = vsize;
-        if (rss>max_rss) max_rss = rss;
-
-        //   vm_usage     = vsize / 1024.0;
-        //   resident_set = rss * page_size_kb;
-    }
+    if (vsize>max_vsize) max_vsize = vsize;
+    if (rss>max_rss) max_rss = rss;
+
+    //   vm_usage     = vsize / 1024.0;
+    //   resident_set = rss * page_size_kb;
+}
