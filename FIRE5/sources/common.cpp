@@ -540,3 +540,18 @@ void copy_database(unsigned short number,bool from_storage) {
     file_not_needed(common::path+name);
     file_not_needed(common::cpath+name);
 }
+
+
+uint64_t mul_inv(uint64_t a, uint64_t b)
+{
+	uint64_t b0 = b, t, q;
+	uint64_t x0 = 0, x1 = 1;
+	if (b == 1) return 1;
+	while (a > 1) {
+		q = a / b;
+		t = b, b = a % b, a = t;
+		t = x0, x0 = x1 - q * x0, x1 = t;
+	}
+	if (x1 < 0) x1 += b0;
+	return x1;
+}
