@@ -16,6 +16,7 @@ bool common::reverse = false;
 
 t_compressor common::compressor=C_LZ4;
 
+uint64_t common::prime = 0; // the prime number for fast evaluations
 bool common::nolock=false;
 bool common::all_ibps=false;
 

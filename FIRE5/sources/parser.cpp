@@ -1612,6 +1612,12 @@ file = fopen(filename,"r");
             str=str.substr(pos);
             s2i(str.data(),common::print_step);
         } else
+        if (str.substr(0,6)=="#prime") {
+            int pos=7;
+            while(str[pos]==' ') pos++;
+            str=str.substr(pos);
+            sscanf(str.data(),"%llu",(long long unsigned*)&common::prime);            
+        } else
         if (str.substr(0,7)=="#memory") {
 	    common::memory_db=true;
 	    if (sector==0) cout<<"Active databases will be stored in RAM"<<endl;
