@@ -418,15 +418,8 @@ void normalize(string& s,vector<point>& m,unsigned short thread_number) {
 //cout<<mon.size()<<endl;
     for(vector<pair<point,string> >::iterator read=mon.begin();read!=mon.end();++read) {
         if (common::prime) {
-            long long num; // should be signed, but think of overflow?!
-    //        cout<<read->second<<"|";
-            sscanf(read->second.c_str(),"%lld",&num);
-            num = num % (long long)common::prime;
-            if (num<0) num += common::prime;
-            if (num == 0) continue;
-            char res[32];
-            sprintf(res,"%lld",num);
-            read->second = (string) res;
+            read->second = mod(read->second,common::prime);
+            if (read->second=="") continue;
         }
         ss+=read->second;
         ss+="|";

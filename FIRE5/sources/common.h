@@ -393,7 +393,7 @@ void read_from_stream(char** buf, int* buf_size, FILE* stream_from_child);
 void file_not_needed(string path);
 void copy_database(unsigned short number,bool from_storage);
 uint64_t mul_inv(uint64_t a, uint64_t b);
-
+string mod(string s, uint64_t b); //bring to the mod range
 
 
 #endif // COMMON_H_INCLUDED

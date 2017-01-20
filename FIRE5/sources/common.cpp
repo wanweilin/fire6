@@ -556,3 +556,14 @@ uint64_t mul_inv(uint64_t a, uint64_t b)
 	if (x1 < 0) x1 += b0;
 	return x1;
 }
+
+string mod(string s, uint64_t b) {
+    long long num; // should be signed, but think of overflow?!
+    sscanf(s.c_str(),"%lld",&num);
+    num = num % (long long)common::prime;
+    if (num<0) num += common::prime;
+    if (num == 0) return (string)"";
+    char res[32];
+    sprintf(res,"%lld",num);
+    return (string) res;
+}
