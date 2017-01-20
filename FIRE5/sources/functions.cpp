@@ -3601,18 +3601,21 @@ void add_to(string& s1,vector<point>& m1,const string& s2,const vector<point> m2
                 sscanf(s2.substr(pos2,next2-pos2).c_str(),"%llu",&num);
                 num*=coeff_number;
                 num%=common::prime;
-                char res[32];
-                sprintf(res,"%llu",num);
-                result+=res;
-                result+="|";
+                if (num) {
+                    char res[32];
+                    sprintf(res,"%llu",num);
+                    result+=res;
+                    result+="|";
+                    r_monoms.push_back(*itr2);
+                }
             } else {
                 result+=coeff;
                 result+="*(";
                 result+=s2.substr(pos2,next2-pos2);
                 result+=")|";
+                r_monoms.push_back(*itr2);
             }
             pos2=next2+1;
-            r_monoms.push_back(*itr2);
             ++itr2;
         } else {
             int next1=s1.find("|",pos1);
@@ -3624,10 +3627,13 @@ void add_to(string& s1,vector<point>& m1,const string& s2,const vector<point> m2
                 num2*=coeff_number;
                 num1+=num2;
                 num1%=common::prime;
-                char res[32];
-                sprintf(res,"%llu",num1);
-                result+=res;
-                result+="|";
+                if (num1) {
+                    char res[32];
+                    sprintf(res,"%llu",num1);
+                    result+=res;
+                    result+="|";
+                    r_monoms.push_back(*itr2);
+                }
             } else {
                 result+=s1.substr(pos1,next1-pos1);
                 result+="+";
@@ -3635,10 +3641,10 @@ void add_to(string& s1,vector<point>& m1,const string& s2,const vector<point> m2
                 result+="*(";
                 result+=s2.substr(pos2,next2-pos2);
                 result+=")|";
+                r_monoms.push_back(*itr2);
             }
             pos1=next1+1;
             pos2=next2+1;
-            r_monoms.push_back(*itr2);
             ++itr1;
             ++itr2;
 
@@ -3722,7 +3728,7 @@ point apply_table(int thread_number,string& s,vector<point>& m,bool* changed,uns
     free(points);
 
     if (!*changed) {return m1[m1.size()-1];}
-    normalize(s1,m1,thread_number);
+    if (!common::prime) normalize(s1,m1,thread_number);
 
 
     if ((!common::save_external) && !m1.empty() && (sector_number!=0) && ((*m1.rbegin()).s_number()==sector_number) && (!(*m1.rbegin()).virt())) split(s1,m1,sector_number,virts_number);
