@@ -419,7 +419,7 @@ void normalize(string& s,vector<point>& m,unsigned short thread_number) {
     for(vector<pair<point,string> >::iterator read=mon.begin();read!=mon.end();++read) {
         if (common::prime) {
             read->second = mod(read->second,common::prime);
-            if (read->second=="") continue;
+            if (read->second=="0") continue;
         }
         ss+=read->second;
         ss+="|";

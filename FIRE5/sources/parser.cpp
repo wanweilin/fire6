@@ -833,7 +833,7 @@ bool add_rules(const char* c, unsigned short sector) {
 		      vector<point>mr1;
 		      mr1.push_back(p3);
 		      mr1.push_back(p2);
-		      string coeff="1|-1|";
+		      string coeff="1|"+common::minus_one+"|";
 		      open_database(common::points+p2.s_number(),common::msiz,p2.s_number(),false);
 		      p_set(p2,coeff,mr1,254);  // the rule right-hand sides are absolutely needed
 		      close_database(common::points+p2.s_number(),p2.s_number());
@@ -874,6 +874,9 @@ bool add_rules(const char* c, unsigned short sector) {
 			   coeff2 = calc(coeff2.c_str(),0);
 			}
 			else calc_wrapper(coeff2,0);
+            if (common::prime) {
+                coeff2 = mod(coeff2,common::prime);
+            }
 			if (!(coeff2=="0")) {
 			    coeff+=coeff2;
 			    coeff+="|";
@@ -881,7 +884,7 @@ bool add_rules(const char* c, unsigned short sector) {
 			}
 		    }
 		    mr1.push_back(p);
-		    coeff=coeff+"-1|";
+		    coeff=coeff+common::minus_one+"|";
 
 
 		    open_database(common::points+p.s_number(),common::msiz,p.s_number(),false);
@@ -1616,7 +1619,12 @@ file = fopen(filename,"r");
             int pos=7;
             while(str[pos]==' ') pos++;
             str=str.substr(pos);
-            sscanf(str.data(),"%llu",(long long unsigned*)&common::prime);            
+            sscanf(str.data(),"%llu",(long long unsigned*)&common::prime);
+            char res[32];
+            if (common::prime) {
+                sprintf(res,"%llu",(unsigned long long)(common::prime-1));
+                common::minus_one = res;
+            }
         } else
         if (str.substr(0,7)=="#memory") {
 	    common::memory_db=true;

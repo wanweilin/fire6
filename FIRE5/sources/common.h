@@ -379,6 +379,7 @@ private:
     static bool save_external;
     static int print_step;
     static uint64_t prime;
+    static string minus_one;
 };
 
 

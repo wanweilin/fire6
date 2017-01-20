@@ -3810,9 +3810,7 @@ void split(string& s,vector<point>& m,unsigned short sector_number,unsigned int*
         while(itr2!=itr) {ms.push_back(*itr2);++itr2;}
         ms.push_back(p);
 
-        char res[32];
-        if (common::prime) sprintf(res,"%llu",(unsigned long long)(common::prime-1)); else sprintf(res,"%d",-1);
-        p_set(p,s.substr(0,pos)+res+"|",ms,2*positive_index(common::sectors.find(common::global_pn)->second[sector_number]));  // split won't happen in symmetries sector
+        p_set(p,s.substr(0,pos)+common::minus_one+"|",ms,2*positive_index(common::sectors.find(common::global_pn)->second[sector_number]));  // split won't happen in symmetries sector
 
 
         mb.push_back(p);

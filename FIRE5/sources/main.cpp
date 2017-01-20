@@ -354,9 +354,7 @@ if (!common::only_masters) {
                     v.pop_back();
                     v.push_back(new_p);
                 } else {    // there is no entry for our point, it is a master, sending the new one to the old one
-                    char res[32];
-                    if (common::prime) sprintf(res,"%llu|1|",(unsigned long long)(common::prime-1)); else sprintf(res,"%d",-1);
-                    s=res;
+                    s=common::minus_one+"|1|";
                     v.push_back(p);
                     v.push_back(new_p);
                 }

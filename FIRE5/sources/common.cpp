@@ -17,6 +17,7 @@ bool common::reverse = false;
 t_compressor common::compressor=C_LZ4;
 
 uint64_t common::prime = 0; // the prime number for fast evaluations
+string common::minus_one = "-1";
 bool common::nolock=false;
 bool common::all_ibps=false;
 
@@ -562,7 +563,6 @@ string mod(string s, uint64_t b) {
     sscanf(s.c_str(),"%lld",&num);
     num = num % (long long)common::prime;
     if (num<0) num += common::prime;
-    if (num == 0) return (string)"";
     char res[32];
     sprintf(res,"%lld",num);
     return (string) res;
