@@ -545,8 +545,8 @@ void copy_database(unsigned short number,bool from_storage) {
 
 uint64_t mul_inv(uint64_t a, uint64_t b)
 {
-	uint64_t b0 = b, t, q;
-	uint64_t x0 = 0, x1 = 1;
+	__int128 b0 = b, t, q;
+	__int128 x0 = 0, x1 = 1;
 	if (b == 1) return 1;
 	while (a > 1) {
 		q = a / b;

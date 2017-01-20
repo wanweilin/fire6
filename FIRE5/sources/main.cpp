@@ -354,7 +354,9 @@ if (!common::only_masters) {
                     v.pop_back();
                     v.push_back(new_p);
                 } else {    // there is no entry for our point, it is a master, sending the new one to the old one
-                    s="-1|1|";
+                    char res[32];
+                    if (common::prime) sprintf(res,"%llu|1|",(unsigned long long)(common::prime-1)); else sprintf(res,"%d",-1);
+                    s=res;
                     v.push_back(p);
                     v.push_back(new_p);
                 }
@@ -416,9 +418,19 @@ for(set<point>::iterator itr=points.begin();itr!=points.end();++itr) {
                     int next=s.find("|",pos);
                     string coeff=s.substr(pos,next-pos);
 
-                    out<<"                {"<<m[i].number()<<","<<"\"-";
-
-                    out<<"("<<coeff<<")/("<<highest<<")\""<<"}";
+                    out<<"                {"<<m[i].number()<<","<<"\"";
+                    if (common::prime) {
+                        unsigned long long num,denum;
+                        sscanf(coeff.c_str(),"%llu",&num);
+                        sscanf(highest.c_str(),"%llu",&denum);
+                        num = common::prime - num;
+                        denum = mul_inv(denum,common::prime);
+                        num *= denum;
+                        num %= common::prime;
+                        out << num;
+                    } else
+                        out<<"-("<<coeff<<")/("<<highest<<")";
+                    out<<"\""<<"}";
                     if (i!=m.size()-2) out<<",";
                     out<<endl;
                     pos=next+1;

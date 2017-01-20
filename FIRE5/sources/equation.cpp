@@ -315,7 +315,7 @@ point point_reference(const vector<t_index>& v) {
 */
 
 void normalize(string& s,vector<point>& m,unsigned short thread_number) {
-
+//cout<<s<<endl;
     vector<pair<point,string> > mon;
     mon.reserve(m.size());
 
@@ -415,13 +415,24 @@ void normalize(string& s,vector<point>& m,unsigned short thread_number) {
     sort(mon.begin(),mon.end(),Sort6);
     string ss;
     vector<point> mr1;
-
+//cout<<mon.size()<<endl;
     for(vector<pair<point,string> >::iterator read=mon.begin();read!=mon.end();++read) {
+        if (common::prime) {
+            long long num; // should be signed, but think of overflow?!
+    //        cout<<read->second<<"|";
+            sscanf(read->second.c_str(),"%lld",&num);
+            num = num % (long long)common::prime;
+            if (num<0) num += common::prime;
+            if (num == 0) continue;
+            char res[32];
+            sprintf(res,"%lld",num);
+            read->second = (string) res;
+        }
         ss+=read->second;
         ss+="|";
         mr1.push_back(read->first);
     }
-
+//cout<<endl<<"!"<<ss<<endl;
 
     s=ss;
     m=mr1;
