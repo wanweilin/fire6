@@ -1289,6 +1289,8 @@ void Laporta(unsigned short thread_number,unsigned short ssector_number) {
                     for (map<vector<t_index>,string>::iterator local_coeffs_itr=local_coeffs.begin();local_coeffs_itr!=local_coeffs.end();++local_coeffs_itr) {
                         string &ss=local_coeffs_itr->second;
                         calc_wrapper(ss,0);   // we are not using thread number here
+                        if (common::prime) ss = mod(ss,common::prime);
+                        //cout<<ss<<endl;
                         if (ss!="0") {
                             point new_p=point_reference(local_coeffs_itr->first);
                             if (new_p==point()) continue;
@@ -1308,7 +1310,7 @@ void Laporta(unsigned short thread_number,unsigned short ssector_number) {
                         }
                     }
 
-                    mon.push_back(pair<point,string>(p,"-1"));
+                    mon.push_back(pair<point,string>(p,common::minus_one));
                     sort(mon.begin(),mon.end(),Sort6);
                     string ss;
                     vector<point> mr1;
@@ -1419,6 +1421,7 @@ void Laporta(unsigned short thread_number,unsigned short ssector_number) {
                 for (map<vector<t_index>,string>::iterator i3=new_local_coeffs.begin();i3!=new_local_coeffs.end();++i3) {
                     string &ss=i3->second;
                     calc_wrapper(ss,0); // thread_number was here, but currently we use one queue in Laporta
+                    if (common::prime) ss = mod(ss,common::prime);
                     if (ss!="0") {
                         local_coeffs.insert(*i3);
                     }
@@ -1469,7 +1472,7 @@ void Laporta(unsigned short thread_number,unsigned short ssector_number) {
 
 
 
-            mon.push_back(pair<point,string>(p,"-1"));
+            mon.push_back(pair<point,string>(p,common::minus_one));
             // product ready, now sorting, joining, evaluating
 
             sort(mon.begin(),mon.end(),Sort6);

@@ -565,6 +565,15 @@ string mod(string s, uint64_t b) {
     sscanf(s.c_str(),"%lld",&num);
     num = num % (long long)common::prime;
     if (num<0) num += common::prime;
+    int pos = s.find('/');
+    if (pos!=string::npos) {
+        long long denum;
+        sscanf(s.c_str()+pos+1,"%lld",&denum);
+        denum %= common::prime; // might crash here!!!
+        denum = mul_inv(denum,common::prime);
+        num *= denum;
+        num %= common::prime;
+    }
     char res[32];
     sprintf(res,"%lld",num);
     return (string) res;
