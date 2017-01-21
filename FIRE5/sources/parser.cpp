@@ -348,6 +348,7 @@ bool add_lbases(const char* c,unsigned short ssector) {
                 if (*sit=='x') *sit='a';
             }
             term.first.erase(remove(term.first.begin(), term.first.end(), ' '), term.first.end());
+            term.first = ReplaceAllVariables(term.first);
             it+=move;
             it++;
             while (*it==' ') it++;
@@ -503,6 +504,7 @@ bool add_lbases(const char* c,unsigned short ssector) {
                     if (*sit=='x') *sit='a';
                 }
                 term.first.erase(remove(term.first.begin(), term.first.end(), ' '), term.first.end());
+                term.first = ReplaceAllVariables(term.first);
                 it+=move;
                 it++;
                 while (*it==' ') it++;
@@ -648,6 +650,7 @@ bool add_lbases(const char* c,unsigned short ssector) {
                     if (*sit=='x') *sit='a';
                 }
                 term.first.erase(remove(term.first.begin(), term.first.end(), ' '), term.first.end());
+                term.first = ReplaceAllVariables(term.first);
                 it+=move;
                 it++;
                 while (*it==' ') it++;
