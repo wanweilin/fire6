@@ -570,11 +570,18 @@ string mod(string s, uint64_t b) {
     return (string) res;
 }
 
-std::string ReplaceAll(std::string str, const std::string& from, const std::string& to) {
+string ReplaceAll(string str, const string& from, const string& to) {
     size_t start_pos = 0;
     while((start_pos = str.find(from, start_pos)) != std::string::npos) {
         str.replace(start_pos, from.length(), to);
         start_pos += to.length(); // Handles case where 'to' is a substring of 'from'
+    }
+    return str;
+}
+
+string ReplaceAllVariables(string str) {
+    for (map<string,string>::iterator sitr = common::variable_replacements.begin(); sitr != common::variable_replacements.end();++sitr) {
+        str = ReplaceAll(str,sitr->first,sitr->second);
     }
     return str;
 }

@@ -396,6 +396,7 @@ void file_not_needed(string path);
 void copy_database(unsigned short number,bool from_storage);
 uint64_t mul_inv(uint64_t a, uint64_t b);
 string mod(string s, uint64_t b); //bring to the mod range
-std::string ReplaceAll(std::string str, const std::string& from, const std::string& to);
+string ReplaceAll(string str, const string& from, const string& to);
+string ReplaceAllVariables(string str);
 
 #endif // COMMON_H_INCLUDED

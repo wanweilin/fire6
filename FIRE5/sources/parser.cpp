@@ -810,6 +810,8 @@ bool add_rules(const char* c, unsigned short sector) {
                     string current_coeff;
                     if (found==0) current_coeff="1"; else current_coeff=str.substr(0,found);
                     if (current_coeff.find(',')!=string::npos) current_coeff=current_coeff.substr(0,current_coeff.find(','));
+                    current_coeff = ReplaceAllVariables(current_coeff);
+
 
                     str=str.substr(found+2);
                     move=s2i(str.data(),n2);
@@ -1035,13 +1037,7 @@ int dimension;
                     if (*it=='[') *it='(';
                     if (*it==']') *it=')';
                 }
-                //cout<<str<<endl;
-                for (map<string,string>::iterator sitr = common::variable_replacements.begin(); sitr != common::variable_replacements.end();++sitr) {
-                    //cout<<sitr->first<<endl;
-                    //cout<<sitr->second<<endl;
-                    str = ReplaceAll(str,sitr->first,sitr->second);
-                }
-                //cout<<str<<endl;
+                str = ReplaceAllVariables(str);
                 is[m-1]+=(str+"|");
                 im[m-1].push_back(v);
 	      }
@@ -1255,9 +1251,7 @@ int dimension;
                     if (*it==']') *it=')';
                 }
 
-                for (map<string,string>::iterator sitr = common::variable_replacements.begin(); sitr != common::variable_replacements.end();++sitr) {
-                    str = ReplaceAll(str,sitr->first,sitr->second);
-                }
+                str = ReplaceAllVariables(str);
 
                 {
                 map<vector<t_index>,vector<string> >::iterator itr=iis.find(sec);
