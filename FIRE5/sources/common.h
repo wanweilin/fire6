@@ -380,6 +380,7 @@ private:
     static int print_step;
     static uint64_t prime;
     static string minus_one;
+    static map<string,string> variable_replacements;
 };
 
 
@@ -395,6 +396,6 @@ void file_not_needed(string path);
 void copy_database(unsigned short number,bool from_storage);
 uint64_t mul_inv(uint64_t a, uint64_t b);
 string mod(string s, uint64_t b); //bring to the mod range
-
+std::string ReplaceAll(std::string str, const std::string& from, const std::string& to);
 
 #endif // COMMON_H_INCLUDED

@@ -1035,6 +1035,13 @@ int dimension;
                     if (*it=='[') *it='(';
                     if (*it==']') *it=')';
                 }
+                //cout<<str<<endl;
+                for (map<string,string>::iterator sitr = common::variable_replacements.begin(); sitr != common::variable_replacements.end();++sitr) {
+                    //cout<<sitr->first<<endl;
+                    //cout<<sitr->second<<endl;
+                    str = ReplaceAll(str,sitr->first,sitr->second);
+                }
+                //cout<<str<<endl;
                 is[m-1]+=(str+"|");
                 im[m-1].push_back(v);
 	      }
@@ -1246,6 +1253,10 @@ int dimension;
                 for (it=str.begin();it<str.end();it++) {
                     if (*it=='[') *it='(';
                     if (*it==']') *it=')';
+                }
+
+                for (map<string,string>::iterator sitr = common::variable_replacements.begin(); sitr != common::variable_replacements.end();++sitr) {
+                    str = ReplaceAll(str,sitr->first,sitr->second);
                 }
 
                 {
@@ -1586,9 +1597,39 @@ file = fopen(filename,"r");
         if (str.substr(0,10)=="#variables") {
             int pos=10;
             while(str[pos]==' ') pos++;
-            variables=str.substr(pos);
-            pos=0;
-            while(pos!=variables.size()) {if(variables[pos]==',') variables[pos]='\n';pos++;}
+            char variables_temp[1024];
+            strcpy(variables_temp,(str.substr(pos)).c_str());
+            char *begin = variables_temp;
+            char *now = variables_temp;
+            bool mode_right = false;
+            string left = "";
+            while (*now != '\0') {
+                if (*now == '\n') *now = ',';
+                if (*now == ',') {
+                    *now = '\0';
+                    if (mode_right) { // now making a variable replacement rule
+                        string right = begin;
+                        mode_right = false;
+                        common::variable_replacements.insert(make_pair<string,string>(left,right));
+                        left = "";
+                    } else { // just adding a variable
+                        variables += begin;
+                        variables += '\n';
+                    }
+                    now++;
+                    begin = now;
+                } else if (*now == ' ') {
+                    now++;
+                    begin++;
+                } else if ((*now == '-') && (now[1] == '>')) { // left side of a rule
+                    *now = '\0';
+                    left = begin;
+                    now++;now++;
+                    begin = now;
+                    mode_right = true;
+                }
+                else now++;
+            }
         } else
         if (str.substr(0,9)=="#database") {
             int pos=9;
@@ -1665,7 +1706,7 @@ file = fopen(filename,"r");
 	    //cout<<"Reading #start in sector "<<sector<<endl;
             if (started) {cerr<<"extra #start directive, exiting"<<endl;return 1;}
             if(fermat=="") {cerr<<"No proper #fermat setting, exiting"<<endl;return 1;}
-            if(variables=="") {cerr<<"No proper #variables setting, exiting"<<endl;return 1;}
+            //if(variables=="") {cerr<<"No proper #variables setting, exiting"<<endl;return 1;}
             if (database=="") {cerr<<"No proper #database setting, exiting"<<endl;return 1;}
 
             if(bucket_value<=0) {cerr<<"No proper #bucket setting, exiting"<<endl;return 1;}
