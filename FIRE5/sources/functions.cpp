@@ -1762,7 +1762,8 @@ void Laporta(unsigned short thread_number,unsigned short ssector_number) {
                 bool has_high;
                 set<point,indirect_more> current_set=expressed_by(needed,masters,ssector_number,&has_high);
                 if (!(has_high)) {eq_free(current);continue;}
-                pass_back(0,current_set,ssector_number,&virts_number); // thread_number was here, but currently we use one queue in Laporta
+                //int thread_number,const set<point,indirect_more>& cur_set,unsigned short sector_number,unsigned int* virts_number,unsigned short fixed_database_sector
+                pass_back(0,current_set,ssector_number,&virts_number,ssector_number); // thread_number was here, but currently we use one queue in Laporta
                 string s;
                 vector<point> m;
                 eq_get(current,s,m);
@@ -3698,36 +3699,62 @@ point apply_table(int thread_number,string& s,vector<point>& m,bool* changed,uns
         pos=next+1;
     }
 
-
-
-    for (int64_t k=0;k!=j;++k) {
-        string s2;
-        vector<point> m2;
-        point p=points[k];
-        p_get(p,s2,m2,fixed_database_sector);
-
-        int pos2=s2.rfind("|",s2.length()-2);
-        map<point,string>::iterator coeffs_iterator=coeffs.find(p);
-        if (coeffs_iterator==coeffs.end()) {
-            cerr<<"Error in apply table"<<endl;
+/*
+    if (common::prime && fixed_database_sector) {
+        cout<<"!"<<endl;
+        KCSTR* keys = (KCSTR*) malloc(j*sizeof(KCSTR));
+        for (int64_t k=0;k!=j;++k) {
+            keys[k].buf = (char*)(points+k);
+            keys[k].size = sizeof(point);
+        }
+        KCREC* recs = (KCREC*) malloc(j*sizeof(KCREC));
+        int64_t got = kcdbgetbulk(common::points[fixed_database_sector],keys,j,recs,0);
+        if (got==-1) {
+            cout<<"Cannot read bulk, "<<endl;
+            throw 1;
         }
 
-        if (common::prime) {
-            //cout<<"-("+coeffs_iterator->second+")/("+s2.substr(pos2+1,s2.length()-pos2-2)+")"<<endl;
-            unsigned long long num,denum;
-            sscanf(coeffs_iterator->second.c_str(),"%llu",&num);
-            sscanf(s2.substr(pos2+1,s2.length()-pos2-2).c_str(),"%llu",&denum);
-            num = common::prime - num;
-            denum = mul_inv(denum,common::prime);
-            num = (num*denum)%common::prime;
-            char coeff[32];
-            sprintf(coeff,"%llu",num);
-            add_to(s1,m1,s2,m2,coeff,true);
-        }
+        map<point,int64_t> answer;
 
-        else add_to(s1,m1,s2,m2,"-("+coeffs_iterator->second+")/("+s2.substr(pos2+1,s2.length()-pos2-2)+")",true);
+        for (int64_t k=0;k!=j;++k) {
+            point p=points[k];
+
+        }
+        free(keys);
+        free(recs);
     }
+*/
+    {
 
+        for (int64_t k=0;k!=j;++k) {
+            string s2;
+            vector<point> m2;
+            point p=points[k];
+            p_get(p,s2,m2,fixed_database_sector);
+
+            int pos2=s2.rfind("|",s2.length()-2);
+            map<point,string>::iterator coeffs_iterator=coeffs.find(p);
+            if (coeffs_iterator==coeffs.end()) {
+                cerr<<"Error in apply table"<<endl;
+            }
+
+            if (common::prime) {
+                //cout<<"-("+coeffs_iterator->second+")/("+s2.substr(pos2+1,s2.length()-pos2-2)+")"<<endl;
+                unsigned long long num,denum;
+                sscanf(coeffs_iterator->second.c_str(),"%llu",&num);
+                sscanf(s2.substr(pos2+1,s2.length()-pos2-2).c_str(),"%llu",&denum);
+                num = common::prime - num;
+                denum = mul_inv(denum,common::prime);
+                num = (num*denum)%common::prime;
+                char coeff[32];
+                sprintf(coeff,"%llu",num);
+                add_to(s1,m1,s2,m2,coeff,true);
+            }
+
+            else add_to(s1,m1,s2,m2,"-("+coeffs_iterator->second+")/("+s2.substr(pos2+1,s2.length()-pos2-2)+")",true);
+        }
+
+    }
     free(points);
 
     if (!*changed) {return m1[m1.size()-1];}
