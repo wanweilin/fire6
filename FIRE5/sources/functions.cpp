@@ -1768,7 +1768,7 @@ void Laporta(unsigned short thread_number,unsigned short ssector_number) {
                 vector<point> m;
                 eq_get(current,s,m);
                 bool changed=false;
-                point after=apply_table(0,s,m,&changed,ssector_number,NULL,&virts_number); // thread_number was here, but currently we use one queue in Laporta
+                point after=apply_table(0,s,m,&changed,ssector_number,NULL,&virts_number,ssector_number); // thread_number was here, but currently we use one queue in Laporta
                 if ((after!=point()) && (after.s_number()>=ssector_number) && (!after.virt())) {
 
                     p_set(after,s,m,2*sector_level);
@@ -3683,7 +3683,7 @@ point apply_table(int thread_number,string& s,vector<point>& m,bool* changed,uns
         size_t j=0;
         int pos = 0;
         map<point,unsigned long long> answer;
-        list<pair<point,unsigned long long> > preanswer;
+        map<point,unsigned long long> preanswer;
 
         for (vector<point>::const_iterator itr=m.begin();itr!=m.end();++itr) {
             int next=s.find("|",pos);
@@ -3695,7 +3695,7 @@ point apply_table(int thread_number,string& s,vector<point>& m,bool* changed,uns
                 answer.insert(make_pair<point,unsigned long long>(p,add));
             } // do not need to request this point in database
             else {
-                preanswer.push_back(make_pair<point,unsigned long long>(p,add));
+                preanswer.insert(make_pair<point,unsigned long long>(p,add));
                 j++;
             }
 
@@ -3706,100 +3706,96 @@ point apply_table(int thread_number,string& s,vector<point>& m,bool* changed,uns
             *changed = true;
             KCSTR* keys = (KCSTR*) malloc(j*sizeof(KCSTR));
             int k=0;
-            for (list<pair<point,unsigned long long> >::iterator litr = preanswer.begin(); litr!= preanswer.end(); ++litr) {
+            for (map<point,unsigned long long>::iterator litr = preanswer.begin(); litr!= preanswer.end(); ++litr) {
+                //keys[k].buf = (char*)malloc(sizeof(point));
+                //*(point*)keys[k].buf =  (litr->first);
                 keys[k].buf = (char*)&(litr->first);
                 keys[k].size = sizeof(point);
                 ++k;
             }
+            //if ((k>1) && (((*(point*)keys[0].buf))==((*(point*)keys[1].buf)))) cout<<"!"<<endl;
             KCREC* recs = (KCREC*) malloc(j*sizeof(KCREC));
-            int64_t got = kcdbgetbulk(common::points[fixed_database_sector],keys,j,recs,0);
+
+
+
+            int64_t got = kcdbgetbulk(common::points[fixed_database_sector],keys,j,recs,0);  // kcdbgetbulk can change order!
             if (got==-1) {
                 cout<<"Cannot read bulk, "<<endl;
                 throw 1;
             }
 
-            //cout<<got<<"|"<<j<<endl;
-            /*
-            if ((got>2) && (j>2) && (got!=j)&& (got!=j-1)) {
-                cout<<"!!!"<<endl;
-                for (int u=0;u!=got;++u) {
-                    cout<<*(point*)recs[u].key.buf<<endl;
+            for (k=0;k!=got;++k) {
+                char* res = recs[k].value.buf;
+                point p = *(point*)recs[k].key.buf;
+
+                unsigned short len=((unsigned short *)res)[0];
+
+                map<point,unsigned long long>::iterator litr = preanswer.find(p);
+                if (litr==preanswer.end()) {
+                    // this should not happen
+                    cout<<"found a point in database that we did not search for"<<endl;
+                    throw 1;
                 }
 
-                cout<<"!!!"<<endl;
-                for (list<pair<point,unsigned long long> >::iterator litr = preanswer.begin(); litr!= preanswer.end(); ++litr) {
-                    cout<<litr->first<<endl;
-                }
-                throw 1;
-            }
-            */
-
-            k=0; // k is running through the recs
-            for (list<pair<point,unsigned long long> >::iterator litr = preanswer.begin(); litr!= preanswer.end(); ++litr) {
-                while ((k!=got) && (litr->first!=*(point*)recs[k].key.buf)) ++k;
-
-                // we get the value, multiply it my litr->second and add to the answer
-                if (k == got) { // the point was not found in the recs
-                    point p = litr->first;
+                if (len==0) { //empty point
                     map<point,unsigned long long>::iterator answer_pos = answer.find(p);
                     if (answer_pos==answer.end()) {
                         answer.insert(make_pair<point,unsigned long long>(p,litr->second));
                     } else {
-                        answer_pos->second = (answer_pos->second + litr->second)%common::prime; // end here;
+                        answer_pos->second = (answer_pos->second + litr->second)%common::prime;
                     }
                 } else {
-                    char* res = recs[k].value.buf;
+                    char* pos = res+3+len*sizeof(point);
+                    // here we creating the coefficient  !!!!!!!!!!!!
+                    unsigned long long num,denum;
+                    num = litr->second;
 
-                    unsigned short len=((unsigned short *)res)[0];
+                    char* pos2 = res + recs[k].value.size - 2; // to be before | and \0
+                    while ((pos2!=pos) && (*pos2!='|')) { // first check is for the case of one point in expression
+                        --pos2;
+                    }
 
-                    if (len==0) { //empty point
-                        point p = litr->first;
+                    sscanf(pos2,"%llu",&denum); // end scanf it somehow
+
+                    num = common::prime - num; // because it's -coeff at litr->first / coeff inside its expression
+                    denum = mul_inv(denum,common::prime);
+                    num = (num*denum)%common::prime;
+
+                    for (int i=0;i!=len;++i) {   // wow! it is wrong!!! we need to take the last coefficient and avoid it
+                        //unsigned long long add = *(unsigned long long*) (res+3+len*sizeof(point)+i*(sizeof(long long int)));  this will be in future
+                        unsigned long long add;
+                        point p = *(point*) (res+3+i*sizeof(point));
+                        if (p == litr->first) break; // we should not add the expanded point itself
+                        sscanf(pos,"%llu",&add);
+                        while(*pos!='|') ++pos;
+                        ++pos;
                         map<point,unsigned long long>::iterator answer_pos = answer.find(p);
                         if (answer_pos==answer.end()) {
-                            answer.insert(make_pair<point,unsigned long long>(p,litr->second));
+                            answer.insert(make_pair<point,unsigned long long>(p,(add*num)%common::prime));
                         } else {
-                            answer_pos->second = (answer_pos->second + litr->second)%common::prime;
-                        }
-                    } else {
-                        char* pos = res+3+len*sizeof(point);
-                        // here we creating the coefficient  !!!!!!!!!!!!
-                        unsigned long long num,denum;
-                        num = litr->second;
-
-                        char* pos2 = res + recs[k].value.size - 2; // to be before | and \0
-                        while ((pos2!=pos) && (*pos2!='|')) { // first check is for the case of one point in expression
-                            --pos2;
-                        }
-
-                        sscanf(pos2,"%llu",&denum); // end scanf it somehow
-
-                        num = common::prime - num; // because it's -coeff at litr->first / coeff inside its expression
-                        denum = mul_inv(denum,common::prime);
-                        num = (num*denum)%common::prime;
-
-                        for (int i=0;i!=len;++i) {   // wow! it is wrong!!! we need to take the last coefficient and avoid it
-                            //unsigned long long add = *(unsigned long long*) (res+3+len*sizeof(point)+i*(sizeof(long long int)));  this will be in future
-                            unsigned long long add;
-                            point p = *(point*) (res+3+i*sizeof(point));
-                            if (p == litr->first) break; // we should not add the expanded point itself
-                            sscanf(pos,"%llu",&add);
-                            while(*pos!='|') ++pos;
-                            ++pos;
-                            map<point,unsigned long long>::iterator answer_pos = answer.find(p);
-                            if (answer_pos==answer.end()) {
-                                answer.insert(make_pair<point,unsigned long long>(p,(add*num)%common::prime));
-                            } else {
-                                answer_pos->second = (answer_pos->second + add*num)%common::prime;
-                            }
+                            answer_pos->second = (answer_pos->second + add*num)%common::prime;
                         }
                     }
-                    ++k; // move to the next record if exists
+                }
+
+                preanswer.erase(litr);
+
+            }
+
+            //now the remaining for direct
+            for (map<point,unsigned long long>::iterator litr = preanswer.begin();litr!=preanswer.end();++litr) {
+                point p = litr->first;
+                map<point,unsigned long long>::iterator answer_pos = answer.find(p);
+                if (answer_pos==answer.end()) {
+                    answer.insert(make_pair<point,unsigned long long>(p,litr->second));
+                } else {
+                    answer_pos->second = (answer_pos->second + litr->second)%common::prime; // end here;
                 }
             }
 
             free(keys);
             free(recs);
-/*
+
             for (map<point,unsigned long long>::iterator aitr = answer.begin();aitr!=answer.end();++aitr) {
                 if (aitr->second!=0) {
                     m1.push_back(aitr->first);
@@ -3819,12 +3815,13 @@ point apply_table(int thread_number,string& s,vector<point>& m,bool* changed,uns
             m=m1;
             return m1[m1.size()-1];
 
-*/
-
 
         } // if !preanswer.empty() so there was something to add
         else return m[m.size()-1]; // no change
     } // common::prime
+
+
+//throw 1;
 
     int pos = 0;
     size_t j=0;
