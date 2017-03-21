@@ -3669,168 +3669,15 @@ point apply_table(int thread_number,string& s,vector<point>& m,bool* changed,uns
 
 
     *changed=false;
-
+    int pos = 0;
 
     string s1;
     vector<point> m1;
 
-
-
-
-
-
-    if (common::prime && fixed_database_sector) {
-        size_t j=0;
-        int pos = 0;
-        map<point,unsigned long long> answer;
-        list<pair<point,unsigned long long> > preanswer;
-
-        for (vector<point>::const_iterator itr=m.begin();itr!=m.end();++itr) {
-            int next=s.find("|",pos);
-            point p=*itr;
-            unsigned long long add;
-            sscanf(s.substr(pos,next-pos+1).c_str(),"%llu",&add);
-
-            if (((sector_number!=0) && ((p.s_number()<sector_number) || p.virt())) || (p.s_number()==1) || ((save!=NULL) && p==*save)) {
-                answer.insert(make_pair<point,unsigned long long>(p,add));
-            } // do not need to request this point in database
-            else {
-                preanswer.push_back(make_pair<point,unsigned long long>(p,add));
-                j++;
-            }
-
-            pos=next+1;
-        }
-
-        if ((!preanswer.empty())) {
-            *changed = true;
-            KCSTR* keys = (KCSTR*) malloc(j*sizeof(KCSTR));
-            int k=0;
-            for (list<pair<point,unsigned long long> >::iterator litr = preanswer.begin(); litr!= preanswer.end(); ++litr) {
-                keys[k].buf = (char*)&(litr->first);
-                keys[k].size = sizeof(point);
-                ++k;
-            }
-            KCREC* recs = (KCREC*) malloc(j*sizeof(KCREC));
-            int64_t got = kcdbgetbulk(common::points[fixed_database_sector],keys,j,recs,0);
-            if (got==-1) {
-                cout<<"Cannot read bulk, "<<endl;
-                throw 1;
-            }
-
-            //cout<<got<<"|"<<j<<endl;
-            /*
-            if ((got>2) && (j>2) && (got!=j)&& (got!=j-1)) {
-                cout<<"!!!"<<endl;
-                for (int u=0;u!=got;++u) {
-                    cout<<*(point*)recs[u].key.buf<<endl;
-                }
-
-                cout<<"!!!"<<endl;
-                for (list<pair<point,unsigned long long> >::iterator litr = preanswer.begin(); litr!= preanswer.end(); ++litr) {
-                    cout<<litr->first<<endl;
-                }
-                throw 1;
-            }
-            */
-
-            k=0; // k is running through the recs
-            for (list<pair<point,unsigned long long> >::iterator litr = preanswer.begin(); litr!= preanswer.end(); ++litr) {
-                while ((k!=got) && (litr->first!=*(point*)recs[k].key.buf)) ++k;
-
-                // we get the value, multiply it my litr->second and add to the answer
-                if (k == got) { // the point was not found in the recs
-                    point p = litr->first;
-                    map<point,unsigned long long>::iterator answer_pos = answer.find(p);
-                    if (answer_pos==answer.end()) {
-                        answer.insert(make_pair<point,unsigned long long>(p,litr->second));
-                    } else {
-                        answer_pos->second = (answer_pos->second + litr->second)%common::prime; // end here;
-                    }
-                } else {
-                    char* res = recs[k].value.buf;
-
-                    unsigned short len=((unsigned short *)res)[0];
-
-                    if (len==0) { //empty point
-                        point p = litr->first;
-                        map<point,unsigned long long>::iterator answer_pos = answer.find(p);
-                        if (answer_pos==answer.end()) {
-                            answer.insert(make_pair<point,unsigned long long>(p,litr->second));
-                        } else {
-                            answer_pos->second = (answer_pos->second + litr->second)%common::prime;
-                        }
-                    } else {
-                        char* pos = res+3+len*sizeof(point);
-                        // here we creating the coefficient  !!!!!!!!!!!!
-                        unsigned long long num,denum;
-                        num = litr->second;
-
-                        char* pos2 = res + recs[k].value.size - 2; // to be before | and \0
-                        while ((pos2!=pos) && (*pos2!='|')) { // first check is for the case of one point in expression
-                            --pos2;
-                        }
-
-                        sscanf(pos2,"%llu",&denum); // end scanf it somehow
-
-                        num = common::prime - num; // because it's -coeff at litr->first / coeff inside its expression
-                        denum = mul_inv(denum,common::prime);
-                        num = (num*denum)%common::prime;
-
-                        for (int i=0;i!=len;++i) {   // wow! it is wrong!!! we need to take the last coefficient and avoid it
-                            //unsigned long long add = *(unsigned long long*) (res+3+len*sizeof(point)+i*(sizeof(long long int)));  this will be in future
-                            unsigned long long add;
-                            point p = *(point*) (res+3+i*sizeof(point));
-                            if (p == litr->first) break; // we should not add the expanded point itself
-                            sscanf(pos,"%llu",&add);
-                            while(*pos!='|') ++pos;
-                            ++pos;
-                            map<point,unsigned long long>::iterator answer_pos = answer.find(p);
-                            if (answer_pos==answer.end()) {
-                                answer.insert(make_pair<point,unsigned long long>(p,(add*num)%common::prime));
-                            } else {
-                                answer_pos->second = (answer_pos->second + add*num)%common::prime;
-                            }
-                        }
-                    }
-                    ++k; // move to the next record if exists
-                }
-            }
-
-            free(keys);
-            free(recs);
-/*
-            for (map<point,unsigned long long>::iterator aitr = answer.begin();aitr!=answer.end();++aitr) {
-                if (aitr->second!=0) {
-                    m1.push_back(aitr->first);
-                    char buf[32];
-                    sprintf(buf,"%llu",aitr->second);
-                    s1+=buf;
-                    s1+="|"; // no more | later !!!
-                }
-
-            }
-
-            if ((!common::save_external) && !m1.empty() && (sector_number!=0) && ((*m1.rbegin()).s_number()==sector_number) && (!(*m1.rbegin()).virt())) split(s1,m1,sector_number,virts_number);
-
-            if (m1.empty()) return point();
-
-            s=s1;
-            m=m1;
-            return m1[m1.size()-1];
-
-*/
-
-
-        } // if !preanswer.empty() so there was something to add
-        else return m[m.size()-1]; // no change
-    } // common::prime
-
-    int pos = 0;
-    size_t j=0;
     point *points=(point *)malloc(sizeof(point)*m.size());
-    map<point,string> coeffs;
 
+    size_t j=0;
+    map<point,string> coeffs;
     for (vector<point>::const_iterator itr=m.begin();itr!=m.end();++itr) {
         int next=s.find("|",pos);
 
@@ -3852,8 +3699,31 @@ point apply_table(int thread_number,string& s,vector<point>& m,bool* changed,uns
         pos=next+1;
     }
 
+/*
+    if (common::prime && fixed_database_sector) {
+        cout<<"!"<<endl;
+        KCSTR* keys = (KCSTR*) malloc(j*sizeof(KCSTR));
+        for (int64_t k=0;k!=j;++k) {
+            keys[k].buf = (char*)(points+k);
+            keys[k].size = sizeof(point);
+        }
+        KCREC* recs = (KCREC*) malloc(j*sizeof(KCREC));
+        int64_t got = kcdbgetbulk(common::points[fixed_database_sector],keys,j,recs,0);
+        if (got==-1) {
+            cout<<"Cannot read bulk, "<<endl;
+            throw 1;
+        }
 
+        map<point,int64_t> answer;
 
+        for (int64_t k=0;k!=j;++k) {
+            point p=points[k];
+
+        }
+        free(keys);
+        free(recs);
+    }
+*/
     {
 
         for (int64_t k=0;k!=j;++k) {
