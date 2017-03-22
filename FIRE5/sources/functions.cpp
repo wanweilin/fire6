@@ -611,15 +611,71 @@ int write_symmetries(point& p,const unsigned int pos,const unsigned int neg,int 
 
 }
 
+// !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!! it won't work properly with normal symmetries ????????????????????????????
+set<point_fast> level_points_fast(unsigned short dimension,point_fast s,const unsigned int pos,const unsigned int neg) {
+    if ((pos==0) && (neg==0)) {
+        set<point_fast> r;
+        r.insert(s);
+        return(r);
+    }
+    if (neg>0) {
+        set<point_fast> old=level_points_fast(dimension,s,pos,neg-1);
+        set<point_fast> r;
+        for (set<point_fast>::const_iterator itr=old.begin();itr!=old.end();++itr) {
+            point_fast p=*itr;
+
+            for (unsigned int i=0;i<dimension;++i) {
+                if(p.buf[i]<=0) {
+                    point_fast p2 = p;
+                    p2.buf[i]--;
+                    r.insert(p2);
+                }
+            }
+        }
+        return r;
+    }
+    set<point_fast> old=level_points_fast(dimension,s,pos-1,neg);
+    set<point_fast> r;
+    for (set<point_fast>::const_iterator itr=old.begin();itr!=old.end();++itr) {
+        point_fast p=*itr;
+        for (unsigned int i=0;i<dimension;++i) {
+            if(p.buf[i]>0) {
+                point_fast p2 = p;
+                p2.buf[i]++;
+                r.insert(p2);
+            }
+        }
+    }
+    return r;
+
+}
 
 
 // generates IBPs with the given complexity level
 
 void generate_ibps(point& p,const unsigned int pos,const unsigned int neg,vector<equation* >& r,unsigned short thread_number) {
 
+    unsigned short dimension = p.get_vector().size();
+    point_fast p_fast(p);
+    set<point_fast> s_fast=level_points_fast(dimension,p_fast,pos,neg);
+    if (neg==1) {
+        set<point_fast> s2=level_points_fast(dimension,p_fast,pos,0);
+        for(set<point_fast>::iterator itr=s2.begin();itr!=s2.end();++itr) s_fast.insert(*itr);
+    }
+    if (pos==1) {
+        set<point_fast> s2=level_points_fast(dimension,p_fast,0,neg);
+        for(set<point_fast>::iterator itr=s2.begin();itr!=s2.end();++itr) s_fast.insert(*itr);
+    }
+    if ((neg==1) && (pos==1)) {
+        set<point_fast> s2=level_points_fast(dimension,p_fast,0,0);
+        for(set<point_fast>::iterator itr=s2.begin();itr!=s2.end();++itr) s_fast.insert(*itr);
+    }
 
-    map<unsigned short,vector<vector<t_index> > >::iterator local_sectors=common::sectors.find(common::global_pn);
-    vector<t_index> Sector=local_sectors->second[p.s_number()];
+
+
+
+/*
+
     set<point> s=level_points(p,pos,neg);
     if (neg==1) {
         set<point> s2=level_points(p,pos,0);
@@ -633,12 +689,11 @@ void generate_ibps(point& p,const unsigned int pos,const unsigned int neg,vector
         set<point> s2=level_points(p,0,0);
         for(set<point>::iterator itr=s2.begin();itr!=s2.end();++itr) s.insert(*itr);
     }
-
-
+*/
     vector<t_index> vector5;
-
+    map<unsigned short,vector<vector<t_index> > >::iterator local_sectors=common::sectors.find(common::global_pn);
+    vector<t_index> Sector=local_sectors->second[p.s_number()];
     for (unsigned int itr=0;itr!=Sector.size();++itr) vector5.push_back(5*Sector[itr]);
-
     vector<pair<string,vector<vector<t_index> > > > ibps= common::ibps.find(common::global_pn)->second;
     vector<pair<pair<vector<t_index>,unsigned short>,pair<string,vector<vector<t_index> > > > > ibps5;
     for (vector<pair<string,vector<vector<t_index> > > >::iterator itr=ibps.begin();itr!=ibps.end();++itr)
@@ -657,7 +712,7 @@ void generate_ibps(point& p,const unsigned int pos,const unsigned int neg,vector
     vector<vector<t_index> > IBPdegree;
 
     for(vector<pair<string,vector<vector<t_index> > > > ::iterator vitr=ibps.begin();vitr!=ibps.end();++vitr) {
-
+        // this is another s, not the set of points ^:|
         string& s=vitr->first;
         vector<vector<t_index> >& m=vitr->second;
         vector<t_index> v=sector_degree(apply_find_highest(s,m,vector5,thread_number),vector5,Sector);
@@ -679,14 +734,18 @@ void generate_ibps(point& p,const unsigned int pos,const unsigned int neg,vector
 
 
 
-    for(set<point>::iterator itr=s.begin();itr!=s.end();++itr){
+    for(set<point_fast>::iterator itr=s_fast.begin();itr!=s_fast.end();++itr){
+        vector<t_index> v;
+        v.reserve(dimension);
+        for (int i=0;i!=dimension;++i) v.push_back(itr->buf[i]);
+
         for(unsigned int i=0;i!=ibps.size();++i) {
-            point p2=*itr;
+            //point_fast p2=*itr;
 
             string sr1;
             vector<point> mr1;
 
-            apply(ss[i],mm[i],p2.get_vector(),Sector,sr1,mr1,false,thread_number);
+            apply(ss[i],mm[i],v,Sector,sr1,mr1,false,thread_number);
 
             if (!mr1.empty()) {
                 equation* pr(new equation());
@@ -697,7 +756,7 @@ void generate_ibps(point& p,const unsigned int pos,const unsigned int neg,vector
             }
 
             if (!common::all_ibps)
-            if (over(degree((*itr).get_vector()),IBPdegree[i])) break;
+            if (over(degree(v),IBPdegree[i])) break;
         }
     }
 

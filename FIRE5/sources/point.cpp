@@ -11,7 +11,46 @@ set<vector<t_index> > point::preferred;
 bool point::print_g = false;
 
 
-// no, we do not need copy constructors or similar
+
+point_fast::point_fast() {
+    memset(buf,0,MAX_IND);
+}
+point_fast::~point_fast() {
+}
+point_fast& point_fast::operator=(const point_fast& p) {
+    memcpy(buf,p.buf,MAX_IND);
+}
+point_fast::point_fast(const point& p) {
+    memset(buf,0,MAX_IND);
+    vector<t_index> v = p.get_vector();
+    t_index* pos=buf;
+    for (vector<t_index>::iterator itr = v.begin(); itr!=v.end(); ++itr,++pos) *pos=*itr;
+}
+point_fast::point_fast(const point_fast& p) {
+    memcpy(buf,p.buf,MAX_IND);
+}
+bool operator==(const point_fast &p1,const point_fast &p2) {
+    return !memcmp(p1.buf,p2.buf,MAX_IND);
+}
+bool operator!=(const point_fast &p1,const point_fast &p2) {
+    return memcmp(p1.buf,p2.buf,MAX_IND);
+}
+bool operator<(const point_fast &p1,const point_fast &p2) {
+    return (memcmp(p1.buf,p2.buf,MAX_IND)<0);
+}
+bool operator<=(const point_fast &p1,const point_fast &p2) {
+    return (memcmp(p1.buf,p2.buf,MAX_IND)<=0);
+}
+
+
+
+
+
+
+
+
+
+
 point::point(const point& p) {
     h1 = p.h1;
     memcpy(ww,p.ww,MAX_IND);

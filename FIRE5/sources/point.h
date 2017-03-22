@@ -14,56 +14,57 @@
 #include <iomanip>
 
 
+
 class point{
  public:
     // preferred points - masters and those in rules
     static set<vector<t_index> > preferred;
     static bool print_g;
-   
+
 
     ~point();
     point();
     point(const point&);
     point& operator=(const point&);
     point(const vector<t_index>&,virt_t virt=0);
-    
+
     point(char* buf);  // constructor using a buffer produced in save_string
 
-/* h1 
+/* h1
  * 15 top bits for the sector number
  * 1 bit for the "shift" value at the moment of point initializations
  * hence some points are lower (virt among them)
  * virtual points are not real integrals, but some masking expressions of tails in lower sectors
- */      
+ */
    unsigned short h1;           //2
-    
+
 /* ww
  * for normal points it stores the point degrees already multiplied by the ordering matrix;
  * the terminator is 127
  * for virtual points it starts with -126, then has 4 bits for the virtual number, then has 127 as a separator
- */    
+ */
     t_index ww[MAX_IND];   //22
 
     // only 24 bytes now!!!
-    
-    
-    
+
+
+
     // output number for tables
     string number() const;
-    
+
     // retriev the sector number from h1
     unsigned short s_number() const {return (h1>>1);}
-    
+
     // whether the point is virtual
     bool virt() const {return (ww[0]==-126);}
-   
+
     // the level of the point
-    int level(); 
+    int level();
 
     // buf should be already allocated with 48 bytes
     // it's a string with no special symbols that can be piped
     void safe_string(char* buf) const;
-    
+
     // get the real point indices
     vector<t_index> get_vector() const;
 
@@ -72,7 +73,23 @@ class point{
     friend bool operator<=(const point&,const point&);
     friend bool operator<(const point&,const point&);
     friend ostream & operator << (ostream &,const point &);
-};                    
+};
+
+class point_fast{
+    public:
+        ~point_fast();
+        point_fast();
+        point_fast(const point_fast&);
+        point_fast(const point&);
+        point_fast& operator=(const point_fast&);
+        //point_fast(char* buf);
+        friend bool operator==(const point_fast&,const point_fast&);
+        friend bool operator!=(const point_fast&,const point_fast&);
+        friend bool operator<=(const point_fast&,const point_fast&);
+        friend bool operator<(const point_fast&,const point_fast&);
+        t_index buf[MAX_IND];
+};
+
 
 //virtual should be less than all others, then shift matters, then normal comparing
 #endif
