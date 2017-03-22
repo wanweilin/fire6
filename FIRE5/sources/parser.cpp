@@ -832,7 +832,7 @@ bool add_rules(const char* c, unsigned short sector) {
 			masters.insert(p2);
 			cout<<"New master integral: "<<(p2)<<endl;
 		      }
-		      v2.push_back(1);
+		      v2.insert(v2.begin(),1); // moving to front for sector_fast to work properly. sector1 will always one bit higher
 		      point::preferred.insert(v2);
 		      point p3=point_reference(v2);
 		      vector<point>mr1;
@@ -986,10 +986,20 @@ int dimension;
                 if (positive==0) positive=dimension;
 
                 vector<vector<t_index> > all=all_sectors(n,positive,positive_start);
+
+                common::orderings_fast = (t_index *) malloc(sizeof(t_index) * MAX_IND * MAX_IND * (1<<(n)));
+
                 for(vector<vector<t_index> >::iterator ii=all.begin();ii!=all.end();ii++) {
-                    common::orderings.insert(pair<pair<unsigned short,vector<t_index> >,vector<vector<t_index> > >(pair<unsigned short,vector<t_index> >(i,*ii),make_ordering(*ii)));
+                    make_ordering(common::orderings_fast + sector_fast(*ii)*MAX_IND*MAX_IND,*ii);
                 };
 
+                common::sector_numbers_fast = (unsigned short*) malloc(sizeof(unsigned short) * (1<<(n+1)));
+
+                // for fast getting sector numbers
+                // we fill it with zeros now, and the high part with 1 (sector 1 everywhere for longer points)
+                for (uint32_t i=0;i!=(1<<(n+1));++i) {
+                    common::sector_numbers_fast[i] = (i>>n);
+                }
             }
             found=str.find("SBasis0L");
             if (found!=string::npos) {
@@ -1013,6 +1023,7 @@ int dimension;
                     s2v(str_p.data(),v);
 
                     common::sector_numbers.insert(pair<pair<unsigned short,vector<t_index> >,unsigned short>(pair<unsigned short,vector<t_index> >(i,v),0));
+                    common::sector_numbers_fast[sector_fast(v)] = 0; // probably non needed, it should be already 0
 
                 }
             }
@@ -1079,9 +1090,16 @@ int dimension;
 
                 map<vector<t_index>,vector<vector<t_index> > >::iterator itr2=iih.find(sec);
                 if (itr2!=iih.end()) {
-                     map<pair<unsigned short,vector<t_index> >,vector<vector<t_index> > >::iterator itr=common::orderings.find(pair<unsigned short,vector<t_index> >(i,sec));
-                     if (itr!=common::orderings.end())
-                     itr->second=ord;
+                    t_index* mat = common::orderings_fast + sector_fast(sec)*MAX_IND*MAX_IND;
+                    int row = 0;
+                    for (vector<vector<t_index> >::iterator itr_row = ord.begin();itr_row != ord.end(); ++itr_row,++row) {
+                        // now we stopped using vectors, moving to arrays, it's much faster
+                        // and array of vectors leads to crashes
+                        int column = 0;
+                        for (vector<t_index>::iterator itr_column = itr_row->begin();itr_column != itr_row->end(); ++itr_column,++column) {
+                            mat[row*MAX_IND+column] = *itr_column;
+                        }
+                    }
                 }
 	      }
             }
@@ -1322,6 +1340,7 @@ int dimension;
                 for(vector<vector<t_index> >::iterator ii=all0.begin();ii!=all0.end();ii++) {
                     if (common::sector_numbers.find(pair<unsigned short,vector<t_index> >(common::global_pn,*ii))==common::sector_numbers.end()) all.push_back(*ii);
                     //non-zero sectors
+                    // we will enumerate lates, so not changing sector_numbers_fast
                 }
 
                 std::sort(all.begin(),all.end(),sector_sort_function);
@@ -1347,6 +1366,7 @@ int dimension;
 
                         if (common::sector_numbers.find(pair<unsigned short,vector<t_index> >(i,*lowest))==common::sector_numbers.end()) {
                             common::sector_numbers.insert(pair<pair<unsigned short,vector<t_index> >,unsigned short>(pair<unsigned short,vector<t_index> >(i,*lowest),j));
+                            common::sector_numbers_fast[sector_fast(*lowest)] = j;
                             local_sectors.push_back(*lowest);
                             if (positive_index(*lowest)>common::abs_max_level) common::abs_max_level=positive_index(*lowest);
                             if (positive_index(*lowest)<common::abs_min_level) common::abs_min_level=positive_index(*lowest);
@@ -1389,12 +1409,14 @@ int dimension;
 
 
     // invert orderings
-    for (map<pair<unsigned short,vector<t_index> >,vector<vector<t_index> > >::iterator itr=common::orderings.begin();itr!=common::orderings.end();++itr) {
+    //for (map<pair<unsigned short,vector<t_index> >,vector<vector<t_index> > >::iterator itr=common::orderings.begin();itr!=common::orderings.end();++itr)
+
+    for (map<pair<unsigned short,vector<t_index> >,unsigned short>::iterator itr = common::sector_numbers.begin(); itr != common::sector_numbers.end(); ++itr) {
         if (itr->first.first==i) {
-            int sn=sector_number(itr->first.second);
+           int sn=itr->second;
            if (sn!=0) {
                 double matrix[MAX_IND][MAX_IND];
-                for (int ii=0;ii!=dimension;++ii) for (int jj=0;jj!=dimension;++jj) matrix[ii][jj]=itr->second[ii][jj];
+                for (int ii=0;ii!=dimension;++ii) for (int jj=0;jj!=dimension;++jj) matrix[ii][jj]= (common::orderings_fast[sector_fast(itr->first.second)*MAX_IND*MAX_IND + ii*MAX_IND + jj  ]    );
 
                 invers(matrix,dimension);
 

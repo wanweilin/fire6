@@ -255,14 +255,14 @@ bool Sort7(const vector<t_index>& lhs, const vector<t_index>& rhs)
         if (sn1>sn2) return(false);
     }
 
-    vector<vector<t_index> >& ordering_now=ordering(s1);
+    t_index* ordering_now = common::orderings_fast + (sector_fast(lhs)*MAX_IND*MAX_IND);
     vector<t_index> d1=degree(lhs);
     vector<t_index> d2=degree(rhs);
-    unsigned int n=ordering_now.size();
+    unsigned int n=lhs.size();
     for (unsigned int i=0;i!=n;++i) {
         int pr=0;
         for (unsigned int j=0;j!=n;++j) {
-            if (ordering_now[i][j]==1) pr+=(d1[j]-d2[j]);
+            if (ordering_now[i*MAX_IND+j]==1) pr+=(d1[j]-d2[j]);
         }
         if (pr<0) return true;
         if (pr>0) return false;
@@ -280,7 +280,9 @@ bool Sort6(const pair<point,string>& lhs, const pair<point,string>& rhs)
 
 // get the right symmetry point by the vector of coordinates
 point point_reference(const vector<t_index>& v) {
-    unsigned short sn=sector_number(sector(v));
+
+    unsigned short sn=common::sector_numbers_fast[sector_fast(v)];
+    //unsigned short sn=sector_number(sector(v));
     // if v is longer, then sn=1
     if (sn==0) {
         return point();

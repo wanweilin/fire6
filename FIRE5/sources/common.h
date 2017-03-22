@@ -39,12 +39,14 @@
 
 #define t_index char
 #define MAX_IND 22
+
 // 5-loop propagator = 20
 // 6-loop bubble = 21
 // max_level is set to 15 - this is the maximum for the 6-loop bubble
 // but if needed, we might start storing not the level, but the difference with
 
-
+#define SECTOR uint32_t
+// we need a bit for each sector coordinate.
 
 
 using namespace std;
@@ -193,7 +195,7 @@ private:
   void print_vector(const vector<unsigned int>& v);
   void print_2vector(const vector<vector<t_index> >& v);
   void Orbit(const vector<t_index>& v2,vector<vector<t_index> >& orbit,vector<vector<vector<t_index> > >&);
-  vector<vector<t_index> > make_ordering(vector<t_index>&);
+  void make_ordering(t_index *,vector<t_index>&);
   vector<vector<t_index> > all_sectors(unsigned int d,int positive,int positive_start);
   vector<vector<t_index> >& ordering(vector<t_index>&);
   unsigned short sector_number(const vector<t_index>&);
@@ -201,10 +203,17 @@ private:
   void make_array(vector<t_index>&,t_index*);
   string int2string(int);
 
+  // fast versions
+  SECTOR sector_fast(const vector<t_index>&);
 
   // common class - only static members
   class common{
   public:
+
+
+    static unsigned short* sector_numbers_fast;
+    static t_index* orderings_fast; // a sequence of MAX_IND * MAX_IND matrixes
+
 
     static bool reverse;
 

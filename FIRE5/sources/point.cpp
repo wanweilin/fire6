@@ -30,23 +30,27 @@ int point::level() {
     return positive_index(common::sectors.find(common::global_pn)->second[s_number()]);
 }
 
-/* main point constructor by a vector v 
+/* main point constructor by a vector v
  * if v is longer, ther sector_number can't find it and returns 1, hence it is a special point
  */
 point::point(const vector<t_index>& v,virt_t virt) {
 
     memset(ww,0,MAX_IND);
-  
+
     unsigned int size=v.size();
 
     unsigned int i;
 
-    vector<t_index> s=sector(v);
-    unsigned short sn=sector_number(s);
+    //vector<t_index> s=sector(v);
+//    unsigned short sn=sector_number(s);
+    SECTOR s = sector_fast(v);
+    unsigned short sn= common::sector_numbers_fast[s];
+
     h1=(((uint64_t) sn) << 1);
 
     if (sn==0) {
-        print_vector(s);
+        //print_vector(s);
+        cout<<s<<endl;
         cout<<endl<<"Sector 0"<<endl<<"Possible error in symmetries"<<endl;
         throw 1;
     }
@@ -72,45 +76,49 @@ point::point(const vector<t_index>& v,virt_t virt) {
         }
         if (n!=MAX_IND) ww[n]=127;
     } else {
-        vector<vector<t_index> >& ordering_now=ordering(s);
-        vector<t_index> d=degree(v);
-        unsigned int n=ordering_now.size();
-        for (unsigned int i=0;i!=n;++i) {
+
+        t_index* ordering_now = common::orderings_fast + s*MAX_IND*MAX_IND;
+        t_index degrees[MAX_IND];
+        t_index* pos = (t_index *)degrees;
+        for (vector<t_index>::const_iterator i=v.begin();i!=v.end();++pos,++i) if ((*i) > 0) *pos = (*i)-1; else *pos = -(*i);
+//        vector<t_index> d=degree(v);
+        //unsigned int n=ordering_now.size();
+        for (unsigned int i=0;i!=size;++i) {
             unsigned char pr=0;
-            for (unsigned int j=0;j!=n;++j) {
-                pr+=ordering_now[i][j]*(d[j]);
+            for (unsigned int j=0;j!=size;++j) {
+                pr+=ordering_now[i*MAX_IND + j]*(degrees[j]);
             }
             ww[i]=pr;
         }
         if (preferred.find(v) == preferred.end()) h1=h1 | ((unsigned short) 1);
 
-        if (n!=MAX_IND) ww[n]=127;        
+        if (size!=MAX_IND) ww[size]=127;
     }
 
  }
 
- 
+
 point::point(char* buf) {
     char* str = (char*) this;
     for (unsigned int i=0;i!=24;++i) {
       str[i] = (buf[i]<<4) ^ (buf[i+24] & 15);
     }
 }
- 
+
 void point::safe_string(char* buf) const {
     char* str = (char*) this;
     for (unsigned int i=0;i!=24;++i) {
-      buf[i] = (str[i]>>4)|64;      
-      buf[i+24] = (str[i]&15)|64;      
-    }    
+      buf[i] = (str[i]>>4)|64;
+      buf[i+24] = (str[i]&15)|64;
+    }
 }
- 
+
 
 string point::number() const {
     stringstream ss (stringstream::out);
- 
+
     ss  << h1;
-    
+
     for (int i=0;((i!=MAX_IND)&&(ww[i]!=127));++i) {
 	ss << std::setfill('0') << std::setw(3) << (int)((unsigned char *)ww)[i];
     }
@@ -154,7 +162,7 @@ bool operator<(const point &p1,const point &p2) {
         if (p1.ww[i]<p2.ww[i]) {return(true);}
         if (p1.ww[i]>p2.ww[i]) {return(false);}
     };
-    
+
     return false;
 }
 
@@ -217,7 +225,5 @@ vector<t_index> point::get_vector() const {
             result.push_back(z);
         }
     }
-    return result;    
+    return result;
 }
-
-

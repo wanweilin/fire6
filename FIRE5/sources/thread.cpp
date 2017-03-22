@@ -154,6 +154,8 @@ int main(int argc, char *argv[])
 	sem_unlink(rname);
     }
   }
+  free(common::sector_numbers_fast);
+  free(common::orderings_fast);
 
     return 0;
 

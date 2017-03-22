@@ -460,7 +460,8 @@ out.close();
 
 
 
-
+free(common::sector_numbers_fast);
+free(common::orderings_fast);
 
 return 0;
 

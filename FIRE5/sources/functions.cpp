@@ -362,14 +362,14 @@ bool Sort9(const vector<t_index>& lhs, const vector<t_index>& rhs) {
         if (over(s2,s1)) return true;
         throw 1;
     }
-    vector<vector<t_index> >& ordering_now=ordering(s1);
+    t_index * ordering_now = common::orderings_fast+sector_fast(s1)*MAX_IND*MAX_IND;
     vector<t_index> d1=degree(lhs);
     vector<t_index> d2=degree(rhs);
-    unsigned int n=ordering_now.size();
+    unsigned int n=lhs.size();
     for (unsigned int i=0;i!=n;++i) {
         int pr=0;
         for (unsigned int j=0;j!=n;++j) {
-            if (ordering_now[i][j]==1) pr+=(d1[j]-d2[j]);
+            if (ordering_now[i*MAX_IND+j]==1) pr+=(d1[j]-d2[j]);
         }
         if (pr<0) return true;
         if (pr>0) return false;

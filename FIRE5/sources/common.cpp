@@ -12,6 +12,9 @@
 */
 
 
+unsigned short* common::sector_numbers_fast;
+t_index* common::orderings_fast;
+
 bool common::reverse = false;
 
 t_compressor common::compressor=C_LZ4;
@@ -99,6 +102,13 @@ map<pair<unsigned short,unsigned short>,vector<pair<vector<t_index>,vector<pair<
 vector<t_index> sector(const vector<t_index>& v){
     vector<t_index> result;
     for (vector<t_index>::const_iterator i=v.begin();i!=v.end();i++) if (*i > 0) result.push_back(1); else result.push_back(-1);
+    return(result);
+}
+
+
+SECTOR sector_fast(const vector<t_index>& v) {
+    SECTOR result=0;
+    for (vector<t_index>::const_iterator i=v.begin();i!=v.end();i++) if (*i > 0) result = ((result<<1) ^ 1) ; else result=result<<1;
     return(result);
 }
 
@@ -202,7 +212,7 @@ unsigned short sector_number(const vector<t_index>& v) {
 }
 
 // creates an ordering for the sector (called in the initialization stage)
-vector<vector<t_index> > make_ordering(vector<t_index>& sector) {
+void make_ordering(t_index* mat, vector<t_index>& sector) {
     vector<vector<t_index> > result;
     result.reserve(sector.size());
     vector<t_index> neg;
@@ -244,7 +254,7 @@ vector<vector<t_index> > make_ordering(vector<t_index>& sector) {
             }
             result.push_back(v);
         }
-        return result;
+        goto end;
     }
 
 
@@ -266,7 +276,17 @@ vector<vector<t_index> > make_ordering(vector<t_index>& sector) {
 
         }
     }
-    return(result);
+    end:
+//    return(result);
+    int row = 0;
+    for (vector<vector<t_index> >::iterator itr_row = result.begin();itr_row != result.end(); ++itr_row,++row) {
+        // now we stopped using vectors, moving to arrays, it's much faster
+        // and array of vectors leads to crashes
+        int column = 0;
+        for (vector<t_index>::iterator itr_column = itr_row->begin();itr_column != itr_row->end(); ++itr_column,++column) {
+            mat[row*MAX_IND+column] = *itr_column;
+        }
+    }
 }
 
 // lists all sectors that have to be considered
