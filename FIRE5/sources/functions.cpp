@@ -291,18 +291,23 @@ void apply (const string& s,const vector<vector<t_index> >& m,const vector<t_ind
 
     int pos=0;
     vector<pair<point,string> > mon;
-
+    mon.reserve(m.size());
+    SECTOR ssector_fast = sector_fast(ssector);
 
     for(vector<vector<t_index> >::const_iterator read=m.begin();read!=m.end();++read) {
         const vector<t_index>& p=*read;
         vector<t_index> new_v;
+        new_v.reserve(v.size());
         for(unsigned int i=0;i!=p.size();++i) new_v.push_back((v[i])+(p[i]));
-        vector<t_index> s1=sector(new_v);
+        SECTOR s1=sector_fast(new_v);
         int next=s.find("|",pos);
         string c=s.substr(pos,next-pos);
 
         pos=next+1;
-        if ((s1!=ssector) && !over(ssector,s1)) continue;
+        if ((s1!=ssector_fast) && (~(ssector_fast | (~s1)))) continue;
+        //bitwise not to s1, or ssector_fast is full of 1 if sector_fast is over s1. now again bitwise not, and it should become 0 only if sector_fast is over s1
+
+        //!over(ssector,s1)) continue
 
         point new_p=point_reference(new_v);
         if (new_p==point()) continue;
