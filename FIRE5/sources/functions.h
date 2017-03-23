@@ -33,9 +33,9 @@ void watch_child(int* pipe_from_child,int* pipe_to_child,int test_sector,int thr
 
         bool add_problem(const unsigned short,const char*);
         void normalize(string&,vector<point>&,unsigned short thread_number);
-	
+
         point apply_table(int thread_number,string& s,vector<point>& m,bool* changed,unsigned short sector_number = 0,point* save=NULL,unsigned int* virts_number=NULL,unsigned short fixed_database_sector = 0) ;
-	
+
         set<point,indirect_more> expressed_by(const set<point,indirect_more> &, const set<point> & no, unsigned short sector_number,bool* has_high,bool fixed_sector = false);
 
 	void pass_back(int thread_number,const set<point,indirect_more> &,unsigned short sector = 0,unsigned int* virts_number=NULL,unsigned short fixed_database_sector = 0);
@@ -45,9 +45,9 @@ void watch_child(int* pipe_from_child,int* pipe_to_child,int test_sector,int thr
 
         void add_to(string& s1,vector<point>& m1,const string& s2,const vector<point> m2,const string& coeff,bool skip_last=false);
 
-        void apply(const string& s,const vector<vector<t_index> >& m,const vector<t_index>&,const vector<t_index>& ssector,string& ss,vector<point>& mm,bool no_symmetries,unsigned short thread_number);
+        void apply(const string& s,const vector<point_fast>& m,point_fast,const vector<t_index>& ssector,string& ss,vector<point>& mm,bool no_symmetries,unsigned short thread_number);
 
-	
+
 	void Laporta(unsigned short thread_number,unsigned short ssector_number);
 	void Laporta_reverse(unsigned short thread_number,unsigned short ssector_number);
 	void perform_substitution(unsigned short thread_number,unsigned short ssector_number);
@@ -74,10 +74,10 @@ void watch_child(int* pipe_from_child,int* pipe_to_child,int test_sector,int thr
 
 
 
-	
+
 	void clear_sector(unsigned short sn,set<point,indirect_more>* ivpl);
 
 
-	
+
 
 #endif // FUNCTIONS_H_INCLUDED

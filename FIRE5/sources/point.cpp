@@ -26,6 +26,11 @@ point_fast::point_fast(const point& p) {
     t_index* pos=buf;
     for (vector<t_index>::iterator itr = v.begin(); itr!=v.end(); ++itr,++pos) *pos=*itr;
 }
+point_fast::point_fast(const vector<t_index>& v) {
+    memset(buf,0,MAX_IND);
+    t_index* pos=buf;
+    for (vector<t_index>::const_iterator itr = v.begin(); itr!=v.end(); ++itr,++pos) *pos=*itr;
+}
 point_fast::point_fast(const point_fast& p) {
     memcpy(buf,p.buf,MAX_IND);
 }
@@ -41,7 +46,37 @@ bool operator<(const point_fast &p1,const point_fast &p2) {
 bool operator<=(const point_fast &p1,const point_fast &p2) {
     return (memcmp(p1.buf,p2.buf,MAX_IND)<=0);
 }
+point_fast operator+(const point_fast &p1,const point_fast &p2) {
+    point_fast result;
+    const t_index* pos1 = p1.buf;
+    const t_index* pos2 = p2.buf;
+    for (unsigned short i=0;i!=MAX_IND;++i,++pos1,++pos2) result.buf[i] = *pos1+*pos2;
+    return result;
+}
 
+SECTOR point_fast::sector_fast(size_t max) {
+    SECTOR result = 0;
+    t_index* pos_begin = this->buf;
+    t_index* pos_end = this->buf + max;
+    while (pos_begin!=pos_end) {
+        if ((*pos_begin)>0) result = ((result<<1) ^ 1) ; else result=result<<1;
+        ++pos_begin;
+    }
+    return result;
+}
+
+point_fast point_fast::degree() {
+    point_fast result;
+    t_index* pos_old = this->buf;
+    t_index* pos_new = result.buf;
+    for (unsigned short i=0;i!=MAX_IND;++i,++pos_new,++pos_old) if ((*pos_old)>0) *pos_new = (*pos_old)-1; else *pos_new = -(*pos_old);
+    return result;
+}
+
+bool over_fast(const point_fast l,const point_fast r) {
+    for(unsigned int i=0;i!=MAX_IND;++i) if (l.buf[i]<r.buf[i]) return false;
+    return true;
+}
 
 
 

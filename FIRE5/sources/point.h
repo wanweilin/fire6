@@ -81,15 +81,20 @@ class point_fast{
         point_fast();
         point_fast(const point_fast&);
         point_fast(const point&);
+        point_fast(const vector<t_index>&);
         point_fast& operator=(const point_fast&);
         //point_fast(char* buf);
         friend bool operator==(const point_fast&,const point_fast&);
         friend bool operator!=(const point_fast&,const point_fast&);
         friend bool operator<=(const point_fast&,const point_fast&);
         friend bool operator<(const point_fast&,const point_fast&);
+        friend point_fast operator+(const point_fast&,const point_fast&);
+        point_fast degree();
+        SECTOR sector_fast(size_t max);
         t_index buf[MAX_IND];
 };
 
+bool over_fast(const point_fast,const point_fast);
 
 //virtual should be less than all others, then shift matters, then normal comparing
 #endif

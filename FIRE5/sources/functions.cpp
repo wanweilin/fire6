@@ -155,7 +155,7 @@ unsigned int char2digit(unsigned int i) {
 }
 
 // substitute indices into a coefficient string (no fermat call, just string operations!) (sbases)
-string subs(string& str,const vector<t_index>& v) {
+string subs(string& str,const point_fast& v) {
 
 
     string result;
@@ -178,22 +178,22 @@ string subs(string& str,const vector<t_index>& v) {
         }
         if (ind==0) throw 1;
         ind--;
-        if(v[ind]>=100) {
-            result+=((string)"("+digit2char(v[ind]/100)+digit2char((v[ind]%100)/10)+digit2char(v[ind]%10)+")");
+        if(v.buf[ind]>=100) {
+            result+=((string)"("+digit2char(v.buf[ind]/100)+digit2char((v.buf[ind]%100)/10)+digit2char(v.buf[ind]%10)+")");
         } else
-        if(v[ind]>=10) {
-            result+=((string)"("+digit2char(v[ind]/10)+digit2char(v[ind]%10)+")");
+        if(v.buf[ind]>=10) {
+            result+=((string)"("+digit2char(v.buf[ind]/10)+digit2char(v.buf[ind]%10)+")");
         } else
-        if(v[ind]>=0) {
-            result+=((string)"("+digit2char(v[ind])+")");
+        if(v.buf[ind]>=0) {
+            result+=((string)"("+digit2char(v.buf[ind])+")");
         } else
-        if(v[ind]<=-100) {
-            result+=((string)"(-"+digit2char(-v[ind]/100)+digit2char((-v[ind]%100)/10)+digit2char(-v[ind]%10)+")");
+        if(v.buf[ind]<=-100) {
+            result+=((string)"(-"+digit2char(-v.buf[ind]/100)+digit2char((-v.buf[ind]%100)/10)+digit2char(-v.buf[ind]%10)+")");
         } else
-        if(v[ind]<=-10) {
-            result+=((string)"(-"+digit2char(-v[ind]/10)+digit2char(-v[ind]%10)+")");
+        if(v.buf[ind]<=-10) {
+            result+=((string)"(-"+digit2char(-v.buf[ind]/10)+digit2char(-v.buf[ind]%10)+")");
         } else {
-            result+=((string)"(-"+digit2char(-v[ind])+")");
+            result+=((string)"(-"+digit2char(-v.buf[ind])+")");
         }
     }
 
@@ -284,9 +284,9 @@ void subs2(string& str,const vector<t_index>& v) {
 
 
 // applies an IBP (index substitution)
-void apply (const string& s,const vector<vector<t_index> >& m,const vector<t_index>& v,const vector<t_index>& ssector,string& ss,vector<point>& mm,bool no_symmetries,unsigned short thread_number){
+void apply(const string& s,const vector<point_fast>& m,point_fast v,const vector<t_index>& ssector,string& ss,vector<point>& mm,bool no_symmetries,unsigned short thread_number){
 
-
+//cout<<v.sector()<<endl;
 
 
     int pos=0;
@@ -294,12 +294,9 @@ void apply (const string& s,const vector<vector<t_index> >& m,const vector<t_ind
     mon.reserve(m.size());
     SECTOR ssector_fast = sector_fast(ssector);
 
-    for(vector<vector<t_index> >::const_iterator read=m.begin();read!=m.end();++read) {
-        const vector<t_index>& p=*read;
-        vector<t_index> new_v;
-        new_v.reserve(v.size());
-        for(unsigned int i=0;i!=p.size();++i) new_v.push_back((v[i])+(p[i]));
-        SECTOR s1=sector_fast(new_v);
+    for(vector<point_fast >::const_iterator read=m.begin();read!=m.end();++read) {
+        point_fast new_v = (*read) + v;
+        SECTOR s1=new_v.sector_fast(ssector.size());
         int next=s.find("|",pos);
         string c=s.substr(pos,next-pos);
 
@@ -307,10 +304,13 @@ void apply (const string& s,const vector<vector<t_index> >& m,const vector<t_ind
         if ((s1!=ssector_fast) && (~(ssector_fast | (~s1)))) continue;
         //bitwise not to s1, or ssector_fast is full of 1 if sector_fast is over s1. now again bitwise not, and it should become 0 only if sector_fast is over s1
 
-        //!over(ssector,s1)) continue
+        vector<t_index> new_vv;
+        new_vv.reserve(ssector.size());
+        for (unsigned short i=0;i!=ssector.size();++i) new_vv.push_back(new_v.buf[i]);
 
-        point new_p=point_reference(new_v);
+        point new_p=point_reference(new_vv);
         if (new_p==point()) continue;
+
 
 
         c=subs(c,v);
@@ -657,6 +657,11 @@ void generate_ibps(point& p,const unsigned int pos,const unsigned int neg,vector
 
     unsigned short dimension = p.get_vector().size();
     point_fast p_fast(p);
+
+    //for(unsigned short i = 0;i!=MAX_IND;++i) cout<<(int)p_fast.buf[i]<<endl;
+
+    //cout<<p_fast.sector_fast()<<endl;
+
     set<point_fast> s_fast=level_points_fast(dimension,p_fast,pos,neg);
     if (neg==1) {
         set<point_fast> s2=level_points_fast(dimension,p_fast,pos,0);
@@ -709,22 +714,27 @@ void generate_ibps(point& p,const unsigned int pos,const unsigned int neg,vector
 
 
 
-    vector<vector<t_index> > IBPdegree;
+    vector<point_fast > IBPdegree;
 
     for(vector<pair<string,vector<vector<t_index> > > > ::iterator vitr=ibps.begin();vitr!=ibps.end();++vitr) {
         // this is another s, not the set of points ^:|
         string& s=vitr->first;
         vector<vector<t_index> >& m=vitr->second;
         vector<t_index> v=sector_degree(apply_find_highest(s,m,vector5,thread_number),vector5,Sector);
-        IBPdegree.push_back(v);
+        point_fast p = v;
+        IBPdegree.push_back(p);
     }
 
 
     vector<string> ss;
-    vector<vector<vector<t_index> > > mm;
+    vector<vector<point_fast > > mm;
     for(unsigned int i=0;i!=ibps.size();++i) {
         string& s=ibps[i].first;
-        vector<vector<t_index> >& m=ibps[i].second;
+        vector<point_fast > m;
+        for(vector<vector<t_index> >::iterator itr = ibps[i].second.begin(); itr!=ibps[i].second.end(); ++itr) {
+            point_fast p = *itr;
+            m.push_back(p);
+        }
 
         ss.push_back(s);
         mm.push_back(m);
@@ -734,10 +744,12 @@ void generate_ibps(point& p,const unsigned int pos,const unsigned int neg,vector
 
 
 
-    for(set<point_fast>::iterator itr=s_fast.begin();itr!=s_fast.end();++itr){
-        vector<t_index> v;
-        v.reserve(dimension);
-        for (int i=0;i!=dimension;++i) v.push_back(itr->buf[i]);
+    for(set<point_fast>::const_iterator itr=s_fast.begin();itr!=s_fast.end();++itr){
+//        vector<t_index> v;
+//        v.reserve(dimension);
+//        for (int i=0;i!=dimension;++i) v.push_back(itr->buf[i]);
+        point_fast p = *itr;
+        point_fast deg = p.degree();
 
         for(unsigned int i=0;i!=ibps.size();++i) {
             //point_fast p2=*itr;
@@ -745,7 +757,7 @@ void generate_ibps(point& p,const unsigned int pos,const unsigned int neg,vector
             string sr1;
             vector<point> mr1;
 
-            apply(ss[i],mm[i],v,Sector,sr1,mr1,false,thread_number);
+            apply(ss[i],mm[i],p,Sector,sr1,mr1,false,thread_number);
 
             if (!mr1.empty()) {
                 equation* pr(new equation());
@@ -755,8 +767,10 @@ void generate_ibps(point& p,const unsigned int pos,const unsigned int neg,vector
                 r.push_back(pr);
             }
 
-            if (!common::all_ibps)
-            if (over(degree(v),IBPdegree[i])) break;
+            if (!common::all_ibps) {
+                if (over_fast(deg,IBPdegree[i])) break;
+            }
+
         }
     }
 
@@ -1590,6 +1604,8 @@ void Laporta(unsigned short thread_number,unsigned short ssector_number) {
 
 
     // now checking if there is a basis!!!
+    // sbases not supported
+    /*
     map<pair<unsigned short,vector<t_index> >,vector<pair<pair<pair<string,vector<vector<t_index> > > ,vector<vector<t_index> > >,pair<vector<t_index>,vector<vector<t_index> > > > > >::iterator bitr=common::sbases.find(pair<unsigned short,vector<t_index> >(common::global_pn,sector(c)));
     if ((bitr!=common::sbases.end()) && (!((bitr->second).empty()))) {
         //    if (false) {
@@ -1663,13 +1679,13 @@ void Laporta(unsigned short thread_number,unsigned short ssector_number) {
                     for (int j=0;j!=y.size();++j) diff.push_back(y[j]-h[j]);
                     string sr1;
                     vector<point> mr1;
-                    apply(s,m,diff,ssector,sr1,mr1,false,0); // thread_number was here, but currently we use one queue in Laporta
+                    apply(s,m,diff,ssector,sr1,mr1,false,0);
 
                     if ((mr1.empty()) || (mr1[mr1.size()-1]!=p)) {
                         continue;
                     }
                     made_table=true;
-                    //equation::equations[p]=new equation();
+
                     p_set(p,sr1,mr1,2*sector_level);
                     for (int j=0;j!=mr1.size();++j) {
                         if (p.s_number()!=mr1[j].s_number()) {
@@ -1701,6 +1717,8 @@ void Laporta(unsigned short thread_number,unsigned short ssector_number) {
         finish_sector(set_needed_lower,set_needed_lower_sector,ssector_number);
         return;
     }
+*/
+
     // ok, back to Laporta
 
     ofstream external;

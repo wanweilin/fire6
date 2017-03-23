@@ -109,6 +109,7 @@ vector<t_index> sector(const vector<t_index>& v){
 SECTOR sector_fast(const vector<t_index>& v) {
     SECTOR result=0;
     for (vector<t_index>::const_iterator i=v.begin();i!=v.end();i++) if (*i > 0) result = ((result<<1) ^ 1) ; else result=result<<1;
+//    result<<(MAX_IND-v.size());
     return(result);
 }
 
@@ -138,6 +139,8 @@ bool over(const vector<t_index>& l,const vector<t_index>& r) {
     for(unsigned int i=0;i!=l.size();++i) if (l[i]<r[i]) return false;
     return true;
 }
+
+
 
 // a complexity of a point - the number of dots and the number of irreducible denominators
 vector<unsigned int> level(const vector<t_index>& v){
