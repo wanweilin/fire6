@@ -1049,7 +1049,12 @@ bool add_problem(const unsigned short i,const char* cc,unsigned short sector) {
                         str_p=str_p.substr(found+2);
                         while(str_p[0]==' ') str_p=str_p.substr(1,str_p.size()-1);
                     }
+
                     for (it=str.begin();it<str.end();it++) {
+                        if (*it=='/') {
+                            cout<<"division in coefficient !!!";
+                            throw 0;
+                        }
                         if (*it=='[') *it='(';
                         if (*it==']') *it=')';
                     }

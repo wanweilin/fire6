@@ -284,18 +284,20 @@ void subs2(string& str,const vector<t_index>& v) {
 
 
 // applies an IBP (index substitution)
-void apply(const vector<string>& sc,const vector<point_fast>& m,point_fast v,const vector<t_index>& ssector,string& ss,vector<point>& mm,bool no_symmetries,unsigned short thread_number){
+void apply(const vector<vector<string> >& cc,const vector<string>& sc,const vector<point_fast>& m,point_fast v,const vector<t_index>& ssector,string& ss,vector<point>& mm,bool no_symmetries,unsigned short thread_number){
 
 //cout<<v.sector()<<endl;
 
-
+    int n = ssector.size();
     //int pos=0;
     vector<pair<point,string> > mon;
     mon.reserve(m.size());
     SECTOR ssector_fast = sector_fast(ssector);
 
     vector<string>::const_iterator vitr = sc.begin();
-    for(vector<point_fast >::const_iterator read=m.begin();read!=m.end();++read,++vitr) {
+    vector<vector<string> >::const_iterator citr = cc.begin();
+
+    for(vector<point_fast >::const_iterator read=m.begin();read!=m.end();++read,++vitr,++citr) {
         point_fast new_v = (*read) + v;
         SECTOR s1=new_v.sector_fast(ssector.size());
         //int next=s.find("|",pos);
@@ -313,11 +315,29 @@ void apply(const vector<string>& sc,const vector<point_fast>& m,point_fast v,con
         point new_p=point_reference(new_vv);
         if (new_p==point()) continue;
 
+        string cfast = (*citr)[0]; // the free coefficient;
+        t_index* pos = v.buf;
+        char buf[16];
+        for (unsigned short i=0;i!=n;++i,++pos) {
+            if (!(*citr)[i+1].empty()) {
+                cfast += (*citr)[i+1];
+                sprintf(buf,"%d",(int)(*pos));
+                cfast += "(";
+                cfast += buf;
+                cfast += ") ";
+            }
+        }
+//c=cfast;
+        //c=subs(c,v);
+    /*    if (strcmp(cfast.data(),c.data())) {
+            cout<<cfast<<endl;
+            cout<<c<<endl;
+throw 1;
 
-
-        c=subs(c,v);
-
-        if (c!="0") {
+        }*/
+//cout<<c<<endl;
+c=cfast;
+        if (!c.empty()) {
             mon.push_back(pair<point,string>(new_p,c));
         }
 
@@ -730,6 +750,8 @@ void generate_ibps(point& p,const unsigned int pos,const unsigned int neg,vector
 
 
     vector<vector<string> > ssc;
+    vector<vector<vector<string> > > sscc;
+
     vector<vector<point_fast > > mm;
     for(unsigned int i=0;i!=ibps.size();++i) {
         string& s=ibps[i].first;
@@ -740,6 +762,7 @@ void generate_ibps(point& p,const unsigned int pos,const unsigned int neg,vector
         }
         const char* pos = s.data();
         vector<string> sc;  // now splitting the string coeff into a vector of strings
+        vector<vector<string> > scc; // with individual coeffs at a[i]
         while (*pos!='\0') {
             string temp_coeff = "";
             while ((*pos!='\0') && (*pos!='|')) {
@@ -747,27 +770,64 @@ void generate_ibps(point& p,const unsigned int pos,const unsigned int neg,vector
                 ++pos;
             }
             sc.push_back(temp_coeff);
+
+            // and now here we get to splitting a string into coeffs at individual a[i]
+            vector<string> cc;
+            cc.reserve(MAX_IND+1);
+            cc.push_back("");
+            for (unsigned int i=0;i!=MAX_IND;++i) cc.push_back("");
+            //string cc[MAX_IND+1];
+            const char* apos = temp_coeff.data();
+            const char* apos0 = apos;
+            //cout<<temp_coeff<<endl;
+            while (*apos!='\0') {
+                string atemp_coeff = "";
+                string atemp_coeff0 = "";
+                while (*apos!='a') ++apos;
+                // let's find the coefficient before a
+                unsigned short brcounter = 0;
+                const char* apos1 = apos;
+                while (((brcounter!=0) || ((*apos!='+') && (*apos!='-'))) && (apos!=apos0)) {
+                    if (*apos=='(') --brcounter;
+                    if (*apos==')') ++brcounter;
+                    //cout<<*apos<<"@";
+                    --apos;
+                } // we search back untill it is bracket-correct, and there is a plus or minus, either we reach the previous position
+
+                while (apos0!=apos) {
+                   atemp_coeff0 += *apos0;
+                   ++apos0;
+                }
+                cc[0] = cc[0] + atemp_coeff0;
+
+                if (apos==apos1) atemp_coeff+='1'; //empty coefficient is 1
+
+                while (apos!=apos1) { // that's the coefficient at a
+                   atemp_coeff += *apos;
+                   ++apos;
+                }
+
+                ++apos; // passing a
+                ++apos; // passing opening bracket
+                int anum;
+                sscanf(apos,"%d",&anum);
+                cc[anum] = atemp_coeff;
+                while (*apos!=')') {
+                    ++apos;
+                }
+                ++apos;
+                while (*apos==' ') ++apos;
+            //    cout<<atemp_coeff<<" | "<<anum<<endl;
+                apos0 = apos;
+            }
+            //cout<<cc[0]<<endl;
+
+            scc.push_back(cc);
+
             if (*pos == '|') ++pos;
         }
 
-
-        /*
-        string sc[MAX_IND]; // coefficients at individual a[i]
-        while (pos!='\0') {
-            string temp_coeff = "";
-            while ((*pos!='\0') && (*pos!='a')) {
-                temp_coeff += *pos;
-                ++pos;
-            }  // if '\0' ?????
-            ++pos;
-            int anum;
-            sscanf(pos,"%d",&anum);
-            sc[anum] = temp_coeff;
-            while (*pos!=']') ++pos;
-            ++pos;
-        }
-        */
-
+        sscc.push_back(scc);
         ssc.push_back(sc);
         mm.push_back(m);
 
@@ -788,8 +848,8 @@ void generate_ibps(point& p,const unsigned int pos,const unsigned int neg,vector
 
             string sr1;
             vector<point> mr1;
-
-            apply(ssc[i],mm[i],p,Sector,sr1,mr1,false,thread_number);
+//cout<<"!"<<(sscc[i][0][0]);
+            apply(sscc[i],ssc[i],mm[i],p,Sector,sr1,mr1,false,thread_number);
 
             if (!mr1.empty()) {
                 equation* pr(new equation());
