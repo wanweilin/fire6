@@ -284,23 +284,25 @@ void subs2(string& str,const vector<t_index>& v) {
 
 
 // applies an IBP (index substitution)
-void apply(const string& s,const vector<point_fast>& m,point_fast v,const vector<t_index>& ssector,string& ss,vector<point>& mm,bool no_symmetries,unsigned short thread_number){
+void apply(const vector<string>& sc,const vector<point_fast>& m,point_fast v,const vector<t_index>& ssector,string& ss,vector<point>& mm,bool no_symmetries,unsigned short thread_number){
 
 //cout<<v.sector()<<endl;
 
 
-    int pos=0;
+    //int pos=0;
     vector<pair<point,string> > mon;
     mon.reserve(m.size());
     SECTOR ssector_fast = sector_fast(ssector);
 
-    for(vector<point_fast >::const_iterator read=m.begin();read!=m.end();++read) {
+    vector<string>::const_iterator vitr = sc.begin();
+    for(vector<point_fast >::const_iterator read=m.begin();read!=m.end();++read,++vitr) {
         point_fast new_v = (*read) + v;
         SECTOR s1=new_v.sector_fast(ssector.size());
-        int next=s.find("|",pos);
-        string c=s.substr(pos,next-pos);
+        //int next=s.find("|",pos);
+        //string c=s.substr(pos,next-pos);
+        string c = *vitr;
 
-        pos=next+1;
+    //    pos=next+1;
         if ((s1!=ssector_fast) && (~(ssector_fast | (~s1)))) continue;
         //bitwise not to s1, or ssector_fast is full of 1 if sector_fast is over s1. now again bitwise not, and it should become 0 only if sector_fast is over s1
 
@@ -726,7 +728,8 @@ void generate_ibps(point& p,const unsigned int pos,const unsigned int neg,vector
     }
 
 
-    vector<string> ss;
+
+    vector<vector<string> > ssc;
     vector<vector<point_fast > > mm;
     for(unsigned int i=0;i!=ibps.size();++i) {
         string& s=ibps[i].first;
@@ -735,8 +738,37 @@ void generate_ibps(point& p,const unsigned int pos,const unsigned int neg,vector
             point_fast p = *itr;
             m.push_back(p);
         }
+        const char* pos = s.data();
+        vector<string> sc;  // now splitting the string coeff into a vector of strings
+        while (*pos!='\0') {
+            string temp_coeff = "";
+            while ((*pos!='\0') && (*pos!='|')) {
+                temp_coeff += *pos;
+                ++pos;
+            }
+            sc.push_back(temp_coeff);
+            if (*pos == '|') ++pos;
+        }
 
-        ss.push_back(s);
+
+        /*
+        string sc[MAX_IND]; // coefficients at individual a[i]
+        while (pos!='\0') {
+            string temp_coeff = "";
+            while ((*pos!='\0') && (*pos!='a')) {
+                temp_coeff += *pos;
+                ++pos;
+            }  // if '\0' ?????
+            ++pos;
+            int anum;
+            sscanf(pos,"%d",&anum);
+            sc[anum] = temp_coeff;
+            while (*pos!=']') ++pos;
+            ++pos;
+        }
+        */
+
+        ssc.push_back(sc);
         mm.push_back(m);
 
     }
@@ -757,7 +789,7 @@ void generate_ibps(point& p,const unsigned int pos,const unsigned int neg,vector
             string sr1;
             vector<point> mr1;
 
-            apply(ss[i],mm[i],p,Sector,sr1,mr1,false,thread_number);
+            apply(ssc[i],mm[i],p,Sector,sr1,mr1,false,thread_number);
 
             if (!mr1.empty()) {
                 equation* pr(new equation());

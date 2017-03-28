@@ -45,7 +45,7 @@ void watch_child(int* pipe_from_child,int* pipe_to_child,int test_sector,int thr
 
         void add_to(string& s1,vector<point>& m1,const string& s2,const vector<point> m2,const string& coeff,bool skip_last=false);
 
-        void apply(const string& s,const vector<point_fast>& m,point_fast,const vector<t_index>& ssector,string& ss,vector<point>& mm,bool no_symmetries,unsigned short thread_number);
+        void apply(const vector<string>& sc,const vector<point_fast>& m,point_fast,const vector<t_index>& ssector,string& ss,vector<point>& mm,bool no_symmetries,unsigned short thread_number);
 
 
 	void Laporta(unsigned short thread_number,unsigned short ssector_number);
