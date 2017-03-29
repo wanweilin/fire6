@@ -315,30 +315,38 @@ void apply(const vector<vector<COEFF> >& cc,const vector<string>& sc,const vecto
         point new_p=point_reference(new_vv);
         if (new_p==point()) continue;
 
-        string cfast = (*citr)[0].s; // the free coefficient;
-        if (cfast.empty()) cfast="0";
-        t_index* pos = v.buf;
-        char buf[16];
-        for (unsigned short i=0;i!=n;++i,++pos) {
-            if (!(*citr)[i+1].s.empty()) {
-                cfast += "+";
-                cfast += (*citr)[i+1].s;
-                sprintf(buf,"%d",(int)(*pos));
-                cfast += "(";
-                cfast += buf;
-                cfast += ") ";
+        if (common::prime) {
+            long long res = (*citr)[0].n;
+            t_index* pos = v.buf;
+            for (unsigned short i=0;i!=n;++i,++pos) {
+                res += ((int)(*pos) * (*citr)[i+1].n);
+            }
+            while (res<0) res+= common::prime;
+            res %= common::prime;
+            if (res==0) c=""; else {
+                char buf[16];
+                sprintf(buf,"%lld",res);
+                c = buf;
             }
         }
-//c=cfast;
-        //c=subs(c,v);
-    /*    if (strcmp(cfast.data(),c.data())) {
-            cout<<cfast<<endl;
-            cout<<c<<endl;
-throw 1;
+        else {
+            string cfast = (*citr)[0].s; // the free coefficient;
+            if (cfast.empty()) cfast="0";
+            t_index* pos = v.buf;
+            char buf[16];
+            for (unsigned short i=0;i!=n;++i,++pos) {
+                if (!(*citr)[i+1].s.empty()) {
+                    cfast += "+";
+                    cfast += (*citr)[i+1].s;
+                    sprintf(buf,"%d",(int)(*pos));
+                    cfast += "(";
+                    cfast += buf;
+                    cfast += ") ";
+                }
+            }
+            c=cfast;
+        }
 
-        }*/
-//cout<<c<<endl;
-c=cfast;
         if (!c.empty()) {
             mon.push_back(pair<point,string>(new_p,c));
         }
@@ -370,10 +378,16 @@ c=cfast;
     }
 
 
-
+//    string ss2 = ss;
+    if (!common::prime)
     normalize(ss,mm,thread_number);
-
-
+/*
+    if (strcmp(ss.data(),ss2.data())) {
+        cout<<ss<<endl;
+        cout<<ss2<<endl;
+        throw 1;
+    }
+*/
 
 
 }
