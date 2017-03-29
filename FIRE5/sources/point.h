@@ -26,7 +26,7 @@ class point{
     point();
     point(const point&);
     point& operator=(const point&);
-    point(const vector<t_index>&,virt_t virt=0);
+    point(const vector<t_index>&,virt_t virt=0,SECTOR ssector=-1);
 
     point(char* buf);  // constructor using a buffer produced in save_string
 

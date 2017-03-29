@@ -107,7 +107,8 @@ int point::level() {
 /* main point constructor by a vector v
  * if v is longer, ther sector_number can't find it and returns 1, hence it is a special point
  */
-point::point(const vector<t_index>& v,virt_t virt) {
+point::point(const vector<t_index>& v,virt_t virt,SECTOR ssector) {
+
 
     memset(ww,0,MAX_IND);
 
@@ -117,7 +118,8 @@ point::point(const vector<t_index>& v,virt_t virt) {
 
     //vector<t_index> s=sector(v);
 //    unsigned short sn=sector_number(s);
-    SECTOR s = sector_fast(v);
+    SECTOR s = ssector;
+    if (s==-1) s = sector_fast(v);
     unsigned short sn= common::sector_numbers_fast[s];
 
     h1=(((uint64_t) sn) << 1);

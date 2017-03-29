@@ -281,14 +281,15 @@ bool Sort6(const pair<point,string>& lhs, const pair<point,string>& rhs)
 // get the right symmetry point by the vector of coordinates
 point point_reference(const vector<t_index>& v) {
 
-    unsigned short sn=common::sector_numbers_fast[sector_fast(v)];
+    SECTOR ssector = sector_fast(v);
+    unsigned short sn=common::sector_numbers_fast[ssector];
     //unsigned short sn=sector_number(sector(v));
     // if v is longer, then sn=1
     if (sn==0) {
         return point();
     }
     if (sn==1) {
-        return point(v);
+        return point(v,0,ssector);
     }
 
 
@@ -308,7 +309,7 @@ point point_reference(const vector<t_index>& v) {
             {itr++;pos++;}
         }
         return point(*lowest);
-    } else return point(v);
+    } else return point(v,0,ssector);
 
 }
 
