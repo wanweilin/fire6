@@ -284,7 +284,7 @@ void subs2(string& str,const vector<t_index>& v) {
 
 
 // applies an IBP (index substitution)
-void apply(const vector<vector<string> >& cc,const vector<string>& sc,const vector<point_fast>& m,point_fast v,const vector<t_index>& ssector,string& ss,vector<point>& mm,bool no_symmetries,unsigned short thread_number){
+void apply(const vector<vector<COEFF> >& cc,const vector<string>& sc,const vector<point_fast>& m,point_fast v,const vector<t_index>& ssector,string& ss,vector<point>& mm,bool no_symmetries,unsigned short thread_number){
 
 //cout<<v.sector()<<endl;
 
@@ -295,7 +295,7 @@ void apply(const vector<vector<string> >& cc,const vector<string>& sc,const vect
     SECTOR ssector_fast = sector_fast(ssector);
 
     vector<string>::const_iterator vitr = sc.begin();
-    vector<vector<string> >::const_iterator citr = cc.begin();
+    vector<vector<COEFF> >::const_iterator citr = cc.begin();
 
     for(vector<point_fast >::const_iterator read=m.begin();read!=m.end();++read,++vitr,++citr) {
         point_fast new_v = (*read) + v;
@@ -315,12 +315,12 @@ void apply(const vector<vector<string> >& cc,const vector<string>& sc,const vect
         point new_p=point_reference(new_vv);
         if (new_p==point()) continue;
 
-        string cfast = (*citr)[0]; // the free coefficient;
+        string cfast = (*citr)[0].s; // the free coefficient;
         t_index* pos = v.buf;
         char buf[16];
         for (unsigned short i=0;i!=n;++i,++pos) {
-            if (!(*citr)[i+1].empty()) {
-                cfast += (*citr)[i+1];
+            if (!(*citr)[i+1].s.empty()) {
+                cfast += (*citr)[i+1].s;
                 sprintf(buf,"%d",(int)(*pos));
                 cfast += "(";
                 cfast += buf;
@@ -750,7 +750,7 @@ void generate_ibps(point& p,const unsigned int pos,const unsigned int neg,vector
 
 
     vector<vector<string> > ssc;
-    vector<vector<vector<string> > > sscc;
+    vector<vector<vector<COEFF> > > sscc;
 
     vector<vector<point_fast > > mm;
     for(unsigned int i=0;i!=ibps.size();++i) {
@@ -762,7 +762,7 @@ void generate_ibps(point& p,const unsigned int pos,const unsigned int neg,vector
         }
         const char* pos = s.data();
         vector<string> sc;  // now splitting the string coeff into a vector of strings
-        vector<vector<string> > scc; // with individual coeffs at a[i]
+        vector<vector<COEFF> > scc; // with individual coeffs at a[i]
         while (*pos!='\0') {
             string temp_coeff = "";
             while ((*pos!='\0') && (*pos!='|')) {
@@ -772,10 +772,12 @@ void generate_ibps(point& p,const unsigned int pos,const unsigned int neg,vector
             sc.push_back(temp_coeff);
 
             // and now here we get to splitting a string into coeffs at individual a[i]
-            vector<string> cc;
+            vector<COEFF> cc;
             cc.reserve(MAX_IND+1);
-            cc.push_back("");
-            for (unsigned int i=0;i!=MAX_IND;++i) cc.push_back("");
+            COEFF c0;
+            c0.s="";
+            cc.push_back(c0);
+            for (unsigned int i=0;i!=MAX_IND;++i) cc.push_back(c0);
             //string cc[MAX_IND+1];
             const char* apos = temp_coeff.data();
             const char* apos0 = apos;
@@ -798,7 +800,7 @@ void generate_ibps(point& p,const unsigned int pos,const unsigned int neg,vector
                    atemp_coeff0 += *apos0;
                    ++apos0;
                 }
-                cc[0] = cc[0] + atemp_coeff0;
+                cc[0].s = cc[0].s + atemp_coeff0;
 
                 if (apos==apos1) atemp_coeff+='1'; //empty coefficient is 1
 
@@ -811,7 +813,7 @@ void generate_ibps(point& p,const unsigned int pos,const unsigned int neg,vector
                 ++apos; // passing opening bracket
                 int anum;
                 sscanf(apos,"%d",&anum);
-                cc[anum] = atemp_coeff;
+                cc[anum].s = atemp_coeff;
                 while (*apos!=')') {
                     ++apos;
                 }

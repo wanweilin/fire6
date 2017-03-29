@@ -48,6 +48,11 @@
 #define SECTOR uint32_t
 // we need a bit for each sector coordinate.
 
+struct COEFF {
+    std::string s;
+    uint64_t n;
+};
+
 
 using namespace std;
 
