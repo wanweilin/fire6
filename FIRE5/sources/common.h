@@ -50,7 +50,7 @@
 
 struct COEFF {
     std::string s;
-    uint64_t n;
+    unsigned long long n;
 };
 
 

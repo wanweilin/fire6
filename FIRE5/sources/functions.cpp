@@ -316,10 +316,12 @@ void apply(const vector<vector<COEFF> >& cc,const vector<string>& sc,const vecto
         if (new_p==point()) continue;
 
         string cfast = (*citr)[0].s; // the free coefficient;
+        if (cfast.empty()) cfast="0";
         t_index* pos = v.buf;
         char buf[16];
         for (unsigned short i=0;i!=n;++i,++pos) {
             if (!(*citr)[i+1].s.empty()) {
+                cfast += "+";
                 cfast += (*citr)[i+1].s;
                 sprintf(buf,"%d",(int)(*pos));
                 cfast += "(";
@@ -836,6 +838,32 @@ void generate_ibps(point& p,const unsigned int pos,const unsigned int neg,vector
     }
 
 
+    if (common::prime) {
+        // preparing numbers
+        for (vector<vector<vector<COEFF> > >::iterator i1 = sscc.begin();i1!=sscc.end();++i1) {
+            for (vector<vector<COEFF> >::iterator i2 = i1->begin();i2!=i1->end();++i2) {
+                for (vector<COEFF>::iterator i3 = i2->begin();i3!=i2->end();++i3) {
+                    if (i3->s.empty())
+                        i3->n = 0;
+                    else {
+
+                        //if (*(i3->s.rbegin())=='*') i3->s = i3->s.substr(0, i3->s.size()-1);
+                        i3->s += "(1)";
+                        i3->s = ReplaceAll(i3->s," ","");
+                        if (*i3->s.begin() == '+') i3->s = "0"+i3->s;
+                    //    cout<<"before: "<<i3->s<<"|"<<endl;
+                        calc_wrapper(i3->s,0);
+                    //    cout<<"after: "<<i3->s<<endl;
+                        long long num;
+                        sscanf(i3->s.data(),"%lld",&num);
+                        if (num<0) num+=common::prime;
+                        i3->n = num;
+                    }
+                }
+            }
+        }
+
+    }
 
 
     for(set<point_fast>::const_iterator itr=s_fast.begin();itr!=s_fast.end();++itr){
