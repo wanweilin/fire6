@@ -3789,7 +3789,7 @@ set<point,indirect_more> expressed_by(const set<point,indirect_more>& in,const s
 }
 
 // adds an equation to another one
-void add_to(string& s1,vector<point>& m1,const string& s2,const vector<point> m2,const string& coeff,bool skip_last) {
+void add_to(string& s1,vector<point>& m1,const string& s2,const vector<point> m2,const COEFF& coeff,bool skip_last) {
     //cout<<"IN ADD_TO START: "<<s1<<"("<<m1.size()<<")"<<endl;
     //cout<<"IN ADD_TO START: "<<s2<<"("<<m2.size()<<")"<<endl;
     //cout<<coeff<<endl;
@@ -3799,7 +3799,8 @@ void add_to(string& s1,vector<point>& m1,const string& s2,const vector<point> m2
     vector<point> r_monoms;
     unsigned long long coeff_number = 0;
     if (common::prime) {
-        sscanf(coeff.c_str(),"%llu",&coeff_number);
+        coeff_number = coeff.n;
+        //sscanf(coeff.c_str(),"%llu",&coeff_number);
     }
 
     vector<point>::const_iterator eq2end=m2.end();
@@ -3831,7 +3832,7 @@ void add_to(string& s1,vector<point>& m1,const string& s2,const vector<point> m2
                     r_monoms.push_back(*itr2);
                 }
             } else {
-                result+=coeff;
+                result+=coeff.s;
                 result+="*(";
                 result+=s2.substr(pos2,next2-pos2);
                 result+=")|";
@@ -3859,7 +3860,7 @@ void add_to(string& s1,vector<point>& m1,const string& s2,const vector<point> m2
             } else {
                 result+=s1.substr(pos1,next1-pos1);
                 result+="+";
-                result+=coeff;
+                result+=coeff.s;
                 result+="*(";
                 result+=s2.substr(pos2,next2-pos2);
                 result+=")|";
@@ -3964,12 +3965,17 @@ point apply_table(int thread_number,string& s,vector<point>& m,bool* changed,uns
                 num = common::prime - num;
                 denum = mul_inv(denum,common::prime);
                 num = (num*denum)%common::prime;
-                char coeff[32];
-                sprintf(coeff,"%llu",num);
-                add_to(s1,m1,s2,m2,coeff,true);
+                //char coeff[32];
+                //sprintf(coeff,"%llu",num);
+                COEFF c;
+                c.n = num;
+                add_to(s1,m1,s2,m2,c,true);
             }
-
-            else add_to(s1,m1,s2,m2,"-("+coeffs_iterator->second+")/("+s2.substr(pos2+1,s2.length()-pos2-2)+")",true);
+            else {
+                COEFF c;
+                c.s = "-("+coeffs_iterator->second+")/("+s2.substr(pos2+1,s2.length()-pos2-2)+")";
+                add_to(s1,m1,s2,m2,c,true);
+            }
         }
 
     }

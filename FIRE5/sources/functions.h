@@ -43,7 +43,7 @@ void watch_child(int* pipe_from_child,int* pipe_to_child,int test_sector,int thr
         vector<t_index>  apply_find_highest (const string& s,const vector<vector<t_index> >& m,const vector<t_index>& vz,unsigned short thread_number);
 
 
-        void add_to(string& s1,vector<point>& m1,const string& s2,const vector<point> m2,const string& coeff,bool skip_last=false);
+        void add_to(string& s1,vector<point>& m1,const string& s2,const vector<point> m2,const COEFF& coeff,bool skip_last=false);
 
         void apply(const vector<vector<COEFF> >& cc, const vector<string>& sc,const vector<point_fast>& m,point_fast,const vector<t_index>& ssector,string& ss,vector<point>& mm,bool no_symmetries,unsigned short thread_number);
 
