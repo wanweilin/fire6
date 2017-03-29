@@ -3797,6 +3797,7 @@ void add_to(string& s1,vector<point>& m1,const string& s2,const vector<point> m2
     int pos2=0;
     string result;
     vector<point> r_monoms;
+    r_monoms.reserve(m1.size()+m2.size());
     unsigned long long coeff_number = 0;
     if (common::prime) {
         coeff_number = coeff.n;
