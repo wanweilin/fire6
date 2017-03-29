@@ -13,7 +13,7 @@
 #include <semaphore.h>
 #include <iomanip>
 
-
+class point_fast;
 
 class point{
  public:
@@ -25,6 +25,7 @@ class point{
     ~point();
     point();
     point(const point&);
+    point(const point_fast&,unsigned short,virt_t virt=0,SECTOR ssector=-1);
     point& operator=(const point&);
     point(const vector<t_index>&,virt_t virt=0,SECTOR ssector=-1);
 
@@ -89,8 +90,8 @@ class point_fast{
         friend bool operator<=(const point_fast&,const point_fast&);
         friend bool operator<(const point_fast&,const point_fast&);
         friend point_fast operator+(const point_fast&,const point_fast&);
-        point_fast degree();
-        SECTOR sector_fast(size_t max);
+        point_fast degree() const;
+        SECTOR sector_fast(size_t max) const;
         t_index buf[MAX_IND];
 };
 

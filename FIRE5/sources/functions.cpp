@@ -308,11 +308,23 @@ void apply(const vector<vector<COEFF> >& cc,const vector<string>& sc,const vecto
         if ((s1!=ssector_fast) && (~(ssector_fast | (~s1)))) continue;
         //bitwise not to s1, or ssector_fast is full of 1 if sector_fast is over s1. now again bitwise not, and it should become 0 only if sector_fast is over s1
 
+
+        point new_p=point_reference(new_v,ssector.size());
+
+/*
         vector<t_index> new_vv;
         new_vv.reserve(ssector.size());
-        for (unsigned short i=0;i!=ssector.size();++i) new_vv.push_back(new_v.buf[i]);
+        for (unsigned short i=0;i!=n;++i) new_vv.push_back(new_v.buf[i]);
 
-        point new_p=point_reference(new_vv);
+        point old_p = point_reference(new_vv);
+
+
+        if (new_p!=old_p) {
+            cout<<new_p<<endl;
+            cout<<old_p<<endl;
+            throw 1;
+        }
+*/
         if (new_p==point()) continue;
 
         if (common::prime) {

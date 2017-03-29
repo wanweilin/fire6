@@ -54,10 +54,10 @@ point_fast operator+(const point_fast &p1,const point_fast &p2) {
     return result;
 }
 
-SECTOR point_fast::sector_fast(size_t max) {
+SECTOR point_fast::sector_fast(size_t max) const{
     SECTOR result = 0;
-    t_index* pos_begin = this->buf;
-    t_index* pos_end = this->buf + max;
+    const t_index* pos_begin = this->buf;
+    const t_index* pos_end = this->buf + max;
     while (pos_begin!=pos_end) {
         if ((*pos_begin)>0) result = ((result<<1) ^ 1) ; else result=result<<1;
         ++pos_begin;
@@ -65,9 +65,9 @@ SECTOR point_fast::sector_fast(size_t max) {
     return result;
 }
 
-point_fast point_fast::degree() {
+point_fast point_fast::degree() const {
     point_fast result;
-    t_index* pos_old = this->buf;
+    const t_index* pos_old = this->buf;
     t_index* pos_new = result.buf;
     for (unsigned short i=0;i!=MAX_IND;++i,++pos_new,++pos_old) if ((*pos_old)>0) *pos_new = (*pos_old)-1; else *pos_new = -(*pos_old);
     return result;
@@ -116,8 +116,6 @@ point::point(const vector<t_index>& v,virt_t virt,SECTOR ssector) {
 
     unsigned int i;
 
-    //vector<t_index> s=sector(v);
-//    unsigned short sn=sector_number(s);
     SECTOR s = ssector;
     if (s==-1) s = sector_fast(v);
     unsigned short sn= common::sector_numbers_fast[s];
@@ -172,6 +170,77 @@ point::point(const vector<t_index>& v,virt_t virt,SECTOR ssector) {
     }
 
  }
+
+
+ /* constructor from point_fast
+  */
+ point::point(const point_fast& pf,unsigned short n,virt_t virt,SECTOR ssector) {
+
+
+     memset(ww,0,MAX_IND);
+
+     unsigned int size=n;
+
+     unsigned int i;
+
+     SECTOR s = ssector;
+     if (s==-1) s = pf.sector_fast(n);
+     unsigned short sn= common::sector_numbers_fast[s];
+
+     h1=(((uint64_t) sn) << 1);
+
+     if (sn==0) {
+         //print_vector(s);
+         cout<<s<<endl;
+         cout<<endl<<"Sector 0"<<endl<<"Possible error in symmetries"<<endl;
+         throw 1;
+     }
+
+
+
+     if (virt!=0) {
+
+         ww[0]=-126;
+         *((virt_t *)(ww+1))=virt;
+         ww[5]=127;
+         return;
+     }
+
+
+
+     if ((sn==1) || (sn==common::virtual_sector)) {
+         //we save length-1 -> we don't need MAX_IND+1
+         //unsigned int n=v.size();
+         if (sn==1) n--;
+         for (unsigned int i=0;i!=n;++i) {
+             ww[i]=pf.buf[i];
+         }
+         if (n!=MAX_IND) ww[n]=127;
+     } else {
+
+         t_index* ordering_now = common::orderings_fast + s*MAX_IND*MAX_IND;
+         //t_index degrees[MAX_IND];
+         //t_index* pos = (t_index *)degrees;
+         //for (vector<t_index>::const_iterator i=v.begin();i!=v.end();++pos,++i) if ((*i) > 0) *pos = (*i)-1; else *pos = -(*i);
+         point_fast degrees = pf.degree();
+
+         for (unsigned int i=0;i!=size;++i) {
+             unsigned char pr=0;
+             for (unsigned int j=0;j!=size;++j) {
+                 pr+=ordering_now[i*MAX_IND + j]*(degrees.buf[j]);
+             }
+             ww[i]=pr;
+         }
+//!!!!!!!!!!!   &&&&&&&&&&&&&&&&& ??????????????????? need preferred in point_fast
+
+        // if (preferred.find(v) == preferred.end()) h1=h1 | ((unsigned short) 1);
+        h1=h1 | ((unsigned short) 1);
+
+         if (size!=MAX_IND) ww[size]=127;
+     }
+
+  }
+
 
 
 point::point(char* buf) {

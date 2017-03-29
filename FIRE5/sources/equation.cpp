@@ -278,6 +278,28 @@ bool Sort6(const pair<point,string>& lhs, const pair<point,string>& rhs)
     return ((lhs.first))<((rhs.first));
 }
 
+// point reference version without std
+point point_reference(const point_fast& v,unsigned int n) {
+
+    SECTOR ssector = v.sector_fast(n);
+    //cout<<ssector<<endl;
+    unsigned short sn=common::sector_numbers_fast[ssector];
+    //unsigned short sn=sector_number(sector(v));
+    // if v is longer, then sn=1
+    if (sn==0) {
+        return point();
+    }
+    if (sn==1) {
+        return point(v,n,0,ssector);
+    }
+
+
+    // !!!!!!!!!! &&&&&&&&&&&&&&&&& ?????????????   we need an orbit in sectors here
+
+    return point(v,n,0,ssector);
+
+}
+
 // get the right symmetry point by the vector of coordinates
 point point_reference(const vector<t_index>& v) {
 

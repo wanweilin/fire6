@@ -12,7 +12,7 @@
 
 /*
  * equations are temporary equations not stored in final tables
- * usually equations are generated IBP's 
+ * usually equations are generated IBP's
  * the equations are NOT stored in databases
  */
 
@@ -21,24 +21,24 @@ class equation{
 
     // used to store requested initial integrals
     static map<vector<t_index>,point> initial;
-    
+
     // mutexes, semaphores and threads
     static pthread_mutex_t f_submit_mutex[MAX_THREADS];
     static pthread_mutex_t f_receive_mutex[MAX_THREADS];
     static sem_t* f_submit_sem[MAX_THREADS];
     static sem_t* f_receive_sem[MAX_THREADS];
     static pthread_t f_threads[MAX_THREADS];
-    
+
     //sector jobs
     static list<pair<int,pair<point,string> > > f_jobs[MAX_THREADS];
-    
+
     // indication to stop fermas
     static bool f_stop;
-    
+
     //results from fermat
     static list<pair<point,string> >f_result[MAX_THREADS];
-    
-    
+
+
 
     equation();
 
@@ -67,6 +67,7 @@ void calc_wrapper(string& s,unsigned short thread_number);// if null, not cleari
 void normalize(string& s,vector<point>& m,unsigned short thread_number);
 
 point point_reference(const vector<t_index>& v);
+point point_reference(const point_fast& v,unsigned int n);
 
 // a way to compare point pointers by their values
 struct indirect_more
