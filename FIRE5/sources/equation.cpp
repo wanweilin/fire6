@@ -278,6 +278,23 @@ bool Sort6(const pair<point,string>& lhs, const pair<point,string>& rhs)
     return ((lhs.first))<((rhs.first));
 }
 
+
+bool point_fast_smaller_in_sector(point_fast pf1,point_fast pf2,unsigned int n,SECTOR s) {
+    t_index* ordering_now = common::orderings_fast + (s*MAX_IND*MAX_IND);
+    point_fast d1 = pf1.degree(n);
+    point_fast d2 = pf2.degree(n);
+
+    for (unsigned int i=0;i!=n;++i) {
+        int pr=0;
+        for (unsigned int j=0;j!=n;++j) {
+            if (ordering_now[i*MAX_IND+j]==1) pr+=(d1.buf[j]-d2.buf[j]);
+        }
+        if (pr<0) return true;
+        if (pr>0) return false;
+    }
+
+}
+
 // point reference version without std
 point point_reference_fast(const point_fast& v,unsigned int n) {
 
@@ -293,10 +310,48 @@ point point_reference_fast(const point_fast& v,unsigned int n) {
         return point(v,n,0,ssector);
     }
 
+    map<unsigned short,vector<vector<vector<t_index> > > >::iterator f=common::symmetries.find(common::global_pn);
 
-    // !!!!!!!!!! &&&&&&&&&&&&&&&&& ?????????????   we need an orbit in sectors here
+    if ((f!=common::symmetries.end()) && (f->second.size()>1)) {  //there are symmetries
+        vector<vector<vector<t_index> > >& sym=f->second;
+        point_fast best = v;
+        SECTOR best_sector = ssector;
+        unsigned short best_sn = sn;
+        for(vector<vector<vector<t_index> > >::iterator itr=sym.begin();itr!=sym.end();++itr) {
+            vector<t_index>& permutation=(*itr)[0];
+            point_fast p_new;
+
+            for (int i=0;i!=n;++i) {p_new.buf[i] = v.buf[permutation[i]-1];}
+
+            // we only use the first part of symmetries, but I do not even know whether the other parts used to work properly
+            // part 3 can be added only at parser time and means something related to part 2 = conditional symmetries
+            // part 1 i odd symmetries, but they did not work properly even in earlier versions
+
+            // now we need to compare the points and choose the lowest
+            // best_sector is either common::virtual_sector or some good sector;
+
+            SECTOR new_sector = p_new.sector_fast(n);
+            unsigned short new_sn = common::sector_numbers_fast[new_sector];
+            if (new_sn == common::virtual_sector) continue; // it is a higher virtual point
+
+            if (best_sn == common::virtual_sector) { // the old one was virtual, but now a real point comes
+                best_sn = new_sn;
+                best_sector = new_sector;
+                best = p_new;
+                continue;
+            }
+
+            // here we are left with the case when both new and old are virtual; this means they are in the same sector
+            if (point_fast_smaller_in_sector(p_new,best,n,best_sn)) {
+                best = p_new;
+            }
+
+        }
+        return point(best,n,0,best_sector);
+    } else
 
     return point(v,n,0,ssector);
+
 
 }
 

@@ -701,21 +701,7 @@ set<point_fast> level_points_fast(unsigned short dimension,point_fast s,const un
 }
 
 
-bool point_fast_smaller_in_sector(point_fast pf1,point_fast pf2,unsigned int n,SECTOR s) {
-    t_index* ordering_now = common::orderings_fast + (s*MAX_IND*MAX_IND);
-    point_fast d1 = pf1.degree();
-    point_fast d2 = pf2.degree();
 
-    for (unsigned int i=0;i!=n;++i) {
-        int pr=0;
-        for (unsigned int j=0;j!=n;++j) {
-            if (ordering_now[i*MAX_IND+j]==1) pr+=(d1.buf[j]-d2.buf[j]);
-        }
-        if (pr<0) return true;
-        if (pr>0) return false;
-    }
-
-}
 
 // fast way to find lowest in sector under the assumption that it is the lowest sector in orbit
 // s should be always passed as sector corresponding to p
@@ -734,7 +720,7 @@ point_fast lowest_in_sector_orbit_fast(point_fast p,unsigned int n,SECTOR s, vec
 
         // now we need to compare the points and choose the lowest
 
-        if ((p_new.sector_fast(n)==s) && point_fast_smaller_in_sector(result,p_new,n,s)) {
+        if ((p_new.sector_fast(n)==s) && point_fast_smaller_in_sector(p_new,result,n,s)) {
             result = p_new;
         }
 
@@ -938,7 +924,7 @@ void generate_ibps(point& p,const unsigned int pos,const unsigned int neg,vector
 //        v.reserve(dimension);
 //        for (int i=0;i!=dimension;++i) v.push_back(itr->buf[i]);
         point_fast p = *itr;
-        point_fast deg = p.degree();
+        point_fast deg = p.degree(dimension);
 
         for(unsigned int i=0;i!=ibps.size();++i) {
             //point_fast p2=*itr;

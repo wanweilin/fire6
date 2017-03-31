@@ -69,6 +69,8 @@ void normalize(string& s,vector<point>& m,unsigned short thread_number);
 point point_reference(const vector<t_index>& v);
 point point_reference_fast(const point_fast& v,unsigned int n);
 
+bool point_fast_smaller_in_sector(point_fast pf1,point_fast pf2,unsigned int n,SECTOR s);
+
 // a way to compare point pointers by their values
 struct indirect_more
 {

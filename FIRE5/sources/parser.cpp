@@ -1405,6 +1405,9 @@ bool add_problem(const unsigned short i,const char* cc,unsigned short sector) {
             if (common::sector_numbers.find(pair<unsigned short,vector<t_index> >(i,*ii))==common::sector_numbers.end()) {
                 common::sector_numbers.insert(pair<pair<unsigned short,vector<t_index> >,unsigned short>(pair<unsigned short,vector<t_index> >(i,*ii),common::virtual_sector));
                 v=&(*ii);
+                common::sector_numbers_fast[sector_fast(*ii)] = common::virtual_sector;
+
+                // all sectors in higher symmetry orbits are marked as common::virtual_sector for faster comparing
             }
         }
     }

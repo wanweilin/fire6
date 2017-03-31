@@ -91,7 +91,7 @@ class point_fast{
         friend bool operator<=(const point_fast&,const point_fast&);
         friend bool operator<(const point_fast&,const point_fast&);
         friend point_fast operator+(const point_fast&,const point_fast&);
-        point_fast degree() const;
+        point_fast degree(size_t max) const;
         SECTOR sector_fast(size_t max) const;
         t_index buf[MAX_IND];
 };

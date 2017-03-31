@@ -66,11 +66,11 @@ SECTOR point_fast::sector_fast(size_t max) const{
     return result;
 }
 
-point_fast point_fast::degree() const {
+point_fast point_fast::degree(size_t max) const {
     point_fast result;
     const t_index* pos_old = this->buf;
     t_index* pos_new = result.buf;
-    for (unsigned short i=0;i!=MAX_IND;++i,++pos_new,++pos_old) if ((*pos_old)>0) *pos_new = (*pos_old)-1; else *pos_new = -(*pos_old);
+    for (unsigned short i=0;i!=max;++i,++pos_new,++pos_old) if ((*pos_old)>0) *pos_new = (*pos_old)-1; else *pos_new = -(*pos_old);
     return result;
 }
 
@@ -223,7 +223,7 @@ point::point(const vector<t_index>& v,virt_t virt,SECTOR ssector) {
          //t_index degrees[MAX_IND];
          //t_index* pos = (t_index *)degrees;
          //for (vector<t_index>::const_iterator i=v.begin();i!=v.end();++pos,++i) if ((*i) > 0) *pos = (*i)-1; else *pos = -(*i);
-         point_fast degrees = pf.degree();
+         point_fast degrees = pf.degree(n);
 
          for (unsigned int i=0;i!=size;++i) {
              unsigned char pr=0;
