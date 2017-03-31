@@ -360,6 +360,7 @@ void apply(const vector<vector<COEFF> >& cc,const vector<string>& sc,const vecto
         }
 
         if (!c.empty()) {
+            //cout<<new_p<<endl;
             mon.push_back(pair<point,string>(new_p,c));
         }
 
@@ -374,6 +375,15 @@ void apply(const vector<vector<COEFF> >& cc,const vector<string>& sc,const vecto
 
 
     for(vector<pair<point,string> >::iterator read=mon.begin();read!=mon.end();++read) {
+
+if (read!=mon.begin()) {
+    --read;
+    point p1 = read->first;
+    ++read;
+    point p2 = read->first;
+    if (p1 == p2) throw 1;
+    // !!!!!!!!!!!!!!!!!!!!!!!!!!!!!   generated two symmetric points in one relation ???????
+}
 
         ss+=read->second;
         vector<pair<point,string> >::iterator read2=read;
@@ -720,7 +730,12 @@ point_fast lowest_in_sector_orbit_fast(point_fast p,unsigned int n,SECTOR s, vec
 
         // now we need to compare the points and choose the lowest
 
+        //cout<<point(p_new,n,0,s)<<endl;
+        //cout<< p_new.sector_fast(n)<<"|"<<s<<" "<<common::sector_numbers_fast[p_new.sector_fast(n)]<<endl;
+        //if ((p_new.sector_fast(n)==s)) cout<<point_fast_smaller_in_sector(p_new,result,n,s)<<endl;
+
         if ((p_new.sector_fast(n)==s) && point_fast_smaller_in_sector(p_new,result,n,s)) {
+        //    cout<<"rapping "<<point(result,n,0,s) <<" to "<<point(p_new,n,0,s) <<endl;
             result = p_new;
         }
 
@@ -997,17 +1012,50 @@ vector<vector<unsigned int> > under_levels(const unsigned int p0,const unsigned 
 
 // adds encountered masters in a sector to the list
 void mark_master_integrals(point& Corner,const unsigned int pos,const unsigned int neg,set<point>& masters) {
+    unsigned short n = Corner.get_vector().size();
+
+    SECTOR s = point_fast(Corner).sector_fast(n);
 
     if ((pos>0) && (neg>0)) {
-        set<point> p_refs=level_points(Corner,pos-1,neg-1);
 
-        for (set<point>::iterator pitr=p_refs.begin();pitr!=p_refs.end();++pitr) {
-            if ((p_is_empty(*pitr)) && (masters.find(*pitr)==masters.end())) {
-                cout<<"New master integral: "<<(*pitr)<<endl;
-                masters.insert(*pitr);
+        set<point_fast> p_refs_fast=level_points_fast(n,point_fast(Corner),pos-1,neg-1);
+
+        // now taking lower orbit values
+        map<unsigned short,vector<vector<vector<t_index> > > >::iterator f=common::symmetries.find(common::global_pn);
+        if ((f!=common::symmetries.end()) && (f->second.size()>1)) {  //there are symmetries
+            //cout<<"!!!!!!!!!!!!!!!!!!!!!!!!!!"<<endl;
+            vector<vector<vector<t_index> > >& sym=f->second;
+
+            set<point_fast> p_refs_fast_new;
+
+
+            // now taking only lowest in orbits
+            for (set<point_fast>::iterator itr=p_refs_fast.begin();itr!=p_refs_fast.end();++itr) {
+                point_fast lowest = lowest_in_sector_orbit_fast(*itr,n, s, sym);
+                //point_fast lowest = point_fast(point_reference_fast(*itr,n));
+                p_refs_fast_new.insert(lowest);
+                //if (!(lowest==*itr)) {
+                //    cout<<"mapping "<<point(*itr,n,0,s)<<" to "<<point(lowest,n,0,s)<<" yes "<<point_reference_fast(lowest,n)<<endl;
+                //}
+
+            }
+
+            p_refs_fast = p_refs_fast_new;
+
+        }
+
+        // !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!  masters should be a set of point_fast later
+
+        for (set<point_fast>::iterator pitr=p_refs_fast.begin();pitr!=p_refs_fast.end();++pitr) {
+            point p = point(*pitr,n,0,s);
+            if ((p_is_empty(p)) && (masters.find(p)==masters.end())) {
+                cout<<"New master integral: "<<(p)<<endl;
+
+                masters.insert(p);
+
                 vector<point> m;
                 string s;
-                p_set(*pitr,s,m,255);
+                p_set(p,s,m,255);
             }
         }
     }

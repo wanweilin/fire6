@@ -280,6 +280,7 @@ bool Sort6(const pair<point,string>& lhs, const pair<point,string>& rhs)
 
 
 bool point_fast_smaller_in_sector(point_fast pf1,point_fast pf2,unsigned int n,SECTOR s) {
+    if (pf1==pf2) return false;
     t_index* ordering_now = common::orderings_fast + (s*MAX_IND*MAX_IND);
     point_fast d1 = pf1.degree(n);
     point_fast d2 = pf2.degree(n);
@@ -292,7 +293,13 @@ bool point_fast_smaller_in_sector(point_fast pf1,point_fast pf2,unsigned int n,S
         if (pr<0) return true;
         if (pr>0) return false;
     }
-
+    cout<<"impossible point compare"<<endl;
+    for (unsigned int i=0;i!=n;++i) cout<<(int)pf1.buf[i]<<";";
+    cout<<endl;
+    for (unsigned int i=0;i!=n;++i) cout<<(int)pf2.buf[i]<<";";
+    cout<<endl;
+    cout<<"impossible point compare"<<endl;
+    throw 1;// this should not happen
 }
 
 // point reference version without std
@@ -342,7 +349,8 @@ point point_reference_fast(const point_fast& v,unsigned int n) {
             }
 
             // here we are left with the case when both new and old are virtual; this means they are in the same sector
-            if (point_fast_smaller_in_sector(p_new,best,n,best_sn)) {
+            if (point_fast_smaller_in_sector(p_new,best,n,best_sector)) {
+        //        cout<<"mapping "<<point(best,n,0,best_sector) <<" to "<<point(p_new,n,0,best_sector) <<endl;
                 best = p_new;
             }
 
