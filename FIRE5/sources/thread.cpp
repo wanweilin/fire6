@@ -109,9 +109,9 @@ int main(int argc, char *argv[])
 
     if (sector>0) // forward or just the one pass in case of reverse mode!
     {
-	if (common::reverse)
-	  Laporta_reverse(thread_number,sector);
-	else
+	//if (common::reverse)
+	  //Laporta_reverse(thread_number,sector);
+	//else
 	  Laporta(thread_number,sector);
 
     }
