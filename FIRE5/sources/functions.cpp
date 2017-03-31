@@ -309,7 +309,7 @@ void apply(const vector<vector<COEFF> >& cc,const vector<string>& sc,const vecto
         //bitwise not to s1, or ssector_fast is full of 1 if sector_fast is over s1. now again bitwise not, and it should become 0 only if sector_fast is over s1
 
 
-        point new_p=point_reference(new_v,ssector.size());
+        point new_p=point_reference_fast(new_v,ssector.size());
 
 /*
         vector<t_index> new_vv;

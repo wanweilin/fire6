@@ -67,7 +67,7 @@ void calc_wrapper(string& s,unsigned short thread_number);// if null, not cleari
 void normalize(string& s,vector<point>& m,unsigned short thread_number);
 
 point point_reference(const vector<t_index>& v);
-point point_reference(const point_fast& v,unsigned int n);
+point point_reference_fast(const point_fast& v,unsigned int n);
 
 // a way to compare point pointers by their values
 struct indirect_more

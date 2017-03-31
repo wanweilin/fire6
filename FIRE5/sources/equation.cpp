@@ -279,7 +279,7 @@ bool Sort6(const pair<point,string>& lhs, const pair<point,string>& rhs)
 }
 
 // point reference version without std
-point point_reference(const point_fast& v,unsigned int n) {
+point point_reference_fast(const point_fast& v,unsigned int n) {
 
     SECTOR ssector = v.sector_fast(n);
     //cout<<ssector<<endl;
