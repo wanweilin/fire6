@@ -661,7 +661,7 @@ int write_symmetries(point& p,const unsigned int pos,const unsigned int neg,int 
 
 }
 
-// !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!! it won't work properly with normal symmetries ????????????????????????????
+
 set<point_fast> level_points_fast(unsigned short dimension,point_fast s,const unsigned int pos,const unsigned int neg) {
     if ((pos==0) && (neg==0)) {
         set<point_fast> r;
@@ -701,6 +701,48 @@ set<point_fast> level_points_fast(unsigned short dimension,point_fast s,const un
 }
 
 
+bool point_fast_smaller_in_sector(point_fast pf1,point_fast pf2,unsigned int n,SECTOR s) {
+    t_index* ordering_now = common::orderings_fast + (s*MAX_IND*MAX_IND);
+    point_fast d1 = pf1.degree();
+    point_fast d2 = pf2.degree();
+
+    for (unsigned int i=0;i!=n;++i) {
+        int pr=0;
+        for (unsigned int j=0;j!=n;++j) {
+            if (ordering_now[i*MAX_IND+j]==1) pr+=(d1.buf[j]-d2.buf[j]);
+        }
+        if (pr<0) return true;
+        if (pr>0) return false;
+    }
+
+}
+
+// fast way to find lowest in sector under the assumption that it is the lowest sector in orbit
+// s should be always passed as sector corresponding to p
+// n should be the length of p (the number of indices)
+point_fast lowest_in_sector_orbit_fast(point_fast p,unsigned int n,SECTOR s, vector<vector<vector<t_index> > >& sym) {
+    point_fast result = p;
+    for(vector<vector<vector<t_index> > >::iterator itr=sym.begin();itr!=sym.end();++itr) {
+        vector<t_index>& permutation=(*itr)[0];
+        point_fast p_new;
+
+        for (int i=0;i!=n;++i) {p_new.buf[i] = p.buf[permutation[i]-1];}
+
+        // we only use the first part of symmetries, but I do not even know whether the other parts used to work properly
+        // part 3 can be added only at parser time and means something related to part 2 = conditional symmetries
+        // part 1 i odd symmetries, but they did not work properly even in earlier versions
+
+        // now we need to compare the points and choose the lowest
+
+        if ((p_new.sector_fast(n)==s) && point_fast_smaller_in_sector(result,p_new,n,s)) {
+            result = p_new;
+        }
+
+    }
+
+    return result;
+}
+
 // generates IBPs with the given complexity level
 
 void generate_ibps(point& p,const unsigned int pos,const unsigned int neg,vector<equation* >& r,unsigned short thread_number) {
@@ -726,25 +768,24 @@ void generate_ibps(point& p,const unsigned int pos,const unsigned int neg,vector
         for(set<point_fast>::iterator itr=s2.begin();itr!=s2.end();++itr) s_fast.insert(*itr);
     }
 
+    map<unsigned short,vector<vector<vector<t_index> > > >::iterator f=common::symmetries.find(common::global_pn);
 
+    if ((f!=common::symmetries.end()) && (f->second.size()>1)) {  //there are symmetries
+        vector<vector<vector<t_index> > >& sym=f->second;
 
+        set<point_fast> s_new_fast;
+        SECTOR s = p_fast.sector_fast(dimension);
 
-/*
+        // now taking only lowest in orbits
+        for (set<point_fast>::iterator itr=s_fast.begin();itr!=s_fast.end();++itr) {
+            s_new_fast.insert(lowest_in_sector_orbit_fast(*itr,dimension, s, sym));
+        }
 
-    set<point> s=level_points(p,pos,neg);
-    if (neg==1) {
-        set<point> s2=level_points(p,pos,0);
-        for(set<point>::iterator itr=s2.begin();itr!=s2.end();++itr) s.insert(*itr);
+        s_fast = s_new_fast;
+
     }
-    if (pos==1) {
-        set<point> s2=level_points(p,0,neg);
-        for(set<point>::iterator itr=s2.begin();itr!=s2.end();++itr) s.insert(*itr);
-    }
-    if ((neg==1) && (pos==1)) {
-        set<point> s2=level_points(p,0,0);
-        for(set<point>::iterator itr=s2.begin();itr!=s2.end();++itr) s.insert(*itr);
-    }
-*/
+
+
     vector<t_index> vector5;
     map<unsigned short,vector<vector<t_index> > >::iterator local_sectors=common::sectors.find(common::global_pn);
     vector<t_index> Sector=local_sectors->second[p.s_number()];

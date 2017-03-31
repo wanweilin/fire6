@@ -47,6 +47,8 @@ void watch_child(int* pipe_from_child,int* pipe_to_child,int test_sector,int thr
 
         void apply(const vector<vector<COEFF> >& cc, const vector<string>& sc,const vector<point_fast>& m,point_fast,const vector<t_index>& ssector,string& ss,vector<point>& mm,bool no_symmetries,unsigned short thread_number);
 
+        bool point_fast_smaller_in_sector(point_fast pf1,point_fast pf2,unsigned int n,SECTOR s);
+        point_fast lowest_in_sector_orbit_fast(point_fast p,unsigned int n,SECTOR s, vector<vector<vector<t_index> > >& sym);
 
 	void Laporta(unsigned short thread_number,unsigned short ssector_number);
 	void Laporta_reverse(unsigned short thread_number,unsigned short ssector_number);
