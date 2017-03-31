@@ -779,9 +779,11 @@ bool add_rules(const char* c, unsigned short sector) {
 
             char kbuf[MAX_IND+2];
 
-            // point::shift=0;
 
+
+            // left-hand side of the rule
             point::preferred.insert(v);
+            point::preferred_fast.insert(point_fast(v));
 
             point p=point_reference(v);
             if ((p==point()) && (sector == 0)) {
@@ -823,7 +825,10 @@ bool add_rules(const char* c, unsigned short sector) {
             vector<t_index> v2;
             move=s2v(str.data(),v2);
             str=str.substr(move+2);
+
+            // right-hand side
             point::preferred.insert(v2);
+            point::preferred_fast.insert(point_fast(v2));
 
             // reading is done, preferred is set, that's all we need for other sectors
 
@@ -835,7 +840,10 @@ bool add_rules(const char* c, unsigned short sector) {
                 }
                 v2.insert(v2.begin(),1); // moving to front for sector_fast to work properly. sector1 will always one bit higher
                 //v2.push_back(1);
+
+                // special point in sector 1
                 point::preferred.insert(v2);
+                point::preferred_fast.insert(point_fast(v2));
                 point p3=point_reference(v2);
                 vector<point>mr1;
                 mr1.push_back(p3);
@@ -2081,10 +2089,11 @@ int parse_config(const char* filename,set<point,indirect_more>&points,string& ou
                         vector<t_index> v;
                         move+=s2v(all+move,v);
 
-                        //point::shift=0;
+                        // the set of manually set preferred
                         point::preferred.insert(v);
+                        point::preferred_fast.insert(point_fast(v));
                         point p=point_reference(v);
-                        //point::shift=1;
+
 
                         while(all[move]==' ') move++;
                         if(all[move]!='}') throw 1;

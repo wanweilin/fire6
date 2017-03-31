@@ -8,6 +8,7 @@
 
 
 set<vector<t_index> > point::preferred;
+set<point_fast > point::preferred_fast;
 bool point::print_g = false;
 
 
@@ -231,10 +232,9 @@ point::point(const vector<t_index>& v,virt_t virt,SECTOR ssector) {
              }
              ww[i]=pr;
          }
-//!!!!!!!!!!!   &&&&&&&&&&&&&&&&& ??????????????????? need preferred in point_fast
 
-        // if (preferred.find(v) == preferred.end()) h1=h1 | ((unsigned short) 1);
-        h1=h1 | ((unsigned short) 1);
+         if (preferred_fast.find(pf) == preferred_fast.end()) h1=h1 | ((unsigned short) 1);
+        //h1=h1 | ((unsigned short) 1);
 
          if (size!=MAX_IND) ww[size]=127;
      }
