@@ -360,7 +360,7 @@ void apply(const vector<vector<COEFF> >& cc,const vector<string>& sc,const vecto
         }
 
         if (!c.empty()) {
-    //        cout<<new_p<<": "<<c<<endl;
+            //cout<<new_p<<": "<<c<<endl;
             mon.push_back(pair<point,string>(new_p,c));
         }
 
@@ -375,16 +375,8 @@ void apply(const vector<vector<COEFF> >& cc,const vector<string>& sc,const vecto
 
 
     for(vector<pair<point,string> >::iterator read=mon.begin();read!=mon.end();++read) {
-
-if (read!=mon.begin()) {
-    --read;
-    point p1 = read->first;
-    ++read;
-    point p2 = read->first;
-    if (p1 == p2) throw 1;
-    // !!!!!!!!!!!!!!!!!!!!!!!!!!!!!   generated two symmetric points in one relation ???????
-}
-
+        // there is already a check here for equal points due to symmetries
+        // but this should be recreated somehow when we stick to numbers in common::prime
         ss+=read->second;
         vector<pair<point,string> >::iterator read2=read;
         read2++;
@@ -888,7 +880,7 @@ void generate_ibps(point& p,const unsigned int pos,const unsigned int neg,vector
                 int anum;
                 sscanf(apos,"%d",&anum);
             //    cout<<anum<<endl;
-                cc[anum].s = atemp_coeff;
+
                 while (*apos!=')') {
                     ++apos;
                 }
@@ -909,7 +901,7 @@ void generate_ibps(point& p,const unsigned int pos,const unsigned int neg,vector
                     atemp_coeff+='*';
                 }
 
-
+                cc[anum].s = atemp_coeff;
                 while (*apos==' ') ++apos;
             //    cout<<atemp_coeff<<" | "<<anum<<endl;
                 apos0 = apos;
