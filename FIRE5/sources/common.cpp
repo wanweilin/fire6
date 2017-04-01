@@ -123,13 +123,6 @@ vector<t_index> degree(const vector<t_index>& v){
     return(result);
 }
 
-// the shift from a specified corner integral
-vector<t_index> sector_degree(const vector<t_index>& v,const vector<t_index>& v0,const vector<t_index>& s){
-    vector<t_index> result;
-    for (unsigned int i=0;i<v.size();++i) result.push_back((max((t_index)((v[i]-v0[i])*s[i]),(t_index)0)*s[i])+min((t_index)(s[i]+1),(t_index)1));
-    return(degree(result));
-}
-
 // whether one vector is over the other
 bool over(const vector<t_index>& l,const vector<t_index>& r) {
     for(unsigned int i=0;i!=l.size();++i) if (l[i]<r[i]) return false;

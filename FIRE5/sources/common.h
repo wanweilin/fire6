@@ -194,7 +194,6 @@ private:
   vector<t_index> sector(const vector<t_index>&);
   vector<t_index> corner(const vector<t_index>&);
   vector<t_index> degree(const vector<t_index>&);
-  vector<t_index> sector_degree(const vector<t_index>&,const vector<t_index>&,const vector<t_index>&);
   vector<unsigned int> level(const vector<t_index>&);
   void print_vector(const vector<t_index>& v);
   void print_vector(const vector<unsigned int>& v);

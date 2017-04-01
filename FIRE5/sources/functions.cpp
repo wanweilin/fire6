@@ -762,12 +762,30 @@ void generate_ibps(point& p,const unsigned int pos,const unsigned int neg,vector
 
     vector<point_fast > IBPdegree;
 
+
+
     for(vector<pair<string,vector<vector<t_index> > > > ::iterator vitr=ibps.begin();vitr!=ibps.end();++vitr) {
         // this is another s, not the set of points ^:|
         string& s=vitr->first;
         vector<vector<t_index> >& m=vitr->second;
-        vector<t_index> v=sector_degree(apply_find_highest(s,m,vector5),vector5,Sector);
-        point_fast p = v;
+
+        point_fast p;
+        vector<t_index> a5 = apply_find_highest(s,m,vector5);
+        for (unsigned int i=0;i<dimension;++i)
+            p.buf[i] = max((a5[i]-vector5[i])*Sector[i] ,0);
+
+        //        max((v-v0)*s ,0) * s   +   min(s+1,1)  (this is 0 or 1)
+        //        s==1 ---->>>>         max(v-v0,0) + 1,  then we take degree and it is max(v-v0,0)
+        //        s==-1 --->>>>       max(-(v-v0),0) * -1, then we take degree and it is max(-(v-v0),0)
+        // the shift from a specified corner integral
+        //vector<t_index> sector_degree(const vector<t_index>& v,const vector<t_index>& v0,const vector<t_index>& s){
+        //    vector<t_index> result;
+        //    for (unsigned int i=0;i<v.size();++i) result.push_back((max((t_index)((v[i]-v0[i])*s[i]),(t_index)0)*s[i])+min((t_index)(s[i]+1),(t_index)1));
+        //    return(degree(result));
+        //}
+        //vector<t_index> v=sector_degree(apply_find_highest(s,m,vector5),vector5,Sector);
+        //point_fast p = v;
+
         IBPdegree.push_back(p);
     }
 
