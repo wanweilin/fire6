@@ -333,7 +333,7 @@ bool Sort9(const vector<t_index>& lhs, const vector<t_index>& rhs) {
 
 // find highest term in applied IBP (index substitution)
 
-vector<t_index>  apply_find_highest (const string& s,const vector<vector<t_index> >& mm,const vector<t_index>& v,unsigned short thread_number) {
+vector<t_index>  apply_find_highest (const string& s,const vector<vector<t_index> >& mm,const vector<t_index>& v) {
 
 
     vector<t_index> current_sector=sector(v);
@@ -362,15 +362,13 @@ vector<t_index>  apply_find_highest (const string& s,const vector<vector<t_index
 }
 
 // sorts points inside an equation
-bool Sort5(const pair<pair<vector<t_index>,unsigned short>,pair<string,vector<vector<t_index> > > >& lhs, const pair<pair<vector<t_index>,unsigned short>,pair<string,vector<vector<t_index> > > >& rhs)
+bool Sort5(const pair<vector<t_index>,pair<string,vector<vector<t_index> > > >& lhs, const pair<vector<t_index>,pair<string,vector<vector<t_index> > > >& rhs)
 {
-    unsigned short thread_number=lhs.first.second;
-
     const string& s1=rhs.second.first;
     const vector<vector<t_index> >& m1=rhs.second.second;
     const string& s2=lhs.second.first;
     const vector<vector<t_index> >& m2=lhs.second.second;
-    return(Sort9(apply_find_highest(s1,m1,rhs.first.first,thread_number),apply_find_highest(s2,m2,lhs.first.first,thread_number)));
+    return(Sort9(apply_find_highest(s1,m1,rhs.first),apply_find_highest(s2,m2,lhs.first)));
 }
 
 
@@ -742,16 +740,16 @@ void generate_ibps(point& p,const unsigned int pos,const unsigned int neg,vector
     vector<t_index> Sector=local_sectors->second[p.s_number()];
     for (unsigned int itr=0;itr!=Sector.size();++itr) vector5.push_back(5*Sector[itr]);
     vector<pair<string,vector<vector<t_index> > > > ibps= common::ibps.find(common::global_pn)->second;
-    vector<pair<pair<vector<t_index>,unsigned short>,pair<string,vector<vector<t_index> > > > > ibps5;
+    vector<pair<vector<t_index>,pair<string,vector<vector<t_index> > > > > ibps5;
     for (vector<pair<string,vector<vector<t_index> > > >::iterator itr=ibps.begin();itr!=ibps.end();++itr)
-    ibps5.push_back(pair<pair<vector<t_index>,unsigned short>,pair<string,vector<vector<t_index> > > >(pair<vector<t_index>,unsigned short>(vector5,thread_number),*itr));
+    ibps5.push_back(pair<vector<t_index>,pair<string,vector<vector<t_index> > > >(vector5,*itr));
 
     // generate relations in a high point (shift 5) and sort them
 
     sort(ibps5.begin(),ibps5.end(),Sort5);
     ibps.clear();
 
-    for (vector<pair<pair<vector<t_index>,unsigned short>,pair<string,vector<vector<t_index> > > > >::iterator itr=ibps5.begin();itr!=ibps5.end();++itr)
+    for (vector<pair<vector<t_index>,pair<string,vector<vector<t_index> > > > >::iterator itr=ibps5.begin();itr!=ibps5.end();++itr)
     ibps.push_back(itr->second);
 
 
@@ -762,7 +760,7 @@ void generate_ibps(point& p,const unsigned int pos,const unsigned int neg,vector
         // this is another s, not the set of points ^:|
         string& s=vitr->first;
         vector<vector<t_index> >& m=vitr->second;
-        vector<t_index> v=sector_degree(apply_find_highest(s,m,vector5,thread_number),vector5,Sector);
+        vector<t_index> v=sector_degree(apply_find_highest(s,m,vector5),vector5,Sector);
         point_fast p = v;
         IBPdegree.push_back(p);
     }
