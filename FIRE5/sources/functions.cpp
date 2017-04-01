@@ -305,17 +305,11 @@ void apply(const vector<vector<COEFF> >& cc,const vector<string>& sc,const vecto
 
 // sort to vectors of indices
 // Sort 9 always compares in the same sector
+// so let's pass this sector
 
-bool Sort9(const vector<t_index>& lhs, const vector<t_index>& rhs) {
+bool vector_smaller_in_sector(const vector<t_index>& lhs, const vector<t_index>& rhs,SECTOR s) {
     if (lhs==rhs) return false;
-    vector<t_index> s1=sector(lhs);
-    vector<t_index> s2=sector(rhs);
-    if (s1!=s2) {
-        if (over(s1,s2)) return false;
-        if (over(s2,s1)) return true;
-        throw 1;
-    }
-    t_index * ordering_now = common::orderings_fast+sector_fast(s1)*MAX_IND*MAX_IND;
+    t_index * ordering_now = common::orderings_fast+s*MAX_IND*MAX_IND;
     vector<t_index> d1=degree(lhs);
     vector<t_index> d2=degree(rhs);
     unsigned int n=lhs.size();
@@ -337,10 +331,8 @@ bool Sort9(const vector<t_index>& lhs, const vector<t_index>& rhs) {
 
 // apply_find_highest is always called with vector5 which is 5,-5 and others. Hence it is always applied in the current sector
 
-vector<t_index>  apply_find_highest (const string& s,const vector<vector<t_index> >& mm,const vector<t_index>& v) {
+vector<t_index>  apply_find_highest (const string& s,const vector<vector<t_index> >& mm,const vector<t_index>& v,SECTOR sector) {
 
-
-    vector<t_index> current_sector=sector(v);
 
     bool first=true;
     vector<t_index> highest;
@@ -354,7 +346,7 @@ vector<t_index>  apply_find_highest (const string& s,const vector<vector<t_index
             highest=new_v;
             first=false;
         }
-        else if (Sort9(highest,new_v)) highest=new_v;
+        else if (vector_smaller_in_sector(highest,new_v,sector)) highest=new_v;
 
 
     }
@@ -688,13 +680,14 @@ point_fast lowest_in_sector_orbit_fast(point_fast p,unsigned int n,SECTOR s, vec
 // to compare ibps applied to a high vector according to Lee rules
 struct ibp_comparator {
   vector<t_index> vector5;
+  SECTOR s;
   bool operator() (pair<string,vector<vector<t_index> > > lhs,pair<string,vector<vector<t_index> > > rhs)
   {
       const string& s1=rhs.first;
       const vector<vector<t_index> >& m1=rhs.second;
       const string& s2=lhs.first;
       const vector<vector<t_index> >& m2=lhs.second;
-      return(Sort9(apply_find_highest(s1,m1,vector5),apply_find_highest(s2,m2,vector5)));
+      return(vector_smaller_in_sector(apply_find_highest(s1,m1,vector5,s),apply_find_highest(s2,m2,vector5,s),s));
   }
 } ibpcompare;
 
@@ -758,6 +751,7 @@ void generate_ibps(point& p,const unsigned int pos,const unsigned int neg,vector
         }
 
     ibpcompare.vector5 = vector5;
+    ibpcompare.s = sector;
     sort(ibps.begin(),ibps.end(),ibpcompare);
 
     vector<point_fast > IBPdegree;
@@ -770,7 +764,7 @@ void generate_ibps(point& p,const unsigned int pos,const unsigned int neg,vector
         vector<vector<t_index> >& m=vitr->second;
 
         point_fast p;
-        vector<t_index> a5 = apply_find_highest(s,m,vector5);
+        vector<t_index> a5 = apply_find_highest(s,m,vector5,sector);
         for (unsigned int i=0;i<dimension;++i)
             p.buf[i] = max((a5[i]-vector5[i])*Sector[i] ,0);
 
