@@ -304,6 +304,8 @@ void apply(const vector<vector<COEFF> >& cc,const vector<string>& sc,const vecto
 
 
 // sort to vectors of indices
+// Sort 9 always compares in the same sector
+
 bool Sort9(const vector<t_index>& lhs, const vector<t_index>& rhs) {
     if (lhs==rhs) return false;
     vector<t_index> s1=sector(lhs);
@@ -333,6 +335,8 @@ bool Sort9(const vector<t_index>& lhs, const vector<t_index>& rhs) {
 
 // find highest term in applied IBP (index substitution)
 
+// apply_find_highest is always called with vector5 which is 5,-5 and others. Hence it is always applied in the current sector
+
 vector<t_index>  apply_find_highest (const string& s,const vector<vector<t_index> >& mm,const vector<t_index>& v) {
 
 
@@ -346,11 +350,11 @@ vector<t_index>  apply_find_highest (const string& s,const vector<vector<t_index
         vector<t_index> new_v;
         for(unsigned int i=0;i!=p.size();++i) new_v.push_back((v[i])+(p[i]));
 
-
-
-        if (sector(new_v)==current_sector) {
-            if (first) {highest=new_v;first=false;} else if (Sort9(highest,new_v)) highest=new_v;
+        if (first) {
+            highest=new_v;
+            first=false;
         }
+        else if (Sort9(highest,new_v)) highest=new_v;
 
 
     }
@@ -360,17 +364,6 @@ vector<t_index>  apply_find_highest (const string& s,const vector<vector<t_index
 
 
 }
-
-// sorts points inside an equation
-bool Sort5(const pair<vector<t_index>,pair<string,vector<vector<t_index> > > >& lhs, const pair<vector<t_index>,pair<string,vector<vector<t_index> > > >& rhs)
-{
-    const string& s1=rhs.second.first;
-    const vector<vector<t_index> >& m1=rhs.second.second;
-    const string& s2=lhs.second.first;
-    const vector<vector<t_index> >& m2=lhs.second.second;
-    return(Sort9(apply_find_highest(s1,m1,rhs.first),apply_find_highest(s2,m2,lhs.first)));
-}
-
 
 // used to sort IBPs
 bool Smaller2(const equation* lhs, const equation* rhs)
@@ -692,6 +685,19 @@ point_fast lowest_in_sector_orbit_fast(point_fast p,unsigned int n,SECTOR s, vec
     return result;
 }
 
+// to compare ibps applied to a high vector according to Lee rules
+struct ibp_comparator {
+  vector<t_index> vector5;
+  bool operator() (pair<string,vector<vector<t_index> > > lhs,pair<string,vector<vector<t_index> > > rhs)
+  {
+      const string& s1=rhs.first;
+      const vector<vector<t_index> >& m1=rhs.second;
+      const string& s2=lhs.first;
+      const vector<vector<t_index> >& m2=lhs.second;
+      return(Sort9(apply_find_highest(s1,m1,vector5),apply_find_highest(s2,m2,vector5)));
+  }
+} ibpcompare;
+
 // generates IBPs with the given complexity level
 
 void generate_ibps(point& p,const unsigned int pos,const unsigned int neg,vector<equation* >& r,unsigned short thread_number) {
@@ -740,21 +746,14 @@ void generate_ibps(point& p,const unsigned int pos,const unsigned int neg,vector
     vector<t_index> Sector=local_sectors->second[p.s_number()];
     for (unsigned int itr=0;itr!=Sector.size();++itr) vector5.push_back(5*Sector[itr]);
     vector<pair<string,vector<vector<t_index> > > > ibps= common::ibps.find(common::global_pn)->second;
-    vector<pair<vector<t_index>,pair<string,vector<vector<t_index> > > > > ibps5;
-    for (vector<pair<string,vector<vector<t_index> > > >::iterator itr=ibps.begin();itr!=ibps.end();++itr)
-    ibps5.push_back(pair<vector<t_index>,pair<string,vector<vector<t_index> > > >(vector5,*itr));
 
-    // generate relations in a high point (shift 5) and sort them
-
-    sort(ibps5.begin(),ibps5.end(),Sort5);
-    ibps.clear();
-
-    for (vector<pair<vector<t_index>,pair<string,vector<vector<t_index> > > > >::iterator itr=ibps5.begin();itr!=ibps5.end();++itr)
-    ibps.push_back(itr->second);
-
-
+    //sort ibps in a high point
+    ibpcompare.vector5 = vector5;
+    sort(ibps.begin(),ibps.end(),ibpcompare);
 
     vector<point_fast > IBPdegree;
+
+
 
     for(vector<pair<string,vector<vector<t_index> > > > ::iterator vitr=ibps.begin();vitr!=ibps.end();++vitr) {
         // this is another s, not the set of points ^:|
