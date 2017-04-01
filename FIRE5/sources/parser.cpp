@@ -621,10 +621,10 @@ bool add_lbases(const char* c,unsigned short ssector) {
             while (*it==' ') it++;
             if(*it!='{') {cout<<"wrong start of product (should be a list)"<<*it<<endl;throw 1;}
             it++;
-            pair<vector<t_index>,vector<pair<vector<pair<string,vector<t_index> > >,t_index> > > right;
+            pair<vector<t_index>,vector<pair<vector<pair<COEFF,point_fast > >,t_index> > > right;
             right.first=permutation;
             while (*it!='}') { //product
-                pair<vector<pair<string,vector<t_index> > >,t_index> pterm;
+                pair<vector<pair<COEFF,point_fast > >,t_index> pterm;
                 while (*it==' ') it++;
                 if(*it!='{') {cout<<"wrong start of a product term (should be a pair)"<<endl;throw 1;}
                 it++;
@@ -632,7 +632,7 @@ bool add_lbases(const char* c,unsigned short ssector) {
                 if(*it!='{') {cout<<"wrong start of a sum (should be a list)"<<endl;throw 1;}
                 it++;
                 while (*it!='}') {  //sum
-                    pair<string,vector<t_index> > term;
+                    pair<COEFF,point_fast > term;
                     while (*it==' ') it++;
                     if(*it!='{') {cout<<"wrong start of a sum term (should be a pair)"<<endl;throw 1;}
                     it++;
@@ -644,14 +644,41 @@ bool add_lbases(const char* c,unsigned short ssector) {
                     char * itw=(char *) it+move;
                     *itw='\0';
                     if (debug2) cout<<'"'<<(string)it<<'"'<<endl;
-                    term.first=(string)it;
-                    for (string::iterator sit=term.first.begin();sit!=term.first.end();++sit) {
-                        if (*sit=='[') *sit='(';
-                        if (*sit==']') *sit=')';
-                        if (*sit=='x') *sit='a';
+                    string cc = (string) it;
+                    for (string::iterator sit=cc.begin();sit!=cc.end();++sit) {
+                        if (*sit=='[') {cout<<"strange symbol in internal symmetries coefficient"; throw 1;}
+                        if (*sit==']') {cout<<"strange symbol in internal symmetries coefficient"; throw 1;}
+                        if (*sit=='x') {cout<<"strange symbol in internal symmetries coefficient"; throw 1;}
                     }
-                    term.first.erase(remove(term.first.begin(), term.first.end(), ' '), term.first.end());
-                    term.first = ReplaceAllVariables(term.first);
+                    cc.erase(remove(cc.begin(), cc.end(), ' '), cc.end());
+                    cc = ReplaceAllVariables(cc);
+
+                    COEFF c;
+                    if (common::prime) { // the coefficient is a number but it can be a fraction
+                        if ((ssector==0) && (!common::receive_from_child)) {
+                            cc = calc(cc.c_str(),0);
+                        }
+                        else calc_wrapper(cc,0);
+                        long long num,denum;
+                        sscanf(cc.c_str(),"%lld",&num);
+                        const char* pos = cc.c_str();
+                        while ((*pos!='\0') && (*pos!='/')) ++pos;
+                        if (num<0) num+=common::prime;
+                        if (*pos == '/') {
+                            ++pos;
+                            sscanf(pos,"%lld",&denum);
+                            denum = mul_inv(denum,common::prime);
+                            num *= denum;
+                            num %= common::prime;
+                        }
+
+                        term.first.n = num;
+
+                    }
+                    else
+                        term.first.s = cc;
+
+
                     it+=move;
                     it++;
                     while (*it==' ') it++;
@@ -659,8 +686,10 @@ bool add_lbases(const char* c,unsigned short ssector) {
                     it++;
                     while (*it==' ') it++;
                     if(*it!='{') {cout<<"wrong start of a sum term indices (should be a list)"<<endl;throw 1;}
-                    move=s2v(it,term.second);
-                    if (debug2) {print_vector(term.second);cout<<endl;}
+                    vector<t_index> tempv;
+                    move=s2v(it,tempv);
+                    term.second = point_fast(tempv);
+                    if (debug2) {print_vector(tempv);cout<<endl;}
                     it+=move;
                     while (*it==' ') it++;
                     if(*it!='}') {cout<<"wrong end of a sum term (should be a pair)"<<endl;throw 1;}
@@ -692,19 +721,19 @@ bool add_lbases(const char* c,unsigned short ssector) {
             // loading only our sector
 
             if ((sn!=0) && (sn!=1) && (sn!=common::virtual_sector) && (ssector==sn)){
-                map<pair<unsigned short,unsigned short>,vector<pair<vector<t_index>,vector<pair<vector<pair<string,vector<t_index> > >,t_index> > > > >::iterator it0=common::ibases.find(pair<unsigned short,unsigned short>(common::global_pn,sn));
+                map<pair<unsigned short,unsigned short>,vector<pair<vector<t_index>,vector<pair<vector<pair<COEFF,point_fast > >,t_index> > > > >::iterator it0=point::ibases.find(pair<unsigned short,unsigned short>(common::global_pn,sn));
 
-                vector<pair<vector<t_index>,vector<pair<vector<pair<string,vector<t_index> > >,t_index> > > > irules;
-                if (it0!=common::ibases.end()) {
+                vector<pair<vector<t_index>,vector<pair<vector<pair<COEFF,point_fast > >,t_index> > > > irules;
+                if (it0!=point::ibases.end()) {
                     irules = it0->second;
                 }
                 irules.push_back(right);
                 ++internal_count;
 
-                if (it0!=common::ibases.end()) {
+                if (it0!=point::ibases.end()) {
                     it0->second = irules;
                 } else {
-                    common::ibases.insert(pair<pair<unsigned short,unsigned short>,vector<pair<vector<t_index>,vector<pair<vector<pair<string,vector<t_index> > >,t_index> > > > >
+                    point::ibases.insert(pair<pair<unsigned short,unsigned short>,vector<pair<vector<t_index>,vector<pair<vector<pair<COEFF,point_fast > >,t_index> > > > >
                         (pair<unsigned short,unsigned short>(common::global_pn,sn),irules)
                     );
                 }

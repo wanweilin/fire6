@@ -356,22 +356,7 @@ private:
               >
            > dbases;
 
-    // Lee internal symmetries
-    static map<pair<unsigned short,unsigned short>,
-	    vector< // because there can be multiple
-             pair<vector<t_index>,
-                vector<
-                    pair<
-                        vector<
-                            pair<string,vector<t_index> >
-                            >,
-                    t_index>
-                >
-              >
-            >
-           > ibases;
-
-
+    
     // the diagram number in use
     static unsigned short global_pn;
 

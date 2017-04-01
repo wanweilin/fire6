@@ -76,50 +76,6 @@ void wait ( int seconds )
 
 
 
-// find all points corresponding to the current complexity level
-set<point> level_points(point& s,const unsigned int pos,const unsigned int neg){
-
-    if ((pos==0) && (neg==0)) {
-        set<point> r;
-        r.insert(s);
-        return(r);
-    }
-    if (neg>0) {
-        set<point> old=level_points(s,pos,neg-1);
-        set<point> r;
-        for (set<point>::const_iterator itr=old.begin();itr!=old.end();++itr) {
-            point p=*itr;
-            const vector<t_index> v=p.get_vector();
-            for (unsigned int i=0;i<v.size();++i) {
-                if(v[i]<=0) {
-                    vector<t_index> new_v=v;
-                    new_v[i]=new_v[i]-1;
-                    point p2=point_reference(new_v);
-                    r.insert(p2);
-                }
-            }
-        }
-        return r;
-    }
-    set<point> old=level_points(s,pos-1,neg);
-    set<point> r;
-    for (set<point>::const_iterator itr=old.begin();itr!=old.end();++itr) {
-        point p=*itr;
-        const vector<t_index> v=p.get_vector();
-        for (unsigned int i=0;i<v.size();++i) {
-            if(v[i]>0) {
-                vector<t_index> new_v=v;
-                new_v[i]=new_v[i]+1;
-                point p2=point_reference(new_v);
-
-                r.insert(p2);
-            }
-        }
-    }
-    return r;
-}
-
-
 
 
 
@@ -438,106 +394,152 @@ bool Smaller2(const equation* lhs, const equation* rhs)
 
 // writes Lee symmetries with the given complexity level to the database
 
-int write_symmetries(point& p,const unsigned int pos,const unsigned int neg,int sector_level,unsigned int* virts_number) {
+int write_symmetries(point& p_start,const unsigned int pos,const unsigned int neg,int sector_level,unsigned int* virts_number) {
 
     int result = 0;
 
-    map<pair<unsigned short,unsigned short>,vector<pair<vector<t_index>,vector<pair<vector<pair<string,vector<t_index> > >,t_index> > > > >::iterator iitr = common::ibases.find(pair<unsigned short,unsigned short>(common::global_pn,p.s_number()));
-    if (iitr!=common::ibases.end()) {
-        // get the list of points
-        map<unsigned short,vector<vector<t_index> > >::iterator local_sectors=common::sectors.find(common::global_pn);
-        vector<t_index> Sector=local_sectors->second[p.s_number()];
-        set<point> s=level_points(p,pos,neg);
+    int n = p_start.get_vector().size();
+
+    map<pair<unsigned short,unsigned short>,vector<pair<vector<t_index>,vector<pair<vector<pair<COEFF,point_fast > >,t_index> > > > >::iterator iitr = point::ibases.find(pair<unsigned short,unsigned short>(common::global_pn,p_start.s_number()));
+    if (iitr!=point::ibases.end()) {
+
+        point_fast p_fast = point_fast(p_start);
+        set<point_fast> s = level_points_fast(n,p_fast,pos,neg);
+
         if (neg==1) {
-            set<point> s2=level_points(p,pos,0);
-            for(set<point>::iterator itr=s2.begin();itr!=s2.end();++itr) s.insert(*itr);
+            set<point_fast> s2=level_points_fast(n,p_fast,pos,0);
+            for(set<point_fast>::iterator itr=s2.begin();itr!=s2.end();++itr) s.insert(*itr);
         }
         if (pos==1) {
-            set<point> s2=level_points(p,0,neg);
-            for(set<point>::iterator itr=s2.begin();itr!=s2.end();++itr) s.insert(*itr);
+            set<point_fast> s2=level_points_fast(n,p_fast,0,neg);
+            for(set<point_fast>::iterator itr=s2.begin();itr!=s2.end();++itr) s.insert(*itr);
         }
         if ((neg==1) && (pos==1)) {
-            set<point> s2=level_points(p,0,0);
-            for(set<point>::iterator itr=s2.begin();itr!=s2.end();++itr) s.insert(*itr);
+            set<point_fast> s2=level_points_fast(n,p_fast,0,0);
+            for(set<point_fast>::iterator itr=s2.begin();itr!=s2.end();++itr) s.insert(*itr);
         }
 
-        for(set<point>::iterator itr=s.begin();itr!=s.end();++itr){
+        for(set<point_fast>::iterator itr=s.begin();itr!=s.end();++itr){
             // go through points
-            point p=*itr;
-            if (!p_is_empty(p)) continue;
+            //point p=*itr;
+            //
             // no need for symmetries here more
+            point_fast pp = *itr; // y is pp.buf
+            point p = point_reference_fast(pp,n);
+            if (!p_is_empty(p)) continue;
 
-            for (vector<pair<vector<t_index>,vector<pair<vector<pair<string,vector<t_index> > >,t_index> > > >::iterator vitr=iitr->second.begin();vitr!=iitr->second.end();++vitr) {
+            for (vector<pair<vector<t_index>,vector<pair<vector<pair<COEFF,point_fast > >,t_index> > > >::iterator vitr=iitr->second.begin();vitr!=iitr->second.end();++vitr) {
                 // go through symmetries
 
-
-
-                vector<t_index> y=p.get_vector();
-                vector<vector<pair<string,vector<t_index> > > > product;
-                pair<vector<t_index>,vector<pair<vector<pair<string,vector<t_index> > >,t_index> > > ibasis=*vitr;
-                vector<t_index> new_y;
-                for (int j=0;j!=y.size();j++) {  // here we use the permutation
-                    if (ibasis.first[j]==0) new_y.push_back(0); else new_y.push_back(y[ibasis.first[j]-1]);
+                vector<vector<pair<COEFF,point_fast > > > product;
+                pair<vector<t_index>,vector<pair<vector<pair<COEFF,point_fast > >,t_index> > > ibasis=*vitr;
+                point_fast new_pp;
+                for (int j=0;j!=n;++j) {  // here we use the permutation
+                    if (ibasis.first[j]==0) new_pp.buf[j]=0; else new_pp.buf[j] = pp.buf[ibasis.first[j]-1];
                 }
-                vector<pair<string,vector<t_index> > > new_term;
-                new_term.push_back(pair<string,vector<t_index> >("1",new_y));
+                vector<pair<COEFF,point_fast > > new_term;
+                COEFF c;
+                if (common::prime)
+                    c.n = 1;
+                else
+                    c.s = "1";
+                new_term.push_back(pair<COEFF,point_fast >(c,new_pp));
                 product.push_back(new_term);  // starting a product, next parts will be in a cycle
-                for(vector<pair<vector<pair<string,vector<t_index> > >,t_index> >::iterator pitr=ibasis.second.begin();pitr!=ibasis.second.end();pitr++) {
-                    int power=-y[pitr->second-1];
-                    if (power<0) {cout<<"Wrong internal symmetry rule: ";print_vector(y);cout<<endl;throw 1;}
+
+
+                for(vector<pair<vector<pair<COEFF,point_fast > >,t_index> >::iterator pitr=ibasis.second.begin();pitr!=ibasis.second.end();pitr++) {
+                    int power=-pp.buf[pitr->second-1];
+                    if (power<0) {cout<<"Wrong internal symmetry rule: "<<p<<endl;throw 1;}
+                    product.reserve(product.size()+power);
                     for (int j=0;j!=power;j++) {
                         product.push_back(pitr->first);
                     }
                 }
 
                 // let's calculate the product
+                map<point_fast,COEFF> local_coeffs;
 
-                map<vector<t_index>,string> local_coeffs;
 
-
-                for(vector<vector<pair<string,vector<t_index> > > >::iterator pitr=product.begin();pitr!=product.end();++pitr) {
-                    map<vector<t_index>,string> new_local_coeffs;
-                    vector<pair<string,vector<t_index> > > v1=*pitr;
+                for(vector<vector<pair<COEFF,point_fast > > >::iterator pitr=product.begin();pitr!=product.end();++pitr) {
+                    map<point_fast,COEFF> new_local_coeffs;
+                    vector<pair<COEFF,point_fast > > v1=*pitr;
                     if (local_coeffs.empty()) {
-                        for (vector<pair<string,vector<t_index> > >::iterator i1=v1.begin();i1!=v1.end();i1++) {
-                            new_local_coeffs.insert(pair<vector<t_index>,string>(i1->second,i1->first));
+                        for (vector<pair<COEFF,point_fast > >::iterator i1=v1.begin();i1!=v1.end();i1++) {
+                            new_local_coeffs.insert(pair<point_fast,COEFF>(i1->second,i1->first));
                         }
                     } else {
-                        for (vector<pair<string,vector<t_index> > >::iterator i1=v1.begin();i1!=v1.end();i1++) {
-                            for (map<vector<t_index>,string>::iterator i2=local_coeffs.begin();i2!=local_coeffs.end();i2++) {
-                                vector<t_index> new_v;
-                                for (unsigned short u=0;u!=i1->second.size();u++) new_v.push_back(i1->second[u]+i2->first[u]);
-                                map<vector<t_index>,string>::iterator i3=new_local_coeffs.find(new_v);
-                                string new_c="("+i1->first+")*("+i2->second+")";
-                                if (i3==new_local_coeffs.end()) {
-                                    new_local_coeffs.insert(i3,pair<vector<t_index>,string>(new_v,"("+new_c+")"));
+                        for (vector<pair<COEFF,point_fast > >::iterator i1=v1.begin();i1!=v1.end();i1++) {
+                            for (map<point_fast,COEFF>::iterator i2=local_coeffs.begin();i2!=local_coeffs.end();i2++) {
+                                point_fast new_v;
+                                for (unsigned short u=0;u!=n;u++) new_v.buf[u] = i1->second.buf[u]+i2->first.buf[u];
+                                map<point_fast,COEFF>::iterator i3=new_local_coeffs.find(new_v);
+                                if (common::prime) {
+                                    if (i3==new_local_coeffs.end()) {
+                                        COEFF new_c;
+                                        new_c.n = (i1->first.n * i2->second.n)%common::prime;
+                                        new_local_coeffs.insert(i3,pair<point_fast,COEFF>(new_v,new_c));
+                                    } else {
+                                        i3->second.n = (i3->second.n + i1->first.n * i2->second.n)%common::prime;
+                                    }
                                 } else {
-                                    i3->second=i3->second+"+"+"("+new_c+")";
+                                    if (i3==new_local_coeffs.end()) {
+                                        COEFF new_c;
+                                        new_c.s="(("+i1->first.s+")*("+i2->second.s+"))";
+                                        new_local_coeffs.insert(i3,pair<point_fast,COEFF>(new_v,new_c));
+                                    } else {
+                                        i3->second.s=i3->second.s+"+"+"("+"("+i1->first.s+")*("+i2->second.s+")"+")";
+                                    }
                                 }
                             }
                         }
                     }
                     local_coeffs.clear();
-                    for (map<vector<t_index>,string>::iterator i3=new_local_coeffs.begin();i3!=new_local_coeffs.end();++i3) {
-                        string &ss=i3->second;
-                        calc_wrapper(ss,0); // thread_number was here, but currently we use one queue in Laporta
-                        if (common::prime) ss = mod(ss,common::prime);
-                        if (ss!="0") {
-                            local_coeffs.insert(*i3);
+                    for (map<point_fast,COEFF>::iterator i3=new_local_coeffs.begin();i3!=new_local_coeffs.end();++i3) {
+                        if (common::prime) {
+                            if (i3->second.n) {
+                                local_coeffs.insert(*i3);
+                            }
+                        } else {
+                            string &ss=i3->second.s;
+                            calc_wrapper(ss,0);
+                            if (ss!="0") {
+                                local_coeffs.insert(*i3);
+                            }
                         }
                     }
                     //cout<<local_coeffs.size()<<endl;
                 }
                 // product calculated, now it is time to get the rule
 
+                // let's add -p right here
 
+                map<point_fast,COEFF>::iterator itr = local_coeffs.find(pp);
+                if (itr == local_coeffs.end()) {
+                    COEFF c;
+                    if (common::prime) c.n = common::prime-1; else c.s = "-1";
+                    local_coeffs.insert(make_pair(pp,c));
+                } else {
+                    if (common::prime)
+                        itr->second.n = (itr->second.n + common::prime - 1) % common::prime;
+                    else
+                        itr->second.s = itr->second.s + " -1";
+                }
+
+                // now we will convert here to strings, but...
                 vector<pair<point,string> > mon;
+                mon.reserve(local_coeffs.size());
 
-                for (map<vector<t_index>,string>::iterator local_coeffs_itr=local_coeffs.begin();local_coeffs_itr!=local_coeffs.end();++local_coeffs_itr) {
-                    string &ss=local_coeffs_itr->second;
+                for (map<point_fast,COEFF>::iterator local_coeffs_itr=local_coeffs.begin();local_coeffs_itr!=local_coeffs.end();++local_coeffs_itr) {
+                    string ss;
+                    if (common::prime) {
+                        char buf[16];
+                        sprintf(buf,"%llu",local_coeffs_itr->second.n);
+                        ss = (string) buf;
+                    } else
+                    ss=local_coeffs_itr->second.s;
 
                     if (ss!="0") {
-                        point new_p=point_reference(local_coeffs_itr->first);
+                        point new_p=point_reference_fast(local_coeffs_itr->first,n);
                         if (new_p==point()) continue;
                         if (new_p.s_number()==1) { // it can send to sector 1???
                             cout<<"Incorrect internal symmetry for "<<p<<endl;
@@ -554,12 +556,14 @@ int write_symmetries(point& p,const unsigned int pos,const unsigned int neg,int 
                         }
 
                         mon.push_back(pair<point,string>(new_p,ss));
+                        //cout<<new_p<<endl;
                     }
                 }
 
 
+                // no, no, we added this before
+                //mon.push_back(pair<point,string>(p,common::minus_one));
 
-                mon.push_back(pair<point,string>(p,"-1"));
                 // product ready, now sorting, joining, evaluating
 
                 sort(mon.begin(),mon.end(),Sort6);
@@ -572,6 +576,7 @@ int write_symmetries(point& p,const unsigned int pos,const unsigned int neg,int 
                     read2++;
                     while ((read2!=mon.end()) && (read2->first==read->first)) {
                         ss+="+("+read2->second+")";
+                        // won't work properly with symmetries + prime !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
                         read2++;
                     }
                     read2--;
@@ -580,7 +585,11 @@ int write_symmetries(point& p,const unsigned int pos,const unsigned int neg,int 
                     mr1.push_back(read->first);
                 }
 
-                normalize(ss,mr1,0);
+
+                if (!common::prime) normalize(ss,mr1,0);
+
+                //cout<<ss<<endl;
+
                 if ((mr1.empty()) || mr1[mr1.size()-1]!=p) {
                     continue;
                     // trivial or sending higher symmetries are simply ignored

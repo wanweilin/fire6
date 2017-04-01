@@ -93,8 +93,6 @@ map<pair<unsigned short,unsigned short>,vector<pair<vector<pair<vector<t_index>,
 //           pn             sector    condition+result        coefficients  free term   eq                 coeff     indices:   coefficients and free term
 map<pair<unsigned short,unsigned short>,pair<vector<t_index>,vector<pair<vector<pair<string,vector<t_index> > >,t_index> > > > common::dbases;
 //           pn             sector           permutation    product     sum         coefficient   indices       powers
-map<pair<unsigned short,unsigned short>,vector<pair<vector<t_index>,vector<pair<vector<pair<string,vector<t_index> > >,t_index> > > > > common::ibases;
-//           pn             sector       variants    permutation    product     sum         coefficient   indices       powers
 
 
 

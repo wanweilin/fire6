@@ -75,6 +75,24 @@ class point{
     friend bool operator<=(const point&,const point&);
     friend bool operator<(const point&,const point&);
     friend ostream & operator << (ostream &,const point &);
+
+    // Lee internal symmetries
+    static map<pair<unsigned short,unsigned short>,
+        vector< // because there can be multiple
+             pair<vector<t_index>,
+                vector<
+                    pair<
+                        vector<
+                            pair<COEFF,point_fast >
+                            >,
+                    t_index>
+                >
+              >
+            >
+           > ibases;
+
+
+
 };
 
 class point_fast{
@@ -98,5 +116,7 @@ class point_fast{
 
 bool over_fast(const point_fast,const point_fast);
 
-//virtual should be less than all others, then shift matters, then normal comparing
+
+
+
 #endif

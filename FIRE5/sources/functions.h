@@ -64,7 +64,7 @@ void watch_child(int* pipe_from_child,int* pipe_to_child,int test_sector,int thr
 	int s2vvv(const char* digit, vector<vector<vector<t_index> > >& result);
 
 
-        set<point> level_points(point&,const unsigned int,const unsigned int);
+        set<point_fast> level_points_fast(unsigned short dimension,point_fast s,const unsigned int pos,const unsigned int neg);
         void generate_ibps(point&,const unsigned int,const unsigned int,vector<equation* >&,unsigned short thread_number);
         void mark_master_integrals(point&,const unsigned int,const unsigned int,set<point>& masters);
         vector<vector<unsigned int> > under_levels(const unsigned int, const unsigned int);

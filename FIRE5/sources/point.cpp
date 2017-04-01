@@ -12,6 +12,11 @@ set<point_fast > point::preferred_fast;
 bool point::print_g = false;
 
 
+// we had to move them here to avoid circular dependencies
+map<pair<unsigned short,unsigned short>,vector<pair<vector<t_index>,vector<pair<vector<pair<COEFF,        point_fast > >,t_index> > > > > point::ibases;
+//           pn             sector       variants    permutation    product     sum         coefficient   indices       powers
+
+
 
 point_fast::point_fast() {
     memset(buf,0,MAX_IND);
