@@ -189,22 +189,22 @@ void subs2(string& str,const vector<t_index>& v) {
 
 
 // applies an IBP (index substitution)
-void apply(const vector<vector<COEFF> >& cc,const vector<string>& sc,const vector<point_fast>& m,point_fast v,const vector<t_index>& ssector,string& ss,vector<point>& mm,bool no_symmetries,unsigned short thread_number){
+void apply(const vector<vector<COEFF> >& cc,const vector<string>& sc,const vector<point_fast>& m,point_fast v,const SECTOR ssector_fast,unsigned int n,string& ss,vector<point>& mm,bool no_symmetries,unsigned short thread_number){
 
 //cout<<v.sector()<<endl;
 
-    int n = ssector.size();
+    //int n = ssector.size();
     //int pos=0;
     vector<pair<point,string> > mon;
     mon.reserve(m.size());
-    SECTOR ssector_fast = sector_fast(ssector);
+    //SECTOR ssector_fast = sector_fast(ssector);
 
     vector<string>::const_iterator vitr = sc.begin();
     vector<vector<COEFF> >::const_iterator citr = cc.begin();
 
     for(vector<point_fast >::const_iterator read=m.begin();read!=m.end();++read,++vitr,++citr) {
         point_fast new_v = (*read) + v;
-        SECTOR s1=new_v.sector_fast(ssector.size());
+        SECTOR s1=new_v.sector_fast(n);
         //int next=s.find("|",pos);
         //string c=s.substr(pos,next-pos);
         string c = *vitr;
@@ -214,7 +214,7 @@ void apply(const vector<vector<COEFF> >& cc,const vector<string>& sc,const vecto
         //bitwise not to s1, or ssector_fast is full of 1 if sector_fast is over s1. now again bitwise not, and it should become 0 only if sector_fast is over s1
 
 
-        point new_p=point_reference_fast(new_v,ssector.size());
+        point new_p=point_reference_fast(new_v,n);
 
         if (new_p==point()) continue;
 
@@ -704,10 +704,9 @@ void generate_ibps(point& p,const unsigned int pos,const unsigned int neg,vector
 
     unsigned short dimension = p.get_vector().size();
     point_fast p_fast(p);
+    SECTOR sector = p_fast.sector_fast(dimension);
 
     //for(unsigned short i = 0;i!=MAX_IND;++i) cout<<(int)p_fast.buf[i]<<endl;
-
-    //cout<<p_fast.sector_fast()<<endl;
 
     set<point_fast> s_fast=level_points_fast(dimension,p_fast,pos,neg);
     if (neg==1) {
@@ -729,11 +728,10 @@ void generate_ibps(point& p,const unsigned int pos,const unsigned int neg,vector
         vector<vector<vector<t_index> > >& sym=f->second;
 
         set<point_fast> s_new_fast;
-        SECTOR s = p_fast.sector_fast(dimension);
 
         // now taking only lowest in orbits
         for (set<point_fast>::iterator itr=s_fast.begin();itr!=s_fast.end();++itr) {
-            s_new_fast.insert(lowest_in_sector_orbit_fast(*itr,dimension, s, sym));
+            s_new_fast.insert(lowest_in_sector_orbit_fast(*itr,dimension, sector, sym));
         }
 
         s_fast = s_new_fast;
@@ -924,7 +922,7 @@ void generate_ibps(point& p,const unsigned int pos,const unsigned int neg,vector
             string sr1;
             vector<point> mr1;
 //cout<<"!"<<(sscc[i][0][0]);
-            apply(sscc[i],ssc[i],mm[i],p,Sector,sr1,mr1,false,thread_number);
+            apply(sscc[i],ssc[i],mm[i],p,sector,dimension,sr1,mr1,false,thread_number);
 
             if (!mr1.empty()) {
                 equation* pr(new equation());
