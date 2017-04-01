@@ -91,7 +91,18 @@ class point{
             >
            > ibases;
 
-
+           // Lee symmetries
+           static map<pair<unsigned short,unsigned short>,
+                    pair<vector<t_index>,
+                       vector<
+                           pair<
+                               vector<
+                                   pair<COEFF,point_fast >
+                                   >,
+                           t_index>
+                       >
+                     >
+                  > dbases;
 
 };
 

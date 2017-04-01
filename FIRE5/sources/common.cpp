@@ -91,8 +91,6 @@ set<pair<unsigned short,vector<t_index> > > common::lsectors;
 
 map<pair<unsigned short,unsigned short>,vector<pair<vector<pair<vector<t_index>,pair<short,bool> > >,vector<pair<string,vector<pair<vector<t_index>, short> > > > > > > common::lbases;
 //           pn             sector    condition+result        coefficients  free term   eq                 coeff     indices:   coefficients and free term
-map<pair<unsigned short,unsigned short>,pair<vector<t_index>,vector<pair<vector<pair<string,vector<t_index> > >,t_index> > > > common::dbases;
-//           pn             sector           permutation    product     sum         coefficient   indices       powers
 
 
 

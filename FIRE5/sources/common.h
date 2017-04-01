@@ -343,20 +343,9 @@ private:
             >
            > lbases;
 
-    // Lee symmetries
-    static map<pair<unsigned short,unsigned short>,
-             pair<vector<t_index>,
-                vector<
-                    pair<
-                        vector<
-                            pair<string,vector<t_index> >
-                            >,
-                    t_index>
-                >
-              >
-           > dbases;
 
-    
+
+
     // the diagram number in use
     static unsigned short global_pn;
 

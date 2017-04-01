@@ -16,6 +16,8 @@ bool point::print_g = false;
 map<pair<unsigned short,unsigned short>,vector<pair<vector<t_index>,vector<pair<vector<pair<COEFF,        point_fast > >,t_index> > > > > point::ibases;
 //           pn             sector       variants    permutation    product     sum         coefficient   indices       powers
 
+map<pair<unsigned short,unsigned short>,pair<vector<t_index>,vector<pair<vector<pair<COEFF,       point_fast > >,t_index> > > > point::dbases;
+//           pn             sector           permutation    product     sum         coefficient   indices       powers
 
 
 point_fast::point_fast() {

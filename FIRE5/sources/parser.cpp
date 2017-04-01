@@ -228,6 +228,45 @@ int s2vvv(const char* digit, vector<vector<vector<t_index> > >& result) {
     return move;
 }
 
+COEFF generate_free_coeff_from_string(string cc,unsigned short ssector) {
+
+    for (string::iterator sit=cc.begin();sit!=cc.end();++sit) {
+        if (*sit=='[') {cout<<"strange symbol in internal symmetries coefficient"; throw 1;}
+        if (*sit==']') {cout<<"strange symbol in internal symmetries coefficient"; throw 1;}
+        if (*sit=='x') {cout<<"strange symbol in internal symmetries coefficient"; throw 1;}
+    }
+    cc.erase(remove(cc.begin(), cc.end(), ' '), cc.end());
+    cc = ReplaceAllVariables(cc);
+
+    COEFF c;
+    if (common::prime) { // the coefficient is a number but it can be a fraction
+        if ((ssector==0) && (!common::receive_from_child)) {
+            cc = calc(cc.c_str(),0);
+        }
+        else calc_wrapper(cc,0);
+        long long num,denum;
+        sscanf(cc.c_str(),"%lld",&num);
+        const char* pos = cc.c_str();
+        while ((*pos!='\0') && (*pos!='/')) ++pos;
+        if (num<0) num+=common::prime;
+        if (*pos == '/') {
+            ++pos;
+            sscanf(pos,"%lld",&denum);
+            denum = mul_inv(denum,common::prime);
+            num *= denum;
+            num %= common::prime;
+        }
+
+        c.n = num;
+
+    }
+    else
+        c.s = cc;
+
+    return c;
+}
+
+
 // parser of an lbases (Lee rules and symmetries) file
 bool add_lbases(const char* c,unsigned short ssector) {
     FILE *file;
@@ -474,10 +513,10 @@ bool add_lbases(const char* c,unsigned short ssector) {
         while (*it==' ') it++;
         if(*it!='{') {cout<<"wrong start of product (should be a list)"<<*it<<endl;throw 1;}
         it++;
-        pair<vector<t_index>,vector<pair<vector<pair<string,vector<t_index> > >,t_index> > > right;
+        pair<vector<t_index>,vector<pair<vector<pair<COEFF,point_fast > >,t_index> > > right;
         right.first=permutation;
         while (*it!='}') { //product
-            pair<vector<pair<string,vector<t_index> > >,t_index> pterm;
+            pair<vector<pair<COEFF,point_fast > >,t_index> pterm;
             while (*it==' ') it++;
             if(*it!='{') {cout<<"wrong start of a product term (should be a pair)"<<endl;throw 1;}
             it++;
@@ -485,7 +524,7 @@ bool add_lbases(const char* c,unsigned short ssector) {
             if(*it!='{') {cout<<"wrong start of a sum (should be a list)"<<endl;throw 1;}
             it++;
             while (*it!='}') {  //sum
-                pair<string,vector<t_index> > term;
+                pair<COEFF,point_fast > term;
                 while (*it==' ') it++;
                 if(*it!='{') {cout<<"wrong start of a sum term (should be a pair)"<<endl;throw 1;}
                 it++;
@@ -497,14 +536,12 @@ bool add_lbases(const char* c,unsigned short ssector) {
                 char * itw=(char *) it+move;
                 *itw='\0';
                 if (debug2) cout<<'"'<<(string)it<<'"'<<endl;
-                term.first=(string)it;
-                for (string::iterator sit=term.first.begin();sit!=term.first.end();++sit) {
-                    if (*sit=='[') *sit='(';
-                    if (*sit==']') *sit=')';
-                    if (*sit=='x') *sit='a';
-                }
-                term.first.erase(remove(term.first.begin(), term.first.end(), ' '), term.first.end());
-                term.first = ReplaceAllVariables(term.first);
+
+                string cc = (string) it;
+
+                term.first = generate_free_coeff_from_string(cc,ssector);
+
+
                 it+=move;
                 it++;
                 while (*it==' ') it++;
@@ -512,8 +549,11 @@ bool add_lbases(const char* c,unsigned short ssector) {
                 it++;
                 while (*it==' ') it++;
                 if(*it!='{') {cout<<"wrong start of a sum term indices (should be a list)"<<endl;throw 1;}
-                move=s2v(it,term.second);
-                if (debug2) {print_vector(term.second);cout<<endl;}
+                vector<t_index> tempv;
+                move=s2v(it,tempv);
+                term.second = point_fast(tempv);
+
+                if (debug2) {print_vector(tempv);cout<<endl;}
                 it+=move;
                 while (*it==' ') it++;
                 if(*it!='}') {cout<<"wrong end of a sum term (should be a pair)"<<endl;throw 1;}
@@ -542,12 +582,12 @@ bool add_lbases(const char* c,unsigned short ssector) {
             right.second.push_back(pterm);
         }
         if ((sn!=0) && (sn!=1) && (sn!=common::virtual_sector) && (ssector==sn)){  // loading only our sector
-            map<pair<unsigned short,unsigned short>,pair<vector<t_index>,vector<pair<vector<pair<string,vector<t_index> > >,t_index> > > >::iterator it0=common::dbases.find(pair<unsigned short,unsigned short>(common::global_pn,sn));
-            if (it0!=common::dbases.end()) {
+            map<pair<unsigned short,unsigned short>,pair<vector<t_index>,vector<pair<vector<pair<COEFF,point_fast > >,t_index> > > >::iterator it0=point::dbases.find(pair<unsigned short,unsigned short>(common::global_pn,sn));
+            if (it0!=point::dbases.end()) {
                 cout<<"Repeated delayed rule!!!";
                 throw 1;
             }
-            common::dbases.insert(pair<pair<unsigned short,unsigned short>,pair<vector<t_index>,vector<pair<vector<pair<string,vector<t_index> > >,t_index> > > >(pair<unsigned short,unsigned short>(common::global_pn,sn),right));
+            point::dbases.insert(pair<pair<unsigned short,unsigned short>,pair<vector<t_index>,vector<pair<vector<pair<COEFF,point_fast > >,t_index> > > >(pair<unsigned short,unsigned short>(common::global_pn,sn),right));
         }
         it++;
         while (*it==' ') it++;
@@ -645,39 +685,8 @@ bool add_lbases(const char* c,unsigned short ssector) {
                     *itw='\0';
                     if (debug2) cout<<'"'<<(string)it<<'"'<<endl;
                     string cc = (string) it;
-                    for (string::iterator sit=cc.begin();sit!=cc.end();++sit) {
-                        if (*sit=='[') {cout<<"strange symbol in internal symmetries coefficient"; throw 1;}
-                        if (*sit==']') {cout<<"strange symbol in internal symmetries coefficient"; throw 1;}
-                        if (*sit=='x') {cout<<"strange symbol in internal symmetries coefficient"; throw 1;}
-                    }
-                    cc.erase(remove(cc.begin(), cc.end(), ' '), cc.end());
-                    cc = ReplaceAllVariables(cc);
 
-                    COEFF c;
-                    if (common::prime) { // the coefficient is a number but it can be a fraction
-                        if ((ssector==0) && (!common::receive_from_child)) {
-                            cc = calc(cc.c_str(),0);
-                        }
-                        else calc_wrapper(cc,0);
-                        long long num,denum;
-                        sscanf(cc.c_str(),"%lld",&num);
-                        const char* pos = cc.c_str();
-                        while ((*pos!='\0') && (*pos!='/')) ++pos;
-                        if (num<0) num+=common::prime;
-                        if (*pos == '/') {
-                            ++pos;
-                            sscanf(pos,"%lld",&denum);
-                            denum = mul_inv(denum,common::prime);
-                            num *= denum;
-                            num %= common::prime;
-                        }
-
-                        term.first.n = num;
-
-                    }
-                    else
-                        term.first.s = cc;
-
+                    term.first = generate_free_coeff_from_string(cc,ssector);
 
                     it+=move;
                     it++;
