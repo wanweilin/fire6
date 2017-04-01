@@ -311,20 +311,6 @@ void apply(const vector<vector<COEFF> >& cc,const vector<string>& sc,const vecto
 
         point new_p=point_reference_fast(new_v,ssector.size());
 
-/*
-        vector<t_index> new_vv;
-        new_vv.reserve(ssector.size());
-        for (unsigned short i=0;i!=n;++i) new_vv.push_back(new_v.buf[i]);
-
-        point old_p = point_reference(new_vv);
-
-
-        if (new_p!=old_p) {
-            cout<<new_p<<endl;
-            cout<<old_p<<endl;
-            throw 1;
-        }
-*/
         if (new_p==point()) continue;
 
         if (common::prime) {
@@ -368,7 +354,7 @@ void apply(const vector<vector<COEFF> >& cc,const vector<string>& sc,const vecto
 
 
 
-    sort(mon.begin(),mon.end(),Sort6);
+    //sort(mon.begin(),mon.end(),Sort6);
 
 
 
@@ -393,6 +379,7 @@ void apply(const vector<vector<COEFF> >& cc,const vector<string>& sc,const vecto
 
 
 //    string ss2 = ss;
+//cout<<ss<<endl;
     if (!common::prime)
     normalize(ss,mm,thread_number);
 
@@ -861,7 +848,7 @@ void generate_ibps(point& p,const unsigned int pos,const unsigned int neg,vector
                 } // we search back untill it is bracket-correct, and there is a plus or minus, either we reach the previous position
 
                 while (apos0!=apos) {
-                   atemp_coeff0 += *apos0;
+                   if (*apos0!=' ') atemp_coeff0 += *apos0;
                    ++apos0;
                 }
                 cc[0].s = cc[0].s + atemp_coeff0;
@@ -871,7 +858,7 @@ void generate_ibps(point& p,const unsigned int pos,const unsigned int neg,vector
                 if (apos==apos1) atemp_coeff+='1'; //empty coefficient is 1
 
                 while (apos!=apos1) { // that's the coefficient at a
-                   atemp_coeff += *apos;
+                   if (*apos!=' ') atemp_coeff += *apos;
                    ++apos;
                 }
 
@@ -903,11 +890,11 @@ void generate_ibps(point& p,const unsigned int pos,const unsigned int neg,vector
 
                 cc[anum].s = atemp_coeff;
                 while (*apos==' ') ++apos;
-            //    cout<<atemp_coeff<<" | "<<anum<<endl;
+                //cout<<atemp_coeff<<" | "<<anum<<endl;
                 apos0 = apos;
             }
             //cout<<"free_part: "<<cc[0].s<<endl;
-            //cout<<cc[0]<<endl;
+
 
             scc.push_back(cc);
 
