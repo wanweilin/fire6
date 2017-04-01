@@ -303,7 +303,7 @@ void apply(const vector<vector<COEFF> >& cc,const vector<string>& sc,const vecto
 
 
 
-    //sort(mon.begin(),mon.end(),Sort6);
+    sort(mon.begin(),mon.end(),Sort6);
 
 
 
