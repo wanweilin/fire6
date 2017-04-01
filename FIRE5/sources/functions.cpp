@@ -741,19 +741,28 @@ void generate_ibps(point& p,const unsigned int pos,const unsigned int neg,vector
     }
 
 
-    vector<t_index> vector5;
-    map<unsigned short,vector<vector<t_index> > >::iterator local_sectors=common::sectors.find(common::global_pn);
-    vector<t_index> Sector=local_sectors->second[p.s_number()];
-    for (unsigned int itr=0;itr!=Sector.size();++itr) vector5.push_back(5*Sector[itr]);
+
     vector<pair<string,vector<vector<t_index> > > > ibps= common::ibps.find(common::global_pn)->second;
 
     //sort ibps in a high point
+    vector<t_index> vector5;
+    vector<t_index> Sector;
+    vector5.reserve(dimension);
+    Sector.reserve(dimension);
+    for (unsigned int i=0;i!=dimension;++i)
+        if (p_fast.buf[i]>0) {
+            vector5.push_back(5);
+            Sector.push_back(1);
+        }
+        else {
+            vector5.push_back(-5);
+            Sector.push_back(-1);
+        }
+
     ibpcompare.vector5 = vector5;
     sort(ibps.begin(),ibps.end(),ibpcompare);
 
     vector<point_fast > IBPdegree;
-
-
 
     for(vector<pair<string,vector<vector<t_index> > > > ::iterator vitr=ibps.begin();vitr!=ibps.end();++vitr) {
         // this is another s, not the set of points ^:|
