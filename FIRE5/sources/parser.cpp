@@ -561,6 +561,7 @@ bool add_lbases(const char* c,unsigned short ssector) {
     it++;
 
     if(*it!='}') { // old files had only 2 members
+        int internal_count = 0;
         if (*it!=',') {cout<<"wrong end"<<endl;throw 1;}
         it++;
         while (*it==' ') it++;
@@ -698,7 +699,8 @@ bool add_lbases(const char* c,unsigned short ssector) {
                     irules = it0->second;
                 }
                 irules.push_back(right);
-                cout<<"New internal symmetry for sector "<<sn<<endl;
+                ++internal_count;
+
                 if (it0!=common::ibases.end()) {
                     it0->second = irules;
                 } else {
@@ -718,7 +720,7 @@ bool add_lbases(const char* c,unsigned short ssector) {
             // cout<<*it<<*(it+1)<<*(it+2)<<endl;
         }
         it++;
-
+        if (internal_count) cout<<"Found "<<internal_count<<" internal symmetries for sector "<<ssector<<endl;
 
     }
 

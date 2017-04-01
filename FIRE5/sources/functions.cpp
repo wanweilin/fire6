@@ -521,6 +521,7 @@ int write_symmetries(point& p,const unsigned int pos,const unsigned int neg,int 
                     for (map<vector<t_index>,string>::iterator i3=new_local_coeffs.begin();i3!=new_local_coeffs.end();++i3) {
                         string &ss=i3->second;
                         calc_wrapper(ss,0); // thread_number was here, but currently we use one queue in Laporta
+                        if (common::prime) ss = mod(ss,common::prime);
                         if (ss!="0") {
                             local_coeffs.insert(*i3);
                         }
@@ -1452,26 +1453,26 @@ void Laporta(unsigned short thread_number,unsigned short ssector_number) {
                 if (dbasis.first[j]==0) new_y.push_back(0); else new_y.push_back(y[dbasis.first[j]-1]);
             }
             vector<pair<string,vector<t_index> > > new_term;
-            new_term.push_back(pair<string,vector<t_index> >("1",new_y));
+            new_term.push_back(pair<string,vector<t_index> >("1",new_y)); // we start building a product of sums. first term is without sum
             product.push_back(new_term);
             for(vector<pair<vector<pair<string,vector<t_index> > >,t_index> >::iterator pitr=dbasis.second.begin();pitr!=dbasis.second.end();pitr++) {
                 int power=-y[pitr->second-1];
                 if (power<0) {cout<<"Wrong delayed rule: ";print_vector(y);cout<<endl;throw 1;}
                 for (int j=0;j!=power;j++) {
-                    product.push_back(pitr->first);
+                    product.push_back(pitr->first);  // product is created from lbases. coefficients are strings
                 }
             }
 
             map<vector<t_index>,string> local_coeffs;
 
-
+            // product calculation
             for(vector<vector<pair<string,vector<t_index> > > >::iterator pitr=product.begin();pitr!=product.end();++pitr) {
                 map<vector<t_index>,string> new_local_coeffs;
                 vector<pair<string,vector<t_index> > > v1=*pitr;
                 if (local_coeffs.empty()) {
                     for (vector<pair<string,vector<t_index> > >::iterator i1=v1.begin();i1!=v1.end();i1++) {
                         new_local_coeffs.insert(pair<vector<t_index>,string>(i1->second,i1->first));
-                    }
+                    }  // we insert the first term
                 } else {
                     for (vector<pair<string,vector<t_index> > >::iterator i1=v1.begin();i1!=v1.end();i1++) {
                         for (map<vector<t_index>,string>::iterator i2=local_coeffs.begin();i2!=local_coeffs.end();i2++) {
@@ -1486,7 +1487,8 @@ void Laporta(unsigned short thread_number,unsigned short ssector_number) {
                             }
                         }
                     }
-                }
+
+                }  // we make the calculation
                 local_coeffs.clear();
                 for (map<vector<t_index>,string>::iterator i3=new_local_coeffs.begin();i3!=new_local_coeffs.end();++i3) {
                     string &ss=i3->second;
@@ -1495,8 +1497,7 @@ void Laporta(unsigned short thread_number,unsigned short ssector_number) {
                     if (ss!="0") {
                         local_coeffs.insert(*i3);
                     }
-                }
-                //cout<<local_coeffs.size()<<endl;
+                } // we evaluate the result of product with fermat
             }
 
 
@@ -1583,7 +1584,7 @@ void Laporta(unsigned short thread_number,unsigned short ssector_number) {
                 }
             }
 
-        }
+        } // writing symmetry done
 
         clear_sector(ssector_number,NULL);
 
@@ -1591,7 +1592,7 @@ void Laporta(unsigned short thread_number,unsigned short ssector_number) {
         finish_sector(set_needed_lower,set_needed_lower_sector,ssector_number);
         return;
     }
-    //cout<<"Going on"<<endl;
+
 
 
 
