@@ -555,39 +555,9 @@ int write_symmetries(point& p_start,const unsigned int pos,const unsigned int ne
 
                 string ss;
                 vector<point> mr1;
-                unsigned long long last_number;
-                for(vector<pair<point,COEFF> >::iterator read=mon.begin();read!=mon.end();++read) {
-                    if (common::prime)
-                        last_number = read->second.n;
-                    else
-                        ss+=read->second.s;
-                    vector<pair<point,COEFF> >::iterator read2=read;
-                    read2++;
-                    while ((read2!=mon.end()) && (read2->first==read->first)) {
-                        if (common::prime)
-                            last_number += read2->second.n;
-                        else
-                            ss+="+("+read2->second.s+")";
-                        // won't work properly with symmetries + prime !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
-                        read2++;
-                    }
-                    read2--;
-                    read=read2;
-                    if (common::prime) {
-                        if (last_number) {
-                            char buf[16];
-                            sprintf(buf,"%llu",last_number);
-                            ss += (string) buf;
-                            ss+="|";
-                            mr1.push_back(read->first);
-                            last_number = 0;
-                        }
-                    }
-                    else {
-                        ss+="|";
-                        mr1.push_back(read->first);
-                    }
-                }
+
+                create_ss_mr1_from_vector_of_points_and_coeffs(mon,ss,mr1);
+
 
 
                 if (!common::prime) normalize(ss,mr1,0);
@@ -1198,13 +1168,13 @@ void Laporta(unsigned short thread_number,unsigned short ssector_number) {
                             point new_p=point_reference(local_coeffs_itr->first);
                             if (new_p==point()) continue;
                             if (new_p.s_number()==1) {
-                                cout<<"Incorrect l-rule for "<<p<<endl;
+                                cout<<"Incorrect l-basis-rule for "<<p<<endl;
                                 cout<<"Sending to "<<new_p<<endl;
                                 throw 1;
                             }
                             if (new_p.s_number()!=p.s_number()) {
                                 if (new_p.level()>=p.level()) {
-                                    cout<<"Incorrect l-rule for "<<p<<endl;
+                                    cout<<"Incorrect l-basis-rule for "<<p<<endl;
                                     cout<<"Sending to "<<new_p<<endl;
                                     throw 1;
                                 }
@@ -1317,19 +1287,11 @@ void Laporta(unsigned short thread_number,unsigned short ssector_number) {
                     itr->second.s = itr->second.s + " -1";
             }
 
-            vector<pair<point,string> > mon;
+            vector<pair<point,COEFF> > mon;
             mon.reserve(local_coeffs.size());
 
             for (map<point_fast,COEFF>::iterator local_coeffs_itr=local_coeffs.begin();local_coeffs_itr!=local_coeffs.end();++local_coeffs_itr) {
-                string ss;
-                if (common::prime) {
-                    char buf[16];
-                    sprintf(buf,"%llu",local_coeffs_itr->second.n);
-                    ss = (string) buf;
-                } else
-                ss=local_coeffs_itr->second.s;
-
-                if (ss!="0") {
+                if ((common::prime && local_coeffs_itr->second.n) || ((!common::prime) && (local_coeffs_itr->second.s!="0") )) {
                     point new_p=point_reference_fast(local_coeffs_itr->first,n);
                     if (new_p==point()) continue;
                     if (new_p.s_number()==1) {
@@ -1356,35 +1318,16 @@ void Laporta(unsigned short thread_number,unsigned short ssector_number) {
                             }
                         }
                     }
-
-
-
-                    mon.push_back(pair<point,string>(new_p,ss));
+                    mon.push_back(pair<point,COEFF>(new_p,local_coeffs_itr->second));
                 }
             }
-
-
-
 
             // product ready, now sorting, joining, evaluating
-
-            sort(mon.begin(),mon.end(),Sort6);
+            sort(mon.begin(),mon.end(),sort_pair_point_coeff_by_point);
             string ss;
             vector<point> mr1;
-            for(vector<pair<point,string> >::iterator read=mon.begin();read!=mon.end();++read) {
-                ss+=read->second;
-                vector<pair<point,string> >::iterator read2=read;
-                read2++;
-                while ((read2!=mon.end()) && (read2->first==read->first)) {
-                    // won't work properly with symmetries !!!!!!!!!!!!!!!!!!!!
-                    ss+="+("+read2->second+")";
-                    read2++;
-                }
-                read2--;
-                read=read2;
-                ss+="|";
-                mr1.push_back(read->first);
-            }
+
+            create_ss_mr1_from_vector_of_points_and_coeffs(mon,ss,mr1);
 
 
             if ((mr1.empty()) || mr1[mr1.size()-1]!=p) {
@@ -3763,4 +3706,40 @@ void process_mem_usage(bool silent)
 bool sort_pair_point_coeff_by_point(const pair<point,COEFF>& lhs, const pair<point,COEFF>& rhs)
 {
     return ((lhs.first))<((rhs.first));
+}
+
+void create_ss_mr1_from_vector_of_points_and_coeffs(const vector<pair<point,COEFF> >&mon,string &ss,vector<point> &mr1) {
+
+    unsigned long long last_number;
+    for(vector<pair<point,COEFF> >::const_iterator read=mon.begin();read!=mon.end();++read) {
+        if (common::prime)
+            last_number = read->second.n;
+        else
+            ss+=read->second.s;
+        vector<pair<point,COEFF> >::const_iterator read2=read;
+        read2++;
+        while ((read2!=mon.end()) && (read2->first==read->first)) {
+            if (common::prime)
+                last_number += read2->second.n;
+            else
+                ss+="+("+read2->second.s+")";
+            read2++;
+        }
+        read2--;
+        read=read2;
+        if (common::prime) {
+            if (last_number) {
+                char buf[16];
+                sprintf(buf,"%llu",last_number);
+                ss += (string) buf;
+                ss+="|";
+                mr1.push_back(read->first);
+                last_number = 0;
+            }
+        }
+        else {
+            ss+="|";
+            mr1.push_back(read->first);
+        }
+    }
 }
