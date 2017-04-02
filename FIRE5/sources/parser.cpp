@@ -4,11 +4,7 @@
 
 
 #include "parser.h"
-#include "common.h"
-#include "point.h"
-#include "equation.h"
-#include <sys/stat.h>
-#include <dirent.h>
+
 
 #define _NaN() (double&)*"Implementation dependent";
 
@@ -2220,4 +2216,121 @@ int parse_config(const char* filename,set<point,indirect_more>&points,string& ou
 
     return 0;
 
+}
+
+
+vector<COEFF> split_coeff(const string& s) {
+    // and now here we get to splitting a string into coeffs at individual a[i]
+    vector<COEFF> cc;
+    cc.reserve(MAX_IND+1);
+    COEFF c0;
+    c0.s="";
+    cc.push_back(c0);
+    for (unsigned int i=0;i!=MAX_IND;++i) cc.push_back(c0);
+    //string cc[MAX_IND+1];
+    const char* apos = s.data();
+    const char* apos0 = apos;
+    //cout<<temp_coeff<<endl;
+    while (*apos!='\0') {
+        string atemp_coeff = "";
+        string atemp_coeff0 = "";
+        while (*apos!='a') ++apos;
+        // let's find the coefficient before a
+        short brcounter = 0;
+        const char* apos1 = apos;
+        while (((brcounter>0) || ((*apos!='+') && (*apos!='-'))) && (apos!=apos0)) {
+            if (*apos=='(') --brcounter;
+            if (*apos==')') ++brcounter;
+            //cout<<*apos<<"@";
+            --apos;
+        } // we search back untill it is bracket-correct, and there is a plus or minus, either we reach the previous position
+
+        while (apos0!=apos) {
+           if (*apos0!=' ') atemp_coeff0 += *apos0;
+           ++apos0;
+        }
+        cc[0].s = cc[0].s + atemp_coeff0;
+
+        //cout<<"THIS SHOULD HOLD D: "<<atemp_coeff0<<endl;
+
+        if (apos==apos1) atemp_coeff+='1'; //empty coefficient is 1
+
+        while (apos!=apos1) { // that's the coefficient at a
+           if (*apos!=' ') atemp_coeff += *apos;
+           ++apos;
+        }
+
+        ++apos; // passing a
+        ++apos; // passing opening bracket
+        int anum;
+        sscanf(apos,"%d",&anum);
+    //    cout<<anum<<endl;
+
+        while (*apos!=')') {
+            ++apos;
+        }
+
+        ++apos;
+        if (brcounter<0) {
+            atemp_coeff+='1';
+            while (brcounter<0) {
+                // need to find closing bracket after a()
+                if (*apos!=')') {
+                    cout<<"incorrect coefficient "<<endl;
+                    throw 1;
+                }
+                ++apos;
+                ++brcounter;
+                atemp_coeff+=')';
+            }
+            atemp_coeff+='*';
+        }
+
+        cc[anum].s = atemp_coeff;
+        while (*apos==' ') ++apos;
+        //cout<<atemp_coeff<<" | "<<anum<<endl;
+        apos0 = apos;
+    }
+    //cout<<"free_part: "<<cc[0].s<<endl;
+
+    if (common::prime) {
+        // preparing numbers
+        for (vector<COEFF>::iterator i3 = cc.begin();i3!=cc.end();++i3) {
+            if (i3->s.empty())
+                i3->n = 0;
+            else {
+                i3->s += "(1)";
+                i3->s = ReplaceAll(i3->s," ","");
+                if (*i3->s.begin() == '+') i3->s = "0"+i3->s;
+                calc_wrapper(i3->s,0);
+                long long num;
+                sscanf(i3->s.data(),"%lld",&num);
+                if (num<0) num+=common::prime;
+                i3->n = num;
+            }
+        }
+    }
+
+    return cc;
+
+}
+
+vector<vector<COEFF> > split_coeffs(const string& s) {
+    const char* pos = s.data();
+    vector<vector<COEFF> > scc;
+    while (*pos!='\0') {
+        string temp_coeff = "";
+        while ((*pos!='\0') && (*pos!='|')) {
+            temp_coeff += *pos;
+            ++pos;
+        }
+
+        vector<COEFF> cc = split_coeff(temp_coeff);
+
+        scc.push_back(cc);
+
+        if (*pos == '|') ++pos;
+    }
+
+    return scc;
 }

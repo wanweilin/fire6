@@ -678,118 +678,6 @@ point_fast lowest_in_sector_orbit_fast(point_fast p,unsigned int n,SECTOR s, vec
 }
 
 
-vector<vector<COEFF> > split_coeffs(string s) {
-    const char* pos = s.data();
-    vector<vector<COEFF> > scc;
-    while (*pos!='\0') {
-        string temp_coeff = "";
-        while ((*pos!='\0') && (*pos!='|')) {
-            temp_coeff += *pos;
-            ++pos;
-        }
-
-        // and now here we get to splitting a string into coeffs at individual a[i]
-        vector<COEFF> cc;
-        cc.reserve(MAX_IND+1);
-        COEFF c0;
-        c0.s="";
-        cc.push_back(c0);
-        for (unsigned int i=0;i!=MAX_IND;++i) cc.push_back(c0);
-        //string cc[MAX_IND+1];
-        const char* apos = temp_coeff.data();
-        const char* apos0 = apos;
-        //cout<<temp_coeff<<endl;
-        while (*apos!='\0') {
-            string atemp_coeff = "";
-            string atemp_coeff0 = "";
-            while (*apos!='a') ++apos;
-            // let's find the coefficient before a
-            short brcounter = 0;
-            const char* apos1 = apos;
-            while (((brcounter>0) || ((*apos!='+') && (*apos!='-'))) && (apos!=apos0)) {
-                if (*apos=='(') --brcounter;
-                if (*apos==')') ++brcounter;
-                //cout<<*apos<<"@";
-                --apos;
-            } // we search back untill it is bracket-correct, and there is a plus or minus, either we reach the previous position
-
-            while (apos0!=apos) {
-               if (*apos0!=' ') atemp_coeff0 += *apos0;
-               ++apos0;
-            }
-            cc[0].s = cc[0].s + atemp_coeff0;
-
-            //cout<<"THIS SHOULD HOLD D: "<<atemp_coeff0<<endl;
-
-            if (apos==apos1) atemp_coeff+='1'; //empty coefficient is 1
-
-            while (apos!=apos1) { // that's the coefficient at a
-               if (*apos!=' ') atemp_coeff += *apos;
-               ++apos;
-            }
-
-            ++apos; // passing a
-            ++apos; // passing opening bracket
-            int anum;
-            sscanf(apos,"%d",&anum);
-        //    cout<<anum<<endl;
-
-            while (*apos!=')') {
-                ++apos;
-            }
-
-            ++apos;
-            if (brcounter<0) {
-                atemp_coeff+='1';
-                while (brcounter<0) {
-                    // need to find closing bracket after a()
-                    if (*apos!=')') {
-                        cout<<"incorrect coefficient "<<endl;
-                        throw 1;
-                    }
-                    ++apos;
-                    ++brcounter;
-                    atemp_coeff+=')';
-                }
-                atemp_coeff+='*';
-            }
-
-            cc[anum].s = atemp_coeff;
-            while (*apos==' ') ++apos;
-            //cout<<atemp_coeff<<" | "<<anum<<endl;
-            apos0 = apos;
-        }
-        //cout<<"free_part: "<<cc[0].s<<endl;
-
-
-        scc.push_back(cc);
-
-        if (*pos == '|') ++pos;
-    }
-
-    if (common::prime) {
-        // preparing numbers
-        for (vector<vector<COEFF> >::iterator i2 = scc.begin();i2!=scc.end();++i2) {
-            for (vector<COEFF>::iterator i3 = i2->begin();i3!=i2->end();++i3) {
-                if (i3->s.empty())
-                    i3->n = 0;
-                else {
-                    i3->s += "(1)";
-                    i3->s = ReplaceAll(i3->s," ","");
-                    if (*i3->s.begin() == '+') i3->s = "0"+i3->s;
-                    calc_wrapper(i3->s,0);
-                    long long num;
-                    sscanf(i3->s.data(),"%lld",&num);
-                    if (num<0) num+=common::prime;
-                    i3->n = num;
-                }
-            }
-        }
-    }
-
-    return scc;
-}
-
 
 // to compare ibps applied in a sector according to Lee rules
 struct ibp_comparator {
@@ -1273,12 +1161,12 @@ void Laporta(unsigned short thread_number,unsigned short ssector_number) {
                     vector<pair<point,string> > mon;
                     vector<pair<string,vector<pair<vector<t_index>, short> > > > terms=ritr->second;
                     mon.reserve(terms.size());
-                    int titrc=0;
+                    //int titrc=0;
 
                     map<vector<t_index>,string> local_coeffs;
 
                     for (vector<pair<string,vector<pair<vector<t_index>, short> > > >::iterator titr=terms.begin();titr!=terms.end();++titr) {
-                        titrc++;
+                        //titrc++;
                         vector<t_index> new_v;
                         for(unsigned int i=0;i!=n;++i) {
                             t_index sum=titr->second[i].second;
@@ -1287,7 +1175,7 @@ void Laporta(unsigned short thread_number,unsigned short ssector_number) {
                             }
                             new_v.push_back(sum);
                         }
-                        vector<t_index> s1=sector(new_v);
+                        //vector<t_index> s1=sector(new_v);
                         string c=titr->first;
                         subs2(c,y);
                         if (c!="0") {
