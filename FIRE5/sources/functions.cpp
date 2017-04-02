@@ -375,14 +375,14 @@ bool Smaller2(const equation* lhs, const equation* rhs)
 }
 
 
-map<point_fast,COEFF> calculate_product(vector<vector<pair<COEFF,point_fast > > > product, unsigned int n) {
+map<point_fast,COEFF> calculate_product(list<vector<pair<COEFF,point_fast > > > product, unsigned int n) {
 
     // let's calculate the product
 
     map<point_fast,COEFF> local_coeffs;
 
 
-    for(vector<vector<pair<COEFF,point_fast > > >::iterator pitr=product.begin();pitr!=product.end();++pitr) {
+    for(list<vector<pair<COEFF,point_fast > > >::iterator pitr=product.begin();pitr!=product.end();++pitr) {
         map<point_fast,COEFF> new_local_coeffs;
         vector<pair<COEFF,point_fast > > v1=*pitr;
         if (local_coeffs.empty()) {
@@ -475,7 +475,7 @@ int write_symmetries(point& p_start,const unsigned int pos,const unsigned int ne
             for (vector<pair<vector<t_index>,vector<pair<vector<pair<COEFF,point_fast > >,t_index> > > >::iterator vitr=iitr->second.begin();vitr!=iitr->second.end();++vitr) {
                 // go through symmetries
 
-                vector<vector<pair<COEFF,point_fast > > > product;
+                list<vector<pair<COEFF,point_fast > > > product;
                 pair<vector<t_index>,vector<pair<vector<pair<COEFF,point_fast > >,t_index> > > ibasis=*vitr;
                 point_fast new_pp;
                 for (int j=0;j!=n;++j) {  // here we use the permutation
@@ -494,7 +494,7 @@ int write_symmetries(point& p_start,const unsigned int pos,const unsigned int ne
                 for(vector<pair<vector<pair<COEFF,point_fast > >,t_index> >::iterator pitr=ibasis.second.begin();pitr!=ibasis.second.end();pitr++) {
                     int power=-pp.buf[pitr->second-1];
                     if (power<0) {cout<<"Wrong internal symmetry rule: "<<p<<endl;throw 1;}
-                    product.reserve(product.size()+power);
+                    //product.reserve(product.size()+power);
                     for (int j=0;j!=power;j++) {
                         product.push_back(pitr->first);
                     }
@@ -1270,7 +1270,6 @@ void Laporta(unsigned short thread_number,unsigned short ssector_number) {
 
 
     // should not we change ivpl to point_fast ???
-    // product can be a list... and in internal symmetries too
 
     map<pair<unsigned short,unsigned short>,pair<vector<t_index>,vector<pair<vector<pair<COEFF,point_fast > >,t_index> > > >::iterator ditr=point::dbases.find(pair<unsigned short,unsigned short>(common::global_pn,ssector_number));
     if (ditr!=point::dbases.end()) {
@@ -1280,7 +1279,7 @@ void Laporta(unsigned short thread_number,unsigned short ssector_number) {
             point p=*ivpl_counter;
             if ((!p_is_empty(p)) || (masters.find(p)!=masters.end())) continue;
             point_fast y=point_fast(p);
-            vector<vector<pair<COEFF,point_fast > > > product;
+            list<vector<pair<COEFF,point_fast > > > product;
             point_fast new_y;
             for (int j=0;j!=n;j++) {
                 if (dbasis.first[j]==0) new_y.buf[j] = 0; else new_y.buf[j] = y.buf[dbasis.first[j]-1];
@@ -1294,7 +1293,7 @@ void Laporta(unsigned short thread_number,unsigned short ssector_number) {
             for(vector<pair<vector<pair<COEFF,point_fast > >,t_index> >::iterator pitr=dbasis.second.begin();pitr!=dbasis.second.end();pitr++) {
                 int power=-y.buf[pitr->second-1];
                 if (power<0) {cout<<"Wrong delayed rule: "<<p<<endl;throw 1;}
-                product.reserve(product.size()+power);
+                //product.reserve(product.size()+power);
                 for (int j=0;j!=power;j++) {
                     product.push_back(pitr->first);  // product is created from lbases. coefficients are strings
                 }
