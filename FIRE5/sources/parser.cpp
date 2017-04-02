@@ -384,6 +384,9 @@ bool add_lbases(const char* c,unsigned short ssector) {
             }
             term.first.erase(remove(term.first.begin(), term.first.end(), ' '), term.first.end());
             term.first = ReplaceAllVariables(term.first);
+            //cout<<term.first<<endl;
+            // if you ever decide to rewrite lbases with common::prime, uncomment it and have a look at the v2l example
+            // the coefficients here are rational functions of multiple a[i]
             it+=move;
             it++;
             while (*it==' ') it++;
