@@ -343,7 +343,7 @@ bool vector_smaller_in_sector(const vector<t_index>& lhs, const vector<t_index>&
 
 // find highest term in applied IBP (index substitution) relative to current sector
 
-vector<t_index>  apply_find_highest (const string& s,const vector<vector<t_index> >& mm,SECTOR sector) {
+vector<t_index>  apply_find_highest (const vector<vector<t_index> >& mm,SECTOR sector) {
     bool first=true;
     vector<t_index> highest;
     for(vector<vector<t_index> >::const_iterator read=mm.begin();read!=mm.end();++read) {
@@ -682,11 +682,9 @@ struct ibp_comparator {
   SECTOR s;
   bool operator() (pair<string,vector<vector<t_index> > > lhs,pair<string,vector<vector<t_index> > > rhs)
   {
-      const string& s1=rhs.first;
       const vector<vector<t_index> >& m1=rhs.second;
-      const string& s2=lhs.first;
       const vector<vector<t_index> >& m2=lhs.second;
-      return(vector_smaller_in_sector(apply_find_highest(s1,m1,s),apply_find_highest(s2,m2,s),s));
+      return(vector_smaller_in_sector(apply_find_highest(m1,s),apply_find_highest(m2,s),s));
   }
 } ibpcompare;
 
@@ -743,11 +741,10 @@ void generate_ibps(point& p,const unsigned int pos,const unsigned int neg,vector
 
     for(vector<pair<string,vector<vector<t_index> > > > ::iterator vitr=ibps.begin();vitr!=ibps.end();++vitr) {
         // this is another s, not the set of points ^:|
-        string& s=vitr->first;
         vector<vector<t_index> >& m=vitr->second;
 
         point_fast p;
-        vector<t_index> ah = apply_find_highest(s,m,sector);
+        vector<t_index> ah = apply_find_highest(m,sector);
         SECTOR bit = 1<< (dimension-1);
         for (unsigned int i=0;i<dimension;++i,bit>>=1)
             if (sector & bit)
