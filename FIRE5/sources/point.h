@@ -104,6 +104,13 @@ class point{
                      >
                   > dbases;
 
+    // may be later
+    //vector<pair<vector<vector<COEFF> >,vector<point_fast > > > ibps_fast;
+    // each ibp is a pair, where the first and second are vectors of same size
+    // each i-i term corresponds to a term in ibp
+    // first part is a vector of coefficients, where the 0 term is free, and others are coefficient at a[j]. The second part is a point shift
+
+
 };
 
 class point_fast{

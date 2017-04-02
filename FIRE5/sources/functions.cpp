@@ -189,7 +189,7 @@ void subs2(string& str,const vector<t_index>& v) {
 
 
 // applies an IBP (index substitution)
-void apply(const vector<vector<COEFF> >& cc,const vector<point_fast>& m,point_fast v,const SECTOR ssector_fast,unsigned int n,string& ss,vector<point>& mm,bool no_symmetries,unsigned short thread_number){
+void apply(const vector<vector<COEFF> >& cc,const vector<point_fast>& m,point_fast v,const SECTOR ssector_fast,unsigned int n,string& ss,vector<point>& mm,bool no_symmetries){
 
 //cout<<v.sector()<<endl;
 
@@ -286,7 +286,7 @@ void apply(const vector<vector<COEFF> >& cc,const vector<point_fast>& m,point_fa
 //    string ss2 = ss;
 //cout<<ss<<endl;
     if (!common::prime)
-    normalize(ss,mm,thread_number);
+    normalize(ss,mm,0);
 
 //cout<<ss<<endl;
 /*
@@ -677,6 +677,120 @@ point_fast lowest_in_sector_orbit_fast(point_fast p,unsigned int n,SECTOR s, vec
     return result;
 }
 
+
+vector<vector<COEFF> > split_coeffs(string s) {
+    const char* pos = s.data();
+    vector<vector<COEFF> > scc;
+    while (*pos!='\0') {
+        string temp_coeff = "";
+        while ((*pos!='\0') && (*pos!='|')) {
+            temp_coeff += *pos;
+            ++pos;
+        }
+
+        // and now here we get to splitting a string into coeffs at individual a[i]
+        vector<COEFF> cc;
+        cc.reserve(MAX_IND+1);
+        COEFF c0;
+        c0.s="";
+        cc.push_back(c0);
+        for (unsigned int i=0;i!=MAX_IND;++i) cc.push_back(c0);
+        //string cc[MAX_IND+1];
+        const char* apos = temp_coeff.data();
+        const char* apos0 = apos;
+        //cout<<temp_coeff<<endl;
+        while (*apos!='\0') {
+            string atemp_coeff = "";
+            string atemp_coeff0 = "";
+            while (*apos!='a') ++apos;
+            // let's find the coefficient before a
+            short brcounter = 0;
+            const char* apos1 = apos;
+            while (((brcounter>0) || ((*apos!='+') && (*apos!='-'))) && (apos!=apos0)) {
+                if (*apos=='(') --brcounter;
+                if (*apos==')') ++brcounter;
+                //cout<<*apos<<"@";
+                --apos;
+            } // we search back untill it is bracket-correct, and there is a plus or minus, either we reach the previous position
+
+            while (apos0!=apos) {
+               if (*apos0!=' ') atemp_coeff0 += *apos0;
+               ++apos0;
+            }
+            cc[0].s = cc[0].s + atemp_coeff0;
+
+            //cout<<"THIS SHOULD HOLD D: "<<atemp_coeff0<<endl;
+
+            if (apos==apos1) atemp_coeff+='1'; //empty coefficient is 1
+
+            while (apos!=apos1) { // that's the coefficient at a
+               if (*apos!=' ') atemp_coeff += *apos;
+               ++apos;
+            }
+
+            ++apos; // passing a
+            ++apos; // passing opening bracket
+            int anum;
+            sscanf(apos,"%d",&anum);
+        //    cout<<anum<<endl;
+
+            while (*apos!=')') {
+                ++apos;
+            }
+
+            ++apos;
+            if (brcounter<0) {
+                atemp_coeff+='1';
+                while (brcounter<0) {
+                    // need to find closing bracket after a()
+                    if (*apos!=')') {
+                        cout<<"incorrect coefficient "<<endl;
+                        throw 1;
+                    }
+                    ++apos;
+                    ++brcounter;
+                    atemp_coeff+=')';
+                }
+                atemp_coeff+='*';
+            }
+
+            cc[anum].s = atemp_coeff;
+            while (*apos==' ') ++apos;
+            //cout<<atemp_coeff<<" | "<<anum<<endl;
+            apos0 = apos;
+        }
+        //cout<<"free_part: "<<cc[0].s<<endl;
+
+
+        scc.push_back(cc);
+
+        if (*pos == '|') ++pos;
+    }
+
+    if (common::prime) {
+        // preparing numbers
+        for (vector<vector<COEFF> >::iterator i2 = scc.begin();i2!=scc.end();++i2) {
+            for (vector<COEFF>::iterator i3 = i2->begin();i3!=i2->end();++i3) {
+                if (i3->s.empty())
+                    i3->n = 0;
+                else {
+                    i3->s += "(1)";
+                    i3->s = ReplaceAll(i3->s," ","");
+                    if (*i3->s.begin() == '+') i3->s = "0"+i3->s;
+                    calc_wrapper(i3->s,0);
+                    long long num;
+                    sscanf(i3->s.data(),"%lld",&num);
+                    if (num<0) num+=common::prime;
+                    i3->n = num;
+                }
+            }
+        }
+    }
+
+    return scc;
+}
+
+
 // to compare ibps applied in a sector according to Lee rules
 struct ibp_comparator {
   SECTOR s;
@@ -690,7 +804,7 @@ struct ibp_comparator {
 
 // generates IBPs with the given complexity level
 
-void generate_ibps(point& p,const unsigned int pos,const unsigned int neg,vector<equation* >& r,unsigned short thread_number) {
+void generate_ibps(point& p,const unsigned int pos,const unsigned int neg,vector<equation* >& r,vector<point_fast >& IBPdegree,vector<vector<vector<COEFF> > >& sscc,vector<vector<point_fast > >& mm) {
 
     unsigned short dimension = p.get_vector().size();
     point_fast p_fast(p);
@@ -729,202 +843,28 @@ void generate_ibps(point& p,const unsigned int pos,const unsigned int neg,vector
     }
 
 
-    vector<pair<string,vector<vector<t_index> > > > ibps= common::ibps.find(common::global_pn)->second;
-
-    //sort ibps in a high point
-
-    ibpcompare.s = sector;
-    sort(ibps.begin(),ibps.end(),ibpcompare);
-
-    // creating a special vector that will let us omit some IBPs later
-    vector<point_fast > IBPdegree;
-
-    for(vector<pair<string,vector<vector<t_index> > > > ::iterator vitr=ibps.begin();vitr!=ibps.end();++vitr) {
-        // this is another s, not the set of points ^:|
-        vector<vector<t_index> >& m=vitr->second;
-
-        point_fast p;
-        vector<t_index> ah = apply_find_highest(m,sector);
-        SECTOR bit = 1<< (dimension-1);
-        for (unsigned int i=0;i<dimension;++i,bit>>=1)
-            if (sector & bit)
-                p.buf[i] = max(ah[i],(char)0);
-            else
-                p.buf[i] = max(-ah[i],0);
-
-        IBPdegree.push_back(p);
-    }
-
-    vector<vector<vector<COEFF> > > sscc;
-    vector<vector<point_fast > > mm;
-
-    for(unsigned int i=0;i!=ibps.size();++i) {
-        string& s=ibps[i].first;
-        vector<point_fast > m;
-        for(vector<vector<t_index> >::iterator itr = ibps[i].second.begin(); itr!=ibps[i].second.end(); ++itr) {
-            point_fast p = *itr;
-            m.push_back(p);
-        }
-        const char* pos = s.data();
-        // now splitting the string coeff into a vector of strings
-        vector<vector<COEFF> > scc; // with individual coeffs at a[i]
-        while (*pos!='\0') {
-            string temp_coeff = "";
-            while ((*pos!='\0') && (*pos!='|')) {
-                temp_coeff += *pos;
-                ++pos;
-            }
-
-            // and now here we get to splitting a string into coeffs at individual a[i]
-            vector<COEFF> cc;
-            cc.reserve(MAX_IND+1);
-            COEFF c0;
-            c0.s="";
-            cc.push_back(c0);
-            for (unsigned int i=0;i!=MAX_IND;++i) cc.push_back(c0);
-            //string cc[MAX_IND+1];
-            const char* apos = temp_coeff.data();
-            const char* apos0 = apos;
-            //cout<<temp_coeff<<endl;
-            while (*apos!='\0') {
-                string atemp_coeff = "";
-                string atemp_coeff0 = "";
-                while (*apos!='a') ++apos;
-                // let's find the coefficient before a
-                short brcounter = 0;
-                const char* apos1 = apos;
-                while (((brcounter>0) || ((*apos!='+') && (*apos!='-'))) && (apos!=apos0)) {
-                    if (*apos=='(') --brcounter;
-                    if (*apos==')') ++brcounter;
-                    //cout<<*apos<<"@";
-                    --apos;
-                } // we search back untill it is bracket-correct, and there is a plus or minus, either we reach the previous position
-
-                while (apos0!=apos) {
-                   if (*apos0!=' ') atemp_coeff0 += *apos0;
-                   ++apos0;
-                }
-                cc[0].s = cc[0].s + atemp_coeff0;
-
-                //cout<<"THIS SHOULD HOLD D: "<<atemp_coeff0<<endl;
-
-                if (apos==apos1) atemp_coeff+='1'; //empty coefficient is 1
-
-                while (apos!=apos1) { // that's the coefficient at a
-                   if (*apos!=' ') atemp_coeff += *apos;
-                   ++apos;
-                }
-
-                ++apos; // passing a
-                ++apos; // passing opening bracket
-                int anum;
-                sscanf(apos,"%d",&anum);
-            //    cout<<anum<<endl;
-
-                while (*apos!=')') {
-                    ++apos;
-                }
-
-                ++apos;
-                if (brcounter<0) {
-                    atemp_coeff+='1';
-                    while (brcounter<0) {
-                        // need to find closing bracket after a()
-                        if (*apos!=')') {
-                            cout<<"incorrect coefficient "<<endl;
-                            throw 1;
-                        }
-                        ++apos;
-                        ++brcounter;
-                        atemp_coeff+=')';
-                    }
-                    atemp_coeff+='*';
-                }
-
-                cc[anum].s = atemp_coeff;
-                while (*apos==' ') ++apos;
-                //cout<<atemp_coeff<<" | "<<anum<<endl;
-                apos0 = apos;
-            }
-            //cout<<"free_part: "<<cc[0].s<<endl;
-
-
-            scc.push_back(cc);
-
-            if (*pos == '|') ++pos;
-        }
-
-        sscc.push_back(scc);
-        mm.push_back(m);
-
-    }
-
-
-    if (common::prime) {
-        // preparing numbers
-        for (vector<vector<vector<COEFF> > >::iterator i1 = sscc.begin();i1!=sscc.end();++i1) {
-            for (vector<vector<COEFF> >::iterator i2 = i1->begin();i2!=i1->end();++i2) {
-                for (vector<COEFF>::iterator i3 = i2->begin();i3!=i2->end();++i3) {
-                    if (i3->s.empty())
-                        i3->n = 0;
-                    else {
-
-                        //if (*(i3->s.rbegin())=='*') i3->s = i3->s.substr(0, i3->s.size()-1);
-                        i3->s += "(1)";
-                        i3->s = ReplaceAll(i3->s," ","");
-                        if (*i3->s.begin() == '+') i3->s = "0"+i3->s;
-                    //    cout<<"before: "<<i3->s<<"|"<<endl;
-                        calc_wrapper(i3->s,0);
-                    //    cout<<"after: "<<i3->s<<endl;
-                        long long num;
-                        sscanf(i3->s.data(),"%lld",&num);
-                        if (num<0) num+=common::prime;
-                        i3->n = num;
-                    }
-                }
-            }
-        }
-
-    }
-
-
     for(set<point_fast>::const_iterator itr=s_fast.begin();itr!=s_fast.end();++itr){
-//        vector<t_index> v;
-//        v.reserve(dimension);
-//        for (int i=0;i!=dimension;++i) v.push_back(itr->buf[i]);
         point_fast p = *itr;
         point_fast deg = p.degree(dimension);
 
-        for(unsigned int i=0;i!=ibps.size();++i) {
-            //point_fast p2=*itr;
-
+        for(unsigned int i=0;i!=IBPdegree.size();++i) {
             string sr1;
             vector<point> mr1;
-//cout<<"!"<<(sscc[i][0][0]);
-            apply(sscc[i],mm[i],p,sector,dimension,sr1,mr1,false,thread_number);
+            apply(sscc[i],mm[i],p,sector,dimension,sr1,mr1,false);
 
             if (!mr1.empty()) {
                 equation* pr(new equation());
                 eq_set(pr,sr1,mr1);
-
-
                 r.push_back(pr);
             }
 
             if (!common::all_ibps) {
                 if (over_fast(deg,IBPdegree[i])) break;
             }
-
         }
     }
 
-
-
-
-
     sort(r.begin(),r.end(),Smaller2);
-
-
 };
 
 // needed complexity level ob IBPs for the current integral complexity
@@ -1638,6 +1578,52 @@ void Laporta(unsigned short thread_number,unsigned short ssector_number) {
         return;
     }
 
+    // ----------------------          ibp (without indices) preparation start
+
+
+    point_fast p_fast(Corner);
+    SECTOR sector_fast = p_fast.sector_fast(n);
+
+
+    vector<pair<string,vector<vector<t_index> > > > ibps= common::ibps.find(common::global_pn)->second;
+
+    //sort ibps in a high point
+    ibpcompare.s = sector_fast;
+    sort(ibps.begin(),ibps.end(),ibpcompare);
+
+    vector<point_fast > IBPdegree;
+    vector<vector<vector<COEFF> > > sscc;
+    vector<vector<point_fast > > mm;
+
+    for(vector<pair<string,vector<vector<t_index> > > > ::iterator vitr=ibps.begin();vitr!=ibps.end();++vitr) {
+        // we fill IBPdegree, sscc and mm based of ibps
+
+        point_fast p;
+        vector<t_index> ah = apply_find_highest(vitr->second,sector_fast);
+        SECTOR bit = 1<< (n-1);
+        for (unsigned int i=0;i<n;++i,bit>>=1)
+            if (sector_fast & bit)
+                p.buf[i] = max(ah[i],(char)0);
+            else
+                p.buf[i] = max(-ah[i],0);
+
+        IBPdegree.push_back(p);
+
+        string& s=vitr->first;
+        vector<point_fast > m;
+        for(vector<vector<t_index> >::iterator itr = vitr->second.begin(); itr!=vitr->second.end(); ++itr) {
+            point_fast p = *itr;
+            m.push_back(p);
+        }
+        // now splitting the string coeff into a vector of strings
+        vector<vector<COEFF> > scc = split_coeffs(s); // with individual coeffs at a[i]
+
+        sscc.push_back(scc);
+        mm.push_back(m);
+    }
+    // ----------------------          ibp (without indices) preparation done
+
+
     int max_sum=(*levels.rbegin())[0]+(*levels.rbegin())[1];
     set<vector<unsigned int> >::const_iterator itr=levels.begin();
     for (int current_sum=2;
@@ -1693,7 +1679,7 @@ void Laporta(unsigned short thread_number,unsigned short ssector_number) {
 
             for (set<vector<unsigned int> >::const_iterator litr=current_levels.begin();litr!=current_levels.end();++litr)  {
                 vector<unsigned int> current_level=*litr;
-                generate_ibps(Corner,current_level[0],current_level[1],eqs,0); // thread_number was here, but currently we use one queue in Laporta
+                generate_ibps(Corner,current_level[0],current_level[1],eqs,IBPdegree,sscc,mm); // thread_number was here, but currently we use one queue in Laporta
             }
 
             int print_counter = 0;

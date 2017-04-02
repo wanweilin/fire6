@@ -45,7 +45,7 @@ void watch_child(int* pipe_from_child,int* pipe_to_child,int test_sector,int thr
 
         void add_to(string& s1,vector<point>& m1,const string& s2,const vector<point> m2,const COEFF& coeff,bool skip_last=false);
 
-        void apply(const vector<vector<COEFF> >& cc,const vector<point_fast>& m,point_fast,const SECTOR ssector,const unsigned int n, string& ss,vector<point>& mm,bool no_symmetries,unsigned short thread_number);
+        void apply(const vector<vector<COEFF> >& cc,const vector<point_fast>& m,point_fast,const SECTOR ssector,const unsigned int n, string& ss,vector<point>& mm,bool no_symmetries);
 
 
         point_fast lowest_in_sector_orbit_fast(point_fast p,unsigned int n,SECTOR s, vector<vector<vector<t_index> > >& sym);
@@ -65,7 +65,7 @@ void watch_child(int* pipe_from_child,int* pipe_to_child,int test_sector,int thr
 
 
         set<point_fast> level_points_fast(unsigned short dimension,point_fast s,const unsigned int pos,const unsigned int neg);
-        void generate_ibps(point&,const unsigned int,const unsigned int,vector<equation* >&,unsigned short thread_number);
+        void generate_ibps(point&,const unsigned int,const unsigned int,vector<equation* >&,vector<point_fast >& IBPdegree,vector<vector<vector<COEFF> > >& sscc,vector<vector<point_fast > >& mm);
         void mark_master_integrals(point&,const unsigned int,const unsigned int,set<point>& masters);
         vector<vector<unsigned int> > under_levels(const unsigned int, const unsigned int);
         vector<unsigned int> needed_level(const unsigned int, const unsigned int);
@@ -78,6 +78,8 @@ void watch_child(int* pipe_from_child,int* pipe_to_child,int test_sector,int thr
 
 
 	void clear_sector(unsigned short sn,set<point,indirect_more>* ivpl);
+
+
 
 
 

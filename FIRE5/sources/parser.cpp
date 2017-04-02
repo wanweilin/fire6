@@ -963,6 +963,12 @@ bool add_rules(const char* c, unsigned short sector) {
 
 
 
+
+
+
+
+
+
 // parser of start or sbases file
 bool add_problem(const unsigned short i,const char* cc,unsigned short sector) {
 
