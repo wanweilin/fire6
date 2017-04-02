@@ -310,9 +310,25 @@ void apply(const vector<vector<COEFF> >& cc,const vector<string>& sc,const vecto
 bool vector_smaller_in_sector(const vector<t_index>& lhs, const vector<t_index>& rhs,SECTOR s) {
     if (lhs==rhs) return false;
     t_index * ordering_now = common::orderings_fast+s*MAX_IND*MAX_IND;
-    vector<t_index> d1=degree(lhs);
-    vector<t_index> d2=degree(rhs);
+    //vector<t_index> d1=degree(lhs);
+    //vector<t_index> d2=degree(rhs);
+
     unsigned int n=lhs.size();
+
+    vector<t_index> d1;
+    vector<t_index> d2;
+    SECTOR bit = 1 << (n-1);
+    for (unsigned int i=0;i!=n;++i,bit>>=1) {
+        if (s & bit) {
+            d1.push_back(lhs[i]);
+            d2.push_back(rhs[i]);
+        } else {
+            d1.push_back(-lhs[i]);
+            d2.push_back(-rhs[i]);
+        }
+    }
+
+
     for (unsigned int i=0;i!=n;++i) {
         int pr=0;
         for (unsigned int j=0;j!=n;++j) {
@@ -339,19 +355,18 @@ vector<t_index>  apply_find_highest (const string& s,const vector<vector<t_index
 
     for(vector<vector<t_index> >::const_iterator read=mm.begin();read!=mm.end();++read) {
         const vector<t_index>& p=*read;
-        vector<t_index> new_v;
-        for(unsigned int i=0;i!=p.size();++i) new_v.push_back((v[i])+(p[i]));
 
         if (first) {
-            highest=new_v;
+            highest=p;
             first=false;
         }
-        else if (vector_smaller_in_sector(highest,new_v,sector)) highest=new_v;
+        else if (vector_smaller_in_sector(highest,p,sector)) highest=p;
 
 
     }
 
-
+    for(unsigned int i=0;i!=v.size();++i) //new_v.push_back((v[i])+(p[i]));
+            highest[i] += v[i];
     return highest;
 
 
