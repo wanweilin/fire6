@@ -40,7 +40,7 @@ void watch_child(int* pipe_from_child,int* pipe_to_child,int test_sector,int thr
 
 	void pass_back(int thread_number,const set<point,indirect_more> &,unsigned short sector = 0,unsigned int* virts_number=NULL,unsigned short fixed_database_sector = 0);
         void split(string&,vector<point>&,unsigned short sector_number,unsigned int* virts_number=NULL);
-        vector<t_index>  apply_find_highest (const string& s,const vector<vector<t_index> >& m,const vector<t_index>& vz,SECTOR sector);
+        vector<t_index>  apply_find_highest (const string& s,const vector<vector<t_index> >& m,SECTOR sector);
 
 
         void add_to(string& s1,vector<point>& m1,const string& s2,const vector<point> m2,const COEFF& coeff,bool skip_last=false);

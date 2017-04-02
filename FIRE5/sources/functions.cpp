@@ -310,8 +310,6 @@ void apply(const vector<vector<COEFF> >& cc,const vector<string>& sc,const vecto
 bool vector_smaller_in_sector(const vector<t_index>& lhs, const vector<t_index>& rhs,SECTOR s) {
     if (lhs==rhs) return false;
     t_index * ordering_now = common::orderings_fast+s*MAX_IND*MAX_IND;
-    //vector<t_index> d1=degree(lhs);
-    //vector<t_index> d2=degree(rhs);
 
     unsigned int n=lhs.size();
 
@@ -343,33 +341,20 @@ bool vector_smaller_in_sector(const vector<t_index>& lhs, const vector<t_index>&
 
 
 
-// find highest term in applied IBP (index substitution)
+// find highest term in applied IBP (index substitution) relative to current sector
 
-// apply_find_highest is always called with vector5 which is 5,-5 and others. Hence it is always applied in the current sector
-
-vector<t_index>  apply_find_highest (const string& s,const vector<vector<t_index> >& mm,const vector<t_index>& v,SECTOR sector) {
-
-
+vector<t_index>  apply_find_highest (const string& s,const vector<vector<t_index> >& mm,SECTOR sector) {
     bool first=true;
     vector<t_index> highest;
-
     for(vector<vector<t_index> >::const_iterator read=mm.begin();read!=mm.end();++read) {
         const vector<t_index>& p=*read;
-
         if (first) {
             highest=p;
             first=false;
         }
         else if (vector_smaller_in_sector(highest,p,sector)) highest=p;
-
-
     }
-
-    for(unsigned int i=0;i!=v.size();++i) //new_v.push_back((v[i])+(p[i]));
-            highest[i] += v[i];
     return highest;
-
-
 }
 
 // used to sort IBPs
@@ -692,9 +677,8 @@ point_fast lowest_in_sector_orbit_fast(point_fast p,unsigned int n,SECTOR s, vec
     return result;
 }
 
-// to compare ibps applied to a high vector according to Lee rules
+// to compare ibps applied in a sector according to Lee rules
 struct ibp_comparator {
-  vector<t_index> vector5;
   SECTOR s;
   bool operator() (pair<string,vector<vector<t_index> > > lhs,pair<string,vector<vector<t_index> > > rhs)
   {
@@ -702,7 +686,7 @@ struct ibp_comparator {
       const vector<vector<t_index> >& m1=rhs.second;
       const string& s2=lhs.first;
       const vector<vector<t_index> >& m2=lhs.second;
-      return(vector_smaller_in_sector(apply_find_highest(s1,m1,vector5,s),apply_find_highest(s2,m2,vector5,s),s));
+      return(vector_smaller_in_sector(apply_find_highest(s1,m1,s),apply_find_highest(s2,m2,s),s));
   }
 } ibpcompare;
 
@@ -747,31 +731,15 @@ void generate_ibps(point& p,const unsigned int pos,const unsigned int neg,vector
     }
 
 
-
     vector<pair<string,vector<vector<t_index> > > > ibps= common::ibps.find(common::global_pn)->second;
 
     //sort ibps in a high point
-    vector<t_index> vector5;
-    vector<t_index> Sector;
-    vector5.reserve(dimension);
-    Sector.reserve(dimension);
-    for (unsigned int i=0;i!=dimension;++i)
-        if (p_fast.buf[i]>0) {
-            vector5.push_back(5);
-            Sector.push_back(1);
-        }
-        else {
-            vector5.push_back(-5);
-            Sector.push_back(-1);
-        }
 
-    ibpcompare.vector5 = vector5;
     ibpcompare.s = sector;
     sort(ibps.begin(),ibps.end(),ibpcompare);
 
+    // creating a special vector that will let us omit some IBPs later
     vector<point_fast > IBPdegree;
-
-
 
     for(vector<pair<string,vector<vector<t_index> > > > ::iterator vitr=ibps.begin();vitr!=ibps.end();++vitr) {
         // this is another s, not the set of points ^:|
@@ -779,21 +747,13 @@ void generate_ibps(point& p,const unsigned int pos,const unsigned int neg,vector
         vector<vector<t_index> >& m=vitr->second;
 
         point_fast p;
-        vector<t_index> a5 = apply_find_highest(s,m,vector5,sector);
-        for (unsigned int i=0;i<dimension;++i)
-            p.buf[i] = max((a5[i]-vector5[i])*Sector[i] ,0);
-
-        //        max((v-v0)*s ,0) * s   +   min(s+1,1)  (this is 0 or 1)
-        //        s==1 ---->>>>         max(v-v0,0) + 1,  then we take degree and it is max(v-v0,0)
-        //        s==-1 --->>>>       max(-(v-v0),0) * -1, then we take degree and it is max(-(v-v0),0)
-        // the shift from a specified corner integral
-        //vector<t_index> sector_degree(const vector<t_index>& v,const vector<t_index>& v0,const vector<t_index>& s){
-        //    vector<t_index> result;
-        //    for (unsigned int i=0;i<v.size();++i) result.push_back((max((t_index)((v[i]-v0[i])*s[i]),(t_index)0)*s[i])+min((t_index)(s[i]+1),(t_index)1));
-        //    return(degree(result));
-        //}
-        //vector<t_index> v=sector_degree(apply_find_highest(s,m,vector5),vector5,Sector);
-        //point_fast p = v;
+        vector<t_index> ah = apply_find_highest(s,m,sector);
+        SECTOR bit = 1<< (dimension-1);
+        for (unsigned int i=0;i<dimension;++i,bit>>=1)
+            if (sector & bit)
+                p.buf[i] = max(ah[i],(char)0);
+            else
+                p.buf[i] = max(-ah[i],0);
 
         IBPdegree.push_back(p);
     }
