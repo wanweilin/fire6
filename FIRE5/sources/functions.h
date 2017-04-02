@@ -81,7 +81,8 @@ void watch_child(int* pipe_from_child,int* pipe_to_child,int test_sector,int thr
 
 
 
-
+    bool sort_pair_point_coeff_by_point(const pair<point,COEFF>& lhs, const pair<point,COEFF>& rhs);
+    
 
 
 #endif // FUNCTIONS_H_INCLUDED

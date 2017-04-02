@@ -63,6 +63,7 @@ vector<point> p_get_monoms(point,unsigned short fixed_database_sector = 0);
 
 
 bool Sort6(const pair<point,string>& lhs, const pair<point,string>& rhs);
+
 void calc_wrapper(string& s,unsigned short thread_number);// if null, not clearing
 void normalize(string& s,vector<point>& m,unsigned short thread_number);
 

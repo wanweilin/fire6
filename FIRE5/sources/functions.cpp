@@ -519,19 +519,11 @@ int write_symmetries(point& p_start,const unsigned int pos,const unsigned int ne
                 }
 
                 // now we will convert here to strings, but...
-                vector<pair<point,string> > mon;
+                vector<pair<point,COEFF> > mon;
                 mon.reserve(local_coeffs.size());
 
                 for (map<point_fast,COEFF>::iterator local_coeffs_itr=local_coeffs.begin();local_coeffs_itr!=local_coeffs.end();++local_coeffs_itr) {
-                    string ss;
-                    if (common::prime) {
-                        char buf[16];
-                        sprintf(buf,"%llu",local_coeffs_itr->second.n);
-                        ss = (string) buf;
-                    } else
-                    ss=local_coeffs_itr->second.s;
-
-                    if (ss!="0") {
+                    if ((common::prime && local_coeffs_itr->second.n) || ((!common::prime) && (local_coeffs_itr->second.s!="0") )) {
                         point new_p=point_reference_fast(local_coeffs_itr->first,n);
                         if (new_p==point()) continue;
                         if (new_p.s_number()==1) { // it can send to sector 1???
@@ -548,7 +540,7 @@ int write_symmetries(point& p_start,const unsigned int pos,const unsigned int ne
                             }
                         }
 
-                        mon.push_back(pair<point,string>(new_p,ss));
+                        mon.push_back(pair<point,COEFF>(new_p,local_coeffs_itr->second));
                         //cout<<new_p<<endl;
                     }
                 }
@@ -559,23 +551,42 @@ int write_symmetries(point& p_start,const unsigned int pos,const unsigned int ne
 
                 // product ready, now sorting, joining, evaluating
 
-                sort(mon.begin(),mon.end(),Sort6);
+                sort(mon.begin(),mon.end(),sort_pair_point_coeff_by_point);
 
                 string ss;
                 vector<point> mr1;
-                for(vector<pair<point,string> >::iterator read=mon.begin();read!=mon.end();++read) {
-                    ss+=read->second;
-                    vector<pair<point,string> >::iterator read2=read;
+                unsigned long long last_number;
+                for(vector<pair<point,COEFF> >::iterator read=mon.begin();read!=mon.end();++read) {
+                    if (common::prime)
+                        last_number = read->second.n;
+                    else
+                        ss+=read->second.s;
+                    vector<pair<point,COEFF> >::iterator read2=read;
                     read2++;
                     while ((read2!=mon.end()) && (read2->first==read->first)) {
-                        ss+="+("+read2->second+")";
+                        if (common::prime)
+                            last_number += read2->second.n;
+                        else
+                            ss+="+("+read2->second.s+")";
                         // won't work properly with symmetries + prime !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
                         read2++;
                     }
                     read2--;
                     read=read2;
-                    ss+="|";
-                    mr1.push_back(read->first);
+                    if (common::prime) {
+                        if (last_number) {
+                            char buf[16];
+                            sprintf(buf,"%llu",last_number);
+                            ss += (string) buf;
+                            ss+="|";
+                            mr1.push_back(read->first);
+                            last_number = 0;
+                        }
+                    }
+                    else {
+                        ss+="|";
+                        mr1.push_back(read->first);
+                    }
                 }
 
 
@@ -805,28 +816,19 @@ void mark_master_integrals(point& Corner,const unsigned int pos,const unsigned i
         // now taking lower orbit values
         map<unsigned short,vector<vector<vector<t_index> > > >::iterator f=common::symmetries.find(common::global_pn);
         if ((f!=common::symmetries.end()) && (f->second.size()>1)) {  //there are symmetries
-            //cout<<"!!!!!!!!!!!!!!!!!!!!!!!!!!"<<endl;
+
             vector<vector<vector<t_index> > >& sym=f->second;
 
             set<point_fast> p_refs_fast_new;
-
-
             // now taking only lowest in orbits
             for (set<point_fast>::iterator itr=p_refs_fast.begin();itr!=p_refs_fast.end();++itr) {
                 point_fast lowest = lowest_in_sector_orbit_fast(*itr,n, s, sym);
-                //point_fast lowest = point_fast(point_reference_fast(*itr,n));
                 p_refs_fast_new.insert(lowest);
-                //if (!(lowest==*itr)) {
-                //    cout<<"mapping "<<point(*itr,n,0,s)<<" to "<<point(lowest,n,0,s)<<" yes "<<point_reference_fast(lowest,n)<<endl;
-                //}
-
             }
 
             p_refs_fast = p_refs_fast_new;
 
         }
-
-        // !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!  masters should be a set of point_fast later
 
         for (set<point_fast>::iterator pitr=p_refs_fast.begin();pitr!=p_refs_fast.end();++pitr) {
             point p = point(*pitr,n,0,s);
@@ -943,7 +945,7 @@ void finish_sector(set<point> needed_lower_temp,set<unsigned short> set_needed_l
     cout<<" | ";
     print_memory(max_rss,1);
     cout<<endl;
-    //set_needed_lower_sector is not currently used, but it could be another entry !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+    //set_needed_lower_sector is not currently used, but it could be another entry
 
     if (common::cpath!="") {
         copy_database(test_sector,false);
@@ -1443,7 +1445,7 @@ void Laporta(unsigned short thread_number,unsigned short ssector_number) {
             sprintf(buf,"$USED_%d_%d",current_level[0],current_level[1]);
             size_t size;
 
-            levels.insert(current_level);  // for now we will be using all levels !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+            levels.insert(current_level);  // we will be using all levels, and it's ok
 
             if (common::keep_all) {
                 char* res=(char *)kcdbget(common::points[ssector_number],buf,strlen(buf),&size);
@@ -1814,7 +1816,7 @@ void clear_on_substitutions(int clev,int last_level) {
             if ((vsiz!=0) && (((unsigned short *)vbuf)[0]!=0)
             //&& (static_s.find(test)==static_s.end())
             && (((unsigned char *)vbuf)[2]<=2*visitor_last_level)) {
-                // !!!!!!!!!!!!! it's not really right, but we do not use it
+                // it's not really right, but we do not use it  (but I do not really remember how clearing on substitutions works)
 
                 return REMOVE;
             }
@@ -3755,4 +3757,10 @@ void process_mem_usage(bool silent)
 
     //   vm_usage     = vsize / 1024.0;
     //   resident_set = rss * page_size_kb;
+}
+
+
+bool sort_pair_point_coeff_by_point(const pair<point,COEFF>& lhs, const pair<point,COEFF>& rhs)
+{
+    return ((lhs.first))<((rhs.first));
 }
