@@ -1103,15 +1103,8 @@ bool add_problem(const unsigned short i,const char* cc,unsigned short sector) {
                         while(str_p[0]==' ') str_p=str_p.substr(1,str_p.size()-1);
                     }
 
-                    for (it=str.begin();it<str.end();it++) {
-                        if (*it=='/') {
-                            cout<<"division in coefficient !!!";
-                            throw 0;
-                        }
-                        if (*it=='[') *it='(';
-                        if (*it==']') *it=')';
-                    }
                     str = ReplaceAllVariables(str);
+                    // now it should be just the whole coefficient, that should be better parsed here
                     is[m-1]+=(str+"|");
                     im[m-1].push_back(v);
                 }
@@ -2231,70 +2224,33 @@ vector<COEFF> split_coeff(const string& s) {
     cc.push_back(c0);
     for (unsigned int i=0;i!=MAX_IND;++i) cc.push_back(c0);
     //string cc[MAX_IND+1];
-    const char* apos = s.data();
-    const char* apos0 = apos;
-    //cout<<temp_coeff<<endl;
-    while (*apos!='\0') {
-        string atemp_coeff = "";
-        string atemp_coeff0 = "";
-        while (*apos!='a') ++apos;
-        // let's find the coefficient before a
-        short brcounter = 0;
-        const char* apos1 = apos;
-        while (((brcounter>0) || ((*apos!='+') && (*apos!='-'))) && (apos!=apos0)) {
-            if (*apos=='(') --brcounter;
-            if (*apos==')') ++brcounter;
-            //cout<<*apos<<"@";
-            --apos;
-        } // we search back untill it is bracket-correct, and there is a plus or minus, either we reach the previous position
-
-        while (apos0!=apos) {
-           if (*apos0!=' ') atemp_coeff0 += *apos0;
-           ++apos0;
+    const char* pos = s.data();
+    cout<<s<<endl;
+    while ((*pos!='\0') && (*pos!='{')) ++pos; //}
+    if (*pos!='{') {cout<<"No opening bracket at coefficient start, perhaps old form of start file"<<endl; throw 1;}
+    ++pos;
+    while (true) { // a cycle to find all pairs in coeff - coefficient and number of a
+        while ((*pos!='\0') && (*pos!='{') && (*pos!='}')) ++pos; //{
+        if (*pos=='}') break; // closing bracket of all the list
+        if (*pos!='{') {cout<<"No opening bracket inside coefficient"; throw 1;} // for internal pair
+        ++pos;
+        string coeff = "";
+        while (*pos!=',') {
+            coeff+=*pos;
+            ++pos;
         }
-        cc[0].s = cc[0].s + atemp_coeff0;
-
-        //cout<<"THIS SHOULD HOLD D: "<<atemp_coeff0<<endl;
-
-        if (apos==apos1) atemp_coeff+='1'; //empty coefficient is 1
-
-        while (apos!=apos1) { // that's the coefficient at a
-           if (*apos!=' ') atemp_coeff += *apos;
-           ++apos;
-        }
-
-        ++apos; // passing a
-        ++apos; // passing opening bracket
-        int anum;
-        sscanf(apos,"%d",&anum);
-    //    cout<<anum<<endl;
-
-        while (*apos!=')') {
-            ++apos;
-        }
-
-        ++apos;
-        if (brcounter<0) {
-            atemp_coeff+='1';
-            while (brcounter<0) {
-                // need to find closing bracket after a()
-                if (*apos!=')') {
-                    cout<<"incorrect coefficient "<<endl;
-                    throw 1;
-                }
-                ++apos;
-                ++brcounter;
-                atemp_coeff+=')';
-            }
-            atemp_coeff+='*';
-        }
-
-        cc[anum].s = atemp_coeff;
-        while (*apos==' ') ++apos;
-        //cout<<atemp_coeff<<" | "<<anum<<endl;
-        apos0 = apos;
+        ++pos; //,
+        int n;
+        sscanf(pos,"%d",&n); //{
+        while (*pos!='}') ++pos;
+        COEFF c;
+        c.s = coeff;
+        cc[n] = c; // n is 0 means free coeff
+        ++pos; // passing closing bracket; //{
+        while ((*pos!=',') && (*pos!='}')) ++pos;
+        if (*pos==',') ++pos;
     }
-    //cout<<"free_part: "<<cc[0].s<<endl;
+
 
     if (common::prime) {
         // preparing numbers

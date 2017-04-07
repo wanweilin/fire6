@@ -1,4 +1,4 @@
-(*
+f(*
     Copyright (C) Alexander Smirnov.
     The program is free software; you can redistribute it and/or modify
     it under the terms of the GNU General Public License version 2 as
@@ -149,6 +149,7 @@ Parallel;
 TransformRules;j;jRules;xxx;
 SaveTables;LoadTables;SaveData;DumpSaveData;LoadData;
 IBPSector;
+ConvertStart;
 
 {ProblemNumber,ExampleDimension, SBasis0L, SBasis0D, SBasis0C, SBasisL, SBasisD,
           SBasisA, SBasisH, SBasisO, SBasisC, SBasisS, SBasisR,
@@ -1967,7 +1968,7 @@ TryIBP[xx_]:=Module[{temp,x,i,ssector,pn},
             For[k=1,k<=Length[SBasis0D[pn,i]],k++,
                 dd=temp+SBasis0D[pn,i][[k]];
                 If[SBasisR[pn,SSector[pn,dd]],Continue[]];
-                cc=Expand[SBasis0C[pn,i,SBasis0D[pn,i][[k]]] /. rules];
+                cc=Expand[OldCoeffForm[SBasis0C[pn,i,SBasis0D[pn,i][[k]]]] /. rules];
                 If[Not[cc===0],
                     tempelement=Append[tempelement,{pn,dd}];
                     tempCoeff[Last[tempelement]]=cc;
@@ -2421,7 +2422,7 @@ MakeRelation[n_,shift_]:=Module[{i,j,temp,Coe,p,pos,ssector},
                                           (*produces an IBP*)
     tempelement=Reap[
         (temp={shift[[1]],##+shift[[2]]};
-        Coe=Expand[SBasis0C[shift[[1]],n,##]/.AVRulesD[shift[[2]]]];
+        Coe=Expand[OldCoeffForm[SBasis0C[shift[[1]],n,##]]/.AVRulesD[shift[[2]]]];
         If[Not[Coe===0],EqCoeff[Sow[ObtainNN[temp]]]=MyToString[Coe,InputForm]];
         )&/@SBasis0D[shift[[1]],n];
     ][[2]];
@@ -3032,7 +3033,7 @@ Prepare[options___Rule]:=Module[{temp,temp2,j},
         temp = Pol2List[startinglist2[[j]]];
         SBasis0D[ProblemNumber,j] = temp;
         For[k = 1, k <= Length[SBasis0D[ProblemNumber,j]], k++,
-            SBasis0C[ProblemNumber,j, SBasis0D[ProblemNumber,j][[k]]] = tempCoeff[1,SBasis0D[ProblemNumber,j][[k]]];
+            SBasis0C[ProblemNumber,j, SBasis0D[ProblemNumber,j][[k]]] = NewCoeffForm[tempCoeff[1,SBasis0D[ProblemNumber,j][[k]]]];
         ]
     ]
 ]
@@ -3188,13 +3189,13 @@ FindOrdering[Sector_]:=Module[{temp,i,j,k},
         tempelement=SBasis0D[ProblemNumber,i];
         temp=MaxDegrees[tempelement,Sector];
         For[j=1,j<=Length[temp],j++,
-            If[Not[(SBasis0C[ProblemNumber,i,temp[[j]]]/.AVRules[SPoint[Sector]-temp[[j]]])===0],
+            If[Not[(OldCoeffForm[SBasis0C[ProblemNumber,i,temp[[j]]]]/.AVRules[SPoint[Sector]-temp[[j]]])===0],
                 Found=True;
                 degrees=(##+SPoint[Sector]-temp[[j]])&/@tempelement;
                 For[k=1,k<=Length[degrees],k++,
                     If[And[Not[InSectorOrLower[degrees[[k]],Sector]],
                         Not[SBasisR[ProblemNumber,SSector[ProblemNumber,degrees[[k]]]]],
-                        Not[Expand[(SBasis0C[ProblemNumber,i,tempelement[[k]]]/.AVRules[SPoint[Sector]-temp[[j]]])]===0]],
+                        Not[Expand[(OldCoeffForm[SBasis0C[ProblemNumber,i,tempelement[[k]]]]/.AVRules[SPoint[Sector]-temp[[j]]])]===0]],
                         Found=False;Break[]
                     ]
                 ];
@@ -3223,7 +3224,7 @@ TryInstant[Sector_]:=Module[{temp},
      SBasisH[0,Sector,1]=True;
      SBasisA[0,Sector,1]={Table[0,{Length[Sector]}]};
      If[Length[SBasisD[0,Sector,1]]!=Length[temp],Print["Something went wrong"];Print[Sector];Abort[]];
-     (SBasisC[0,Sector,1,##+TheOnlyShift]=SBasis0C[0,TheOnlyElement,##]/.ASRules[TheOnlyShift])&/@SBasis0D[0,TheOnlyElement];
+     (SBasisC[0,Sector,1,##+TheOnlyShift]=OldCoeffForm[SBasis0C[0,TheOnlyElement,##]]/.ASRules[TheOnlyShift])&/@SBasis0D[0,TheOnlyElement];
       Print["Saving one-element basis for ",Sector];
 ]
 
@@ -4060,6 +4061,41 @@ SymmetryGroup[symmetries_] := Module[{temp, temp2},
    ];
   temp
   ]
+
+  NewCoeffForm[x_] := Module[{temp, h},
+    If[Head[x]===List,Return[x]];
+    temp = Collect[x, a[_], h];
+    temp = ExpandAll[temp];
+    temp = If[Head[temp] === Plus, List @@ temp, {temp}];
+    temp = If[Head[##] === h, ##*a[0], ##] & /@ temp;
+    temp = {Cases[##, h[_]], Cases[##, a[_]]} & /@ temp;
+    temp = Apply[First, temp, {2}];
+    temp
+    ]
+  OldCoeffForm[x_] := Module[{temp},
+    If[Head[x] =!= List, Return[x]];
+    temp = {##[[1]], a[##[[2]]] /. a[0] -> 1} & /@ x;
+    Plus @@ Times @@@ temp
+  ]
+  ConvertStart[oldfile_, newfile_] := Module[{temp},
+    Clear[ProblemNumber, ExampleDimension, SBasis0L, SBasis0C,
+      SBasis0D, SBasisL, SBasisD, SBasisA, SBasisH, SBasisO, SBasisC,
+      SBasisS, SBasisR, SBasisRL, SBasisM, HPI, SBasisN];
+    Get[oldfile];
+    Print["Old file loaded"];
+    temp = DefinedFor[SBasis0C];
+    temp = {##, SBasis0C @@ ##} & /@ temp;
+    temp = {##[[1]], NewCoeffForm[##[[2]]]} & /@ temp;
+    Clear[SBasis0C];
+    temp = {SBasis0C @@ ##[[1]], ##[[2]]} & /@ temp;
+    Set @@@ temp;
+    Print["Convertion over"];
+    Put[Null, newfile];
+    Save[newfile, {ProblemNumber, ExampleDimension, SBasis0L, SBasis0C,
+      SBasis0D, SBasisL, SBasisD, SBasisA, SBasisH, SBasisO, SBasisC,
+      SBasisS, SBasisR, SBasisRL, SBasisM, HPI, SBasisN}];
+    Print["New file saved"];
+    ]
 
 
 
