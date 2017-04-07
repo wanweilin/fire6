@@ -2225,7 +2225,7 @@ vector<COEFF> split_coeff(const string& s) {
     for (unsigned int i=0;i!=MAX_IND;++i) cc.push_back(c0);
     //string cc[MAX_IND+1];
     const char* pos = s.data();
-    cout<<s<<endl;
+    //cout<<s<<endl;
     while ((*pos!='\0') && (*pos!='{')) ++pos; //}
     if (*pos!='{') {cout<<"No opening bracket at coefficient start, perhaps old form of start file"<<endl; throw 1;}
     ++pos;
