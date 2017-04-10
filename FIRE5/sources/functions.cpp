@@ -187,15 +187,19 @@ void subs2(string& str,const vector<t_index>& v) {
 
 }
 
+// sort pairs of points and coefficients using only points
+bool pair_point_COEFF_smaller(const pair<point,COEFF>& lhs, const pair<point,COEFF>& rhs)
+{
+    return ((lhs.first))<((rhs.first));
+}
+
 
 // applies an IBP (index substitution)
-void apply(const vector<vector<COEFF> >& cc,const vector<point_fast>& m,point_fast v,const SECTOR ssector_fast,unsigned int n,string& ss,vector<point>& mm,bool no_symmetries){
-
-//cout<<v.sector()<<endl;
+void apply(const vector<vector<COEFF> >& cc,const vector<point_fast>& m,point_fast v,const SECTOR ssector_fast,unsigned int n,vector<pair<point,COEFF> >& terms){
 
     //int n = ssector.size();
     //int pos=0;
-    vector<pair<point,string> > mon;
+    vector<pair<point,COEFF> > mon;
     mon.reserve(m.size());
     //SECTOR ssector_fast = sector_ fast(ssector);
 
@@ -205,11 +209,7 @@ void apply(const vector<vector<COEFF> >& cc,const vector<point_fast>& m,point_fa
     for(vector<point_fast >::const_iterator read=m.begin();read!=m.end();++read,++citr) {
         point_fast new_v = (*read) + v;
         SECTOR s1=new_v.sector_fast(n);
-        //int next=s.find("|",pos);
-        //string c=s.substr(pos,next-pos);
-        string c;// = *vitr;
 
-    //    pos=next+1;
         if ((s1!=ssector_fast) && (~(ssector_fast | (~s1)))) continue;
         //bitwise not to s1, or ssector_fast is full of 1 if sector_fast is over s1. now again bitwise not, and it should become 0 only if sector_fast is over s1
 
@@ -226,11 +226,12 @@ void apply(const vector<vector<COEFF> >& cc,const vector<point_fast>& m,point_fa
             }
             while (res<0) res+= common::prime;
             res %= common::prime;
-            if (res==0) c=""; else {
-                char buf[16];
-                sprintf(buf,"%lld",res);
-                c = buf;
+            if (res) {
+                COEFF c;
+                c.n = res;
+                mon.push_back(pair<point,COEFF>(new_p,c));
             }
+
         }
         else {
             string cfast = (*citr)[0].s; // the free coefficient;
@@ -247,55 +248,49 @@ void apply(const vector<vector<COEFF> >& cc,const vector<point_fast>& m,point_fa
                     cfast += ") ";
                 }
             }
-            c=cfast;
+            calc_wrapper(cfast,0);
+            if (cfast!="0") {
+                COEFF c;
+                c.s = cfast;
+                mon.push_back(pair<point,COEFF>(new_p,c));
+            }
         }
 
-        if (!c.empty()) {
-            //cout<<new_p<<": "<<c<<endl;
-            mon.push_back(pair<point,string>(new_p,c));
-        }
+
 
     }
 
 
 
-    sort(mon.begin(),mon.end(),Sort6);
+    sort(mon.begin(),mon.end(),pair_point_COEFF_smaller);
 
 
-
-
-
-    for(vector<pair<point,string> >::iterator read=mon.begin();read!=mon.end();++read) {
+    for(vector<pair<point,COEFF> >::iterator read=mon.begin();read!=mon.end();++read) {
         // there is already a check here for equal points due to symmetries
-        // but this should be recreated somehow when we stick to numbers in common::prime
-        ss+=read->second;
-        vector<pair<point,string> >::iterator read2=read;
+        COEFF c = read->second;
+
+        vector<pair<point,COEFF> >::iterator read2=read;
         read2++;
         while ((read2!=mon.end()) && (read2->first==read->first)) {
-
-            ss+="+("+read2->second+")";
+            if (common::prime) {
+                c.n+=read2->second.n;
+                c.n%=common::prime;
+            }
+            else
+                c.s+="+("+read2->second.s+")";
             read2++;
         }
         read2--;
         read=read2;
-        ss+="|";
-        mm.push_back(read->first);
+        terms.push_back(make_pair(read->first,c));
     }
 
+    // won't WORK WITH SYMMETRIES RIGHT NOW!!!!!!!!!!!
 
-//    string ss2 = ss;
-//cout<<ss<<endl;
-    if (!common::prime)
-    normalize(ss,mm,0);
+    // normalize should probably return here, but later, when it also uses pairs
 
-//cout<<ss<<endl;
-/*
-    if (strcmp(ss.data(),ss2.data())) {
-        cout<<ss<<endl;
-        cout<<ss2<<endl;
-        throw 1;
-    }
-*/
+    //if (!common::prime)
+    //normalize(ss,mm,0);
 
 
 }
@@ -363,8 +358,8 @@ bool Smaller2(const equation* lhs, const equation* rhs)
     int i1=lhs->length-1;
     int i2=rhs->length-1;
     while ((i1>0) && (i2>0)) {
-        point p1=lhs->vmonoms[i1];
-        point p2=rhs->vmonoms[i2];
+        point p1=lhs->terms[i1].first;
+        point p2=rhs->terms[i2].first;
         if ((p1)<(p2)) return true;
         if ((p2)<(p1)) return false;
         i2--;i1--;
@@ -717,13 +712,13 @@ void generate_ibps(point& p,const unsigned int pos,const unsigned int neg,vector
         point_fast deg = p.degree(dimension);
 
         for(unsigned int i=0;i!=IBPdegree.size();++i) {
-            string sr1;
-            vector<point> mr1;
-            apply(sscc[i],mm[i],p,sector,dimension,sr1,mr1,false);
+            vector<pair<point,COEFF> > terms;
 
-            if (!mr1.empty()) {
+            apply(sscc[i],mm[i],p,sector,dimension,terms);
+
+            if (!terms.empty()) {
                 equation* pr(new equation());
-                eq_set(pr,sr1,mr1);
+                eq_set(pr,terms);
                 r.push_back(pr);
             }
 
@@ -1527,9 +1522,9 @@ void Laporta(unsigned short thread_number,unsigned short ssector_number) {
 
                 equation* current=*itr2;
                 set<point,indirect_more> needed;
-                for(int l=0;l!=current->length;++l) {
-                    needed.insert(current->vmonoms[l]);
-                };
+                for (vector<pair<point,COEFF> >::iterator titr = current->terms.begin();titr!=current->terms.end();++titr) {
+                    needed.insert(titr->first);
+                }
                 bool has_high;
                 set<point,indirect_more> current_set=expressed_by(needed,masters,ssector_number,&has_high);
                 if (!(has_high)) {eq_free(current);continue;}

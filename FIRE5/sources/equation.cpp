@@ -24,13 +24,23 @@ equation::equation() {
 
 // get the vector and the coefficient string from the equation or set them pack
 void eq_get(const equation* eq,string& s,vector<point>& m) {
-    s=eq->coeff;
-    m=eq->vmonoms;
+    s="";
+    m.reserve(eq->length);
+    for (vector<pair<point,COEFF> >::const_iterator itr = eq->terms.begin();itr!=eq->terms.end();++itr) {
+        if (common::prime) {
+            char buf[20];
+            sprintf(buf,"%llu",itr->second.n);
+            s+=buf;
+        } else {
+            s+=itr->second.s;
+        }
+        s+="|";
+        m.push_back(itr->first);
+    }
 }
-void eq_set(equation* eq,const string& s,const vector<point>& m) {
-    eq->coeff=s;
-    eq->vmonoms=m;
-    eq->length=m.size();
+void eq_set(equation* eq,vector<pair<point,COEFF> > &terms) {
+    eq->terms = terms;
+    eq->length = terms.size();
 }
 
 //cleanup

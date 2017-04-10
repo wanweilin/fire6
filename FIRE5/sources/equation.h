@@ -42,10 +42,13 @@ class equation{
 
     equation();
 
+    vector<pair<point,COEFF> > terms;
+
     // the list of points in the equation
-    vector<point> vmonoms;
+    //vector<point> vmonoms;
     // all coefficients with separators
-    string coeff;
+    //vector<COEFF> coeffs;
+//    string coeff;
     // the size of the equation
     int length;
 };
@@ -53,7 +56,7 @@ class equation{
 // for function implementations see equation.cpp
 void eq_free(equation*);
 void eq_get(const equation*,string&,vector<point>&);
-void eq_set(equation*,const string&,const vector<point>&);
+void eq_set(equation*,vector<pair<point,COEFF> >&);
 
 
 bool p_is_empty(point,unsigned short fixed_database_sector = 0);
