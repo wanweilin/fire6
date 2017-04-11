@@ -41,6 +41,7 @@ class equation{
 
 
     equation();
+    equation(const vector<pair<point,COEFF> >&);
 
     vector<pair<point,COEFF> > terms;
 
@@ -54,9 +55,8 @@ class equation{
 };
 
 // for function implementations see equation.cpp
-void eq_free(equation*);
-void eq_get(const equation*,string&,vector<point>&);
-void eq_set(equation*,vector<pair<point,COEFF> >&);
+void eq_get(const equation&,string&,vector<point>&);
+
 
 
 bool p_is_empty(point,unsigned short fixed_database_sector = 0);

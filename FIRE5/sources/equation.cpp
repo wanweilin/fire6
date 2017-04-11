@@ -22,11 +22,17 @@ pthread_t equation::f_threads[MAX_THREADS];
 equation::equation() {
 }
 
+equation::equation(const vector<pair<point,COEFF> > &terms) {
+    this->terms = terms;
+    this->length = terms.size();
+}
+
+
 // get the vector and the coefficient string from the equation or set them pack
-void eq_get(const equation* eq,string& s,vector<point>& m) {
+void eq_get(const equation& eq,string& s,vector<point>& m) {
     s="";
-    m.reserve(eq->length);
-    for (vector<pair<point,COEFF> >::const_iterator itr = eq->terms.begin();itr!=eq->terms.end();++itr) {
+    m.reserve(eq.length);
+    for (vector<pair<point,COEFF> >::const_iterator itr = eq.terms.begin();itr!=eq.terms.end();++itr) {
         if (common::prime) {
             char buf[20];
             sprintf(buf,"%llu",itr->second.n);
@@ -38,15 +44,8 @@ void eq_get(const equation* eq,string& s,vector<point>& m) {
         m.push_back(itr->first);
     }
 }
-void eq_set(equation* eq,vector<pair<point,COEFF> > &terms) {
-    eq->terms = terms;
-    eq->length = terms.size();
-}
 
-//cleanup
-void eq_free(equation* eq) {
-    delete eq;
-}
+
 
 // get monoms from a point (Feynman integral). database access used
 vector<point> p_get_monoms(point p,unsigned short fixed_database_sector) {

@@ -353,13 +353,13 @@ vector<t_index>  apply_find_highest (const vector<vector<t_index> >& mm,SECTOR s
 }
 
 // used to sort IBPs
-bool Smaller2(const equation* lhs, const equation* rhs)
+bool Smaller2(const equation& lhs, const equation& rhs)
 {
-    int i1=lhs->length-1;
-    int i2=rhs->length-1;
+    int i1=lhs.length-1;
+    int i2=rhs.length-1;
     while ((i1>0) && (i2>0)) {
-        point p1=lhs->terms[i1].first;
-        point p2=rhs->terms[i2].first;
+        point p1=lhs.terms[i1].first;
+        point p2=rhs.terms[i2].first;
         if ((p1)<(p2)) return true;
         if ((p2)<(p1)) return false;
         i2--;i1--;
@@ -668,7 +668,7 @@ struct ibp_comparator {
 
 // generates IBPs with the given complexity level
 
-void generate_ibps(point& p,const unsigned int pos,const unsigned int neg,vector<equation* >& r,vector<point_fast >& IBPdegree,vector<vector<vector<COEFF> > >& sscc,vector<vector<point_fast > >& mm) {
+void generate_ibps(point& p,const unsigned int pos,const unsigned int neg,vector<equation>& r,vector<point_fast >& IBPdegree,vector<vector<vector<COEFF> > >& sscc,vector<vector<point_fast > >& mm) {
 
     unsigned short dimension = p.get_vector().size();
     point_fast p_fast(p);
@@ -717,8 +717,7 @@ void generate_ibps(point& p,const unsigned int pos,const unsigned int neg,vector
             apply(sscc[i],mm[i],p,sector,dimension,terms);
 
             if (!terms.empty()) {
-                equation* pr(new equation());
-                eq_set(pr,terms);
+                equation pr(terms);                
                 r.push_back(pr);
             }
 
@@ -1502,7 +1501,7 @@ void Laporta(unsigned short thread_number,unsigned short ssector_number) {
                 cout<<"Thread "<<thread_number<<", sector "<<ssector_number<<": wrote "<<symmetries<<" symmetries."<<endl;
             }
 
-            vector<equation* > eqs;
+            vector<equation> eqs;
 
             for (set<vector<unsigned int> >::const_iterator litr=current_levels.begin();litr!=current_levels.end();++litr)  {
                 vector<unsigned int> current_level=*litr;
@@ -1511,7 +1510,7 @@ void Laporta(unsigned short thread_number,unsigned short ssector_number) {
 
             int print_counter = 0;
 
-            for(vector<equation* >::iterator itr2=eqs.begin();itr2!=eqs.end();++itr2) {
+            for(vector<equation>::iterator itr2=eqs.begin();itr2!=eqs.end();++itr2) {
 
                 if (common::print_step!=0) {
                     ++print_counter;
@@ -1520,14 +1519,17 @@ void Laporta(unsigned short thread_number,unsigned short ssector_number) {
                     }
                 }
 
-                equation* current=*itr2;
+                equation& current=*itr2;
                 set<point,indirect_more> needed;
-                for (vector<pair<point,COEFF> >::iterator titr = current->terms.begin();titr!=current->terms.end();++titr) {
+                for (vector<pair<point,COEFF> >::iterator titr = current.terms.begin();titr!=current.terms.end();++titr) {
                     needed.insert(titr->first);
                 }
                 bool has_high;
                 set<point,indirect_more> current_set=expressed_by(needed,masters,ssector_number,&has_high);
-                if (!(has_high)) {eq_free(current);continue;}
+                if (!(has_high)) {
+                    //eq_free(current);
+                    continue;
+                }
                 //int thread_number,const set<point,indirect_more>& cur_set,unsigned short sector_number,unsigned int* virts_number,unsigned short fixed_database_sector
                 pass_back(0,current_set,ssector_number,&virts_number,ssector_number); // thread_number was here, but currently we use one queue in Laporta
                 string s;
@@ -1555,7 +1557,7 @@ void Laporta(unsigned short thread_number,unsigned short ssector_number) {
                     external<<"0},"<<endl;
                     point::print_g = false;
                 }
-                eq_free(current);
+                //eq_free(current);
 
 
 
