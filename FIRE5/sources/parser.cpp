@@ -843,117 +843,126 @@ bool add_rules(const char* c, unsigned short sector) {
 
 
 
-            vector<pair<point,string> > mon;
+            vector<pair<point,COEFF> > mon;
+
 
             if (str.find("{")<str.find("G")) { //"}"
-            str=str.substr(str.find("{")+1); //"}"
-        }
+                str=str.substr(str.find("{")+1); //"}"
+            }
 
-        while (str.find("G")!=string::npos) {
-            while ((str[0]==' ') || (str[0]=='{') || (str[0]=='}') || (str[0]==',')) str=str.substr(1);
-            found=str.find("G");
-            string current_coeff;
-            if (found==0) current_coeff="1"; else current_coeff=str.substr(0,found);
-            if (current_coeff.find(',')!=string::npos) current_coeff=current_coeff.substr(0,current_coeff.find(','));
-            current_coeff = ReplaceAllVariables(current_coeff);
+            while (str.find("G")!=string::npos) {   // here we build it just with strings
+                while ((str[0]==' ') || (str[0]=='{') || (str[0]=='}') || (str[0]==',')) str=str.substr(1);
+                found=str.find("G");
+                string current_coeff;
+                if (found==0) current_coeff="1"; else current_coeff=str.substr(0,found);
+                if (current_coeff.find(',')!=string::npos) current_coeff=current_coeff.substr(0,current_coeff.find(','));
+                current_coeff = ReplaceAllVariables(current_coeff);
+                COEFF current_COEFF;
+                current_COEFF.s = current_coeff;
 
+                str=str.substr(found+2);
+                move=s2i(str.data(),n2);
+                str=str.substr(move+2);
+                vector<t_index> v2;
+                move=s2v(str.data(),v2);
+                str=str.substr(move+2);
 
-            str=str.substr(found+2);
-            move=s2i(str.data(),n2);
-            str=str.substr(move+2);
-            vector<t_index> v2;
-            move=s2v(str.data(),v2);
-            str=str.substr(move+2);
-
-            // right-hand side
-            point::preferred.insert(v2);
-            point::preferred_fast.insert(point_fast(v2));
-
-            // reading is done, preferred is set, that's all we need for other sectors
-
-            if (sector == 0) {
-                point p2=point_reference(v2);
-                if (masters.find(p2)==masters.end()) {
-                    masters.insert(p2);
-                    cout<<"New master integral: "<<(p2)<<endl;
-                }
-                v2.insert(v2.begin(),1); // moving to front for sector_fast to work properly. sector1 will always one bit higher
-                //v2.push_back(1);
-
-                // special point in sector 1
+                // right-hand side
                 point::preferred.insert(v2);
                 point::preferred_fast.insert(point_fast(v2));
-                point p3=point_reference(v2);
-                vector<point>mr1;
-                mr1.push_back(p3);
-                mr1.push_back(p2);
-                string coeff="1|"+common::minus_one+"|";
-                open_database(common::points+p2.s_number(),common::msiz,p2.s_number(),false);
-                p_set(p2,coeff,mr1,254);  // the rule right-hand sides are absolutely needed
-                close_database(common::points+p2.s_number(),p2.s_number());
 
-                mon.push_back(pair<point,string> (p3,current_coeff));
+                // reading is done, preferred is set, that's all we need for other sectors
+
+                if (sector == 0) {
+                    point p2=point_reference(v2);
+                    if (masters.find(p2)==masters.end()) {
+                        masters.insert(p2);
+                        cout<<"New master integral: "<<(p2)<<endl;
+                    }
+                    v2.insert(v2.begin(),1); // moving to front for sector_fast to work properly. sector1 will always one bit higher
+                    //v2.push_back(1);
+
+                    // special point in sector 1
+                    point::preferred.insert(v2);
+                    point::preferred_fast.insert(point_fast(v2));
+                    point p3=point_reference(v2);
+                    COEFF one;
+                    COEFF minus_one;
+                    one.n = 1; one.s = "1"; minus_one.n = common::prime-1; minus_one.s = "-1";
+
+                    vector <pair<point,COEFF> > t;
+                    t.push_back(make_pair(p3,one));
+                    t.push_back(make_pair(p2,minus_one));
+                    open_database(common::points+p2.s_number(),common::msiz,p2.s_number(),false);
+                    p_set(p2,t,254);  // the rule right-hand sides are absolutely needed
+                    close_database(common::points+p2.s_number(),p2.s_number());
+
+                    mon.push_back(make_pair(p3,current_COEFF));
+                }
+
+
+
+
             }
 
+            if (sector==0) {
+
+                // no need to write entry for the rule for other sectors
+
+                sort(mon.begin(),mon.end(),pair_point_COEFF_smaller);
 
 
-
-        }
-
-        if (sector==0) {
-
-            // no need to write entry for the rule for other sectors
-
-            sort(mon.begin(),mon.end(),Sort6);
+                vector<pair<point,COEFF> > terms;
 
 
-            vector<point>mr1;
-            string coeff="";
-
-
-
-            for(vector<pair<point,string> >::iterator read=mon.begin();read!=mon.end();++read) {
-                string coeff2 = "";
-                coeff2+=read->second;
-                vector<pair<point,string> >::iterator read2=read;
-                read2++;
-                while ((read2!=mon.end()) && (read2->first==read->first)) {
-                    coeff2+="+("+read2->second+")";
+                for(vector<pair<point,COEFF> >::iterator read=mon.begin();read!=mon.end();++read) {
+                    string coeff2 = "";
+                    coeff2+=read->second.s;
+                    vector<pair<point,COEFF> >::iterator read2=read;
                     read2++;
+                    while ((read2!=mon.end()) && (read2->first==read->first)) {
+                        coeff2+="+("+read2->second.s+")";
+                        read2++;
+                    }
+                    read2--;
+                    read=read2;
+                    if ((sector==0) && (!common::receive_from_child)) {
+                        coeff2.erase(std::remove(coeff2.begin(), coeff2.end(), ' '), coeff2.end());
+                        coeff2 = calc(coeff2.c_str(),0);
+                    }
+                    else calc_wrapper(coeff2,0);
+
+                    COEFF c;
+
+                    if (common::prime) {
+                        sscanf(coeff2.c_str(),"%llu",&c.n);
+                        while (n<0) c.n+=common::prime;
+                        c.n%=common::prime;
+                        if (c.n) terms.push_back(make_pair(read->first,c));
+                    }
+                    else if (!(coeff2=="0")) {
+                        c.s = coeff2;
+                        terms.push_back(make_pair(read->first,c));
+                    }
                 }
-                read2--;
-                read=read2;
-                if ((sector==0) && (!common::receive_from_child)) {
-                    coeff2.erase(std::remove(coeff2.begin(), coeff2.end(), ' '), coeff2.end());
-                    coeff2 = calc(coeff2.c_str(),0);
-                }
-                else calc_wrapper(coeff2,0);
-                if (common::prime) {
-                    coeff2 = mod(coeff2,common::prime);
-                }
-                if (!(coeff2=="0")) {
-                    coeff+=coeff2;
-                    coeff+="|";
-                    mr1.push_back(read->first);
-                }
+
+                COEFF minus_one;
+                minus_one.n = common::prime-1; minus_one.s = "-1";
+
+                terms.push_back(make_pair(p,minus_one));
+
+                open_database(common::points+p.s_number(),common::msiz,p.s_number(),false);
+                p_set(p,terms,254);  // the left rule side is not really needed... but should not hurt
+                close_database(common::points+p.s_number(),p.s_number());
             }
-            mr1.push_back(p);
-            coeff=coeff+common::minus_one+"|";
 
 
-            open_database(common::points+p.s_number(),common::msiz,p.s_number(),false);
-            p_set(p,coeff,mr1,254);  // the left rule side is not really needed... but should not hurt
-            close_database(common::points+p.s_number(),p.s_number());
+            str="";
+        } else {
+            str+=load_string;
+            if (str==string("Null\n")) str=string("");
         }
-
-
-        str="";
-    } else {str+=load_string;
-        if (str==string("Null\n")) str=string("");}
-
-
-
-    }
+    } // while
     if (sector == 0) cout<<"Loaded "<<rule_counter<<" rules."<<endl;
     fclose(file);
 
@@ -2249,6 +2258,7 @@ vector<COEFF> split_coeff(const string& s) {
         ++pos; // passing closing bracket; //{
         while ((*pos!=',') && (*pos!='}')) ++pos;
         if (*pos==',') ++pos;
+        //cout<<c.s<<endl;
     }
 
 

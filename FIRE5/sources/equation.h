@@ -55,20 +55,19 @@ class equation{
 };
 
 // for function implementations see equation.cpp
-void eq_get(const equation&,string&,vector<point>&);
 
-
+bool pair_point_COEFF_smaller(const pair<point,COEFF>& lhs, const pair<point,COEFF>& rhs);
 
 bool p_is_empty(point,unsigned short fixed_database_sector = 0);
-void p_get(point,string&,vector<point>&,unsigned short fixed_database_sector = 0);
-void p_set(point,const string&,const vector<point>&,unsigned char level,unsigned short fixed_database_sector = 0);  // we will be storing the level, we need it up to
+void p_get(point,vector<pair<point,COEFF> >& terms,unsigned short fixed_database_sector = 0);
+void p_set(point,const vector<pair<point,COEFF> >& terms,unsigned char level,unsigned short fixed_database_sector = 0);  // we will be storing the level, we need it up to
 vector<point> p_get_monoms(point,unsigned short fixed_database_sector = 0);
 
 
 bool Sort6(const pair<point,string>& lhs, const pair<point,string>& rhs);
 
 void calc_wrapper(string& s,unsigned short thread_number);// if null, not clearing
-void normalize(string& s,vector<point>& m,unsigned short thread_number);
+void normalize(vector<pair<point,COEFF> >&,unsigned short thread_number);
 
 point point_reference(const vector<t_index>& v);
 point point_reference_fast(const point_fast& v,unsigned int n);

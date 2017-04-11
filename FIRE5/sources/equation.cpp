@@ -28,23 +28,6 @@ equation::equation(const vector<pair<point,COEFF> > &terms) {
 }
 
 
-// get the vector and the coefficient string from the equation or set them pack
-void eq_get(const equation& eq,string& s,vector<point>& m) {
-    s="";
-    m.reserve(eq.length);
-    for (vector<pair<point,COEFF> >::const_iterator itr = eq.terms.begin();itr!=eq.terms.end();++itr) {
-        if (common::prime) {
-            char buf[20];
-            sprintf(buf,"%llu",itr->second.n);
-            s+=buf;
-        } else {
-            s+=itr->second.s;
-        }
-        s+="|";
-        m.push_back(itr->first);
-    }
-}
-
 
 
 // get monoms from a point (Feynman integral). database access used
@@ -111,7 +94,7 @@ bool p_is_empty(point p,unsigned short fixed_database_sector) {
 
 
 // get monoms and coefficients from a point (Feynman integral). database access used
-void p_get(point p,string& s,vector<point>& m,unsigned short fixed_database_sector) {
+void p_get(point p,vector<pair<point,COEFF> >& terms,unsigned short fixed_database_sector) {
 
     unsigned short dsector = (fixed_database_sector == 0) ? p.s_number() : fixed_database_sector;
 
@@ -122,22 +105,38 @@ void p_get(point p,string& s,vector<point>& m,unsigned short fixed_database_sect
             cerr<<p.s_number()<<p<<((string)kcdbemsg(common::points[dsector]))<<endl;
             throw 1;
         }
-        m.clear();s="";return;
+        terms.clear();return;
     }
     unsigned short len=((unsigned short *)res)[0];
 
-    if (len==0) {m.clear();s="";kcfree(res);return;} // empty point
+    if (len==0) {terms.clear();kcfree(res);return;} // empty point
 
-    m.reserve(len);
-    for (unsigned int i=0;i!=len;++i) {m.push_back(((point *)(res+3))[i]);}
-    char* buf=res+3+(len*sizeof(point));
-    s=(string)buf;
+    terms.reserve(len);
+    char* pos = res + 3 + len*sizeof(point);
+    //cout<<(string) pos<<endl;
+    for (unsigned int i=0;i!=len;++i) {
+        COEFF c;
+        if (common::prime) {
+            c.n = *(unsigned long long *)pos;
+            pos+=sizeof(unsigned long long);
+        } else {
+            char* end = pos;
+            while (*end!='|') ++end;
+            *end = '\0';
+            c.s = (string) pos;
+            pos = end;
+            ++pos;
+        }
+        terms.push_back(make_pair(((point *)(res+3))[i],c));
+        //cout<<"GETTING "<<c.s<<endl;
+    }
+
     kcfree(res);
-    if ((len!=0) && (p!=m.back())) {
+    if ((len!=0) && (p!=terms.back().first)) {
         cerr<<"p_get error"<<endl;
         cerr<<p<<endl;
-        cerr<<m.size()<<endl;
-        for(vector<point>::const_iterator itr=m.begin();itr!=m.end();++itr) {cerr<<*itr<<endl;}
+        cerr<<terms.size()<<endl;
+        for(vector<pair<point,COEFF> >::const_iterator itr=terms.begin();itr!=terms.end();++itr) {cerr<<itr->first<<endl;}
         throw 1;
     }
 
@@ -151,24 +150,48 @@ void p_get(point p,string& s,vector<point>& m,unsigned short fixed_database_sect
 
 
 // set monoms and coefficients for a point (Feynman integral). database access used
-void p_set(point p,const string& s,const vector<point>& m,unsigned char level,unsigned short fixed_database_sector) {
+void p_set(point p,const vector<pair<point,COEFF> >& terms,unsigned char level,unsigned short fixed_database_sector) {
     unsigned short dsector = (fixed_database_sector == 0) ? p.s_number() : fixed_database_sector;
 
-    char* buf=(char *)malloc(3+(m.size()*sizeof(point))+s.size()+1);
+    unsigned int string_size = 0;
+    if (common::prime)
+        string_size = terms.size()*sizeof(unsigned long long); // we will just put our number into the buffer
+    else
+        for (vector<pair<point,COEFF> >::const_iterator itr = terms.begin();itr!=terms.end();++itr ) string_size+= (itr->second.s.size() + 1);
+
+    char* buf=(char *)malloc(3+(terms.size()*sizeof(point))+string_size+1);
+
     unsigned int i=0;
-    ((unsigned short*)buf)[0]=m.size();
+    ((unsigned short*)buf)[0]=terms.size();
     ((unsigned char*)buf)[2]=level;
-    for(vector<point>::const_iterator itr=m.begin();itr!=m.end();++itr) {((point *)(buf+3))[i]=*itr;++i;}
-    if ((m.size()!=0) && (p!=m.back())) {
+
+    for(vector<pair<point,COEFF> >::const_iterator itr=terms.begin();itr!=terms.end();++itr) {((point *)(buf+3))[i]=itr->first;++i;}
+
+    if ((terms.size()!=0) && (p!=terms.back().first)) {
         cerr<<"p_set error"<<endl;
         cerr<<p<<endl;
-        cerr<<m.size()<<endl;
-        for(vector<point>::const_iterator itr=m.begin();itr!=m.end();++itr) {cerr<<*itr<<endl;}
+        cerr<<terms.size()<<endl;
+        for(vector<pair<point,COEFF> >::const_iterator itr=terms.begin();itr!=terms.end();++itr) {cerr<<itr->first<<endl;}
         throw 1;
     }
-    strncpy(buf+3+(m.size()*sizeof(point)),s.c_str(),s.size());
-    buf[3+m.size()*sizeof(point)+s.size()]='\0';
 
+    char* pos = buf +3+(terms.size()*sizeof(point)); // preparing a string of coeffs
+    for(vector<pair<point,COEFF> >::const_iterator itr=terms.begin();itr!=terms.end();++itr) {
+        if (common::prime) {
+            *(unsigned long long*)pos = itr->second.n;
+            pos+=sizeof(unsigned long long);
+        }
+        else {
+            strncpy(pos,itr->second.s.c_str(),itr->second.s.size());
+            pos += itr->second.s.size();
+            *pos = '|';
+            ++pos;
+        }
+    }
+
+    *pos='\0'; // do we really need it? we won't be interpreting the contents as a string any longer
+
+    //cout<<(string)(buf +3+(terms.size()*sizeof(point)))<<endl;
 
     KCCUR* cur=kcdbcursor(common::points[dsector]);
     bool found = kccurjumpkey(cur,(const char*)&p,sizeof(point));
@@ -182,18 +205,18 @@ void p_set(point p,const string& s,const vector<point>& m,unsigned char level,un
         len = ((unsigned short *)res)[0];
         old_level = ((unsigned char *)res)[2];  // third byte
 
-        if ((len==0) && (!m.empty())) {
+        if ((len==0) && (!terms.empty())) {
             common::entries_tot[p.s_number()]++;
             common::entries_eqs[p.s_number()]++;
             common::entries_max[p.s_number()] = max(common::entries_eqs[p.s_number()], common::entries_max[p.s_number()]);
         }
 
 
-        if ((len!=0) && (m.size()==0)) {
+        if ((len!=0) && (terms.size()==0)) {
             //this means that we have a rule in a lower sector and now it is being marked as needed
             //we should not change the table in this case... but only check the level it is needed up to
             if (level>old_level) {
-                ((unsigned char*)buf)[2]=level;
+                ((unsigned char*)buf)[2]=level;  // crazy thing !!!!!!!!!!!!! we did not really change the level in the database
                 if (!kccursetvalue(cur,res,sp,false)) {
                     cerr<<"Can't write (cursor value level update)"<<endl;
                     throw 1;
@@ -207,7 +230,7 @@ void p_set(point p,const string& s,const vector<point>& m,unsigned char level,un
 
         kcfree(res);
 
-        if ((old_level == 255) && (!m.empty())) {
+        if ((old_level == 255) && (!terms.empty())) {
             // the point was marked as a master, but now we have a table
             cout<<"SOMEHOW "<<p<<" IS NO LONGER A MASTER!!!"<<endl;
             old_level = 254;
@@ -217,7 +240,7 @@ void p_set(point p,const string& s,const vector<point>& m,unsigned char level,un
         if (level>new_level) new_level = level;
         ((unsigned char*)buf)[2]=new_level;
 
-        if (!kccursetvalue(cur,buf,3+m.size()*sizeof(point)+s.size(),false)) {
+        if (!kccursetvalue(cur,buf,3+terms.size()*sizeof(point)+string_size,false)) {
             cerr<<"Can't write (cursor value)"<<endl;
             throw 1;
         }
@@ -227,11 +250,11 @@ void p_set(point p,const string& s,const vector<point>& m,unsigned char level,un
 
     } else {
         common::entries[p.s_number()]++;
-        if (!kcdbset(common::points[dsector],(const char*)&p,sizeof(point),buf,3+m.size()*sizeof(point)+s.size())) {
+        if (!kcdbset(common::points[dsector],(const char*)&p,sizeof(point),buf,3+terms.size()*sizeof(point)+string_size)) {
             cerr<<"Can't write"<<endl;
             throw 1;
         }
-        if (!m.empty()) {
+        if (!terms.empty()) {
             common::entries_tot[p.s_number()]++;
             common::entries_eqs[p.s_number()]++;
             common::entries_max[p.s_number()] = max(common::entries_eqs[p.s_number()], common::entries_max[p.s_number()]);
@@ -280,12 +303,13 @@ bool Sort7(const vector<t_index>& lhs, const vector<t_index>& rhs)
 
 }
 
-
 // sort pairs of points and coefficients using only points
-bool Sort6(const pair<point,string>& lhs, const pair<point,string>& rhs)
+bool pair_point_COEFF_smaller(const pair<point,COEFF>& lhs, const pair<point,COEFF>& rhs)
 {
     return ((lhs.first))<((rhs.first));
 }
+
+
 
 
 bool point_fast_smaller_in_sector(point_fast pf1,point_fast pf2,unsigned int n,SECTOR s) {
@@ -411,35 +435,31 @@ point point_reference(const vector<t_index>& v) {
 * calls to fermat come from here
 */
 
-void normalize(string& s,vector<point>& m,unsigned short thread_number) {
-//cout<<s<<endl;
-    vector<pair<point,string> > mon;
-    mon.reserve(m.size());
+void normalize(vector<pair<point,COEFF> >& terms,unsigned short thread_number) {
+    vector<pair<point,COEFF> > mon;
+    mon.reserve(terms.size());
 
     if (common::send_to_parent) {
         char lbuf[10];
-        sprintf(lbuf,"%d\n",(int)m.size());
+        sprintf(lbuf,"%d\n",(int)terms.size());
         fputs(lbuf,common::child_stream_from_child);
         fflush(common::child_stream_from_child);
         char buf[49];
         buf[48]='\0';
         int submitted=0;
-        int pos=0;
-        vector<point>::iterator itr = m.begin();
-        while (itr != m.end()) {
-            int next=s.find("|",pos);
-            string ss=s.substr(pos,next-pos);
 
+        vector<pair<point,COEFF> >::iterator itr = terms.begin();
+        while (itr != terms.end()) {
             // we put the point
-            itr->safe_string(buf);
+            itr->first.safe_string(buf);
             fputs(buf,common::child_stream_from_child);
             // we put the coefficient
-            fputs(ss.c_str(),common::child_stream_from_child);
+            //cout<<itr->second.s<<endl;
+            fputs(itr->second.s.c_str(),common::child_stream_from_child);
             fputs("\n",common::child_stream_from_child);
             fflush(common::child_stream_from_child);
             submitted++;
             ++itr;
-            pos=next+1;
         }
 
         while (submitted!=0) {
@@ -451,9 +471,11 @@ void normalize(string& s,vector<point>& m,unsigned short thread_number) {
 
             bbuf[strlen(bbuf)-1]='\0';
             string ss = (bbuf+48);
-
             if (ss!="0") {
-                mon.push_back(pair<point,string>(point(bbuf),ss));
+                COEFF c;
+                c.s = ss;
+                //cout<<"result: "<<ss<<endl;
+                mon.push_back(pair<point,COEFF>(point(bbuf),c));
             }
             submitted--;
             free(bbuf);
@@ -462,20 +484,14 @@ void normalize(string& s,vector<point>& m,unsigned short thread_number) {
 
     } else {
 
-        string result;
-        vector<point> r_monoms;
-
         list<pair<int,pair<point,string> > > to_submit;
 
         int submitted=0;
-        int pos=0;
-        vector<point>::iterator itr = m.begin();
-        while (itr != m.end()) {
-            int next=s.find("|",pos);
-            string ss=s.substr(pos,next-pos);
-            to_submit.push_back(pair<int,pair<point,string> >(thread_number,pair<point,string>(*itr,ss)));
+
+        vector<pair<point,COEFF> >::iterator itr = terms.begin();
+        while (itr != terms.end()) {
+            to_submit.push_back(pair<int,pair<point,string> >(thread_number,pair<point,string>(itr->first,itr->second.s)));
             ++itr;
-            pos=next+1;
             submitted++;
         }
 
@@ -501,7 +517,9 @@ void normalize(string& s,vector<point>& m,unsigned short thread_number) {
             __sync_fetch_and_add_8(&common::thread_time,-1000000*(stop_timeA.tv_sec-start_timeA.tv_sec)-(stop_timeA.tv_usec-start_timeA.tv_usec));
 
             if (res.second!="0") {
-                mon.push_back(res);
+                COEFF c;
+                c.s = res.second;
+                mon.push_back(make_pair(res.first,c));
             }
             submitted--;
         }
@@ -509,24 +527,8 @@ void normalize(string& s,vector<point>& m,unsigned short thread_number) {
     }
 
 
-    sort(mon.begin(),mon.end(),Sort6);
-    string ss;
-    vector<point> mr1;
-//cout<<mon.size()<<endl;
-    for(vector<pair<point,string> >::iterator read=mon.begin();read!=mon.end();++read) {
-        if (common::prime) {
-            read->second = mod(read->second,common::prime);
-            if (read->second=="0") continue;
-        }
-        ss+=read->second;
-        ss+="|";
-        mr1.push_back(read->first);
-    }
-//cout<<endl<<"!"<<ss<<endl;
-
-    s=ss;
-    m=mr1;
-
+    sort(mon.begin(),mon.end(),pair_point_COEFF_smaller);
+    terms = mon;
 
 }
 
@@ -607,7 +609,9 @@ void* f_worker(void * par) {
         timeval start_time,stop_time;
         gettimeofday(&start_time,NULL);
         f_submit.second.erase(std::remove(f_submit.second.begin(), f_submit.second.end(), ' '), f_submit.second.end());
+        //cout<<f_submit.second<<endl;
         f_submit.second=calc(f_submit.second.c_str(),fnum);
+        //cout<<"!"<<f_submit.second<<endl;
         if ((f_submit.second.c_str()[0]=='0') && (f_submit.second.c_str()[1]=='/')) f_submit.second="0";
         gettimeofday(&stop_time,NULL);
 
