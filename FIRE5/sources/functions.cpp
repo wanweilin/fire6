@@ -327,11 +327,25 @@ vector<t_index>  apply_find_highest (const vector<vector<t_index> >& mm,SECTOR s
 // used to sort IBPs
 bool Smaller2(const equation& lhs, const equation& rhs)
 {
+    /*
+    vector<pair<point,COEFF> >::const_reverse_iterator itr1 = lhs.terms.rbegin();
+    vector<pair<point,COEFF> >::const_reverse_iterator itr2 = rhs.terms.rbegin();
+    while ((itr1!=lhs.terms.rend()) && (itr2!=rhs.terms.rend())) {
+        const point &p1=itr1->first;
+        const point &p2=itr2->first;
+        if ((p1)<(p2)) return true;
+        if ((p2)<(p1)) return false;
+        itr1++;itr2++;
+    }
+    if (itr1 == lhs.terms.rend()) return true;
+    return false;
+    */
+
     int i1=lhs.length-1;
     int i2=rhs.length-1;
     while ((i1>0) && (i2>0)) {
-        point p1=lhs.terms[i1].first;
-        point p2=rhs.terms[i2].first;
+        const point &p1=lhs.terms[i1].first;
+        const point &p2=rhs.terms[i2].first;
         if ((p1)<(p2)) return true;
         if ((p2)<(p1)) return false;
         i2--;i1--;
@@ -672,6 +686,7 @@ void generate_ibps(point& p,const unsigned int pos,const unsigned int neg,vector
 
     }
 
+    r.reserve(s_fast.size()*IBPdegree.size());
 
     for(set<point_fast>::const_iterator itr=s_fast.begin();itr!=s_fast.end();++itr){
         point_fast p = *itr;
@@ -3268,10 +3283,10 @@ set<point,indirect_more> expressed_by(const set<point,indirect_more>& in,const s
     if (has_high!=NULL) *has_high=false;
     set<point,indirect_more> tested;
 
-    set<point,indirect_more> to_test;
-    for(set<point,indirect_more>::const_iterator itr=in.begin();itr!=in.end();++itr) {
-        to_test.insert(*itr);
-    }
+    set<point,indirect_more> to_test = in;
+    //for(set<point,indirect_more>::const_iterator itr=in.begin();itr!=in.end();++itr) {
+    //    to_test.insert(*itr);
+    //}
     for(set<point,indirect_more>::iterator itr=to_test.begin();itr!=to_test.end();itr) {
 
         point p=*itr;
@@ -3394,6 +3409,7 @@ point apply_table(int thread_number,vector<pair<point,COEFF> >& terms,bool* chan
     int pos = 0;
 
     vector<pair<point,COEFF> > rterms;
+    rterms.reserve(terms.size());
 
     point *points=(point *)malloc(sizeof(point)*terms.size());
 
@@ -3477,7 +3493,7 @@ point apply_table(int thread_number,vector<pair<point,COEFF> >& terms,bool* chan
 
     if (!*changed) {return rterms[rterms.size()-1].first;}
 
-    if (!common::prime) normalize(rterms,thread_number); 
+    if (!common::prime) normalize(rterms,thread_number);
 
 
     if ((!common::save_external) && !rterms.empty() && (sector_number!=0) && ((*rterms.rbegin()).first.s_number()==sector_number)
