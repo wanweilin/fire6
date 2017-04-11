@@ -259,30 +259,8 @@ void apply(const vector<vector<COEFF> >& cc,const vector<point_fast>& m,point_fa
 
 
     sort(mon.begin(),mon.end(),pair_point_COEFF_smaller);
-    terms.reserve(mon.size());
 
-    for(vector<pair<point,COEFF> >::iterator read=mon.begin();read!=mon.end();++read) {
-        // there is already a check here for equal points due to symmetries
-        COEFF c = read->second;
-
-        vector<pair<point,COEFF> >::iterator read2=read;
-        read2++;
-        while ((read2!=mon.end()) && (read2->first==read->first)) {
-            if (common::prime) {
-                c.n+=read2->second.n;
-                c.n%=common::prime;
-            }
-            else
-                c.s+="+("+read2->second.s+")";
-            read2++;
-        }
-        read2--;
-        read=read2;
-        terms.push_back(make_pair(read->first,c));
-    }
-
-    // WITH SYMMETRIES RIGHT NOW....  check for nonzero!!!!!!!!!!!
-
+    terms = group_equal_in_sorted(mon);
 
     if (!common::prime) normalize(terms,0);
 
@@ -542,17 +520,10 @@ int write_symmetries(point& p_start,const unsigned int pos,const unsigned int ne
 
                 sort(mon.begin(),mon.end(),sort_pair_point_coeff_by_point);
 
-                //string ss;
-                //vector<point> mr1;
-
-                //create_ss_mr1_from_vector_of_points_and_coeffs(mon,ss,mr1);
-
-
-                // WE SHOULD BE JOINING EQUAL INSTEAD !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+                mon = group_equal_in_sorted(mon);
 
                 if (!common::prime) normalize(mon,0);
 
-                //cout<<ss<<endl;
 
                 if ((mon.empty()) || mon[mon.size()-1].first!=p) {
                     continue;
@@ -1118,7 +1089,7 @@ void Laporta(unsigned short thread_number,unsigned short ssector_number) {
                     }
                 }
                 if (satisfies) { //rule satisfies all conditions
-                    vector<pair<point,string> > mon;
+                    vector<pair<point,COEFF> > mon;
                     vector<pair<string,vector<pair<vector<t_index>, short> > > > terms=ritr->second;
                     mon.reserve(terms.size());
                     //int titrc=0;
@@ -1167,38 +1138,44 @@ void Laporta(unsigned short thread_number,unsigned short ssector_number) {
                                     throw 1;
                                 }
                             }
-                            mon.push_back(pair<point,string>(new_p,ss));
+                            if (common::prime) {
+                                COEFF c;
+                                long long num;
+                                sscanf(ss.c_str(),"%lld",&num);
+                                while (num<0) num+=common::prime;
+                                num%=common::prime;
+                                c.n = num;
+                                if (c.n) mon.push_back(make_pair(new_p,c));
+                            } else {
+                                COEFF c;
+                                c.s = ss;
+                                mon.push_back(make_pair(new_p,c));
+                            }
                         }
                     }
 
-                    mon.push_back(pair<point,string>(p,common::minus_one));
-                    //sort(mon.begin(),mon.end(),Sort6);  LBASES WON't WORK !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
-                    string ss;
-                    vector<point> mr1;
+                    COEFF minus_one;
+                    minus_one.s = "-1"; minus_one.n = common::prime - 1;
+                    mon.push_back(make_pair(p,minus_one));
+                    sort(mon.begin(),mon.end(),pair_point_COEFF_smaller);
 
-                    for(vector<pair<point,string> >::iterator read=mon.begin();read!=mon.end();++read) {
-                        ss+=read->second;
-                        ss+="|";
-                        mr1.push_back(read->first);
-                    }
-
-                    if ((mr1.empty()) || mr1[mr1.size()-1]!=p) {
+                    if ((mon.empty()) || mon[mon.size()-1].first!=p) {
                         cout<<"LBasis ordering error: "<<p<<" -> "<<endl;
-                        for(vector<point>::iterator it=mr1.begin();it!=mr1.end();++it)
-                        cout<<*it<<", "<< endl;
+                        for(vector<pair<point,COEFF> >::iterator it=mon.begin();it!=mon.end();++it)
+                        cout<<it->first<<", "<< endl;
                         throw 1;
                     }
                     made_table=true;
-                    //p_set(p,ss,mr1,2*sector_level);
-                    // LBASES WON't WORK !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
-                    for (int j=0;j!=mr1.size();++j) {
-                        point new_p=mr1[j];
-                        if (p.s_number()!=mr1[j].s_number()) {
-                            set_needed_lower.insert(mr1[j]);
-                            set_needed_lower_sector.insert(mr1[j].s_number());
+                    p_set(p,mon,2*sector_level);
+
+                    for (int j=0;j!=mon.size();++j) {
+                        point new_p=mon[j].first;
+                        if (p.s_number()!=mon[j].first.s_number()) {
+                            set_needed_lower.insert(mon[j].first);
+                            set_needed_lower_sector.insert(mon[j].first.s_number());
                         }
-                        if ((mr1[j]!=p) && (mr1[j].s_number()==ssector_number)) {
-                            ivpl.insert(ivpl_counter,mr1[j]);
+                        if ((mon[j].first!=p) && (mon[j].first.s_number()==ssector_number)) {
+                            ivpl.insert(ivpl_counter,mon[j].first);
                         }
                     }
                     break;
@@ -1312,13 +1289,8 @@ void Laporta(unsigned short thread_number,unsigned short ssector_number) {
 
             // product ready, now sorting, joining, evaluating
             sort(mon.begin(),mon.end(),sort_pair_point_coeff_by_point);
-            //string ss;
-            //vector<point> mr1;
 
-            // WE SHOULD BE JOINING EQUAL INSTEAD !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
-
-            //create_ss_mr1_from_vector_of_points_and_coeffs(mon,ss,mr1);
-
+            mon = group_equal_in_sorted(mon);;
 
             if ((mon.empty()) || mon[mon.size()-1].first!=p) {
                 cout<<"LSymmetry ordering error: "<<p<<" -> "<<endl;
@@ -3505,8 +3477,7 @@ point apply_table(int thread_number,vector<pair<point,COEFF> >& terms,bool* chan
 
     if (!*changed) {return rterms[rterms.size()-1].first;}
 
-    //cout<<"NORMALIZE"<<endl;
-    if (!common::prime) normalize(rterms,thread_number); // perhaps a version of normalize that works with prime and kills zeros !!!!!!!!!!!!!!!
+    if (!common::prime) normalize(rterms,thread_number); 
 
 
     if ((!common::save_external) && !rterms.empty() && (sector_number!=0) && ((*rterms.rbegin()).first.s_number()==sector_number)
@@ -3680,38 +3651,32 @@ bool sort_pair_point_coeff_by_point(const pair<point,COEFF>& lhs, const pair<poi
     return ((lhs.first))<((rhs.first));
 }
 
-void create_ss_mr1_from_vector_of_points_and_coeffs(const vector<pair<point,COEFF> >&mon,string &ss,vector<point> &mr1) {
+vector<pair<point,COEFF> > group_equal_in_sorted(const vector<pair<point,COEFF> >& mon) {
+    vector<pair<point,COEFF> > terms;
+    terms.reserve(mon.size());
 
-    unsigned long long last_number;
     for(vector<pair<point,COEFF> >::const_iterator read=mon.begin();read!=mon.end();++read) {
-        if (common::prime)
-            last_number = read->second.n;
-        else
-            ss+=read->second.s;
+        // there is already a check here for equal points due to symmetries
+        COEFF c = read->second;
+
         vector<pair<point,COEFF> >::const_iterator read2=read;
         read2++;
         while ((read2!=mon.end()) && (read2->first==read->first)) {
-            if (common::prime)
-                last_number += read2->second.n;
+            if (common::prime) {
+                c.n+=read2->second.n;
+                c.n%=common::prime;
+            }
             else
-                ss+="+("+read2->second.s+")";
+                c.s+="+("+read2->second.s+")";
             read2++;
         }
         read2--;
         read=read2;
         if (common::prime) {
-            if (last_number) {
-                char buf[16];
-                sprintf(buf,"%llu",last_number);
-                ss += (string) buf;
-                ss+="|";
-                mr1.push_back(read->first);
-                last_number = 0;
-            }
-        }
-        else {
-            ss+="|";
-            mr1.push_back(read->first);
-        }
+            if (c.n) terms.push_back(make_pair(read->first,c));
+        } else
+            terms.push_back(make_pair(read->first,c));
     }
+    return terms;
+
 }

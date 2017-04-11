@@ -935,9 +935,11 @@ bool add_rules(const char* c, unsigned short sector) {
                     COEFF c;
 
                     if (common::prime) {
-                        sscanf(coeff2.c_str(),"%llu",&c.n);
-                        while (n<0) c.n+=common::prime;
-                        c.n%=common::prime;
+                        long long num;
+                        sscanf(coeff2.c_str(),"%lld",&num);
+                        while (num<0) num+=common::prime;
+                        num%=common::prime;
+                        c.n = num;
                         if (c.n) terms.push_back(make_pair(read->first,c));
                     }
                     else if (!(coeff2=="0")) {

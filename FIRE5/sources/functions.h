@@ -82,7 +82,7 @@ void watch_child(int* pipe_from_child,int* pipe_to_child,int test_sector,int thr
 
 
     bool sort_pair_point_coeff_by_point(const pair<point,COEFF>& lhs, const pair<point,COEFF>& rhs);
-    void create_ss_mr1_from_vector_of_points_and_coeffs(const vector<pair<point,COEFF> >&mon,string &ss,vector<point> &mr1);
+    vector<pair<point,COEFF> > group_equal_in_sorted(const vector<pair<point,COEFF> >& mon);
 
 
 #endif // FUNCTIONS_H_INCLUDED
