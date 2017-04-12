@@ -1571,14 +1571,14 @@ void Laporta(unsigned short thread_number,unsigned short ssector_number) {
                 //    needed.insert(titr->first);
                 //}
                 bool has_high;
-                expressed_by(needed,masters,ssector_number,&has_high);
+                set<point,indirect_more>::reverse_iterator ritr = expressed_by(needed,masters,ssector_number,&has_high);
                 if (!(has_high)) {
                     //eq_free(current);
                     delete current;
                     continue;
                 }
                 //int thread_number,const set<point,indirect_more>& cur_set,unsigned short sector_number,unsigned int* virts_number,unsigned short fixed_database_sector
-                pass_back(0,needed,ssector_number,&virts_number,ssector_number); // thread_number was here, but currently we use one queue in Laporta
+                pass_back(0,needed,ritr,ssector_number,&virts_number,ssector_number); // thread_number was here, but currently we use one queue in Laporta
                 bool changed=false;
 
                 vector<pair<point,COEFF> > terms;
@@ -1916,11 +1916,15 @@ void perform_substitution(unsigned short thread_number,unsigned short ssector_nu
 
 
     set<point> no;
-    if (common::keep_all) expressed_by(needed,no,ssector_number,NULL);  // if all entries are kept we have to pick the remaining
+    set<point,indirect_more>::reverse_iterator ritr;
+    if (common::keep_all) {
+        ritr = expressed_by(needed,no,ssector_number,NULL);  // if all entries are kept we have to pick the remaining
+    } else
+        ritr = needed.rbegin();
 
 
 
-    pass_back(0,needed,0,NULL,ssector_number);
+    pass_back(0,needed,ritr,0,NULL,ssector_number);
 
     // clearing here
     gettimeofday(&stop_timeP,NULL);
@@ -3349,8 +3353,8 @@ void Evaluate() {
 
 
 // the whole list of integrals "recursevly" obtained by table forward pass from a given integral
-void expressed_by(set<point,indirect_more>& to_test,const set<point>& no, unsigned short sector,bool* has_high,bool fixed_sector) {
-
+set<point,indirect_more>::reverse_iterator expressed_by(set<point,indirect_more>& to_test,const set<point>& no, unsigned short sector,bool* has_high,bool fixed_sector) {
+//returns a return iterator from where to start substitutions
 
 
     if (has_high!=NULL) *has_high=false;
@@ -3365,8 +3369,7 @@ void expressed_by(set<point,indirect_more>& to_test,const set<point>& no, unsign
         point p=*itr;
 
         if ((!fixed_sector) && ((p.s_number()!=sector) || (p.virt() && (has_high!=NULL)))) {
-            to_test.erase(itr,to_test.end());
-            break;
+            return set<point,indirect_more>::reverse_iterator(itr);
         }
 
 
@@ -3392,7 +3395,7 @@ void expressed_by(set<point,indirect_more>& to_test,const set<point>& no, unsign
         }
     }
 
-    //return to_test;
+    return to_test.rbegin();
 
 }
 
@@ -3591,10 +3594,10 @@ point apply_table(int thread_number,vector<pair<point,COEFF> >& terms,bool* chan
 /* this is a backward reduction stage, either for a single integral, or after the whole reduction
 * only substitutions are made but they have to be done from lowest integrals upwards
 */
-void pass_back(int thread_number,const set<point,indirect_more>& cur_set,unsigned short sector_number,unsigned int* virts_number,unsigned short fixed_database_sector) {
+void pass_back(int thread_number,const set<point,indirect_more>& cur_set,set<point,indirect_more>::const_reverse_iterator ritr, unsigned short sector_number,unsigned int* virts_number,unsigned short fixed_database_sector) {
 
 
-    for (set<point,indirect_more>::reverse_iterator itr=cur_set.rbegin();itr!=cur_set.rend();++itr) {
+    for (set<point,indirect_more>::reverse_iterator itr=ritr;itr!=cur_set.rend();++itr) {
         point p=*itr;
         if ((sector_number!=0) && ((p.s_number()<sector_number) || p.virt())) continue;
 
