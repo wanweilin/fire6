@@ -1800,9 +1800,9 @@ int parse_config(const char* filename,set<point,indirect_more>&points,string& ou
             if(bucket_value<=0) {cerr<<"No proper #bucket setting, exiting"<<endl;return 1;}
             if(common::threads_number<=0) {cerr<<"No proper #threads setting, exiting"<<endl;return 1;}
 
-            if (sector!=0) {
-                common::threads_number = 1; // only one thread inside
+            if (sector!=0) {                
                 common::f_number/=common::threads_number; // child has less workers
+                common::threads_number = 1; // only one thread inside
                 // however if sending parent, we are not even launching those workers
             }
 
