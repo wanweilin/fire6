@@ -79,16 +79,17 @@ int main(int argc, char *argv[])
         s2i(argv[6],fd);
         common::child_stream_to_child = fdopen(fd,"r");
 
+        if (parse_config((in+".config").c_str(),points,output,sector,false)) return -1;
+
+    } else {
+        thread_number = 0;
+        cout<<"Forcing no send to parent"<<endl;
+        if (parse_config((in+".config").c_str(),points,output,sector,true)) return -1;
+    }
 
 
 
 
-    } else
-    thread_number = 0;
-
-
-
-    if (parse_config((in+".config").c_str(),points,output,sector,false)) return -1;
 
 
 
