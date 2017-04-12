@@ -3353,38 +3353,33 @@ void Evaluate() {
 
 
 // the whole list of integrals "recursevly" obtained by table forward pass from a given integral
-set<point,indirect_more>::reverse_iterator expressed_by(set<point,indirect_more>& to_test,const set<point>& no, unsigned short sector,bool* has_high,bool fixed_sector) {
-//returns a return iterator from where to start substitutions
+set<point,indirect_more>::reverse_iterator expressed_by(set<point,indirect_more>& to_test,const set<point>& no, unsigned short sector,bool* has_high) {
+    //returns a return iterator from where to start substitutions
 
 
     if (has_high!=NULL) *has_high=false;
-    //set<point,indirect_more> tested;
 
-    //set<point,indirect_more> to_test = in;
-    //for(set<point,indirect_more>::const_iterator itr=in.begin();itr!=in.end();++itr) {
-    //    to_test.insert(*itr);
-    //}
     for(set<point,indirect_more>::iterator itr=to_test.begin();itr!=to_test.end();itr) {
 
         point p=*itr;
 
-        if ((!fixed_sector) && ((p.s_number()!=sector) || (p.virt() && (has_high!=NULL)))) {
+        if ((p.s_number()!=sector) || (p.virt() && (has_high!=NULL))) {
             return set<point,indirect_more>::reverse_iterator(itr);
         }
 
-
-        vector<point> monoms=p_get_monoms(p,sector); //in case of non-fixed-sector it does not change anything
+        vector<point> monoms=p_get_monoms(p,sector);
 
         if (!monoms.empty()) {
 
-            //tested.insert(p);
-
-            for (vector<point>::iterator mitr=monoms.begin();mitr!=monoms.end();++mitr) {
-                if ((*mitr)!=p) {
-                    if ((!fixed_sector) || ((p.s_number()==sector) && ((!p.virt()) || (has_high==NULL)))) {
+            vector<point>::iterator last = monoms.end();
+            last--;
+            for (vector<point>::iterator mitr=monoms.begin();mitr!=last;++mitr) {
+                // last is equal to p. not to check it all the time
+                //if ((*mitr)!=p) {
+                    if ((mitr->s_number()==sector) && ((!mitr->virt()) || (has_high==NULL))) {
                         to_test.insert(itr,(*mitr));
                     }
-                }
+                //}
             }
             ++itr;
         } else {
