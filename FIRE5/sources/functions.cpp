@@ -3642,7 +3642,9 @@ void split(vector<pair<point, COEFF> >& terms,unsigned short sector_number,unsig
         (*virts_number)++;
 
         vector<pair<point,COEFF> > ms; //small
+        ms.reserve(terms.size());
         vector<pair<point,COEFF> > mb; //big
+        mb.reserve(terms.size());
         vector<pair<point,COEFF> >::iterator itr2=terms.begin();
 
         while(itr2!=itr) {ms.push_back(*itr2);++itr2;}
