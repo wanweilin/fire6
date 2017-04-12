@@ -18,15 +18,6 @@ pthread_t equation::f_threads[MAX_THREADS];
 
 
 
-// empty constructor
-equation::equation() {
-}
-
-equation::equation(const vector<pair<point,COEFF> > &terms) {
-    this->terms = terms;
-    this->length = terms.size();
-}
-
 
 
 

@@ -45,7 +45,7 @@ void watch_child(int* pipe_from_child,int* pipe_to_child,int test_sector,int thr
 
         void add_to(vector<pair<point,COEFF> >& terms1,const vector<pair<point,COEFF> > terms2,const COEFF& coeff,bool skip_last=false);
 
-        void apply(const vector<vector<COEFF> >& cc,const vector<point_fast>& m,point_fast,const SECTOR ssector,const unsigned int n, vector<pair<point,COEFF> >& terms);
+        void apply(const vector<vector<COEFF> >& cc,const vector<point_fast>& m,point_fast,const SECTOR ssector,const unsigned int n,equation** equation);
 
 
         point_fast lowest_in_sector_orbit_fast(point_fast p,unsigned int n,SECTOR s, vector<vector<vector<t_index> > >& sym);

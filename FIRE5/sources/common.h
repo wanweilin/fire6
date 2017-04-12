@@ -54,6 +54,7 @@ struct COEFF {
 };
 
 
+
 using namespace std;
 
 enum t_compressor {

@@ -40,10 +40,26 @@ class equation{
 
 
 
-    equation();
-    equation(const vector<pair<point,COEFF> >&);
+    equation() {cout<<"no default construction for equation"<<endl; throw 1;}
+    equation(unsigned int n) {
+        this->length = 0; // not setting length
+        this->terms = (MONOM**)malloc(sizeof(MONOM*)*n);
+        this->data = new MONOM[n];
+        for (unsigned int i=0;i!=n;++i) terms[i] = data+i;
+        // only creating an array of pointers.
+        // length is not set because it's a capacity. Length has to be set later;
+    }
+    ~equation() {
+        //for(unsigned int i=0;i!=this->length;++i) delete this->terms[i];
+        delete [](this->data);
+        free(this->terms);
+    };
+    //equation(const vector<pair<point,COEFF> >&);
 
-    vector<pair<point,COEFF> > terms;
+
+    //vector<pair<point,COEFF> > terms;
+    MONOM** terms;
+    MONOM* data; // the actual terms. The terms members are initially pointing at data members;
 
     // the list of points in the equation
     //vector<point> vmonoms;
@@ -51,7 +67,7 @@ class equation{
     //vector<COEFF> coeffs;
 //    string coeff;
     // the size of the equation
-    int length;
+    unsigned int length;
 };
 
 // for function implementations see equation.cpp

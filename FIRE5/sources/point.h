@@ -135,6 +135,10 @@ class point_fast{
 bool over_fast(const point_fast,const point_fast);
 
 
+struct MONOM {
+    point p;
+    COEFF c;
+};
 
 
 #endif

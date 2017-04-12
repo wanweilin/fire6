@@ -188,15 +188,23 @@ void subs2(string& str,const vector<t_index>& v) {
 }
 
 
+// sort pairs of points and coefficients using only points
+bool MONOM_smaller(const MONOM* lhs, const MONOM* rhs)
+{
+    return (lhs->p)<(rhs->p);
+}
+
 
 // applies an IBP (index substitution)
-void apply(const vector<vector<COEFF> >& cc,const vector<point_fast>& m,point_fast v,const SECTOR ssector_fast,unsigned int n,vector<pair<point,COEFF> >& terms){
+void apply(const vector<vector<COEFF> >& cc,const vector<point_fast>& m,point_fast v,const SECTOR ssector_fast,unsigned int n,equation ** eq){
 
     //int n = ssector.size();
     //int pos=0;
-    vector<pair<point,COEFF> > mon;
-    mon.reserve(m.size());
+    //vector<pair<point,COEFF> > mon;
+    //mon.reserve(m.size());
     //SECTOR ssector_fast = sector_ fast(ssector);
+    *eq = new equation(m.size());
+    unsigned int length = 0;
 
     //vector<string>::const_iterator vitr = sc.begin();
     vector<vector<COEFF> >::const_iterator citr = cc.begin();
@@ -224,7 +232,10 @@ void apply(const vector<vector<COEFF> >& cc,const vector<point_fast>& m,point_fa
             if (res) {
                 COEFF c;
                 c.n = res;
-                mon.push_back(pair<point,COEFF>(new_p,c));
+                //(*eq)->terms[length] = new MONOM;
+                (*eq)->terms[length]->p = new_p;
+                (*eq)->terms[length]->c = c;
+                ++length;
             }
 
         }
@@ -247,8 +258,12 @@ void apply(const vector<vector<COEFF> >& cc,const vector<point_fast>& m,point_fa
             if (cfast!="0") {
                 COEFF c;
                 c.s = cfast;
+                //(*eq)->terms[length] = new MONOM;
+                (*eq)->terms[length]->p = new_p;
+                (*eq)->terms[length]->c = c;
+                ++length;
                 //cout<<cfast<<endl;
-                mon.push_back(pair<point,COEFF>(new_p,c));
+//                mon.push_back(pair<point,COEFF>(new_p,c));
             }
         }
 
@@ -256,13 +271,35 @@ void apply(const vector<vector<COEFF> >& cc,const vector<point_fast>& m,point_fa
 
     }
 
+    (*eq)->length = length;
+    sort((*eq)->terms,(*eq)->terms+length,MONOM_smaller);
 
+    unsigned int k = 0; // k is where we write to; i is where we read from;
+    for (unsigned int i = 0; i!= (*eq)->length;++i,++k) {
+        if (k!=i) (*eq)->terms[k] = (*eq)->terms[i]; // just changing the pointer to another portion of data
 
-    sort(mon.begin(),mon.end(),pair_point_COEFF_smaller);
-
-    terms = group_equal_in_sorted(mon);
-
-    if (!common::prime) normalize(terms,0);
+        while (((i+1)!=(*eq)->length) && ((*eq)->terms[i+1]->p == (*eq)->terms[k]->p)) {
+            // the next term is equal
+            if (common::prime) {
+                (*eq)->terms[k]->c.n += (*eq)->terms[i+1]->c.n;
+                (*eq)->terms[k]->c.n %= common::prime;
+                if ((*eq)->terms[k]->c.n == 0) {
+                    --k;
+                    break; // out of the internal cycle. we will anyway increase i and k
+                }
+            }
+            else {
+                (*eq)->terms[k]->c.s+="+("+(*eq)->terms[i+1]->c.s+")";
+                calc_wrapper((*eq)->terms[k]->c.s,0);
+                if ((*eq)->terms[k]->c.s == "0") {
+                    --k;
+                    break; // out of the internal cycle. we will anyway increase i and k
+                }
+            }
+            ++i;
+        }
+    }
+    (*eq)->length -= ((*eq)->length-k);
 
 
 }
@@ -344,8 +381,8 @@ bool Smaller2(const equation* lhs, const equation* rhs)
     int i1=lhs->length-1;
     int i2=rhs->length-1;
     while ((i1>0) && (i2>0)) {
-        const point &p1=lhs->terms[i1].first;
-        const point &p2=rhs->terms[i2].first;
+        const point &p1=lhs->terms[i1]->p;
+        const point &p2=rhs->terms[i2]->p;
         if ((p1)<(p2)) return true;
         if ((p2)<(p1)) return false;
         i2--;i1--;
@@ -704,10 +741,11 @@ unsigned int generate_ibps(point& p,const set<vector<unsigned int> > current_lev
         for(unsigned int i=0;i!=IBPdegree.size();++i) {
             vector<pair<point,COEFF> > terms;
 
-            apply(sscc[i],mm[i],p,sector,dimension,terms);
+            equation* pr = NULL;
+            // apply will call new
+            apply(sscc[i],mm[i],p,sector,dimension,&pr);
 
-            if (!terms.empty()) {
-                equation* pr = new equation(terms);
+            if (pr) {
                 (*r)[counter]=pr;
                 ++counter;
             }
@@ -1514,9 +1552,13 @@ void Laporta(unsigned short thread_number,unsigned short ssector_number) {
 
                 equation* current=eqs[eqs_counter];
                 set<point,indirect_more> needed;
-                for (vector<pair<point,COEFF> >::iterator titr = current->terms.begin();titr!=current->terms.end();++titr) {
-                    needed.insert(titr->first);
+                for(unsigned int i = 0; i!= current->length; ++i) {
+                    needed.insert(current->terms[i]->p);
                 }
+
+                //for (vector<pair<point,COEFF> >::iterator titr = current->terms.begin();titr!=current->terms.end();++titr) {
+                //    needed.insert(titr->first);
+                //}
                 bool has_high;
                 set<point,indirect_more> current_set=expressed_by(needed,masters,ssector_number,&has_high);
                 if (!(has_high)) {
@@ -1527,16 +1569,24 @@ void Laporta(unsigned short thread_number,unsigned short ssector_number) {
                 //int thread_number,const set<point,indirect_more>& cur_set,unsigned short sector_number,unsigned int* virts_number,unsigned short fixed_database_sector
                 pass_back(0,current_set,ssector_number,&virts_number,ssector_number); // thread_number was here, but currently we use one queue in Laporta
                 bool changed=false;
-                point after=apply_table(0,current->terms,&changed,ssector_number,NULL,&virts_number); // thread_number was here, but currently we use one queue in Laporta
+
+                vector<pair<point,COEFF> > terms;
+                terms.reserve(current->length);
+                for(unsigned int i = 0; i!= current->length; ++i) {
+                    terms.push_back(make_pair(current->terms[i]->p,current->terms[i]->c));
+                }
+
+
+                point after=apply_table(0,terms,&changed,ssector_number,NULL,&virts_number); // thread_number was here, but currently we use one queue in Laporta
                 if ((after!=point()) && (after.s_number()>=ssector_number) && (!after.virt())) {
 
-                    p_set(after,current->terms,2*sector_level);
+                    p_set(after,terms,2*sector_level);
                     //cout<<"MAKING TABLE "<<s<<endl;
                     //for (vector<point>::iterator vitr = m.begin();vitr!=m.end();++vitr) cout<<*vitr<<"|";
                     //cout<<endl<<endl;
                 } else if ((common::save_external) && (after!=point())) {
                     cout<<"External relation in sector "<<ssector_number<<endl;
-
+                    /*
                     point::print_g = true;
                     external<<"{";
                     for (vector<pair<point,COEFF> >::iterator vitr=current->terms.begin();vitr!=current->terms.end();++vitr) {
@@ -1546,6 +1596,7 @@ void Laporta(unsigned short thread_number,unsigned short ssector_number) {
                             external<<"{" << vitr->second.s << "," << vitr->first <<"}, ";
                     }
                     external<<"0},"<<endl;
+                    */
                     point::print_g = false;
                 }
 
@@ -1555,7 +1606,7 @@ void Laporta(unsigned short thread_number,unsigned short ssector_number) {
 
 
             } //equation cycle
-            delete eqs;
+            free(eqs);
 
             timeval stop_time;
             gettimeofday(&stop_time,NULL);
