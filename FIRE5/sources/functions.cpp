@@ -35,7 +35,7 @@ __uint64_t max_vsize=0;
 __uint64_t max_rss=0;
 
 
-
+map<point_fast,point> point_reference_fast_cache;
 
 // counts substitution points
 int64_t total_substituted=0;
@@ -216,8 +216,19 @@ void apply(const vector<vector<COEFF> >& cc,const vector<point_fast>& m,point_fa
         if ((s1!=ssector_fast) && (~(ssector_fast | (~s1)))) continue;
         //bitwise not to s1, or ssector_fast is full of 1 if sector_fast is over s1. now again bitwise not, and it should become 0 only if sector_fast is over s1
 
-
-        point new_p=point_reference_fast(new_v,n);
+        /*
+        point new_p;
+        map<point_fast,point>::iterator itr = point_reference_fast_cache.lower_bound(new_v);
+        if (itr != point_reference_fast_cache.end() && !(point_reference_fast_cache.key_comp()(new_v,itr->first))) {
+            // key already exists
+            new_p = itr->second;
+        } else {
+            // have to calculate and add to map
+            new_p = point_reference_fast(new_v,n);
+            point_reference_fast_cache.insert(itr,make_pair(new_v,new_p));
+        }
+        */
+        point new_p = point_reference_fast(new_v,n);
 
         if (new_p==point()) continue;
 
