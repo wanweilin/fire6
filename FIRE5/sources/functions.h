@@ -36,7 +36,7 @@ void watch_child(int* pipe_from_child,int* pipe_to_child,int test_sector,int thr
 
         point apply_table(int thread_number,vector<pair<point,COEFF> >& terms,bool* changed,unsigned short sector_number = 0,point* save=NULL,unsigned int* virts_number=NULL,unsigned short fixed_database_sector = 0) ;
 
-        set<point,indirect_more> expressed_by(const set<point,indirect_more> &, const set<point> & no, unsigned short sector_number,bool* has_high,bool fixed_sector = false);
+        void expressed_by(set<point,indirect_more> &, const set<point> & no, unsigned short sector_number,bool* has_high,bool fixed_sector = false);
 
 	void pass_back(int thread_number,const set<point,indirect_more> &,unsigned short sector = 0,unsigned int* virts_number=NULL,unsigned short fixed_database_sector = 0);
         void split(vector<pair<point,COEFF> >&,unsigned short sector_number,unsigned int* virts_number=NULL);

@@ -1571,14 +1571,14 @@ void Laporta(unsigned short thread_number,unsigned short ssector_number) {
                 //    needed.insert(titr->first);
                 //}
                 bool has_high;
-                set<point,indirect_more> current_set=expressed_by(needed,masters,ssector_number,&has_high);
+                expressed_by(needed,masters,ssector_number,&has_high);
                 if (!(has_high)) {
                     //eq_free(current);
                     delete current;
                     continue;
                 }
                 //int thread_number,const set<point,indirect_more>& cur_set,unsigned short sector_number,unsigned int* virts_number,unsigned short fixed_database_sector
-                pass_back(0,current_set,ssector_number,&virts_number,ssector_number); // thread_number was here, but currently we use one queue in Laporta
+                pass_back(0,needed,ssector_number,&virts_number,ssector_number); // thread_number was here, but currently we use one queue in Laporta
                 bool changed=false;
 
                 vector<pair<point,COEFF> > terms;
@@ -1916,7 +1916,7 @@ void perform_substitution(unsigned short thread_number,unsigned short ssector_nu
 
 
     set<point> no;
-    if (common::keep_all) needed=expressed_by(needed,no,ssector_number,NULL);  // if all entries are kept we have to pick the remaining
+    if (common::keep_all) expressed_by(needed,no,ssector_number,NULL);  // if all entries are kept we have to pick the remaining
 
 
 
@@ -3349,14 +3349,14 @@ void Evaluate() {
 
 
 // the whole list of integrals "recursevly" obtained by table forward pass from a given integral
-set<point,indirect_more> expressed_by(const set<point,indirect_more>& in,const set<point>& no, unsigned short sector,bool* has_high,bool fixed_sector) {
+void expressed_by(set<point,indirect_more>& to_test,const set<point>& no, unsigned short sector,bool* has_high,bool fixed_sector) {
 
 
 
     if (has_high!=NULL) *has_high=false;
-    set<point,indirect_more> tested;
+    //set<point,indirect_more> tested;
 
-    set<point,indirect_more> to_test = in;
+    //set<point,indirect_more> to_test = in;
     //for(set<point,indirect_more>::const_iterator itr=in.begin();itr!=in.end();++itr) {
     //    to_test.insert(*itr);
     //}
@@ -3364,14 +3364,17 @@ set<point,indirect_more> expressed_by(const set<point,indirect_more>& in,const s
 
         point p=*itr;
 
-        if ((!fixed_sector) && ((p.s_number()!=sector) || (p.virt() && (has_high!=NULL)))) break;
+        if ((!fixed_sector) && ((p.s_number()!=sector) || (p.virt() && (has_high!=NULL)))) {
+            to_test.erase(itr,to_test.end());
+            break;
+        }
 
 
         vector<point> monoms=p_get_monoms(p,sector); //in case of non-fixed-sector it does not change anything
 
         if (!monoms.empty()) {
 
-            tested.insert(p);
+            //tested.insert(p);
 
             for (vector<point>::iterator mitr=monoms.begin();mitr!=monoms.end();++mitr) {
                 if ((*mitr)!=p) {
@@ -3380,15 +3383,16 @@ set<point,indirect_more> expressed_by(const set<point,indirect_more>& in,const s
                     }
                 }
             }
+            ++itr;
         } else {
             if (no.find(p)==no.end()) {
                 if (has_high!=NULL) *has_high=true;
             }
+            to_test.erase(itr++);
         }
-        ++itr;
     }
 
-    return tested;
+    //return to_test;
 
 }
 
