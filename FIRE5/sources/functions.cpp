@@ -3557,85 +3557,59 @@ point __attribute__ ((noinline)) apply_table(vector<pair<point,COEFF> >& terms,b
     vector<pair<point,COEFF> > rterms;
     rterms.reserve(terms.size());
 
-    point *points=(point *)malloc(sizeof(point)*terms.size());
 
-    size_t j=0;
-    map<point,COEFF> coeffs;
-    for (vector<pair<point,COEFF> >::const_iterator itr=terms.begin();itr!=terms.end();++itr) {
+    for (vector<pair<point,COEFF> >::iterator itr=terms.begin();itr!=terms.end();++itr) {
         // building a list of points that need substitutions
 
         point p=itr->first;
 
-        if (((forward_mode) && ((p.s_number()<fixed_database_sector) || p.virt())) || (p.s_number()==1) || p_is_empty(p,fixed_database_sector) || ((save!=NULL) && p==*save)) {
-            // p_is_empty is a database call. I would prefer to avoid it
+        if (((forward_mode) && ((p.s_number()<fixed_database_sector) || p.virt())) || (p.s_number()==1) || ((save!=NULL) && p==*save)) {
             rterms.push_back(*itr);
-        }
-        else {
-            *changed=true;
-            points[j]=p;
-            ++j;
-            coeffs.insert(pair<point,COEFF>(p,itr->second));
-        }
+            itr->second.n = 0;
+            // marking already used coeffs
+        } 
     }
 
-/*
-    if (common::prime && fixed_database_sector) {
-        cout<<"!"<<endl;
-        KCSTR* keys = (KCSTR*) malloc(j*sizeof(KCSTR));
-        for (int64_t k=0;k!=j;++k) {
-            keys[k].buf = (char*)(points+k);
-            keys[k].size = sizeof(point);
-        }
-        KCREC* recs = (KCREC*) malloc(j*sizeof(KCREC));
-        int64_t got = kcdbgetbulk(common::points[fixed_database_sector],keys,j,recs,0);
-        if (got==-1) {
-            cout<<"Cannot read bulk, "<<endl;
-            throw 1;
-        }
-
-        map<point,int64_t> answer;
-
-        for (int64_t k=0;k!=j;++k) {
-            point p=points[k];
-
-        }
-        free(keys);
-        free(recs);
-    }
-*/
-    {
-
-        for (int64_t k=0;k!=j;++k) {
-
+    for (vector<pair<point,COEFF> >::const_iterator itr=terms.begin();itr!=terms.end();++itr) {
+        if (itr->second.n!=0) {
             vector<pair<point,COEFF> > terms2;
-            point p=points[k];
+            point p=itr->first;
             p_get(p,terms2,fixed_database_sector);
-
-            map<point,COEFF>::iterator coeffs_iterator=coeffs.find(p);
-            if (coeffs_iterator==coeffs.end()) {
-                cerr<<"Error in apply table"<<endl;
-            }
-
-            if (common::prime) {
-                unsigned long long num,denum;
-                num = coeffs_iterator->second.n;
-                denum = terms2.back().second.n;
-                num = common::prime - num;
-                denum = mul_inv(denum,common::prime);
-                num = (num*denum)%common::prime;
-                COEFF c;
-                c.n = num;
-                add_to(rterms,terms2,c,true);
-            }
+            if (terms2.empty()) {
+                terms2.push_back(*itr);
+                COEFF c; c.n=1; c.s ="1";
+                add_to(rterms,terms2,c,false);
+            } // have to add a monomial itself
             else {
-                COEFF c;
-                c.s = "-("+coeffs_iterator->second.s+")/("+terms2.back().second.s+")";
-                add_to(rterms,terms2,c,true);
+
+                *changed = true;
+
+                if (common::prime) {
+                    unsigned long long num,denum;
+                    num = itr->second.n;
+                    denum = terms2.back().second.n;
+                    num = common::prime - num;
+                    denum = mul_inv(denum,common::prime);
+                    num = (num*denum)%common::prime;
+                    COEFF c;
+                    c.n = num;
+                    add_to(rterms,terms2,c,true);
+                }
+                else {
+                    COEFF c;
+                    c.s = "-("+itr->second.s+")/("+terms2.back().second.s+")";
+                    add_to(rterms,terms2,c,true);
+                }
             }
         }
-
     }
-    free(points);
+    /*
+    for (vector<pair<point,COEFF> >::iterator itr=rterms.begin();itr!=rterms.end();++itr) {
+        cout<<itr->first<<": "<<itr->second.s<<endl;
+    }
+    cout<<"----------------"<<endl;
+    */
+    if (rterms.empty()) return point();
 
     if (!*changed) {return rterms[rterms.size()-1].first;}
 
