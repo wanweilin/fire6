@@ -3570,15 +3570,19 @@ point __attribute__ ((noinline)) apply_table(vector<pair<point,COEFF> >& terms,b
         }
     }
 
+    vector<pair<point,COEFF> > empty_terms;
+    empty_terms.reserve(terms.size());
+
     for (vector<pair<point,COEFF> >::const_iterator itr=terms.begin();itr!=terms.end();++itr) {
         if (((common::prime) && (itr->second.n!=0)) || ((!common::prime) && (itr->second.s!="0"))) {
             vector<pair<point,COEFF> > terms2;
             point p=itr->first;
             p_get(p,terms2,fixed_database_sector);
             if (terms2.empty()) {
-                terms2.push_back(*itr);
-                COEFF c; c.n=1; c.s ="1";
-                add_to(rterms,terms2,c,false);
+                empty_terms.push_back(*itr); // will be added later
+//                terms2.push_back(*itr);
+//                COEFF c; c.n=1; c.s ="1";
+//                add_to(rterms,terms2,c,false);
             } // have to add a monomial itself
             else {
 
@@ -3603,6 +3607,10 @@ point __attribute__ ((noinline)) apply_table(vector<pair<point,COEFF> >& terms,b
             }
         }
     }
+
+    COEFF c; c.n=1; c.s ="1";
+    add_to(rterms,empty_terms,c,false);
+
     /*
     for (vector<pair<point,COEFF> >::iterator itr=rterms.begin();itr!=rterms.end();++itr) {
         cout<<itr->first<<": "<<itr->second.s<<endl;
