@@ -3552,13 +3552,15 @@ point __attribute__ ((noinline)) apply_table(vector<pair<point,COEFF> >& terms,b
 
 
     *changed=false;
-    int pos = 0;
+
 
     vector<pair<point,COEFF> > rterms;
     rterms.reserve(terms.size());
 
+    vector<pair<point,COEFF> >* eqs = new vector<pair<point,COEFF> >[terms.size()];
+    unsigned int i = 0;
 
-    for (vector<pair<point,COEFF> >::iterator itr=terms.begin();itr!=terms.end();++itr) {
+    for (vector<pair<point,COEFF> >::iterator itr=terms.begin();itr!=terms.end();++itr,++i) {
         // building a list of points that need substitutions
 
         point p=itr->first;
@@ -3567,49 +3569,44 @@ point __attribute__ ((noinline)) apply_table(vector<pair<point,COEFF> >& terms,b
             rterms.push_back(*itr);
             if (common::prime) itr->second.n = 0; else itr->second.s ="0";
             // marking already used coeffs
-        }
-    }
-
-    vector<pair<point,COEFF> > empty_terms;
-    empty_terms.reserve(terms.size());
-
-    for (vector<pair<point,COEFF> >::const_iterator itr=terms.begin();itr!=terms.end();++itr) {
-        if (((common::prime) && (itr->second.n!=0)) || ((!common::prime) && (itr->second.s!="0"))) {
-            vector<pair<point,COEFF> > terms2;
-            point p=itr->first;
-            p_get(p,terms2,fixed_database_sector);
-            if (terms2.empty()) {
-                empty_terms.push_back(*itr); // will be added later
-//                terms2.push_back(*itr);
-//                COEFF c; c.n=1; c.s ="1";
-//                add_to(rterms,terms2,c,false);
-            } // have to add a monomial itself
-            else {
-
-                *changed = true;
-
-                if (common::prime) {
-                    unsigned long long num,denum;
-                    num = itr->second.n;
-                    denum = terms2.back().second.n;
-                    num = common::prime - num;
-                    denum = mul_inv(denum,common::prime);
-                    num = (num*denum)%common::prime;
-                    COEFF c;
-                    c.n = num;
-                    add_to(rterms,terms2,c,true);
-                }
-                else {
-                    COEFF c;
-                    c.s = "-("+itr->second.s+")/("+terms2.back().second.s+")";
-                    add_to(rterms,terms2,c,true);
-                }
+        } else {
+            p_get(p,eqs[i],fixed_database_sector);
+            if (eqs[i].empty()) {
+                rterms.push_back(*itr);
+                if (common::prime) itr->second.n = 0; else itr->second.s ="0";
             }
         }
     }
 
-    COEFF c; c.n=1; c.s ="1";
-    add_to(rterms,empty_terms,c,false);
+    i=0;
+    for (vector<pair<point,COEFF> >::const_iterator itr=terms.begin();itr!=terms.end();++itr,++i) {
+        if (((common::prime) && (itr->second.n!=0)) || ((!common::prime) && (itr->second.s!="0"))) {
+            vector<pair<point,COEFF> > &terms2 = eqs[i];
+            point p=itr->first;
+
+            *changed = true;
+
+            if (common::prime) {
+                unsigned long long num,denum;
+                num = itr->second.n;
+                denum = terms2.back().second.n;
+                num = common::prime - num;
+                denum = mul_inv(denum,common::prime);
+                num = (num*denum)%common::prime;
+                COEFF c;
+                c.n = num;
+                add_to(rterms,terms2,c,true);
+            }
+            else {
+                COEFF c;
+                c.s = "-("+itr->second.s+")/("+terms2.back().second.s+")";
+                add_to(rterms,terms2,c,true);
+            }
+
+        }
+    }
+
+    delete[] eqs;
 
     /*
     for (vector<pair<point,COEFF> >::iterator itr=rterms.begin();itr!=rterms.end();++itr) {
