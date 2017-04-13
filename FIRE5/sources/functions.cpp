@@ -3565,13 +3565,13 @@ point __attribute__ ((noinline)) apply_table(vector<pair<point,COEFF> >& terms,b
 
         if (((forward_mode) && ((p.s_number()<fixed_database_sector) || p.virt())) || (p.s_number()==1) || ((save!=NULL) && p==*save)) {
             rterms.push_back(*itr);
-            itr->second.n = 0;
+            if (common::prime) itr->second.n = 0; else itr->second.s ="0";
             // marking already used coeffs
-        } 
+        }
     }
 
     for (vector<pair<point,COEFF> >::const_iterator itr=terms.begin();itr!=terms.end();++itr) {
-        if (itr->second.n!=0) {
+        if (((common::prime) && (itr->second.n!=0)) || ((!common::prime) && (itr->second.s!="0"))) {
             vector<pair<point,COEFF> > terms2;
             point p=itr->first;
             p_get(p,terms2,fixed_database_sector);
@@ -3611,7 +3611,7 @@ point __attribute__ ((noinline)) apply_table(vector<pair<point,COEFF> >& terms,b
     */
     if (rterms.empty()) return point();
 
-    if (!*changed) {return rterms[rterms.size()-1].first;}
+    if (!*changed) {terms = rterms; return rterms[rterms.size()-1].first;}
 
     if (!common::prime) normalize(rterms,0);
 
