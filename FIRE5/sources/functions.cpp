@@ -1562,23 +1562,37 @@ void Laporta(unsigned short thread_number,unsigned short ssector_number) {
                 }
 
                 equation* current=eqs[eqs_counter];
-                set<point,indirect_more> needed;
+
+                /*  this part is still here for the reason the fermat mode needs to much memory with the new approach
+                    set<point,indirect_more> needed;
+                    for(unsigned int i = 0; i!= current->length; ++i) {
+                        needed.insert(current->terms[i]->p);
+                    }
+
+                    bool has_high;
+                    set<point,indirect_more>::reverse_iterator ritr = expressed_by(needed,masters,ssector_number,&has_high);
+
+                    if (!(has_high)) {
+                        delete current;
+                        continue;
+                    }
+                    pass_back(0,needed,ritr,true,&virts_number,ssector_number);
+                */
+
+                map<point,vector<pair<point,COEFF> >,indirect_more> to_test;
                 for(unsigned int i = 0; i!= current->length; ++i) {
-                    needed.insert(current->terms[i]->p);
+                    vector<pair<point,COEFF> > v;
+                    to_test.insert(make_pair(current->terms[i]->p,v));
                 }
 
-                //for (vector<pair<point,COEFF> >::iterator titr = current->terms.begin();titr!=current->terms.end();++titr) {
-                //    needed.insert(titr->first);
-                //}
-                bool has_high;
-                set<point,indirect_more>::reverse_iterator ritr = expressed_by(needed,masters,ssector_number,&has_high);
-                if (!(has_high)) {
-                    //eq_free(current);
+                bool has_high = express_and_pass_back(to_test,masters,ssector_number,&virts_number);
+
+                if (!has_high) {
                     delete current;
                     continue;
                 }
-                //int thread_number,const set<point,indirect_more>& cur_set,unsigned short sector_number,unsigned int* virts_number,unsigned short fixed_database_sector
-                pass_back(0,needed,ritr,true,&virts_number,ssector_number); // thread_number was here, but currently we use one queue in Laporta
+
+
                 bool changed=false;
 
                 vector<pair<point,COEFF> > terms;
@@ -3351,6 +3365,63 @@ void Evaluate() {
 
 }
 
+bool express_and_pass_back(map<point,vector<pair<point,COEFF> >,indirect_more>& to_test,const set<point>& no, unsigned short sector,unsigned int* virts_number) {
+
+    bool forward_mode = true;
+    bool has_high = false;
+
+    map<point,vector<pair<point,COEFF> >,indirect_more>::reverse_iterator ritr = to_test.rbegin();
+
+    for(map<point,vector<pair<point,COEFF> >,indirect_more>::iterator itr=to_test.begin();itr!=to_test.end();itr) {
+
+        point p=itr->first;
+
+        if ((p.s_number()!=sector) || (p.virt() && forward_mode)) {
+            ritr = map<point,vector<pair<point,COEFF> >,indirect_more>::reverse_iterator(itr);
+            break;
+        }
+
+        p_get(p,itr->second,sector);
+
+        if (!itr->second.empty()) {
+
+            vector<pair<point,COEFF> >::iterator last = itr->second.end();
+            last--;
+            for (vector<pair<point,COEFF> >::iterator mitr=itr->second.begin();mitr!=last;++mitr) {
+                // last is equal to p. not to check it all the time
+                if ((mitr->first.s_number()==sector) && ((!mitr->first.virt()) || (!forward_mode))) {
+                    vector<pair<point,COEFF> > v;
+                    to_test.insert(itr,make_pair(mitr->first,v)); // next come with empty table yet
+                }
+            }
+            ++itr;
+        } else {
+            if (no.find(p)==no.end()) {
+                has_high=true;
+            }
+            // it's been an empty table, but we don't change anything, it will be skipped on the back pass
+            to_test.erase(itr++);
+        }
+    }
+
+    if (!has_high) return false;
+    //pass_back
+
+    for (map<point,vector<pair<point,COEFF> >,indirect_more>::reverse_iterator itr=ritr;itr!=to_test.rend();++itr) {
+        point p=itr->first;
+
+        vector<pair<point,COEFF> >& terms = itr->second;
+
+        if (!terms.empty()) {
+            bool changed=false;
+            apply_table(terms,&changed,forward_mode,&p,virts_number,sector);
+            if (changed) p_set(p,terms,0,sector); // 0 means keep old value since we take max
+        }
+    }
+
+    return true;
+}
+
 
 // the whole list of integrals "recursevly" obtained by table forward pass from a given integral
 set<point,indirect_more>::reverse_iterator expressed_by(set<point,indirect_more>& to_test,const set<point>& no, unsigned short sector,bool* has_high) {
@@ -3477,7 +3548,7 @@ void add_to(vector<pair<point,COEFF> >& terms1,const vector<pair<point,COEFF> > 
 
 
 // this is a substitution of lower table values into a given table expression
-point apply_table(vector<pair<point,COEFF> >& terms,bool* changed,bool forward_mode,point* save,unsigned int* virts_number,unsigned short fixed_database_sector) {
+point __attribute__ ((noinline)) apply_table(vector<pair<point,COEFF> >& terms,bool* changed,bool forward_mode,point* save,unsigned int* virts_number,unsigned short fixed_database_sector) {
 
 
     *changed=false;
@@ -3590,7 +3661,6 @@ point apply_table(vector<pair<point,COEFF> >& terms,bool* changed,bool forward_m
 * only substitutions are made but they have to be done from lowest integrals upwards
 */
 void pass_back(int thread_number,const set<point,indirect_more>& cur_set,set<point,indirect_more>::const_reverse_iterator ritr, bool forward_mode,unsigned int* virts_number,unsigned short fixed_database_sector) {
-
 
     for (set<point,indirect_more>::reverse_iterator itr=ritr;itr!=cur_set.rend();++itr) {
         point p=*itr;
