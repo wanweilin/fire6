@@ -226,14 +226,20 @@ const char* visitemptyset(const char* kbuf, size_t ksiz, size_t *sp, void* opq) 
 // set monoms and coefficients for a point (Feynman integral). database access used
 
 void p_set(point p,const vector<pair<point,COEFF> >& terms,unsigned char level,unsigned short fixed_database_sector) {
+    unsigned int n = terms.size();
+    p_set(p,n,terms.begin(),terms.end(),level,fixed_database_sector);
+}
+
+
+void p_set(point p,unsigned int n,vector<pair<point,COEFF> >::const_iterator termsB,vector<pair<point,COEFF> >::const_iterator termsE,unsigned char level,unsigned short fixed_database_sector) {
     unsigned short dsector = (fixed_database_sector == 0) ? p.s_number() : fixed_database_sector;
 
-    unsigned int n = terms.size();
+
     unsigned int string_size = 0;
     if (common::prime)
         string_size = n*sizeof(unsigned long long); // we will just put our number into the buffer
     else
-        for (vector<pair<point,COEFF> >::const_iterator itr = terms.begin();itr!=terms.end();++itr ) string_size+= (itr->second.s.size() + 1);
+        for (vector<pair<point,COEFF> >::const_iterator itr = termsB;itr!=termsE;++itr ) string_size+= (itr->second.s.size() + 1);
 
     char* buf=(char *)malloc(5+n*sizeof(point)+string_size+1); // starting with 2 bytes for the size of buf itself
 
@@ -242,18 +248,25 @@ void p_set(point p,const vector<pair<point,COEFF> >& terms,unsigned char level,u
     ((unsigned short*)buf)[1]=n; // bytes 3 and 4
     ((unsigned char*)buf)[4]=level; // byte 5
 
-    for(vector<pair<point,COEFF> >::const_iterator itr=terms.begin();itr!=terms.end();++itr) {((point *)(buf+5))[i]=itr->first;++i;}
+    for(vector<pair<point,COEFF> >::const_iterator itr=termsB;itr!=termsE;++itr) {((point *)(buf+5))[i]=itr->first;++i;}
 
-    if ((n!=0) && (p!=terms.back().first)) {
-        cerr<<"p_set error"<<endl;
-        cerr<<p<<endl;
-        cerr<<n<<endl;
-        for(vector<pair<point,COEFF> >::const_iterator itr=terms.begin();itr!=terms.end();++itr) {cerr<<itr->first<<endl;}
-        throw 1;
+    //for(vector<pair<point,COEFF> >::const_iterator itr=termsB;itr!=termsE;++itr) {cout<<itr->first<<"|";}
+    //cout<<endl;
+
+    if (n) {
+        vector<pair<point,COEFF> >::const_iterator itr = termsE;
+        --itr;
+        if (p!=itr->first) {
+            cerr<<"p_set error"<<endl;
+            cerr<<p<<endl;
+            cerr<<n<<endl;
+            for(vector<pair<point,COEFF> >::const_iterator itr=termsB;itr!=termsE;++itr) {cerr<<itr->first<<endl;}
+            throw 1;
+        }
     }
 
     char* pos = buf +5+(n*sizeof(point)); // preparing a string of coeffs
-    for(vector<pair<point,COEFF> >::const_iterator itr=terms.begin();itr!=terms.end();++itr) {
+    for(vector<pair<point,COEFF> >::const_iterator itr=termsB;itr!=termsE;++itr) {
         if (common::prime) {
             *(unsigned long long*)pos = itr->second.n;
             pos+=sizeof(unsigned long long);

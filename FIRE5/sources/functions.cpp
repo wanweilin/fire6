@@ -594,7 +594,7 @@ int write_symmetries(point& p_start,const unsigned int pos,const unsigned int ne
 
 
                 split(mon,p.s_number(),virts_number);
-                p_set(p,mon,2*sector_level);
+                //p_set(p,mon,2*sector_level);
 
                 ++result;
 
@@ -3611,7 +3611,7 @@ point __attribute__ ((noinline)) apply_table(vector<pair<point,COEFF> >& terms,b
     if (forward_mode) {
         if ((rterms.back().first.s_number()==fixed_database_sector) && (!(rterms.back().first.virt()))) {
             split(rterms,fixed_database_sector,virts_number);
-            p_set(after,rterms,2*sector_level,fixed_database_sector);
+            //p_set(after,rterms,2*sector_level,fixed_database_sector);
         }
     } else {
         p_set(after,rterms,2*sector_level,fixed_database_sector);
@@ -3656,50 +3656,37 @@ void split(vector<pair<point, COEFF> >& terms,unsigned short sector_number,unsig
 
 
     vector<pair<point,COEFF> >::iterator itr=terms.begin();
+    int size = 0;
     while ((itr->first.s_number()<sector_number) || ((itr->first.virt()))) {
         ++itr;
+        ++size;
     }
     if ((itr!=terms.begin()) && (itr!=terms.end())) {
 
         // starting the split
 
-        point p(common::sectors.find(common::global_pn)->second[sector_number],(*virts_number)+1);
-
-        int size;
-
+        point p(common::sectors.find(common::global_pn)->second[sector_number],(*virts_number)+1); // virtual
         (*virts_number)++;
 
-        vector<pair<point,COEFF> > ms; //small
-        ms.reserve(terms.size());
-        vector<pair<point,COEFF> > mb; //big
-        mb.reserve(terms.size());
-        vector<pair<point,COEFF> >::iterator itr2=terms.begin();
+        pair<point,COEFF> save = *itr;
+        // the pair at itr position is saved, then used to temporarily store the pair with the new virtual definition
 
-        while(itr2!=itr) {ms.push_back(*itr2);++itr2;}
         COEFF c;
-        if (common::prime)
-            c.n = common::prime-1;
-        else
-            c.s = "-1";
-        ms.push_back(make_pair(p,c));
+        if (common::prime) c.n = common::prime-1; else c.s = "-1";
+        *itr = make_pair(p,c);
+        ++itr;
+        p_set(p,size+1,terms.begin(),itr,2*positive_index(common::sectors.find(common::global_pn)->second[sector_number]),0);  // split won't happen in symmetries sector
 
-        p_set(p,ms,2*positive_index(common::sectors.find(common::global_pn)->second[sector_number]));  // split won't happen in symmetries sector
+        --itr;
+        *itr = save; // returning the original pair
+        --itr;
+        if (common::prime) c.n = 1; else c.s = "1";
+        *itr = make_pair(p,c);
 
-
-        if (common::prime)
-            c.n = 1;
-        else
-            c.s = "1";
-
-        mb.push_back(make_pair(p,c));
-        while(itr2!=terms.end()) {
-            mb.push_back(*itr2);
-            ++itr2;
-        }
-
-        terms = mb;
+        p_set(terms.back().first,terms.size()-size+1,itr,terms.end(),2*positive_index(common::sectors.find(common::global_pn)->second[sector_number]),0);  // split won't happen in symmetries sector
 
     }
+    else p_set(terms.back().first,terms.size(),terms.begin(),terms.end(),2*positive_index(common::sectors.find(common::global_pn)->second[sector_number]),0);  // split won't happen in symmetries sector
 }
 
 string mem_symbol(int power_level) {
