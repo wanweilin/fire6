@@ -148,9 +148,9 @@ const char* visitfullset(const char* kbuf, size_t ksiz, const char* vbuf, size_t
 
     point p = *(point*) kbuf;
     char* buf = (char*) opq;
-    *sp = ((unsigned short*)buf)[0];
-    unsigned short n = ((unsigned short*)buf)[1];
-    unsigned char level = ((unsigned char*)buf)[4];
+    *sp = ((uint32_t*)buf)[0];
+    unsigned short n = ((unsigned short*)buf)[2];
+    unsigned char level = ((unsigned char*)buf)[6];
 
     unsigned short len=0;
     unsigned char old_level=0;
@@ -191,26 +191,26 @@ const char* visitfullset(const char* kbuf, size_t ksiz, const char* vbuf, size_t
 
     unsigned char new_level = old_level;
     if (level>new_level) new_level = level;
-    ((unsigned char*)buf)[4]=new_level;
+    ((unsigned char*)buf)[6]=new_level;
 
 
-    return buf+2;
+    return buf+4;
 }
 
 
 /* call back function for an empty record space */
 const char* visitemptyset(const char* kbuf, size_t ksiz, size_t *sp, void* opq) {
     point p = *(point*) kbuf;
-    unsigned short n = ((unsigned short*)opq)[1];
+    unsigned short n = ((unsigned short*)opq)[2];
     //cout<<p<<" is missing"<<endl;
 
     common::entries[p.s_number()]++;
 
-    *sp = ((unsigned short*)opq)[0];
+    *sp = ((uint32_t*)opq)[0];
     //cout<<*sp<<endl;
     //cout<< ((unsigned short*)opq)[1]<<endl;
     //cout<< (string)(char*)(opq+5+sizeof(point)*5)<<endl;
-    return (char*)opq+2;
+    return (char*)opq+4;
 
 
     if (n) {
@@ -241,14 +241,14 @@ void p_set(point p,unsigned int n,vector<pair<point,COEFF> >::const_iterator ter
     else
         for (vector<pair<point,COEFF> >::const_iterator itr = termsB;itr!=termsE;++itr ) string_size+= (itr->second.s.size() + 1);
 
-    char* buf=(char *)malloc(5+n*sizeof(point)+string_size+1); // starting with 2 bytes for the size of buf itself
+    char* buf=(char *)malloc(7+n*sizeof(point)+string_size+1); // starting with 2 bytes for the size of buf itself
 
     unsigned int i=0;
-    ((unsigned short*)buf)[0]=3+n*sizeof(point)+string_size+1; // bytes 1 and 2
-    ((unsigned short*)buf)[1]=n; // bytes 3 and 4
-    ((unsigned char*)buf)[4]=level; // byte 5
+    ((uint32_t*)buf)[0]=3+n*sizeof(point)+string_size+1; // bytes 1 and 2
+    ((unsigned short*)buf)[2]=n; // bytes 3 and 4
+    ((unsigned char*)buf)[6]=level; // byte 5
 
-    for(vector<pair<point,COEFF> >::const_iterator itr=termsB;itr!=termsE;++itr) {((point *)(buf+5))[i]=itr->first;++i;}
+    for(vector<pair<point,COEFF> >::const_iterator itr=termsB;itr!=termsE;++itr) {((point *)(buf+7))[i]=itr->first;++i;}
 
     //for(vector<pair<point,COEFF> >::const_iterator itr=termsB;itr!=termsE;++itr) {cout<<itr->first<<"|";}
     //cout<<endl;
@@ -265,7 +265,7 @@ void p_set(point p,unsigned int n,vector<pair<point,COEFF> >::const_iterator ter
         }
     }
 
-    char* pos = buf +5+(n*sizeof(point)); // preparing a string of coeffs
+    char* pos = buf +7+(n*sizeof(point)); // preparing a string of coeffs
     for(vector<pair<point,COEFF> >::const_iterator itr=termsB;itr!=termsE;++itr) {
         if (common::prime) {
             *(unsigned long long*)pos = itr->second.n;
