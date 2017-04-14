@@ -1593,8 +1593,6 @@ void Laporta(unsigned short thread_number,unsigned short ssector_number) {
                 }
 
 
-                bool changed=false;
-
                 vector<pair<point,COEFF> > terms;
                 terms.reserve(current->length);
                 for(unsigned int i = 0; i!= current->length; ++i) {
@@ -1602,28 +1600,7 @@ void Laporta(unsigned short thread_number,unsigned short ssector_number) {
                 }
 
 
-                point after=apply_table(terms,&changed,true,NULL,&virts_number,ssector_number); // thread_number was here, but currently we use one queue in Laporta
-                if ((after!=point()) && (after.s_number()>=ssector_number) && (!after.virt())) {
-
-                    p_set(after,terms,2*sector_level);
-                    //cout<<"MAKING TABLE "<<s<<endl;
-                    //for (vector<point>::iterator vitr = m.begin();vitr!=m.end();++vitr) cout<<*vitr<<"|";
-                    //cout<<endl<<endl;
-                } else if ((common::save_external) && (after!=point())) {
-                    cout<<"External relation in sector "<<ssector_number<<endl;
-                    /*
-                    point::print_g = true;
-                    external<<"{";
-                    for (vector<pair<point,COEFF> >::iterator vitr=current->terms.begin();vitr!=current->terms.end();++vitr) {
-                        if (common::prime)
-                            external<<"{" << vitr->second.n << "," << vitr->first <<"}, ";
-                        else
-                            external<<"{" << vitr->second.s << "," << vitr->first <<"}, ";
-                    }
-                    external<<"0},"<<endl;
-                    */
-                    point::print_g = false;
-                }
+                point after=apply_table(terms,true,NULL,&virts_number,ssector_number,sector_level); // thread_number was here, but currently we use one queue in Laporta
 
 
                 delete current;
@@ -3413,9 +3390,7 @@ bool express_and_pass_back(map<point,vector<pair<point,COEFF> >,indirect_more>& 
         vector<pair<point,COEFF> >& terms = itr->second;
 
         if (!terms.empty()) {
-            bool changed=false;
-            apply_table(terms,&changed,forward_mode,&p,virts_number,sector);
-            if (changed) p_set(p,terms,0,sector); // 0 means keep old value since we take max
+            apply_table(terms,forward_mode,&p,virts_number,sector,0);
         }
     }
 
@@ -3548,10 +3523,10 @@ void add_to(vector<pair<point,COEFF> >& terms1,const vector<pair<point,COEFF> > 
 
 
 // this is a substitution of lower table values into a given table expression
-point __attribute__ ((noinline)) apply_table(vector<pair<point,COEFF> >& terms,bool* changed,bool forward_mode,point* save,unsigned int* virts_number,unsigned short fixed_database_sector) {
+point __attribute__ ((noinline)) apply_table(vector<pair<point,COEFF> >& terms,bool forward_mode,point* save,unsigned int* virts_number,unsigned short fixed_database_sector,unsigned short sector_level) {
 
 
-    *changed=false;
+    bool changed=false;
 
 
     vector<pair<point,COEFF> > rterms;
@@ -3584,7 +3559,7 @@ point __attribute__ ((noinline)) apply_table(vector<pair<point,COEFF> >& terms,b
             vector<pair<point,COEFF> > &terms2 = eqs[i];
             point p=itr->first;
 
-            *changed = true;
+            changed = true;
 
             if (common::prime) {
                 unsigned long long num,denum;
@@ -3616,19 +3591,35 @@ point __attribute__ ((noinline)) apply_table(vector<pair<point,COEFF> >& terms,b
     */
     if (rterms.empty()) return point();
 
-    if (!*changed) {terms = rterms; return rterms[rterms.size()-1].first;}
+    if (!changed) {
+        if (save==NULL) {
+            point after = rterms.back().first;
+            if ((after.s_number()>=fixed_database_sector) && (!after.virt())) {
+                p_set(after,rterms,2*sector_level,fixed_database_sector);
+            }
+        }
+        return rterms.back().first;
+    }
 
     if (!common::prime) normalize(rterms,0);
 
+    if (rterms.empty()) return point();
 
     if ((!common::save_external) && !rterms.empty() && (forward_mode) && ((*rterms.rbegin()).first.s_number()==fixed_database_sector)
     && (!(*rterms.rbegin()).first.virt()))
         split(rterms,fixed_database_sector,virts_number);
-    if (rterms.empty()) return point();
 
+    if ((changed) && (save!=NULL)) {//that's a situation where we want to recalculate an existing table with substitutions
+        p_set(rterms.back().first,rterms,0,fixed_database_sector);
+        return rterms.back().first;
+    } else if (save==NULL) {
+        point after = rterms.back().first;
+        if ((after.s_number()>=fixed_database_sector) && (!after.virt())) {
+            p_set(after,rterms,2*sector_level,fixed_database_sector);
+        }
+    }
 
-    terms = rterms;
-    return rterms[rterms.size()-1].first;
+    return rterms.back().first;
 
 
 
@@ -3649,11 +3640,7 @@ void pass_back(int thread_number,const set<point,indirect_more>& cur_set,set<poi
         p_get(p,terms,fixed_database_sector);
 
         if (!terms.empty()) {
-            bool changed=false;
-            apply_table(terms,&changed,forward_mode,&p,virts_number,fixed_database_sector);
-            if (changed) p_set(p,terms,0,fixed_database_sector); // 0 means keep old value since we take max
-
-
+            apply_table(terms,forward_mode,&p,virts_number,fixed_database_sector,0);
         }
     }
 

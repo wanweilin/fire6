@@ -34,7 +34,7 @@ void watch_child(int* pipe_from_child,int* pipe_to_child,int test_sector,int thr
         bool add_problem(const unsigned short,const char*);
         void normalize(string&,vector<point>&,unsigned short thread_number);
 
-        point apply_table(vector<pair<point,COEFF> >& terms,bool* changed,bool forward_mode,point* save=NULL,unsigned int* virts_number=NULL,unsigned short fixed_database_sector = 0) ;
+        point apply_table(vector<pair<point,COEFF> >& terms,bool forward_mode,point* save,unsigned int* virts_number,unsigned short fixed_database_sector,unsigned short sector_level) ;
 
         set<point,indirect_more>::reverse_iterator expressed_by(set<point,indirect_more> &, const set<point> & no, unsigned short sector_number,bool* has_high);
         bool express_and_pass_back(map<point,vector<pair<point,COEFF> >,indirect_more>& to_test,const set<point>& no, unsigned short sector,unsigned int* virts_number=NULL);
