@@ -136,6 +136,12 @@ bool sector_sort_function(const vector<t_index>& v1,const vector<t_index>& v2)
 
 
 int s2i(const char* digit, int& result) {
+    /*
+    sscanf(digit,"%d",&result);
+    int move=0;
+    while ((*(digit+move) >= '0' && *(digit+move) <='9') || *(digit+move) == '-') ++move;
+    return move;
+    */
     int sign=1;
     result = 0;
     int move=0;
@@ -150,6 +156,7 @@ int s2i(const char* digit, int& result) {
     }
     result=result*sign;
     return move;
+
 }
 
 int s2v(const char* digit, vector<t_index>& result) {
@@ -277,11 +284,15 @@ bool add_lbases(const char* c,unsigned short ssector) {
     if( file == 0 ) {cerr<<(string)c<<endl<<"Invalid lbases filename, exiting"<<endl;return false;}
 
     while (fgets( load_string, 1000 , file )) {
-        for(int j=0;j!=1000;++j) if(load_string[j]=='\r') load_string[j]=' ';
-        for(int j=0;j!=1000;++j) if(load_string[j]=='\n') load_string[j]=' ';
-        for(int j=0;j!=1000;++j) if(load_string[j]=='\\') load_string[j]=' ';
+        //for(int j=0;j!=1000;++j) if(load_string[j]=='\r') load_string[j]=' ';
+        //for(int j=0;j!=1000;++j) if(load_string[j]=='\n') load_string[j]=' ';
+        //for(int j=0;j!=1000;++j) if(load_string[j]=='\\') load_string[j]=' ';
 
         str+=load_string;
+
+    }
+    for (string::iterator itr = str.begin();itr!=str.end();++itr) {
+        if ((*itr=='\r') || (*itr=='\n') || (*itr=='\\')) *itr = ' ';
     }
 
     const char* it=str.data();
@@ -1025,25 +1036,21 @@ bool add_problem(const unsigned short i,const char* cc,unsigned short sector) {
     vector<string> is;
     vector<vector<vector<t_index> > > im;
     vector<vector<vector<t_index> > > local_symmetries;
-    map<vector<t_index>,vector<string> > iis;
-    map<vector<t_index>,vector<vector<vector<t_index> > > > iim;
     map<vector<t_index>,vector<vector<t_index> > > iih;
-    map<vector<t_index>,vector<vector<vector<t_index> > > > iia;
-    map<vector<t_index>,vector<vector<vector<t_index> > > > iiu;
 
 
 
     int dimension;
     while (fgets( load_string, 1000 , file )) {
-        for(int j=0;j!=1000;++j) if(load_string[j]=='\r') load_string[j]='\n';
-        if (load_string[1]=='\n' || load_string[0]=='\n') {
+        //for(int j=0;j!=1000;++j) if(load_string[j]=='\r') load_string[j]='\n';
+        if (load_string[1]=='\n' || load_string[0]=='\n'|| load_string[0]=='\r'|| load_string[1]=='\r') {
             string::iterator it;
-            for (it=str.begin();it<str.end();it++)
-            if (*it=='\n') *it=' ';
+            for (it=str.begin();it<str.end();it++) if ((*it=='\n') || (*it=='\r')) *it=' ';
 
-
-            found=str.find("ExampleDimension");
-            if (found!=string::npos) {
+            //cout<<str<<endl;
+            string substr;
+            substr = ("ExampleDimension");
+            if (strncmp(str.c_str(), substr.c_str(), substr.size()) == 0) {
 
                 found=str.find("=");
                 str=str.substr(found+2);
@@ -1066,9 +1073,11 @@ bool add_problem(const unsigned short i,const char* cc,unsigned short sector) {
                 for (uint32_t i=0;i!=(1<<(n+1));++i) {
                     common::sector_numbers_fast[i] = (i>>n);
                 }
+                str="";
+                continue;
             }
-            found=str.find("SBasis0L");
-            if (found!=string::npos) {
+            substr = ("SBasis0L");
+            if (strncmp(str.c_str(), substr.c_str(), substr.size()) == 0) {
                 if (sector>0) {
                     found=str.find("=");
                     str=str.substr(found+2);
@@ -1078,9 +1087,11 @@ bool add_problem(const unsigned short i,const char* cc,unsigned short sector) {
                         im.push_back(vector<vector<t_index> >());
                     }
                 }
+                str="";
+                continue;
             }
-            found=str.find("SBasisR");
-            if (found!=string::npos) {
+            substr = ("SBasisR");
+            if (strncmp(str.c_str(), substr.c_str(), substr.size()) == 0) {
                 found=str.find("True");
                 if (found!=string::npos) {
                     found=str.find(",");
@@ -1092,9 +1103,11 @@ bool add_problem(const unsigned short i,const char* cc,unsigned short sector) {
                     common::sector_numbers_fast[sector_fast(v)] = 0; // probably non needed, it should be already 0
 
                 }
+                str="";
+                continue;
             }
-            found=str.find("SBasis0C");
-            if (found!=string::npos) {
+            substr = ("SBasis0C");
+            if (strncmp(str.c_str(), substr.c_str(), substr.size()) == 0) {
                 if (sector>0) {
                     found=str.find(",");
                     str=str.substr(found+2);
@@ -1119,26 +1132,33 @@ bool add_problem(const unsigned short i,const char* cc,unsigned short sector) {
                     is[m-1]+=(str+"|");
                     im[m-1].push_back(v);
                 }
+                str="";
+                continue;
             }
-            found=str.find("SBasisS");
-            if (found!=string::npos) {
+            substr = ("SBasisS");
+            if (strncmp(str.c_str(), substr.c_str(), substr.size()) == 0) {
                 found=str.find("{"); //"}"
                 str=str.substr(found);
                 s2vvv(str.data(),local_symmetries);
+                str="";
+                continue;
             }
 
-            found=str.find("SBasisN");
-            if (found!=string::npos) {
-                found=str.find(",");
-                str=str.substr(found+2);
+            substr = ("SBasisN");
+            if (strncmp(str.c_str(), substr.c_str(), substr.size()) == 0) {
+                const char* pos = str.c_str() + found;
+                while (*pos!=',') ++pos;
+                pos +=2;
                 vector<t_index> sec;
-                int move=s2v(str.data(),sec);
+                int move=s2v(pos,sec);
                 common::lsectors.insert(pair<unsigned short,vector<t_index> >(i,sec));
+                str="";
+                continue;
             }
 
 
-            found=str.find("SBasisO");
-            if (found!=string::npos) {
+            substr = ("SBasisO");
+            if (strncmp(str.c_str(), substr.c_str(), substr.size()) == 0) {
                 if (sector>0) {
                     found=str.find(",");
                     str=str.substr(found+2);
@@ -1166,190 +1186,10 @@ bool add_problem(const unsigned short i,const char* cc,unsigned short sector) {
                         }
                     }
                 }
+                str="";
+                continue;
             }
 
-
-            found=str.find("SBasisL");
-            if (found!=string::npos) {
-                if (sector>0) {
-                    found=str.find(",");
-                    str=str.substr(found+2);
-                    vector<t_index> sec;
-                    s2v(str.data(),sec);
-
-                    found=str.find("=");
-                    str=str.substr(found+2);
-                    move=0;
-                    while(str[move]==' ') move++;
-                    str=str.substr(move);
-                    s2i(str.data(),n);
-
-                    vector<string> is1;
-                    vector<vector<vector<t_index> > > im1;
-                    vector<vector<t_index> > ih1;
-                    vector<vector<vector<t_index> > > ia1;
-                    vector<vector<vector<t_index> > > iu1;
-                    for (unsigned int ii=0;ii<n;++ii) {
-                        is1.push_back("");
-                        im1.push_back(vector<vector<t_index> >());
-                        ih1.push_back(vector<t_index>());
-                        ia1.push_back(vector<vector<t_index> >());
-                        iu1.push_back(vector<vector<t_index> >());
-                    }
-
-                    iis.insert(pair<vector<t_index>,vector<string> >(sec,is1));
-                    iim.insert(pair<vector<t_index>,vector<vector<vector<t_index > > > >(sec,im1));
-                    iih.insert(pair<vector<t_index>,vector<vector<t_index> > >(sec,ih1));
-                    iia.insert(pair<vector<t_index>,vector<vector<vector<t_index> > > >(sec,ia1));
-                    iiu.insert(pair<vector<t_index>,vector<vector<vector<t_index> > > >(sec,iu1));
-                }
-            }
-            found=str.find("SBasisD");
-            if (found!=string::npos) {
-                if (sector>0) {
-                    found=str.find(",");
-                    str=str.substr(found+2);
-                    vector<t_index> sec;
-                    int move=s2v(str.data(),sec);
-                    str=str.substr(move);
-                    found=str.find(",");
-                    str=str.substr(found+2);
-                    move=0;
-                    while(str[move]==' ') move++;
-                    str=str.substr(move);
-                    s2i(str.data(),m);
-                    found=str.find("]");
-                    str_p=str.substr(0,found-1);
-                    str=str.substr(str.find("{",found)+1); //"}"
-                    if (str[0]!='}') {
-                        vector<t_index> v;
-                        s2v(str.data(),v);
-
-                        {
-                            map<vector<t_index>,vector<vector<t_index> > >::iterator itr=iih.find(sec);
-                            if (itr!=iih.end())
-
-                            (itr->second)[m-1]=v;
-                        }
-                    }
-                }
-            }
-            found=str.find("SBasisA");
-            if (found!=string::npos) {
-                if (sector>0) { // also groebner approach
-                    found=str.find(",");
-                    str=str.substr(found+2);
-                    vector<t_index> sec;
-                    int move=s2v(str.data(),sec);
-                    str=str.substr(move);
-                    found=str.find(",");
-                    str=str.substr(found+2);
-                    move=0;
-                    while(str[move]==' ') move++;
-                    str=str.substr(move);
-                    s2i(str.data(),m);
-                    found=str.find("]");
-                    str_p=str.substr(0,found-1);
-                    str=str.substr(found+4);
-                    vector<vector<t_index> > v;
-                    s2vv(str.data(),v);
-
-                    {
-                        map<vector<t_index>,vector<vector<vector<t_index> > > >::iterator itr=iia.find(sec);
-                        if (itr!=iia.end())
-                        (itr->second)[m-1]=v;
-                    }
-                }
-            }
-            found=str.find("SBasisH");
-            if (found!=string::npos) {
-                if (sector>0) { // also groebner approach
-                    found=str.find(",");
-                    str=str.substr(found+2);
-                    vector<t_index> sec;
-                    int move=s2v(str.data(),sec);
-                    str=str.substr(move);
-                    found=str.find(",");
-                    str=str.substr(found+2);
-                    move=0;
-                    while(str[move]==' ') move++;
-                    str=str.substr(move);
-                    s2i(str.data(),m);
-                    found=str.find("]");
-                    str_p=str.substr(0,found-1);
-                    str=str.substr(found+5);
-                    if (str[0]!='r') {
-
-                        vector<vector<t_index> > vv;
-                        vector<t_index> v;
-                        int move=s2v(str.data(),v);
-                        vv.push_back(v);
-                        str=str.substr(str.find("{",move+1)); //"}"
-                        move=s2v(str.data(),v);
-                        vv.push_back(v);
-                        str=str.substr(move+1);
-                        move=0;
-                        while(str[move]==' ') move++;
-                        str=str.substr(move);
-                        int shift;
-                        s2i(str.data(),shift);
-
-                        for(int k=0;k!=vv[0].size();++k) vv[0][k]=vv[0][k]+(shift*vv[1][k]);
-
-
-
-                        {
-                            map<vector<t_index>,vector<vector<vector<t_index> > > >::iterator itr=iiu.find(sec);
-                            if (itr!=iiu.end())
-                            (itr->second)[m-1]=vv;
-                        }
-                    }
-                }
-            }
-            found=str.find("SBasisC");
-            if (found!=string::npos) {
-                if (sector>0) {
-                    found=str.find(",");
-                    str=str.substr(found+2);
-                    vector<t_index> sec;
-                    int move=s2v(str.data(),sec);
-                    str=str.substr(move);
-                    found=str.find(",");
-                    str=str.substr(found+2);
-                    move=0;
-                    while(str[move]==' ') move++;
-                    str=str.substr(move);
-                    s2i(str.data(),m);
-
-                    found=str.find(",");
-                    str=str.substr(found+2);
-                    vector<t_index> v;
-                    move=s2v(str.data(),v);
-
-                    found=str.find("]");
-
-                    str=str.substr(found+4);
-
-
-                    for (it=str.begin();it<str.end();it++) {
-                        if (*it=='[') *it='(';
-                        if (*it==']') *it=')';
-                    }
-
-                    str = ReplaceAllVariables(str);
-
-                    {
-                        map<vector<t_index>,vector<string> >::iterator itr=iis.find(sec);
-                        if (itr!=iis.end())
-                        (itr->second)[m-1]+=(str+"|");
-                    }
-                    {
-                        map<vector<t_index>,vector<vector<vector<t_index > > > >::iterator itr=iim.find(sec);
-                        if (itr!=iim.end())
-                        (itr->second)[m-1].push_back(v);
-                    }
-                }
-            }
 
 
             str="";
@@ -1363,35 +1203,6 @@ bool add_problem(const unsigned short i,const char* cc,unsigned short sector) {
 
     vector<pair<string,vector<vector<t_index> > > >  ibps;
     for (unsigned int ii=0;ii<is.size();++ii) ibps.push_back(pair<string,vector<vector<t_index> > >(is[ii],im[ii]));
-    for (map<vector<t_index>,vector<string> >::iterator itr=iis.begin();itr!=iis.end();++itr) {
-        map<vector<t_index>,vector<vector<vector<t_index> > > >::iterator itr2=iim.find(itr->first);
-        map<vector<t_index>,vector<vector<t_index> > >::iterator itr3=iih.find(itr->first);
-        map<vector<t_index>,vector<vector<vector<t_index> > > >::iterator itr4=iia.find(itr->first);
-        map<vector<t_index>,vector<vector<vector<t_index> > > >::iterator itr5=iiu.find(itr->first);
-
-        vector<pair<pair<pair<string,vector<vector<t_index> > > ,vector<vector<t_index> > >,pair<vector<t_index>,vector<vector<t_index> > > > > sector_sbases;
-        for (unsigned int ii=0;ii<itr->second.size();++ii) {
-
-
-
-            pair<string,vector<vector<t_index> > > pr((itr->second)[ii],(itr2->second)[ii]);
-
-            sector_sbases.push_back(pair<pair<pair<string,vector<vector<t_index> > > ,vector<vector<t_index> > >,pair<vector<t_index>,vector<vector<t_index> > > >
-                (pair<pair<string,vector<vector<t_index> > > ,vector<vector<t_index> > >(pr,(itr5->second)[ii]),
-                pair<vector<t_index>,vector<vector<t_index> > >((itr3->second)[ii],(itr4->second)[ii]))
-            );
-        }
-        common::sbases.insert(pair<pair<unsigned short,vector<t_index> >,
-            vector<pair<
-            pair<pair<string,vector<vector<t_index> > > ,vector<vector<t_index> > >,
-            pair<vector<t_index>,vector<vector<t_index> > >
-            > >
-            >
-            (pair<unsigned short,vector<t_index> >(i,itr->first),sector_sbases)
-        );
-
-    }
-
     common::ibps.insert(pair<unsigned short,vector<pair<string,vector<vector<t_index> > > > >(i,ibps));
 
     vector<t_index> uuuu;
@@ -1800,7 +1611,7 @@ int parse_config(const char* filename,set<point,indirect_more>&points,string& ou
             if(bucket_value<=0) {cerr<<"No proper #bucket setting, exiting"<<endl;return 1;}
             if(common::threads_number<=0) {cerr<<"No proper #threads setting, exiting"<<endl;return 1;}
 
-            if (sector!=0) {                
+            if (sector!=0) {
                 common::f_number/=common::threads_number; // child has less workers
                 common::threads_number = 1; // only one thread inside
                 // however if sending parent, we are not even launching those workers
