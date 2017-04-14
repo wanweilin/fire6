@@ -85,7 +85,7 @@ bool p_is_empty(point p,unsigned short fixed_database_sector) {
 
 
 // get monoms and coefficients from a point (Feynman integral). database access used
-void p_get(point p,list<pair<point,COEFF> >& terms,unsigned short fixed_database_sector) {
+void p_get(point p,vector<pair<point,COEFF> >& terms,unsigned short fixed_database_sector) {
 
     unsigned short dsector = (fixed_database_sector == 0) ? p.s_number() : fixed_database_sector;
 
@@ -102,7 +102,7 @@ void p_get(point p,list<pair<point,COEFF> >& terms,unsigned short fixed_database
 
     if (len==0) {terms.clear();kcfree(res);return;} // empty point
 
-
+    terms.reserve(len);
     char* pos = res + 3 + len*sizeof(point);
     //cout<<(string) pos<<endl;
     for (unsigned int i=0;i!=len;++i) {
@@ -127,7 +127,7 @@ void p_get(point p,list<pair<point,COEFF> >& terms,unsigned short fixed_database
         cerr<<"p_get error"<<endl;
         cerr<<p<<endl;
         cerr<<terms.size()<<endl;
-        for(list<pair<point,COEFF> >::const_iterator itr=terms.begin();itr!=terms.end();++itr) {cerr<<itr->first<<endl;}
+        for(vector<pair<point,COEFF> >::const_iterator itr=terms.begin();itr!=terms.end();++itr) {cerr<<itr->first<<endl;}
         throw 1;
     }
 
@@ -224,7 +224,8 @@ const char* visitemptyset(const char* kbuf, size_t ksiz, size_t *sp, void* opq) 
 }
 
 // set monoms and coefficients for a point (Feynman integral). database access used
-void p_set(point p,const list<pair<point,COEFF> >& terms,unsigned char level,unsigned short fixed_database_sector) {
+
+void p_set(point p,const vector<pair<point,COEFF> >& terms,unsigned char level,unsigned short fixed_database_sector) {
     unsigned short dsector = (fixed_database_sector == 0) ? p.s_number() : fixed_database_sector;
 
     unsigned int n = terms.size();
@@ -232,7 +233,7 @@ void p_set(point p,const list<pair<point,COEFF> >& terms,unsigned char level,uns
     if (common::prime)
         string_size = n*sizeof(unsigned long long); // we will just put our number into the buffer
     else
-        for (list<pair<point,COEFF> >::const_iterator itr = terms.begin();itr!=terms.end();++itr ) string_size+= (itr->second.s.size() + 1);
+        for (vector<pair<point,COEFF> >::const_iterator itr = terms.begin();itr!=terms.end();++itr ) string_size+= (itr->second.s.size() + 1);
 
     char* buf=(char *)malloc(5+n*sizeof(point)+string_size+1); // starting with 2 bytes for the size of buf itself
 
@@ -241,18 +242,18 @@ void p_set(point p,const list<pair<point,COEFF> >& terms,unsigned char level,uns
     ((unsigned short*)buf)[1]=n; // bytes 3 and 4
     ((unsigned char*)buf)[4]=level; // byte 5
 
-    for(list<pair<point,COEFF> >::const_iterator itr=terms.begin();itr!=terms.end();++itr) {((point *)(buf+5))[i]=itr->first;++i;}
+    for(vector<pair<point,COEFF> >::const_iterator itr=terms.begin();itr!=terms.end();++itr) {((point *)(buf+5))[i]=itr->first;++i;}
 
     if ((n!=0) && (p!=terms.back().first)) {
         cerr<<"p_set error"<<endl;
         cerr<<p<<endl;
         cerr<<n<<endl;
-        for(list<pair<point,COEFF> >::const_iterator itr=terms.begin();itr!=terms.end();++itr) {cerr<<itr->first<<endl;}
+        for(vector<pair<point,COEFF> >::const_iterator itr=terms.begin();itr!=terms.end();++itr) {cerr<<itr->first<<endl;}
         throw 1;
     }
 
     char* pos = buf +5+(n*sizeof(point)); // preparing a string of coeffs
-    for(list<pair<point,COEFF> >::const_iterator itr=terms.begin();itr!=terms.end();++itr) {
+    for(vector<pair<point,COEFF> >::const_iterator itr=terms.begin();itr!=terms.end();++itr) {
         if (common::prime) {
             *(unsigned long long*)pos = itr->second.n;
             pos+=sizeof(unsigned long long);
@@ -291,130 +292,6 @@ void p_set(point p,const list<pair<point,COEFF> >& terms,unsigned char level,uns
     }
 //    free(buf);
 //    kccurdel(cur);
-
-
-
-}
-
-// set monoms and coefficients for a point (Feynman integral). database access used
-void p_set_vector(point p,const vector<pair<point,COEFF> >& terms,unsigned char level,unsigned short fixed_database_sector) {
-    unsigned short dsector = (fixed_database_sector == 0) ? p.s_number() : fixed_database_sector;
-
-    unsigned int string_size = 0;
-    if (common::prime)
-        string_size = terms.size()*sizeof(unsigned long long); // we will just put our number into the buffer
-    else
-        for (vector<pair<point,COEFF> >::const_iterator itr = terms.begin();itr!=terms.end();++itr ) string_size+= (itr->second.s.size() + 1);
-
-    char* buf=(char *)malloc(3+(terms.size()*sizeof(point))+string_size+1);
-
-    unsigned int i=0;
-    ((unsigned short*)buf)[0]=terms.size();
-    ((unsigned char*)buf)[2]=level;
-
-    for(vector<pair<point,COEFF> >::const_iterator itr=terms.begin();itr!=terms.end();++itr) {((point *)(buf+3))[i]=itr->first;++i;}
-
-    if ((terms.size()!=0) && (p!=terms.back().first)) {
-        cerr<<"p_set error"<<endl;
-        cerr<<p<<endl;
-        cerr<<terms.size()<<endl;
-        for(vector<pair<point,COEFF> >::const_iterator itr=terms.begin();itr!=terms.end();++itr) {cerr<<itr->first<<endl;}
-        throw 1;
-    }
-
-    char* pos = buf +3+(terms.size()*sizeof(point)); // preparing a string of coeffs
-    for(vector<pair<point,COEFF> >::const_iterator itr=terms.begin();itr!=terms.end();++itr) {
-        if (common::prime) {
-            *(unsigned long long*)pos = itr->second.n;
-            pos+=sizeof(unsigned long long);
-        }
-        else {
-            strncpy(pos,itr->second.s.c_str(),itr->second.s.size());
-            pos += itr->second.s.size();
-            *pos = '|';
-            ++pos;
-        }
-    }
-
-    *pos='\0'; // do we really need it? we won't be interpreting the contents as a string any longer
-
-    //cout<<(string)(buf +3+(terms.size()*sizeof(point)))<<endl;
-
-    KCCUR* cur=kcdbcursor(common::points[dsector]);
-    bool found = kccurjumpkey(cur,(const char*)&p,sizeof(point));
-
-
-    if (found) {
-        unsigned short len=0;
-        unsigned char old_level=0;
-        size_t sp;
-        char* res = kccurgetvalue(cur,&sp,false);
-        len = ((unsigned short *)res)[0];
-        old_level = ((unsigned char *)res)[2];  // third byte
-
-        if ((len==0) && (!terms.empty())) {
-            common::entries_tot[p.s_number()]++;
-            common::entries_eqs[p.s_number()]++;
-            common::entries_max[p.s_number()] = max(common::entries_eqs[p.s_number()], common::entries_max[p.s_number()]);
-        }
-
-
-        if ((len!=0) && (terms.size()==0)) {
-            //this means that we have a rule in a lower sector and now it is being marked as needed
-            //we should not change the table in this case... but only check the level it is needed up to
-            if (level>old_level) {
-                ((unsigned char*)buf)[2]=level;  // crazy thing !!!!!!!!!!!!! we did not really change the level in the database
-                if (!kccursetvalue(cur,res,sp,false)) {
-                    cerr<<"Can't write (cursor value level update)"<<endl;
-                    throw 1;
-                }
-            }
-            kcfree(res);
-            free(buf);
-            kccurdel(cur);
-            return;
-        }
-
-        kcfree(res);
-
-        if ((old_level == 255) && (!terms.empty())) {
-            // the point was marked as a master, but now we have a table
-            cout<<"SOMEHOW "<<p<<" IS NO LONGER A MASTER!!!"<<endl;
-            old_level = 254;
-        }
-
-        unsigned char new_level = old_level;
-        if (level>new_level) new_level = level;
-        ((unsigned char*)buf)[2]=new_level;
-
-        if (!kccursetvalue(cur,buf,3+terms.size()*sizeof(point)+string_size,false)) {
-            cerr<<"Can't write (cursor value)"<<endl;
-            throw 1;
-        }
-
-
-
-
-    } else {
-        common::entries[p.s_number()]++;
-        if (!kcdbset(common::points[dsector],(const char*)&p,sizeof(point),buf,3+terms.size()*sizeof(point)+string_size)) {
-            cerr<<"Can't write"<<endl;
-            throw 1;
-        }
-        if (!terms.empty()) {
-            common::entries_tot[p.s_number()]++;
-            common::entries_eqs[p.s_number()]++;
-            common::entries_max[p.s_number()] = max(common::entries_eqs[p.s_number()], common::entries_max[p.s_number()]);
-        }
-    }
-
-
-    if (2*common::entries[dsector]>common::buckets_full[dsector]) {
-        common::buckets[dsector]++;
-        reopen_database(common::points+dsector,common::msiz,dsector);
-    }
-    free(buf);
-    kccurdel(cur);
 
 
 
@@ -580,9 +457,8 @@ point point_reference(const vector<t_index>& v) {
 * calls to fermat come from here
 */
 
-void normalize(list<pair<point,COEFF> >& terms) {
+void normalize(vector<pair<point,COEFF> >& terms,unsigned short thread_number) {
     vector<pair<point,COEFF> > mon;
-    unsigned short thread_number = 0;
     mon.reserve(terms.size());
 
     if (common::send_to_parent) {
@@ -594,7 +470,7 @@ void normalize(list<pair<point,COEFF> >& terms) {
         buf[48]='\0';
         int submitted=0;
 
-        list<pair<point,COEFF> >::iterator itr = terms.begin();
+        vector<pair<point,COEFF> >::iterator itr = terms.begin();
         while (itr != terms.end()) {
             // we put the point
             itr->first.safe_string(buf);
@@ -634,7 +510,7 @@ void normalize(list<pair<point,COEFF> >& terms) {
 
         int submitted=0;
 
-        list<pair<point,COEFF> >::iterator itr = terms.begin();
+        vector<pair<point,COEFF> >::iterator itr = terms.begin();
         while (itr != terms.end()) {
             to_submit.push_back(pair<int,pair<point,string> >(thread_number,pair<point,string>(itr->first,itr->second.s)));
             ++itr;
@@ -674,10 +550,7 @@ void normalize(list<pair<point,COEFF> >& terms) {
 
 
     sort(mon.begin(),mon.end(),pair_point_COEFF_smaller);
-    terms.clear();
-    for(vector<pair<point,COEFF> >::iterator vitr = mon.begin(); vitr != mon.end(); ++vitr) {
-        terms.push_back(*vitr);
-    }
+    terms = mon;
 
 }
 

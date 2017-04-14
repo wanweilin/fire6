@@ -584,33 +584,18 @@ int write_symmetries(point& p_start,const unsigned int pos,const unsigned int ne
 
                 mon = group_equal_in_sorted(mon);
 
-                if ((mon.empty()) || mon.back().first!=p) {
-                    continue;
-                    // trivial or sending higher symmetries are simply ignored
-                }
+                if (!common::prime) normalize(mon,0);
 
-                split_vector(mon,p.s_number(),virts_number);
 
-                p_set_vector(p,mon,2*sector_level);
-
-                //if (!common::prime) normalize(mon);
-                // I think there is no need for normalize here since calculate_product already called calc_wrapper
-/*
-                list<pair<point,COEFF> > mon2;
-                for(vector<pair<point,COEFF> >::iterator itr= mon.begin();itr!=mon.end();++itr)
-                    mon2.push_back(*itr);
-
-                if (!common::prime) normalize(mon2);
-
-                if ((mon2.empty()) || mon2.back().first!=p) {
+                if ((mon.empty()) || mon[mon.size()-1].first!=p) {
                     continue;
                     // trivial or sending higher symmetries are simply ignored
                 }
 
 
-                split(mon2,p.s_number(),virts_number);
-                p_set(p,mon2,2*sector_level);
-*/
+                split(mon,p.s_number(),virts_number);
+                p_set(p,mon,2*sector_level);
+
                 ++result;
 
             }    // go through symmetries end
@@ -858,7 +843,7 @@ void mark_master_integrals(point& Corner,const unsigned int pos,const unsigned i
                 masters.insert(p);
 
                 vector<pair<point,COEFF> > t;
-                p_set_vector(p,t,255);
+                p_set(p,t,255);
             }
         }
     }
@@ -1107,7 +1092,7 @@ void Laporta(unsigned short thread_number,unsigned short ssector_number) {
                     cout<<"New master integral: "<<((p))<<endl;
                     vector<point> m;
                     string s;
-                    p_set_vector(p,s,m,255);
+                    p_set(p,s,m,255);
                 }*/
             }
 
@@ -1256,7 +1241,7 @@ void Laporta(unsigned short thread_number,unsigned short ssector_number) {
                         throw 1;
                     }
                     made_table=true;
-                    p_set_vector(p,mon,2*sector_level);
+                    p_set(p,mon,2*sector_level);
 
                     for (int j=0;j!=mon.size();++j) {
                         point new_p=mon[j].first;
@@ -1280,7 +1265,7 @@ void Laporta(unsigned short thread_number,unsigned short ssector_number) {
                 cout<<"New master integral: "<<(p)<<endl;
                 masters.insert(p);
                 vector<pair<point,COEFF> > t;
-                p_set_vector(p,t,255);
+                p_set(p,t,255);
             }
 
 
@@ -1389,7 +1374,7 @@ void Laporta(unsigned short thread_number,unsigned short ssector_number) {
                 throw 1;
             }
 
-            p_set_vector(p,mon,2*sector_level+1);
+            p_set(p,mon,2*sector_level+1);
 
             for (int j=0;j!=mon.size();++j) {
                 point new_p=mon[j].first;
@@ -1594,9 +1579,9 @@ void Laporta(unsigned short thread_number,unsigned short ssector_number) {
                     pass_back(0,needed,ritr,true,&virts_number,ssector_number);
                 */
 
-                map<point,list<pair<point,COEFF> >,indirect_more> to_test;
+                map<point,vector<pair<point,COEFF> >,indirect_more> to_test;
                 for(unsigned int i = 0; i!= current->length; ++i) {
-                    list<pair<point,COEFF> > v;
+                    vector<pair<point,COEFF> > v;
                     to_test.insert(make_pair(current->terms[i]->p,v));
                 }
 
@@ -1610,8 +1595,8 @@ void Laporta(unsigned short thread_number,unsigned short ssector_number) {
 
                 bool changed=false;
 
-                list<pair<point,COEFF> > terms;
-                //terms.reserve(current->length);
+                vector<pair<point,COEFF> > terms;
+                terms.reserve(current->length);
                 for(unsigned int i = 0; i!= current->length; ++i) {
                     terms.push_back(make_pair(current->terms[i]->p,current->terms[i]->c));
                 }
@@ -1621,8 +1606,8 @@ void Laporta(unsigned short thread_number,unsigned short ssector_number) {
                 if ((after!=point()) && (after.s_number()>=ssector_number) && (!after.virt())) {
 
                     p_set(after,terms,2*sector_level);
-                    //cout<<"MAKING TABLE "<<endl;
-                    //for (list<pair<point,COEFF> >::iterator vitr = terms.begin();vitr!=terms.end();++vitr) cout<<vitr->first<<" |";
+                    //cout<<"MAKING TABLE "<<s<<endl;
+                    //for (vector<point>::iterator vitr = m.begin();vitr!=m.end();++vitr) cout<<*vitr<<"|";
                     //cout<<endl<<endl;
                 } else if ((common::save_external) && (after!=point())) {
                     cout<<"External relation in sector "<<ssector_number<<endl;
@@ -1638,7 +1623,7 @@ void Laporta(unsigned short thread_number,unsigned short ssector_number) {
                     external<<"0},"<<endl;
                     */
                     point::print_g = false;
-                } //else if (after==point()) cout<<"EMPTY"<<endl;
+                }
 
 
                 delete current;
@@ -1711,7 +1696,7 @@ void Laporta(unsigned short thread_number,unsigned short ssector_number) {
                         cout<<"Thread "<<thread_number<<": ";
                         cout<<"New master integral: "<<((p))<<endl;
                         vector<pair<point,COEFF> > t;
-                        p_set_vector(p,t,255);
+                        p_set(p,t,255);
                     }
                 }
 
@@ -3127,7 +3112,7 @@ void Evaluate() {
                 vector<pair<point,COEFF> > t;
 
                 for (set<point>::iterator itr2 = itr->second.begin(); itr2 != itr->second.end(); ++itr2) {
-                    p_set_vector(*itr2,t,2*last_level+inlsectors+1);
+                    p_set(*itr2,t,2*last_level+inlsectors+1);
                 }
                 close_database(common::points+(itr->first),(itr->first));
 
@@ -3380,19 +3365,19 @@ void Evaluate() {
 
 }
 
-bool express_and_pass_back(map<point,list<pair<point,COEFF> >,indirect_more>& to_test,const set<point>& no, unsigned short sector,unsigned int* virts_number) {
+bool express_and_pass_back(map<point,vector<pair<point,COEFF> >,indirect_more>& to_test,const set<point>& no, unsigned short sector,unsigned int* virts_number) {
 
     bool forward_mode = true;
     bool has_high = false;
 
-    map<point,list<pair<point,COEFF> >,indirect_more>::reverse_iterator ritr = to_test.rbegin();
+    map<point,vector<pair<point,COEFF> >,indirect_more>::reverse_iterator ritr = to_test.rbegin();
 
-    for(map<point,list<pair<point,COEFF> >,indirect_more>::iterator itr=to_test.begin();itr!=to_test.end();itr) {
+    for(map<point,vector<pair<point,COEFF> >,indirect_more>::iterator itr=to_test.begin();itr!=to_test.end();itr) {
 
         point p=itr->first;
 
         if ((p.s_number()!=sector) || (p.virt() && forward_mode)) {
-            ritr = map<point,list<pair<point,COEFF> >,indirect_more>::reverse_iterator(itr);
+            ritr = map<point,vector<pair<point,COEFF> >,indirect_more>::reverse_iterator(itr);
             break;
         }
 
@@ -3400,12 +3385,12 @@ bool express_and_pass_back(map<point,list<pair<point,COEFF> >,indirect_more>& to
 
         if (!itr->second.empty()) {
 
-            list<pair<point,COEFF> >::iterator last = itr->second.end();
+            vector<pair<point,COEFF> >::iterator last = itr->second.end();
             last--;
-            for (list<pair<point,COEFF> >::iterator mitr=itr->second.begin();mitr!=last;++mitr) {
+            for (vector<pair<point,COEFF> >::iterator mitr=itr->second.begin();mitr!=last;++mitr) {
                 // last is equal to p. not to check it all the time
                 if ((mitr->first.s_number()==sector) && ((!mitr->first.virt()) || (!forward_mode))) {
-                    list<pair<point,COEFF> > v;
+                    vector<pair<point,COEFF> > v;
                     to_test.insert(itr,make_pair(mitr->first,v)); // next come with empty table yet
                 }
             }
@@ -3422,10 +3407,10 @@ bool express_and_pass_back(map<point,list<pair<point,COEFF> >,indirect_more>& to
     if (!has_high) return false;
     //pass_back
 
-    for (map<point,list<pair<point,COEFF> >,indirect_more>::reverse_iterator itr=ritr;itr!=to_test.rend();++itr) {
+    for (map<point,vector<pair<point,COEFF> >,indirect_more>::reverse_iterator itr=ritr;itr!=to_test.rend();++itr) {
         point p=itr->first;
 
-        list<pair<point,COEFF> >& terms = itr->second;
+        vector<pair<point,COEFF> >& terms = itr->second;
 
         if (!terms.empty()) {
             bool changed=false;
@@ -3481,23 +3466,25 @@ set<point,indirect_more>::reverse_iterator expressed_by(set<point,indirect_more>
 }
 
 // adds an equation to another one
-void add_to(list<pair<point,COEFF> >& terms1,const list<pair<point,COEFF> > terms2,const COEFF& coeff,bool skip_last) {
+void add_to(vector<pair<point,COEFF> >& terms1,const vector<pair<point,COEFF> > terms2,const COEFF& coeff,bool skip_last) {
     //cout<<"IN ADD_TO START: "<<"("<<terms1.size()<<")"<<endl;
     //cout<<"IN ADD_TO START: "<<"("<<terms2.size()<<")"<<endl;
     //cout<<coeff.s<<endl;
 
-    //vector<pair<point,COEFF> > rterms;
-    //rterms.reserve(terms1.size()+terms2.size());
+    vector<pair<point,COEFF> > rterms;
+    rterms.reserve(terms1.size()+terms2.size());
 
-    list<pair<point,COEFF> >::const_iterator eq2end=terms2.end();
+    vector<pair<point,COEFF> >::const_iterator eq2end=terms2.end();
     if (skip_last) eq2end--;
-    list<pair<point,COEFF> >::iterator itr1;
-    list<pair<point,COEFF> >::const_iterator itr2;
+    vector<pair<point,COEFF> >::const_iterator itr1;
+    vector<pair<point,COEFF> >::const_iterator itr2;
     itr1=terms1.begin();
     itr2=terms2.begin();
     while (itr2!=eq2end) {
         if ((itr1!=terms1.end()) && (itr1->first<itr2->first)) { // first equation only. just adding to result
+            rterms.push_back(*itr1);
             ++itr1;
+            //cout<<"moving itr1"<<endl;
         } else
         if ((itr1==terms1.end()) || (itr2->first<itr1->first)) { // second equation only. have to multiply
             if (common::prime) {
@@ -3507,7 +3494,7 @@ void add_to(list<pair<point,COEFF> >& terms1,const list<pair<point,COEFF> > term
                 if (num) {
                     COEFF c;
                     c.n = num;
-                    terms1.insert(itr1,make_pair(itr2->first,c));
+                    rterms.push_back(make_pair(itr2->first,c));
                 }
             } else {
                 string s;
@@ -3517,7 +3504,7 @@ void add_to(list<pair<point,COEFF> >& terms1,const list<pair<point,COEFF> > term
                 s += ")";
                 COEFF c;
                 c.s = s;
-                terms1.insert(itr1,make_pair(itr2->first,c));
+                rterms.push_back(make_pair(itr2->first,c));
             }
             ++itr2;
             //cout<<"moving itr2"<<endl;
@@ -3530,10 +3517,10 @@ void add_to(list<pair<point,COEFF> >& terms1,const list<pair<point,COEFF> > term
                 num1+=num2;
                 num1%=common::prime;
                 if (num1) {
-                    itr1 -> second.n = num1;
-                    ++itr1;
+                    COEFF c;
+                    c.n = num1;
+                    rterms.push_back(make_pair(itr2->first,c));
                 }
-                else terms1.erase(itr1++);
             } else {
                 string s;
                 s += itr1->second.s;
@@ -3542,37 +3529,38 @@ void add_to(list<pair<point,COEFF> >& terms1,const list<pair<point,COEFF> > term
                 s += "*(";
                 s += itr2->second.s;
                 s += ")";
-                itr1 -> second.s = s;
-                ++itr1;
+                COEFF c;
+                c.s = s;
+                rterms.push_back(make_pair(itr2->first,c));
             }
+            ++itr1;
             ++itr2;
             //cout<<"moving both"<<endl;
         }
     }
-    // if itr2 is at end there is nothing more to do
 
-    //while(itr1!=terms1.end()) {rterms.push_back(*itr1);++itr1;}
+    while(itr1!=terms1.end()) {rterms.push_back(*itr1);++itr1;}
 
-    //terms1 = rterms;
+    terms1 = rterms;
     //cout<<"out from add_to"<<endl;
     return;
 }
 
 
 // this is a substitution of lower table values into a given table expression
-point __attribute__ ((noinline)) apply_table(list<pair<point,COEFF> >& terms,bool* changed,bool forward_mode,point* save,unsigned int* virts_number,unsigned short fixed_database_sector) {
+point __attribute__ ((noinline)) apply_table(vector<pair<point,COEFF> >& terms,bool* changed,bool forward_mode,point* save,unsigned int* virts_number,unsigned short fixed_database_sector) {
 
 
     *changed=false;
 
 
-    list<pair<point,COEFF> > rterms;
-    //rterms.reserve(terms.size());
+    vector<pair<point,COEFF> > rterms;
+    rterms.reserve(terms.size());
 
-    list<pair<point,COEFF> >* eqs = new list<pair<point,COEFF> >[terms.size()];
+    vector<pair<point,COEFF> >* eqs = new vector<pair<point,COEFF> >[terms.size()];
     unsigned int i = 0;
 
-    for (list<pair<point,COEFF> >::iterator itr=terms.begin();itr!=terms.end();++itr,++i) {
+    for (vector<pair<point,COEFF> >::iterator itr=terms.begin();itr!=terms.end();++itr,++i) {
         // building a list of points that need substitutions
 
         point p=itr->first;
@@ -3591,9 +3579,9 @@ point __attribute__ ((noinline)) apply_table(list<pair<point,COEFF> >& terms,boo
     }
 
     i=0;
-    for (list<pair<point,COEFF> >::const_iterator itr=terms.begin();itr!=terms.end();++itr,++i) {
+    for (vector<pair<point,COEFF> >::const_iterator itr=terms.begin();itr!=terms.end();++itr,++i) {
         if (((common::prime) && (itr->second.n!=0)) || ((!common::prime) && (itr->second.s!="0"))) {
-            list<pair<point,COEFF> > &terms2 = eqs[i];
+            vector<pair<point,COEFF> > &terms2 = eqs[i];
             point p=itr->first;
 
             *changed = true;
@@ -3628,9 +3616,9 @@ point __attribute__ ((noinline)) apply_table(list<pair<point,COEFF> >& terms,boo
     */
     if (rterms.empty()) return point();
 
-    if (!*changed) {terms = rterms; return rterms.back().first;}
+    if (!*changed) {terms = rterms; return rterms[rterms.size()-1].first;}
 
-    if (!common::prime) normalize(rterms);
+    if (!common::prime) normalize(rterms,0);
 
 
     if ((!common::save_external) && !rterms.empty() && (forward_mode) && ((*rterms.rbegin()).first.s_number()==fixed_database_sector)
@@ -3640,8 +3628,7 @@ point __attribute__ ((noinline)) apply_table(list<pair<point,COEFF> >& terms,boo
 
 
     terms = rterms;
-
-    return rterms.back().first;
+    return rterms[rterms.size()-1].first;
 
 
 
@@ -3658,7 +3645,7 @@ void pass_back(int thread_number,const set<point,indirect_more>& cur_set,set<poi
         point p=*itr;
         //if ((sector_number!=0) && ((p.s_number()<sector_number) || p.virt())) continue;
 
-        list<pair<point,COEFF> > terms;
+        vector<pair<point,COEFF> > terms;
         p_get(p,terms,fixed_database_sector);
 
         if (!terms.empty()) {
@@ -3679,7 +3666,7 @@ void pass_back(int thread_number,const set<point,indirect_more>& cur_set,set<poi
 * a new virtual integral is introduces ans its table is set to be equal to the tail
 * the tail in the original expression is replaced by this new integral
 */
-void split_vector(vector<pair<point, COEFF> >& terms,unsigned short sector_number,unsigned int* virts_number) {
+void split(vector<pair<point, COEFF> >& terms,unsigned short sector_number,unsigned int* virts_number) {
 
     if (terms.empty()) return;
 
@@ -3712,7 +3699,7 @@ void split_vector(vector<pair<point, COEFF> >& terms,unsigned short sector_numbe
             c.s = "-1";
         ms.push_back(make_pair(p,c));
 
-        p_set_vector(p,ms,2*positive_index(common::sectors.find(common::global_pn)->second[sector_number]));  // split won't happen in symmetries sector
+        p_set(p,ms,2*positive_index(common::sectors.find(common::global_pn)->second[sector_number]));  // split won't happen in symmetries sector
 
 
         if (common::prime)
@@ -3730,47 +3717,6 @@ void split_vector(vector<pair<point, COEFF> >& terms,unsigned short sector_numbe
 
     }
 }
-
-void split(list<pair<point, COEFF> >& terms,unsigned short sector_number,unsigned int* virts_number) {
-
-    if (terms.empty()) return;
-
-
-    list<pair<point,COEFF> >::iterator itr=terms.begin();
-    while ((itr->first.s_number()<sector_number) || ((itr->first.virt()))) {
-        ++itr;
-    }
-    if ((itr!=terms.begin()) && (itr!=terms.end())) {
-
-        // starting the split
-
-        point p(common::sectors.find(common::global_pn)->second[sector_number],(*virts_number)+1);
-        (*virts_number)++;
-
-        list<pair<point,COEFF> > small;
-        small.splice(small.begin(),terms,terms.begin(),itr);  // we pick elements from begin of terms to itr and get them to another list
-
-        // adding minus virtual point to the small list
-        COEFF c;
-        if (common::prime)
-            c.n = common::prime-1;
-        else
-            c.s = "-1";
-        small.push_back(make_pair(p,c));
-
-        p_set(p,small,2*positive_index(common::sectors.find(common::global_pn)->second[sector_number]));
-
-        // adding a virtual point at the beginning of terms
-        if (common::prime)
-            c.n = 1;
-        else
-            c.s = "1";
-        terms.push_front(make_pair(p,c));
-
-
-    }
-}
-
 
 string mem_symbol(int power_level) {
     switch (power_level) {
@@ -3870,10 +3816,8 @@ vector<pair<point,COEFF> > group_equal_in_sorted(const vector<pair<point,COEFF> 
         read=read2;
         if (common::prime) {
             if (c.n) terms.push_back(make_pair(read->first,c));
-        } else {
-            calc_wrapper(c.s,0);
-            if (c.s!="0") terms.push_back(make_pair(read->first,c));
-        }
+        } else
+            terms.push_back(make_pair(read->first,c));
     }
     return terms;
 

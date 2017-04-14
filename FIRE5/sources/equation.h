@@ -75,16 +75,15 @@ class equation{
 bool pair_point_COEFF_smaller(const pair<point,COEFF>& lhs, const pair<point,COEFF>& rhs);
 
 bool p_is_empty(point,unsigned short fixed_database_sector = 0);
-void p_get(point,list<pair<point,COEFF> >& terms,unsigned short fixed_database_sector = 0);
-void p_set(point,const list<pair<point,COEFF> >& terms,unsigned char level,unsigned short fixed_database_sector = 0);  // we will be storing the level, we need it up to
-void p_set_vector(point,const vector<pair<point,COEFF> >& terms,unsigned char level,unsigned short fixed_database_sector = 0);  // we will be storing the level, we need it up to
+void p_get(point,vector<pair<point,COEFF> >& terms,unsigned short fixed_database_sector = 0);
+void p_set(point,const vector<pair<point,COEFF> >& terms,unsigned char level,unsigned short fixed_database_sector = 0);  // we will be storing the level, we need it up to
 vector<point> p_get_monoms(point,unsigned short fixed_database_sector = 0);
 
 
 bool Sort6(const pair<point,string>& lhs, const pair<point,string>& rhs);
 
 void calc_wrapper(string& s,unsigned short thread_number);// if null, not clearing
-void normalize(list<pair<point,COEFF> >&);
+void normalize(vector<pair<point,COEFF> >&,unsigned short thread_number);
 
 point point_reference(const vector<t_index>& v);
 point point_reference_fast(const point_fast& v,unsigned int n);
