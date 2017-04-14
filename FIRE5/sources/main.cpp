@@ -13,16 +13,16 @@
 #include <arpa/inet.h>
 
 // routines to save and load temporary tables
-map<point,vector<pair<point,COEFF> > > temp;
+map<point,list<pair<point,COEFF> > > temp;
 map<vector<t_index>,point> temp_back;
 
-void p_set_temp(point p,vector<pair<point,COEFF> > &terms) {
+void p_set_temp(point p,list<pair<point,COEFF> > &terms) {
     temp.insert(make_pair(p,terms));
 }
 
 
-void p_get_temp(point p,vector<pair<point,COEFF> > &terms) {
-    map<point,vector<pair<point,COEFF> > >::iterator itr=temp.find(p);
+void p_get_temp(point p,list<pair<point,COEFF> > &terms) {
+    map<point,list<pair<point,COEFF> > >::iterator itr=temp.find(p);
 
     if (itr==temp.end()) {
         terms.clear();
@@ -147,7 +147,7 @@ int main(int argc, char *argv[]) {
 
         vector<pair<point,COEFF> > t;
         for (set<point>::iterator itr2 = itr->second.begin(); itr2 != itr->second.end(); ++itr2) {
-            p_set(*itr2,t,254);
+            p_set_vector(*itr2,t,254);
         }
         close_database(common::points+(itr->first),(itr->first));
     }
@@ -257,7 +257,7 @@ int main(int argc, char *argv[]) {
 
         //reading expressions from all databases, filling temporary tables, creating list of masters;
 
-        vector<pair<point,COEFF> > empty_terms;
+        list<pair<point,COEFF> > empty_terms;
 
         for (map<unsigned short,set<point> >::iterator nitr=needed.begin();nitr!=needed.end();++nitr) {
 
@@ -265,14 +265,14 @@ int main(int argc, char *argv[]) {
 
             for (set<point>::iterator itr=nitr->second.begin();itr!=nitr->second.end();++itr) {
 
-                vector<pair<point,COEFF> > terms;
+                list<pair<point,COEFF> > terms;
                 p_get(*itr,terms);
 
                 if (terms.empty()) {
                     masters.insert(*itr);
                 } else {
                     p_set_temp(*itr,terms);
-                    for (vector<pair<point,COEFF> >::iterator itr2=terms.begin();itr2!=terms.end();++itr2) {
+                    for (list<pair<point,COEFF> >::iterator itr2=terms.begin();itr2!=terms.end();++itr2) {
                         if (!((itr2->first)==(*itr))) {
                             masters.insert(itr2->first);
                             p_set_temp(itr2->first,empty_terms);
@@ -339,7 +339,7 @@ int main(int argc, char *argv[]) {
                 if (itr->first!=p.get_vector()) { // the vectors differ. we do not have such a point
                     point new_p(itr->first);
 
-                    vector<pair<point,COEFF> > terms;
+                    list<pair<point,COEFF> > terms;
                     p_get_temp(p,terms);
                     if (terms.size()!=0) {   // there is some table entry for our point, we are making a copy
                         COEFF c = terms.back().second;
@@ -372,7 +372,7 @@ int main(int argc, char *argv[]) {
                 COEFF c;
                 c.s = "1";
                 c.s = 1;
-                vector<pair<point,COEFF> > terms;
+                list<pair<point,COEFF> > terms;
                 terms.push_back(make_pair(new_p,c));
 
                 p_set_temp(new_p,terms);
@@ -403,20 +403,25 @@ int main(int argc, char *argv[]) {
         out<<"            {"<<endl;
 
 
-        vector<pair<point,COEFF> > terms;
+        list<pair<point,COEFF> > terms;
         p_get_temp(*itr,terms);
-        if (terms.size()==0) {
+        if (terms.empty()) {
             out<<"{"<<itr->number()<<",\"1\"}}}";
         }
         else
         {
 
-            for(int i=0;i!=terms.size()-1;++i) {
+            //for(int i=0;i!=terms.size()-1;++i)
+            list<pair<point,COEFF> >::iterator last = terms.end();
+            --last;
+            list<pair<point,COEFF> >::iterator prelast = last;
+            --prelast;
+            for (list<pair<point,COEFF> >::iterator litr = terms.begin();litr!=last;++litr) {
 
-                out<<"                {"<<terms[i].first.number()<<","<<"\"";
+                out<<"                {"<<litr->first.number()<<","<<"\"";
                 if (common::prime) {
                     unsigned long long num,denum;
-                    num = terms[i].second.n;
+                    num = litr->second.n;
                     denum = terms.back().second.n;
                     num = common::prime - num;
                     denum = mul_inv(denum,common::prime);
@@ -424,9 +429,10 @@ int main(int argc, char *argv[]) {
                     num %= common::prime;
                     out << num;
                 } else
-                out<<"-("<<terms[i].second.s<<")/("<<terms.back().second.s<<")";
+                out<<"-("<<litr->second.s<<")/("<<terms.back().second.s<<")";
                 out<<"\""<<"}";
-                if (i!=terms.size()-2) out<<",";
+                //if (i!=terms.size()-2) out<<",";
+                if (litr!=prelast) out<<",";
                 out<<endl;
 
             }

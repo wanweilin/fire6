@@ -894,7 +894,7 @@ bool add_rules(const char* c, unsigned short sector) {
                     t.push_back(make_pair(p3,one));
                     t.push_back(make_pair(p2,minus_one));
                     open_database(common::points+p2.s_number(),common::msiz,p2.s_number(),false);
-                    p_set(p2,t,254);  // the rule right-hand sides are absolutely needed
+                    p_set_vector(p2,t,254);  // the rule right-hand sides are absolutely needed
                     close_database(common::points+p2.s_number(),p2.s_number());
 
                     mon.push_back(make_pair(p3,current_COEFF));
@@ -954,7 +954,7 @@ bool add_rules(const char* c, unsigned short sector) {
                 terms.push_back(make_pair(p,minus_one));
 
                 open_database(common::points+p.s_number(),common::msiz,p.s_number(),false);
-                p_set(p,terms,254);  // the left rule side is not really needed... but should not hurt
+                p_set_vector(p,terms,254);  // the left rule side is not really needed... but should not hurt
                 close_database(common::points+p.s_number(),p.s_number());
             }
 
@@ -1800,7 +1800,7 @@ int parse_config(const char* filename,set<point,indirect_more>&points,string& ou
             if(bucket_value<=0) {cerr<<"No proper #bucket setting, exiting"<<endl;return 1;}
             if(common::threads_number<=0) {cerr<<"No proper #threads setting, exiting"<<endl;return 1;}
 
-            if (sector!=0) {                
+            if (sector!=0) {
                 common::f_number/=common::threads_number; // child has less workers
                 common::threads_number = 1; // only one thread inside
                 // however if sending parent, we are not even launching those workers

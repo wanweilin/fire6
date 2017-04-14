@@ -32,18 +32,19 @@ void watch_child(int* pipe_from_child,int* pipe_to_child,int test_sector,int thr
 	string mem_symbol(int power_level);
 
         bool add_problem(const unsigned short,const char*);
-        void normalize(string&,vector<point>&,unsigned short thread_number);
+        //void normalize(string&,vector<point>&,unsigned short thread_number);
 
-        point apply_table(vector<pair<point,COEFF> >& terms,bool* changed,bool forward_mode,point* save=NULL,unsigned int* virts_number=NULL,unsigned short fixed_database_sector = 0) ;
+        point apply_table(list<pair<point,COEFF> >& terms,bool* changed,bool forward_mode,point* save=NULL,unsigned int* virts_number=NULL,unsigned short fixed_database_sector = 0) ;
 
         set<point,indirect_more>::reverse_iterator expressed_by(set<point,indirect_more> &, const set<point> & no, unsigned short sector_number,bool* has_high);
-        bool express_and_pass_back(map<point,vector<pair<point,COEFF> >,indirect_more>& to_test,const set<point>& no, unsigned short sector,unsigned int* virts_number=NULL);
+        bool express_and_pass_back(map<point,list<pair<point,COEFF> >,indirect_more>& to_test,const set<point>& no, unsigned short sector,unsigned int* virts_number=NULL);
 	void pass_back(int thread_number,const set<point,indirect_more> &,set<point,indirect_more>::const_reverse_iterator ritr,bool forward_mode,unsigned int* virts_number=NULL,unsigned short fixed_database_sector = 0);
-        void split(vector<pair<point,COEFF> >&,unsigned short sector_number,unsigned int* virts_number=NULL);
+        void split_vector(vector<pair<point,COEFF> >&,unsigned short sector_number,unsigned int* virts_number=NULL);
+        void split(list<pair<point,COEFF> >&,unsigned short sector_number,unsigned int* virts_number=NULL);
         vector<t_index>  apply_find_highest (const vector<vector<t_index> >& m,SECTOR sector);
 
 
-        void add_to(vector<pair<point,COEFF> >& terms1,const vector<pair<point,COEFF> > terms2,const COEFF& coeff,bool skip_last=false);
+        void add_to(list<pair<point,COEFF> >& terms1,const list<pair<point,COEFF> > terms2,const COEFF& coeff,bool skip_last=false);
 
         void apply(const vector<vector<COEFF> >& cc,const vector<point_fast>& m,point_fast,const SECTOR ssector,const unsigned int n,equation** equation);
 
