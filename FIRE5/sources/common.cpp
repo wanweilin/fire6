@@ -63,6 +63,7 @@ int common::max_level=0;
 int common::abs_max_level=0;
 int common::abs_min_level=100;
 KCDB *common::points[MAX_SECTORS+1];
+KCCUR *common::cursors[MAX_SECTORS+1];
 
 uint64_t common::c_time;
 uint64_t common::thread_time;
@@ -435,6 +436,9 @@ void open_database(KCDB** db,int msiz,int number,bool reorganize) {
 
     common::entries[number]=kcdbcount(*db);
 
+    common::cursors[number]=kcdbcursor(*db);
+    //cout<<"CREATED CURSOR NUMBER "<< number<<endl;
+
     if (2*common::entries[number]>common::buckets_full[number]) {
         //cout<<"IMMIDIATE REOPEN!!!!!!!!"<<endl;
         while (2*common::entries[number]>common::buckets_full[number]) {
@@ -491,6 +495,7 @@ void close_database(KCDB** db,int number) {
         kcdbdumpsnap(*db,(common::path+int2string(number)+".tmp").c_str());
         file_not_needed((common::path+int2string(number)+".tmp").c_str());
     }
+    kccurdel(common::cursors[number]);
     kcdbclose(*db);
     kcdbdel(*db);
 

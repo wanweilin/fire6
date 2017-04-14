@@ -139,6 +139,89 @@ void p_get(point p,list<pair<point,COEFF> >& terms,unsigned short fixed_database
 // for other cases it is level*2
 // but for lsymmetries level*2+1
 
+/* call back function for an existing record */
+const char* visitfullset(const char* kbuf, size_t ksiz, const char* vbuf, size_t vsiz, size_t *sp, void* opq) {
+//    fwrite(kbuf, 1, ksiz, stdout);
+//    printf(":");
+//    fwrite(vbuf, 1, vsiz, stdout);
+//    printf("\n");
+
+    point p = *(point*) kbuf;
+    char* buf = (char*) opq;
+    *sp = ((unsigned short*)buf)[0];
+    unsigned short n = ((unsigned short*)buf)[1];
+    unsigned char level = ((unsigned char*)buf)[4];
+
+    unsigned short len=0;
+    unsigned char old_level=0;
+    //size_t sp;
+    const char* res = vbuf;
+
+    len = ((unsigned short *)res)[0];
+    old_level = ((unsigned char *)res)[2];  // third byte
+
+    if ((len==0) && (n)) {
+        common::entries_tot[p.s_number()]++;
+        common::entries_eqs[p.s_number()]++;
+        common::entries_max[p.s_number()] = max(common::entries_eqs[p.s_number()], common::entries_max[p.s_number()]);
+    }
+
+
+    if ((len!=0) && (n==0)) {
+        //this means that we have a rule in a lower sector and now it is being marked as needed
+        //we should not change the table in this case... but only check the level it is needed up to
+        if (level>old_level) {return KCVISNOP;
+            //((unsigned char*)buf)[2]=level;  // crazy thing !!!!!!!!!!!!! we did not really change the level in the database
+            //if (!kccursetvalue(cur,res,sp,false)) {
+            //    cerr<<"Can't write (cursor value level update)"<<endl;
+            //    throw 1;
+            //} // !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+            // we did not really change it before, so not changing now
+        }
+        else return KCVISNOP;
+    }
+
+    //kcfree(res);
+
+    if ((old_level == 255) && (n)) {
+        // the point was marked as a master, but now we have a table
+        cout<<"SOMEHOW "<<p<<" IS NO LONGER A MASTER!!!"<<endl;
+        old_level = 254;
+    }
+
+    unsigned char new_level = old_level;
+    if (level>new_level) new_level = level;
+    ((unsigned char*)buf)[4]=new_level;
+
+
+    return buf+2;
+}
+
+
+/* call back function for an empty record space */
+const char* visitemptyset(const char* kbuf, size_t ksiz, size_t *sp, void* opq) {
+    point p = *(point*) kbuf;
+    unsigned short n = ((unsigned short*)opq)[1];
+    //cout<<p<<" is missing"<<endl;
+
+    common::entries[p.s_number()]++;
+
+    *sp = ((unsigned short*)opq)[0];
+    //cout<<*sp<<endl;
+    //cout<< ((unsigned short*)opq)[1]<<endl;
+    //cout<< (string)(char*)(opq+5+sizeof(point)*5)<<endl;
+    return (char*)opq+2;
+
+
+    if (n) {
+        common::entries_tot[p.s_number()]++;
+        common::entries_eqs[p.s_number()]++;
+        common::entries_max[p.s_number()] = max(common::entries_eqs[p.s_number()], common::entries_max[p.s_number()]);
+    }
+
+
+
+}
 
 // set monoms and coefficients for a point (Feynman integral). database access used
 void p_set(point p,const list<pair<point,COEFF> >& terms,unsigned char level,unsigned short fixed_database_sector) {
@@ -151,13 +234,14 @@ void p_set(point p,const list<pair<point,COEFF> >& terms,unsigned char level,uns
     else
         for (list<pair<point,COEFF> >::const_iterator itr = terms.begin();itr!=terms.end();++itr ) string_size+= (itr->second.s.size() + 1);
 
-    char* buf=(char *)malloc(3+n*sizeof(point)+string_size+1);
+    char* buf=(char *)malloc(5+n*sizeof(point)+string_size+1); // starting with 2 bytes for the size of buf itself
 
     unsigned int i=0;
-    ((unsigned short*)buf)[0]=n;
-    ((unsigned char*)buf)[2]=level;
+    ((unsigned short*)buf)[0]=3+n*sizeof(point)+string_size+1; // bytes 1 and 2
+    ((unsigned short*)buf)[1]=n; // bytes 3 and 4
+    ((unsigned char*)buf)[4]=level; // byte 5
 
-    for(list<pair<point,COEFF> >::const_iterator itr=terms.begin();itr!=terms.end();++itr) {((point *)(buf+3))[i]=itr->first;++i;}
+    for(list<pair<point,COEFF> >::const_iterator itr=terms.begin();itr!=terms.end();++itr) {((point *)(buf+5))[i]=itr->first;++i;}
 
     if ((n!=0) && (p!=terms.back().first)) {
         cerr<<"p_set error"<<endl;
@@ -167,7 +251,7 @@ void p_set(point p,const list<pair<point,COEFF> >& terms,unsigned char level,uns
         throw 1;
     }
 
-    char* pos = buf +3+(n*sizeof(point)); // preparing a string of coeffs
+    char* pos = buf +5+(n*sizeof(point)); // preparing a string of coeffs
     for(list<pair<point,COEFF> >::const_iterator itr=terms.begin();itr!=terms.end();++itr) {
         if (common::prime) {
             *(unsigned long long*)pos = itr->second.n;
@@ -185,81 +269,28 @@ void p_set(point p,const list<pair<point,COEFF> >& terms,unsigned char level,uns
 
     //cout<<(string)(buf +3+(n*sizeof(point)))<<endl;
 
-    KCCUR* cur=kcdbcursor(common::points[dsector]);
-    bool found = kccurjumpkey(cur,(const char*)&p,sizeof(point));
+    //KCCUR* cur=kcdbcursor(common::points[dsector]);
+//    KCCUR* cur = common::cursors[dsector];
+    //cout<<'!'<<endl;
+//    kccurjump(cur);
+
+//    bool found = kccurjumpkey(cur,(const char*)&p,sizeof(point));
 
 
-    if (found) {
-        unsigned short len=0;
-        unsigned char old_level=0;
-        size_t sp;
-        char* res = kccurgetvalue(cur,&sp,false);
-        len = ((unsigned short *)res)[0];
-        old_level = ((unsigned char *)res)[2];  // third byte
+    kcdbaccept(common::points[dsector],(const char*)&p,sizeof(point),
+                visitfullset,
+                visitemptyset,
+                buf,true
+            );
 
-        if ((len==0) && (!terms.empty())) {
-            common::entries_tot[p.s_number()]++;
-            common::entries_eqs[p.s_number()]++;
-            common::entries_max[p.s_number()] = max(common::entries_eqs[p.s_number()], common::entries_max[p.s_number()]);
-        }
-
-
-        if ((len!=0) && (n==0)) {
-            //this means that we have a rule in a lower sector and now it is being marked as needed
-            //we should not change the table in this case... but only check the level it is needed up to
-            if (level>old_level) {
-                ((unsigned char*)buf)[2]=level;  // crazy thing !!!!!!!!!!!!! we did not really change the level in the database
-                if (!kccursetvalue(cur,res,sp,false)) {
-                    cerr<<"Can't write (cursor value level update)"<<endl;
-                    throw 1;
-                }
-            }
-            kcfree(res);
-            free(buf);
-            kccurdel(cur);
-            return;
-        }
-
-        kcfree(res);
-
-        if ((old_level == 255) && (!terms.empty())) {
-            // the point was marked as a master, but now we have a table
-            cout<<"SOMEHOW "<<p<<" IS NO LONGER A MASTER!!!"<<endl;
-            old_level = 254;
-        }
-
-        unsigned char new_level = old_level;
-        if (level>new_level) new_level = level;
-        ((unsigned char*)buf)[2]=new_level;
-
-        if (!kccursetvalue(cur,buf,3+n*sizeof(point)+string_size,false)) {
-            cerr<<"Can't write (cursor value)"<<endl;
-            throw 1;
-        }
-
-
-
-
-    } else {
-        common::entries[p.s_number()]++;
-        if (!kcdbset(common::points[dsector],(const char*)&p,sizeof(point),buf,3+n*sizeof(point)+string_size)) {
-            cerr<<"Can't write"<<endl;
-            throw 1;
-        }
-        if (!terms.empty()) {
-            common::entries_tot[p.s_number()]++;
-            common::entries_eqs[p.s_number()]++;
-            common::entries_max[p.s_number()] = max(common::entries_eqs[p.s_number()], common::entries_max[p.s_number()]);
-        }
-    }
-
+    free(buf);
 
     if (2*common::entries[dsector]>common::buckets_full[dsector]) {
         common::buckets[dsector]++;
         reopen_database(common::points+dsector,common::msiz,dsector);
     }
-    free(buf);
-    kccurdel(cur);
+//    free(buf);
+//    kccurdel(cur);
 
 
 
