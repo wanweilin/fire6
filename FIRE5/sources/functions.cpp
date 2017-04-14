@@ -3593,6 +3593,7 @@ point __attribute__ ((noinline)) apply_table(vector<pair<point,COEFF> >& terms,b
 
     if (!changed) {
         if (save==NULL) {
+            // means that it is a pure equation that should be checked for having at lease something over the corner and set
             point after = rterms.back().first;
             if ((after.s_number()>=fixed_database_sector) && (!after.virt())) {
                 p_set(after,rterms,2*sector_level,fixed_database_sector);
@@ -3605,22 +3606,18 @@ point __attribute__ ((noinline)) apply_table(vector<pair<point,COEFF> >& terms,b
 
     if (rterms.empty()) return point();
 
-    if ((!common::save_external) && !rterms.empty() && (forward_mode) && ((*rterms.rbegin()).first.s_number()==fixed_database_sector)
-    && (!(*rterms.rbegin()).first.virt()))
-        split(rterms,fixed_database_sector,virts_number);
+    point after = rterms.back().first;
 
-    if ((changed) && (save!=NULL)) {//that's a situation where we want to recalculate an existing table with substitutions
-        p_set(rterms.back().first,rterms,0,fixed_database_sector);
-        return rterms.back().first;
-    } else if (save==NULL) {
-        point after = rterms.back().first;
-        if ((after.s_number()>=fixed_database_sector) && (!after.virt())) {
+    if (forward_mode) {
+        if ((rterms.back().first.s_number()==fixed_database_sector) && (!(rterms.back().first.virt()))) {
+            split(rterms,fixed_database_sector,virts_number);
             p_set(after,rterms,2*sector_level,fixed_database_sector);
         }
+    } else {
+        p_set(after,rterms,2*sector_level,fixed_database_sector);
     }
 
-    return rterms.back().first;
-
+    return after;
 
 
 
