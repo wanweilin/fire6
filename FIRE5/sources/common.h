@@ -251,7 +251,7 @@ private:
     static KCDB *points[MAX_SECTORS+1];
 
     //and cursors
-    static KCCUR *cursors[MAX_SECTORS+1];
+    //static KCCUR *cursors[MAX_SECTORS+1];
 
     // database bucket settings and sizes
     static int buckets[MAX_SECTORS+1];
