@@ -1061,7 +1061,7 @@ void finish_sector(set<point> needed_lower_temp,set<unsigned short> set_needed_l
 void Laporta(unsigned short thread_number,unsigned short ssector_number) {
 
     cout<<"STARTING THREAD "<<thread_number<<" for {"<<common::global_pn<<",";
-    print_vector(common::sectors.find(common::global_pn)->second[ssector_number]);
+    print_vector(common::ssectors[ssector_number]);
     cout<<"} "<<ssector_number<<endl;
 
 
@@ -1072,8 +1072,8 @@ void Laporta(unsigned short thread_number,unsigned short ssector_number) {
     set<point> set_needed_lower;
     set<unsigned short> set_needed_lower_sector;
 
-    map<unsigned short,vector<vector<t_index> > >::iterator local_sectors=common::sectors.find(common::global_pn);
-    vector<t_index> ssector=local_sectors->second[ssector_number];
+
+    vector<t_index> ssector=common::ssectors[ssector_number];
     unsigned short sector_level = 0;
     for (vector<t_index>::iterator itr = ssector.begin(); itr!=ssector.end(); ++itr) {
         if (*itr==1) ++sector_level;
@@ -1951,7 +1951,7 @@ void perform_substitution(unsigned short thread_number,unsigned short ssector_nu
 
     cout<<"THREAD "<<thread_number<<": ";
     cout<<"Substituting in {"<<common::global_pn<<",";
-    print_vector(common::sectors.find(common::global_pn)->second[ssector_number]);
+    print_vector(common::ssectors[ssector_number]);
     cout<<"} "<<ssector_number<<endl;
 
 
@@ -1993,7 +1993,7 @@ void perform_substitution(unsigned short thread_number,unsigned short ssector_nu
 
 
     if (common::keep_all) {
-        visitor.level = (1-in_lsectors(ssector_number)) + 2*positive_index(common::sectors.find(common::global_pn)->second[ssector_number]);
+        visitor.level = (1-in_lsectors(ssector_number)) + 2*positive_index(common::ssectors[ssector_number]);
     } else {
         visitor.level = 0;
         // if we do not keep all entries, we just can pick all
@@ -2067,7 +2067,7 @@ void perform_substitution(unsigned short thread_number,unsigned short ssector_nu
         clearing_visitor.level = 0;
 
     } else {
-        clearing_visitor.level = (1-in_lsectors(ssector_number)) + 2*positive_index(common::sectors.find(common::global_pn)->second[ssector_number]);
+        clearing_visitor.level = (1-in_lsectors(ssector_number)) + 2*positive_index(common::ssectors[ssector_number]);
         // if we do not keep all entries, we just can pick all
     }
     clearing_visitor.ssector_number = ssector_number;
@@ -2761,7 +2761,7 @@ void Evaluate_reverse(map<unsigned short,set<vector<unsigned int> > > global_lev
 
             for (int i=common::abs_min_sector;i!=common::max_sector+1;i++) {
                 // the new check version - we work in the sectors needed according to global_levels of the current level
-                if ((global_levels.find(i)!=global_levels.end()) && (positive_index(common::sectors.find(common::global_pn)->second[i])==last_level) && (in_lsectors(i)==inlsectorsbool)) {
+                if ((global_levels.find(i)!=global_levels.end()) && (positive_index(common::ssectors[i])==last_level) && (in_lsectors(i)==inlsectorsbool)) {
                     sector_set_this_level.insert(i);
                 }
             }
@@ -2797,7 +2797,7 @@ void Evaluate_reverse(map<unsigned short,set<vector<unsigned int> > > global_lev
                 map<unsigned short,pair<set<vector<unsigned int> >,unsigned short> > needed_lower;
                 // set of levels and coordinate
 
-                vector<t_index> svector = common::sectors.find(common::global_pn)->second[test_sector];
+                vector<t_index> svector = common::ssectors[test_sector];
                 for (int i =0;i!=svector.size();++i) {
                     vector<t_index> nvector = svector;
                     if (svector[i]==1) {
@@ -3107,13 +3107,11 @@ void Evaluate() {
 
 
 
-            map<unsigned short,vector<vector<t_index> > >::iterator local_sectors=common::sectors.find(common::global_pn);
-
 
 
 
             for (unsigned short test_sector = 2; test_sector <= common::max_sector; ++ test_sector) {
-                vector<t_index> ssector=local_sectors->second[test_sector];
+                vector<t_index> ssector=common::ssectors[test_sector];
                 unsigned short current_level = 0;
                 for (vector<t_index>::iterator itr = ssector.begin(); itr!=ssector.end(); ++itr) {
                     if (*itr==1) ++current_level;
@@ -3248,7 +3246,7 @@ void Evaluate() {
 
 
                 for (int i=common::abs_min_sector;i!=common::max_sector+1;i++) {
-                    if (database_exists(i) && (positive_index(common::sectors.find(common::global_pn)->second[i])==last_level) && (in_lsectors(i)==inlsectorsbool)) {
+                    if (database_exists(i) && (positive_index(common::ssectors[i])==last_level) && (in_lsectors(i)==inlsectorsbool)) {
                         sector_set_this_level.insert(i);
                     }
                 }
@@ -3770,7 +3768,7 @@ void split(vector<pair<point, COEFF> >& terms,unsigned short sector_number,unsig
 
         // starting the split
 
-        point p(common::sectors.find(common::global_pn)->second[sector_number],(*virts_number)+1); // virtual
+        point p(common::ssectors[sector_number],(*virts_number)+1); // virtual
         (*virts_number)++;
 
         pair<point,COEFF> save = *itr;
@@ -3780,7 +3778,7 @@ void split(vector<pair<point, COEFF> >& terms,unsigned short sector_number,unsig
         if (common::prime) c.n = common::prime-1; else c.s = "-1";
         *itr = make_pair(p,c);
         ++itr;
-        p_set(p,size+1,terms.begin(),itr,2*positive_index(common::sectors.find(common::global_pn)->second[sector_number]),0);  // split won't happen in symmetries sector
+        p_set(p,size+1,terms.begin(),itr,2*positive_index(common::ssectors[sector_number]),0);  // split won't happen in symmetries sector
 
         --itr;
         *itr = save; // returning the original pair
@@ -3788,10 +3786,10 @@ void split(vector<pair<point, COEFF> >& terms,unsigned short sector_number,unsig
         if (common::prime) c.n = 1; else c.s = "1";
         *itr = make_pair(p,c);
 
-        p_set(terms.back().first,terms.size()-size+1,itr,terms.end(),2*positive_index(common::sectors.find(common::global_pn)->second[sector_number]),0);  // split won't happen in symmetries sector
+        p_set(terms.back().first,terms.size()-size+1,itr,terms.end(),2*positive_index(common::ssectors[sector_number]),0);  // split won't happen in symmetries sector
 
     }
-    else p_set(terms.back().first,terms.size(),terms.begin(),terms.end(),2*positive_index(common::sectors.find(common::global_pn)->second[sector_number]),0);  // split won't happen in symmetries sector
+    else p_set(terms.back().first,terms.size(),terms.begin(),terms.end(),2*positive_index(common::ssectors[sector_number]),0);  // split won't happen in symmetries sector
 }
 
 string mem_symbol(int power_level) {

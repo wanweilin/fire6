@@ -1225,9 +1225,9 @@ bool add_problem(const unsigned short i,const char* cc,unsigned short sector) {
     unsigned int j=2;
 
 
-    vector<vector<t_index> > local_sectors;
-    local_sectors.push_back(vector<t_index>());
-    local_sectors.push_back(vector<t_index>());
+
+    common::ssectors.push_back(vector<t_index>());
+    common::ssectors.push_back(vector<t_index>());
 
     for(vector<vector<t_index> >::iterator ii=all.begin();ii!=all.end();ii++) {
         // we do net enumerate sectors with level 16+
@@ -1245,7 +1245,7 @@ bool add_problem(const unsigned short i,const char* cc,unsigned short sector) {
             if (common::sector_numbers.find(pair<unsigned short,vector<t_index> >(i,*lowest))==common::sector_numbers.end()) {
                 common::sector_numbers.insert(pair<pair<unsigned short,vector<t_index> >,unsigned short>(pair<unsigned short,vector<t_index> >(i,*lowest),j));
                 common::sector_numbers_fast[sector_fast(*lowest)] = j;
-                local_sectors.push_back(*lowest);
+                common::ssectors.push_back(*lowest);
                 if (positive_index(*lowest)>common::abs_max_level) common::abs_max_level=positive_index(*lowest);
                 if (positive_index(*lowest)<common::abs_min_level) common::abs_min_level=positive_index(*lowest);
 
@@ -1275,7 +1275,7 @@ bool add_problem(const unsigned short i,const char* cc,unsigned short sector) {
     //virtual
     if (all.size()>0) v=&(*all.rbegin()); else v=&(*all0.rbegin());
 
-    local_sectors.push_back(*v);
+    common::ssectors.push_back(*v);
 
 
 
@@ -1284,10 +1284,6 @@ bool add_problem(const unsigned short i,const char* cc,unsigned short sector) {
         cout<<"Non-zero zero sector";
         throw 1;
     }
-
-
-    common::sectors.insert(pair<unsigned short,vector<vector<t_index> > >(i,local_sectors) );
-
 
     // invert orderings
     //for (map<pair<unsigned short,vector<t_index> >,vector<vector<t_index> > >::iterator itr=common::orderings.begin();itr!=common::orderings.end();++itr)
@@ -2009,7 +2005,7 @@ int parse_config(const char* filename,set<point,indirect_more>&points,string& ou
                         point p=point_reference(v);
                         if (p!=point()) {
                             points.insert(p);
-                            int level=positive_index(common::sectors.find(common::global_pn)->second[p.s_number()]);
+                            int level=positive_index(common::ssectors[p.s_number()]);
                             int sector=p.s_number();
                             if (level>common::max_level) common::max_level=level;
                             if (sector>common::max_sector) common::max_sector=sector;

@@ -317,7 +317,7 @@ private:
 
     // maps sectors (as vectors) to numbers) and backwards
     static map<pair<unsigned short,vector<t_index> >,unsigned short> sector_numbers;
-    static map<unsigned short,vector<vector<t_index> > > sectors;
+    static vector<vector<t_index> > ssectors;
 
     // global symmetries
     static map<unsigned short,vector<vector<vector<t_index> > > > symmetries;

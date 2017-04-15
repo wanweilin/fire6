@@ -109,7 +109,7 @@ point::point() {
 
 
 int point::level() {
-    return positive_index(common::sectors.find(common::global_pn)->second[s_number()]);
+    return positive_index(common::ssectors[s_number()]);
 }
 
 /* main point constructor by a vector v
@@ -363,12 +363,7 @@ vector<t_index> point::get_vector() const {
         }
     } else {
         vector<vector<t_index> >& iordering=common::iorderings.find(pair<unsigned short,unsigned short>(common::global_pn,sn))->second;
-        map<unsigned short,vector<vector<t_index> > >::iterator pr=common::sectors.find(common::global_pn);
-        if (pr==common::sectors.end()) {
-         cerr<<"Impossible error"<<endl;
-         throw 1;
-        }
-        vector<t_index> ssector=common::sectors.find(common::global_pn)->second[sn];
+        vector<t_index> ssector=common::ssectors[sn];
         int l=iordering.size();
         for (int i=0;i!=l;++i) {
             t_index z=0;

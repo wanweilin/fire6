@@ -87,7 +87,7 @@ map<pair<unsigned short,unsigned short>,vector<vector<t_index> > > common::iorde
 map<pair<unsigned short,vector<t_index> >,unsigned short> common::sector_numbers;
 map<unsigned short,vector<vector<vector<t_index> > > > common::symmetries;
 
-map<unsigned short,vector<vector<t_index> > > common::sectors;
+vector<vector<t_index> > common::ssectors;
 set<pair<unsigned short,vector<t_index> > > common::lsectors;
 
 map<pair<unsigned short,unsigned short>,vector<pair<vector<pair<vector<t_index>,pair<short,bool> > >,vector<pair<string,vector<pair<vector<t_index>, short> > > > > > > common::lbases;
@@ -507,7 +507,7 @@ void close_database(KCDB** db,int number) {
 
 // whether a sector is in the list of sectors with Lee rules
 bool in_lsectors(unsigned short test_sector) {
-    return (common::lsectors.find(pair<unsigned short,vector<t_index> >(common::global_pn,common::sectors.find(common::global_pn)->second[test_sector]))!=common::lsectors.end());
+    return (common::lsectors.find(pair<unsigned short,vector<t_index> >(common::global_pn,common::ssectors[test_sector]))!=common::lsectors.end());
 }
 
 // the number of positive indices in a sector
