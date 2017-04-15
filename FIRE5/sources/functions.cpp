@@ -3544,13 +3544,14 @@ set<point,indirect_more>::reverse_iterator expressed_by(set<point,indirect_more>
 }
 
 // adds an equation to another one
-void add_to(vector<pair<point,COEFF> >& terms1,const vector<pair<point,COEFF> > terms2,const COEFF& coeff,bool skip_last) {
+void add(const vector<pair<point,COEFF> >& terms1,const vector<pair<point,COEFF> >& terms2,vector<pair<point,COEFF> >& rterms,const COEFF& coeff,bool skip_last) {
     //cout<<"IN ADD_TO START: "<<"("<<terms1.size()<<")"<<endl;
     //cout<<"IN ADD_TO START: "<<"("<<terms2.size()<<")"<<endl;
     //cout<<coeff.s<<endl;
 
-    vector<pair<point,COEFF> > rterms;
+//    vector<pair<point,COEFF> > rterms;
     rterms.reserve(terms1.size()+terms2.size());
+    rterms.clear();
 
     vector<pair<point,COEFF> >::const_iterator eq2end=terms2.end();
     if (skip_last) eq2end--;
@@ -3619,7 +3620,7 @@ void add_to(vector<pair<point,COEFF> >& terms1,const vector<pair<point,COEFF> > 
 
     while(itr1!=terms1.end()) {rterms.push_back(*itr1);++itr1;}
 
-    terms1 = rterms;
+    //terms1 = rterms;
     //cout<<"out from add_to"<<endl;
     return;
 }
@@ -3632,8 +3633,10 @@ point __attribute__ ((noinline)) apply_table(vector<pair<point,COEFF> >& terms,b
     bool changed=false;
 
 
-    vector<pair<point,COEFF> > rterms;
-    rterms.reserve(terms.size());
+    vector<pair<point,COEFF> > rterms1;
+    rterms1.reserve(terms.size());
+    bool first = true;
+    vector<pair<point,COEFF> > rterms2;
 
     vector<pair<point,COEFF> >* eqs = new vector<pair<point,COEFF> >[terms.size()];
     unsigned int i = 0;
@@ -3644,13 +3647,13 @@ point __attribute__ ((noinline)) apply_table(vector<pair<point,COEFF> >& terms,b
         point p=itr->first;
 
         if (((forward_mode) && ((p.s_number()<fixed_database_sector) || p.virt())) || (p.s_number()==1) || ((save!=NULL) && p==*save)) {
-            rterms.push_back(*itr);
+            rterms1.push_back(*itr);
             if (common::prime) itr->second.n = 0; else itr->second.s ="0";
             // marking already used coeffs
         } else {
             p_get(p,eqs[i],fixed_database_sector);
             if (eqs[i].empty()) {
-                rterms.push_back(*itr);
+                rterms1.push_back(*itr);
                 if (common::prime) itr->second.n = 0; else itr->second.s ="0";
             }
         }
@@ -3673,12 +3676,25 @@ point __attribute__ ((noinline)) apply_table(vector<pair<point,COEFF> >& terms,b
                 num = (num*denum)%common::prime;
                 COEFF c;
                 c.n = num;
-                add_to(rterms,terms2,c,true);
+                if (first) {
+                    add(rterms1,terms2,rterms2,c,true);
+                    first = false;
+                } else {
+                    add(rterms2,terms2,rterms1,c,true);
+                    first = true;
+                }
             }
             else {
                 COEFF c;
                 c.s = "-("+itr->second.s+")/("+terms2.back().second.s+")";
-                add_to(rterms,terms2,c,true);
+                if (first) {
+                    add(rterms1,terms2,rterms2,c,true);
+                    first = false;
+                } else {
+                    add(rterms2,terms2,rterms1,c,true);
+                    first = true;
+                }
+
             }
 
         }
@@ -3692,6 +3708,16 @@ point __attribute__ ((noinline)) apply_table(vector<pair<point,COEFF> >& terms,b
     }
     cout<<"----------------"<<endl;
     */
+
+    vector<pair<point,COEFF> >* rterms_p;
+    if (first) {
+        rterms_p = &rterms1;
+    } else {
+        rterms_p = &rterms2;
+    }
+
+    vector<pair<point,COEFF> >& rterms = *rterms_p;
+
     if (rterms.empty()) return point();
 
     if (!changed) {
