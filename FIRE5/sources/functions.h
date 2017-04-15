@@ -9,7 +9,6 @@
 #include "equation.h"
 
 
-
 //compare point pointers by their values
 struct indirect_less
 {
@@ -66,6 +65,9 @@ void watch_child(int* pipe_from_child,int* pipe_to_child,int test_sector,int thr
 
         set<point_fast> level_points_fast(unsigned short dimension,point_fast s,const unsigned int pos,const unsigned int neg);
         unsigned int generate_ibps(point&,const set<vector<unsigned int> > current_levels,equation***,vector<point_fast >& IBPdegree,vector<vector<vector<COEFF> > >& sscc,vector<vector<point_fast > >& mm);
+
+unsigned int sort_ibps(point&,const set<vector<unsigned int> > current_levels,multimap<point,pair<point_fast,unsigned short> >& ibps,vector<point_fast >& IBPdegree,vector<point_fast >& IBPdegreeFull,vector<vector<vector<COEFF> > >& sscc,vector<vector<point_fast > >& mm);
+
         void mark_master_integrals(point&,const unsigned int,const unsigned int,set<point>& masters);
         vector<vector<unsigned int> > under_levels(const unsigned int, const unsigned int);
         vector<unsigned int> needed_level(const unsigned int, const unsigned int);

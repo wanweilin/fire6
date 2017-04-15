@@ -775,6 +775,94 @@ unsigned int generate_ibps(point& p,const set<vector<unsigned int> > current_lev
     return counter;
 };
 
+
+unsigned int sort_ibps(point& p,const set<vector<unsigned int> > current_levels,multimap<point,pair<point_fast,unsigned short> >& ibps,vector<point_fast >& IBPdegree,vector<point_fast >& IBPdegreeFull,vector<vector<vector<COEFF> > >& sscc,vector<vector<point_fast > >& mm) {
+
+    unsigned short dimension = p.get_vector().size();
+    point_fast p_fast(p);
+    SECTOR sector = p_fast.sector_fast(dimension);
+    set<point_fast> s_fast;
+
+    for (set<vector<unsigned int> >::const_iterator litr=current_levels.begin();litr!=current_levels.end();++litr)  {
+        vector<unsigned int> current_level=*litr;
+        const unsigned int pos = current_level[0];
+        const unsigned int neg = current_level[1];
+        set<point_fast> s0=level_points_fast(dimension,p_fast,pos,neg);
+        for(set<point_fast>::iterator itr=s0.begin();itr!=s0.end();++itr) s_fast.insert(*itr);
+        if (neg==1) {
+            set<point_fast> s2=level_points_fast(dimension,p_fast,pos,0);
+            for(set<point_fast>::iterator itr=s2.begin();itr!=s2.end();++itr) s_fast.insert(*itr);
+        }
+        if (pos==1) {
+            set<point_fast> s2=level_points_fast(dimension,p_fast,0,neg);
+            for(set<point_fast>::iterator itr=s2.begin();itr!=s2.end();++itr) s_fast.insert(*itr);
+        }
+        if ((neg==1) && (pos==1)) {
+            set<point_fast> s2=level_points_fast(dimension,p_fast,0,0);
+            for(set<point_fast>::iterator itr=s2.begin();itr!=s2.end();++itr) s_fast.insert(*itr);
+        }
+
+    }
+
+
+    map<unsigned short,vector<vector<vector<t_index> > > >::iterator f=common::symmetries.find(common::global_pn);
+
+    if ((f!=common::symmetries.end()) && (f->second.size()>1)) {  //there are symmetries
+        vector<vector<vector<t_index> > >& sym=f->second;
+
+        set<point_fast> s_new_fast;
+
+        // now taking only lowest in orbits
+        for (set<point_fast>::iterator itr=s_fast.begin();itr!=s_fast.end();++itr) {
+            s_new_fast.insert(lowest_in_sector_orbit_fast(*itr,dimension, sector, sym));
+        }
+
+        s_fast = s_new_fast;
+
+    }
+
+    //*r = (equation**) malloc(s_fast.size()*IBPdegree.size()*sizeof(equation*));
+    unsigned int counter=0;
+
+    for(set<point_fast>::const_iterator itr=s_fast.begin();itr!=s_fast.end();++itr){
+        point_fast p = *itr;
+        point_fast deg = p.degree(dimension);
+
+        for(unsigned int i=0;i!=IBPdegree.size();++i) {
+            vector<pair<point,COEFF> > terms;
+            point_fast highest_fast;
+            //cout<<point(p,dimension)<<endl;
+            for (unsigned short j=0;j!=dimension;++j) highest_fast.buf[j] = p.buf[j] + IBPdegreeFull[i].buf[j];
+
+            SECTOR bit = 1<< (dimension-1);
+            for (unsigned int j=0;j<dimension;++j,bit>>=1)
+                if (sector & bit)
+                    highest_fast.buf[j] = max(highest_fast.buf[j],(char)1);
+                else
+                    highest_fast.buf[j] = min(highest_fast.buf[j],(char)0);
+
+
+            ibps.insert(make_pair(point(highest_fast,dimension),make_pair(*itr,(unsigned short)i)));
+            ++counter;
+            //equation* pr = NULL;
+            // apply will call new
+        //    apply(sscc[i],mm[i],p,sector,dimension,&pr);
+
+        //    if (pr) {
+        //        (*r)[counter]=pr;
+            //    ++counter;
+        //    }
+
+            if (!common::all_ibps) {
+                if (over_fast(deg,IBPdegree[i])) break;
+            }
+        }
+    }
+
+//    sort(*r,(*r)+counter,Smaller2);
+    return counter;
+};
+
 // needed complexity level ob IBPs for the current integral complexity
 vector<unsigned int> needed_level(const unsigned int p0,const unsigned int m0) {
     vector<unsigned int> result;
@@ -1465,6 +1553,7 @@ void Laporta(unsigned short thread_number,unsigned short ssector_number) {
     sort(ibps.begin(),ibps.end(),ibpcompare);
 
     vector<point_fast > IBPdegree;
+    vector<point_fast > IBPdegreeFull;
     vector<vector<vector<COEFF> > > sscc;
     vector<vector<point_fast > > mm;
 
@@ -1480,6 +1569,7 @@ void Laporta(unsigned short thread_number,unsigned short ssector_number) {
             else
                 p.buf[i] = max(-ah[i],0);
 
+        IBPdegreeFull.push_back(point_fast(ah));
         IBPdegree.push_back(p);
 
         string& s=vitr->first;
@@ -1549,14 +1639,16 @@ void Laporta(unsigned short thread_number,unsigned short ssector_number) {
                 cout<<"Thread "<<thread_number<<", sector "<<ssector_number<<": wrote "<<symmetries<<" symmetries."<<endl;
             }
 
-            equation** eqs;
+            //equation** eqs;
             unsigned int eqs_number;
 
-            eqs_number = generate_ibps(Corner,current_levels,&eqs,IBPdegree,sscc,mm);
+            //eqs_number = generate_ibps(Corner,current_levels,&eqs,IBPdegree,sscc,mm);
+            multimap<point,pair<point_fast,unsigned short> > ibps;
+            eqs_number = sort_ibps(Corner,current_levels,ibps,IBPdegree,IBPdegreeFull,sscc,mm);
 
             int print_counter = 0;
-
-            for(unsigned int eqs_counter=0;eqs_counter!=eqs_number;++eqs_counter) {
+            unsigned int eqs_counter=0;
+            for(multimap<point,pair<point_fast,unsigned short> >::iterator ibps_itr = ibps.begin();ibps_itr != ibps.end();++ibps_itr,++eqs_counter) {
 
                 if (common::print_step!=0) {
                     ++print_counter;
@@ -1565,7 +1657,16 @@ void Laporta(unsigned short thread_number,unsigned short ssector_number) {
                     }
                 }
 
-                equation* current=eqs[eqs_counter];
+                unsigned short i = ibps_itr->second.second;
+                point_fast p = ibps_itr->second.first;
+                equation* current = NULL;
+                // apply will call new
+                apply(sscc[i],mm[i],p,sector_fast,n,&current);
+
+                if (!current) {
+                    continue;
+                }
+
 
                 /*  this part is still here for the reason the fermat mode needs to much memory with the new approach
                     set<point,indirect_more> needed;
@@ -1612,7 +1713,7 @@ void Laporta(unsigned short thread_number,unsigned short ssector_number) {
 
 
             } //equation cycle
-            free(eqs);
+//            free(eqs);
 
             timeval stop_time;
             gettimeofday(&stop_time,NULL);
