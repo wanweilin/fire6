@@ -312,6 +312,10 @@ void apply(const vector<vector<COEFF> >& cc,const vector<point_fast>& m,point_fa
     }
     (*eq)->length -= ((*eq)->length-k);
 
+    if (((*eq)->length)==0) {
+        delete *eq;
+        *eq = NULL;
+    }
 
 }
 
@@ -391,14 +395,14 @@ bool Smaller2(const equation* lhs, const equation* rhs)
 
     int i1=lhs->length-1;
     int i2=rhs->length-1;
-    while ((i1>0) && (i2>0)) {
+    //while ((i1>0) && (i2>0)) {
         const point &p1=lhs->terms[i1]->p;
         const point &p2=rhs->terms[i2]->p;
         if ((p1)<(p2)) return true;
-        if ((p2)<(p1)) return false;
-        i2--;i1--;
-    }
-    if (i2>0) return true;
+    //    if ((p2)<(p1)) return false;
+    //    i2--;i1--;
+    //}
+    //if (i2>0) return true;
     return false;
 
 }
