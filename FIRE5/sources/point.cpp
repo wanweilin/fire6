@@ -141,9 +141,9 @@ point::point(const vector<t_index>& v,virt_t virt,SECTOR ssector) {
 
     if (virt!=0) {
 
-        ww[0]=-126;
+        ww[0]=255;
         *((virt_t *)(ww+1))=virt;
-        ww[5]=127;
+        ww[5]=255;
         return;
     }
 
@@ -154,9 +154,9 @@ point::point(const vector<t_index>& v,virt_t virt,SECTOR ssector) {
         unsigned int n=v.size();
         if (sn==1) n--;
         for (unsigned int i=0;i!=n;++i) {
-            ww[i]=v[i];
+            ww[MAX_IND-i-1]=128+v[i];
         }
-        if (n!=MAX_IND) ww[n]=127;
+        if (n!=MAX_IND) ww[MAX_IND-n-1]=255;
     } else {
 
         t_index* ordering_now = common::orderings_fast + s*MAX_IND*MAX_IND;
@@ -170,11 +170,11 @@ point::point(const vector<t_index>& v,virt_t virt,SECTOR ssector) {
             for (unsigned int j=0;j!=size;++j) {
                 pr+=ordering_now[i*MAX_IND + j]*(degrees[j]);
             }
-            ww[i]=pr;
+            ww[MAX_IND-i-1]=128+pr;
         }
         if (preferred.find(v) == preferred.end()) h1=h1 | ((unsigned short) 1);
 
-        if (size!=MAX_IND) ww[size]=127;
+        if (size!=MAX_IND) ww[MAX_IND-size-1]=255;
     }
 
  }
@@ -208,9 +208,9 @@ point::point(const vector<t_index>& v,virt_t virt,SECTOR ssector) {
 
      if (virt!=0) {
 
-         ww[0]=-126;
+         ww[0]=255;
          *((virt_t *)(ww+1))=virt;
-         ww[5]=127;
+         ww[5]=255;
          return;
      }
 
@@ -221,9 +221,9 @@ point::point(const vector<t_index>& v,virt_t virt,SECTOR ssector) {
          //unsigned int n=v.size();
          if (sn==1) n--;
          for (unsigned int i=0;i!=n;++i) {
-             ww[i]=pf.buf[i];
+             ww[MAX_IND-i-1]=128+pf.buf[i];
          }
-         if (n!=MAX_IND) ww[n]=127;
+         if (n!=MAX_IND) ww[MAX_IND-n-1]=255;
      } else {
 
          t_index* ordering_now = common::orderings_fast + s*MAX_IND*MAX_IND;
@@ -235,8 +235,9 @@ point::point(const vector<t_index>& v,virt_t virt,SECTOR ssector) {
          t_index* pos = ordering_now;
          for (unsigned int i=0;i!=size;++i) {
              unsigned char pr=0;
+             ww[MAX_IND-i-1] = 128;
              for (unsigned int j=0;j!=size;++j,++pos) {
-                ww[i]+=(*pos)*(degrees.buf[j]);
+                ww[MAX_IND-i-1]+=(*pos)*(degrees.buf[j]);
              }
              pos += (MAX_IND - size);
          }
@@ -244,7 +245,7 @@ point::point(const vector<t_index>& v,virt_t virt,SECTOR ssector) {
          if (preferred_fast.find(pf) == preferred_fast.end()) h1=h1 | ((unsigned short) 1);
         //h1=h1 | ((unsigned short) 1);
 
-         if (size!=MAX_IND) ww[size]=127;
+         if (size!=MAX_IND) ww[MAX_IND-size-1]=255;
      }
 
   }
@@ -272,8 +273,8 @@ string point::number() const {
 
     ss  << h1;
 
-    for (int i=0;((i!=MAX_IND)&&(ww[i]!=127));++i) {
-	ss << std::setfill('0') << std::setw(3) << (int)((unsigned char *)ww)[i];
+    for (int i=0;((i!=MAX_IND)&&(ww[MAX_IND-i-1]!=255));++i) {
+	ss << std::setfill('0') << std::setw(3) << ((int)((unsigned char *)ww)[MAX_IND-i-1]-128);
     }
 
     return ss.str();
@@ -313,14 +314,35 @@ bool operator<(const point &p1,const point &p2) {
        virt_t v2=(*((virt_t*)(p2.ww+1)));
        return (v1<v2);
     }
-
+    /*
     for (unsigned int i=0;((i!=MAX_IND));++i) {
-        if (p1.ww[i]^p2.ww[i]) {
-            if (p1.ww[i]<p2.ww[i]) {return(true);}
+        cout<<((int)p1.ww[MAX_IND-i-1])-128<<"| ";
+    }
+    cout<<endl;
+    for (unsigned int i=0;((i!=MAX_IND));++i) {
+        cout<<((int)p2.ww[MAX_IND-i-1])-128<<"| ";
+    }
+    cout<<endl;
+*/
+
+    for (int i=2;i>=0;i--) {
+        //cout<<((uint64_t*)p1.ww)[i]<<endl;
+        //cout<<((uint64_t*)p2.ww)[i]<<endl;
+        if (((uint64_t*)p1.ww)[i]^((uint64_t*)p2.ww)[i]) {
+            if (((uint64_t*)p1.ww)[i]<((uint64_t*)p2.ww)[i]) {return(true);}
+            //cout<<"no"<<endl;
+            return false;
+        }
+    }
+
+    /*
+    for (unsigned int i=0;((i!=MAX_IND));++i) {
+        if (p1.ww[MAX_IND-i-1]^p2.ww[MAX_IND-i-1]) {
+            if (p1.ww[MAX_IND-i-1]<p2.ww[MAX_IND-i-1]) {return(true);}
             return false;
         }
     };
-
+    */
     return false;
 }
 
@@ -360,8 +382,8 @@ vector<t_index> point::get_vector() const {
     unsigned short sn=s_number();
     vector<t_index> result;
     if ((sn==1) || (sn==common::virtual_sector)) {
-        for (int i=0;((i!=MAX_IND) && (ww[i]!=127));i++) {
-            result.push_back(ww[i]);
+        for (int i=0;((i!=MAX_IND) && (ww[MAX_IND-i-1]!=255));i++) {
+            result.push_back(((char)ww[MAX_IND-i-1])+128);
         }
     } else {
         vector<vector<t_index> >& iordering=common::iorderings.find(pair<unsigned short,unsigned short>(common::global_pn,sn))->second;
@@ -371,7 +393,7 @@ vector<t_index> point::get_vector() const {
             t_index z=0;
             if (!virt()) {
                 for (int j=0;j!=l;++j) {
-                    if (iordering[i][j]==1) z+=ww[j];else if (iordering[i][j]==-1) z-=ww[j];
+                    if (iordering[i][j]==1) z+=(ww[MAX_IND-j-1]-128);else if (iordering[i][j]==-1) z-=(ww[MAX_IND-j-1]-128);
                 }
             }
             if (ssector[i]==1) z++; else z=-z;

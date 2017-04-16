@@ -38,14 +38,16 @@ class point{
  * hence some points are lower (virt among them)
  * virtual points are not real integrals, but some masking expressions of tails in lower sectors
  */
-   unsigned short h1;           //2
+
 
 /* ww
  * for normal points it stores the point degrees already multiplied by the ordering matrix;
  * the terminator is 127
  * for virtual points it starts with -126, then has 4 bits for the virtual number, then has 127 as a separator
  */
-    t_index ww[MAX_IND];   //22
+    unsigned char ww[MAX_IND];   //22
+
+  unsigned short h1;           //2
 
     // only 24 bytes now!!!
 
@@ -58,7 +60,7 @@ class point{
     unsigned short s_number() const {return (h1>>1);}
 
     // whether the point is virtual
-    bool virt() const {return (ww[0]==-126);}
+    bool virt() const {return (ww[0]==255);}
 
     // the level of the point
     int level();
