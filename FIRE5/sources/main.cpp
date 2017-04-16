@@ -287,7 +287,7 @@ int main(int argc, char *argv[]) {
     } else { // now the only masters way
         // we need to locate masters and add them to the final list
         cout<<"Identifying master-integrals"<<endl;
-        
+
         for (unsigned short test_sector = 2; test_sector <= common::max_sector; ++ test_sector) {
             if (!database_exists(test_sector)) continue;
             open_database(common::points+test_sector,common::msiz,test_sector);

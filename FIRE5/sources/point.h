@@ -60,7 +60,7 @@ class point{
     unsigned short s_number() const {return (h1>>1);}
 
     // whether the point is virtual
-    bool virt() const {return (ww[0]==255);}
+    bool virt() const {return (ww[MAX_IND-1]==0);}
 
     // the level of the point
     int level();
@@ -111,7 +111,7 @@ class point{
     // each ibp is a pair, where the first and second are vectors of same size
     // each i-i term corresponds to a term in ibp
     // first part is a vector of coefficients, where the 0 term is free, and others are coefficient at a[j]. The second part is a point shift
-
+    
 
 };
 
@@ -135,6 +135,7 @@ class point_fast{
 };
 
 bool over_fast(const point_fast,const point_fast);
+
 
 
 struct MONOM {

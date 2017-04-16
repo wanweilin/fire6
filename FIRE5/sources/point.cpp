@@ -140,10 +140,8 @@ point::point(const vector<t_index>& v,virt_t virt,SECTOR ssector) {
 
 
     if (virt!=0) {
-
-        ww[0]=255;
-        *((virt_t *)(ww+1))=virt;
-        ww[5]=255;
+        ww[MAX_IND-1]=0;
+        *((virt_t *)(ww+MAX_IND-5))=(virt);
         return;
     }
 
@@ -207,10 +205,8 @@ point::point(const vector<t_index>& v,virt_t virt,SECTOR ssector) {
 
 
      if (virt!=0) {
-
-         ww[0]=255;
-         *((virt_t *)(ww+1))=virt;
-         ww[5]=255;
+         ww[MAX_IND-1]=0;
+         *((virt_t *)(ww+MAX_IND-5))=(virt);
          return;
      }
 
@@ -303,17 +299,20 @@ bool operator!=(const point &p1,const point &p2) {
 
 // we compare points first by h1, then by virtuality, then by the ww vector
 bool operator<(const point &p1,const point &p2) {
+    /*
     if (p1.h1<p2.h1) {return(true);}
     if (p1.h1>p2.h1) {return(false);}
-
+*/
+/*
     if ((p1.virt()) && (!p2.virt())) return true;
     if ((p2.virt()) && (!p1.virt())) return false;
 
     if (p1.virt() && p2.virt()) {
-       virt_t v1=(*((virt_t*)(p1.ww+1)));
-       virt_t v2=(*((virt_t*)(p2.ww+1)));
+       virt_t v1=(*((virt_t*)(p1.ww+MAX_IND-5)));
+       virt_t v2=(*((virt_t*)(p2.ww+MAX_IND-5)));
        return (v1<v2);
     }
+*/
     /*
     for (unsigned int i=0;((i!=MAX_IND));++i) {
         cout<<((int)p1.ww[MAX_IND-i-1])-128<<"| ";
@@ -359,7 +358,7 @@ ostream& operator << (ostream& out,const point& p) {
               unsigned int it=0;
               if (p.virt()) {
                     out<<p.s_number()<<",";
-                  out<<(((virt_t*)(p.ww+1))[0]);
+                  out<<((((virt_t*)(p.ww+MAX_IND-5))[0]));
               } else {
                 vector<t_index> v=p.get_vector();
                 out<<(int)v[it];
