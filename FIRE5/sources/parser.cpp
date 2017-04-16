@@ -1505,7 +1505,7 @@ int parse_config(const char* filename,set<point,indirect_more>&points,string& ou
                     if (mode_right) { // now making a variable replacement rule
                         string right = begin;
                         mode_right = false;
-                        common::variable_replacements.insert(make_pair<string,string>(left,right));
+                        common::variable_replacements.emplace(left,right);
                         left = "";
                     } else { // just adding a variable
                         variables += begin;

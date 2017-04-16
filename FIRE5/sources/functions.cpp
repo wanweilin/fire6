@@ -995,7 +995,7 @@ void add_needed(map<unsigned short,set<point> >& needed_lower,point p) {
     if (itr==needed_lower.end()) {
         set<point> s;
         s.insert(p);
-        needed_lower.insert(make_pair<unsigned short,set<point> >(new_sector,s));
+        needed_lower.emplace(new_sector,s);
     } else {
         itr->second.insert(p);
     }
@@ -2486,8 +2486,8 @@ void* socket_listen_thread(void * par) {
             break;
         }
         set<int> temp_set;
-        remote_tasks.insert(make_pair<int,set<int> >(newsockfd[current_node],temp_set));
-        remote_signals.insert(make_pair<int,pthread_cond_t*>(newsockfd[current_node],socket_signals+current_node));
+        remote_tasks.emplace(newsockfd[current_node],temp_set);
+        remote_signals.emplace(newsockfd[current_node],socket_signals+current_node);
 
         pthread_create(socket_writer+current_node, NULL, socket_writer_thread, (void*) (newsockfd+current_node));
         pthread_create(socket_reader+current_node, NULL, socket_reader_thread, (void*) (newsockfd+current_node));
@@ -2817,9 +2817,8 @@ void Evaluate_reverse(map<unsigned short,set<vector<unsigned int> > > global_lev
                                 //levels_lower.insert(llevel);
                             }
 
-                            needed_lower.insert(make_pair<unsigned short,pair<set<vector<unsigned int> >,unsigned short> >
-                                (new_sector,make_pair<set<vector<unsigned int> >,unsigned short>(levels_lower,i))
-                            );
+                            needed_lower.emplace(new_sector,pair<set<vector<unsigned int> >,unsigned short>(levels_lower,i));
+
                         }
                     }
                 }

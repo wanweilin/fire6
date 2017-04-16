@@ -36,7 +36,7 @@ string common::config_file;
 
 //main
 int main(int argc, char *argv[]) {
-    cout<<"FIRE 5.6"<<endl;
+    cout<<"FIRE 5.7.dev"<<endl;
 
     if ((argc==2) && !strcmp(argv[1],"-test")) {
         printf("Ok\n");
@@ -171,7 +171,7 @@ int main(int argc, char *argv[]) {
                     sector_levels.insert(*hitr);
                 }
             }
-            global_levels.insert(make_pair<unsigned short,set<vector<unsigned int> > > (itr->first,sector_levels));
+            global_levels.emplace(itr->first,sector_levels);
         }
         for (map<unsigned short,set<vector<unsigned int> > >::reverse_iterator itr=global_levels.rbegin();itr!=global_levels.rend();++itr) {
             vector<t_index> svector = common::ssectors[itr->first];
@@ -196,7 +196,7 @@ int main(int argc, char *argv[]) {
                         map<unsigned short,set<vector<unsigned int> > >::iterator nitr = global_levels.find(new_sector);
                         if (nitr==global_levels.end()) {
                             // not met that sector yet
-                            global_levels.insert(make_pair<unsigned short,set<vector<unsigned int> > > (new_sector,levels_lower));
+                            global_levels.emplace(new_sector,levels_lower);
                         } else
                         for (set<vector<unsigned int> >::iterator litr = levels_lower.begin(); litr != levels_lower.end(); ++litr) {
                             nitr->second.insert(*litr);

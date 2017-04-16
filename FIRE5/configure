@@ -40,3 +40,10 @@ echo "";
 echo "Done";
 echo "make dep: build dependancy libraries";
 echo "make: build FIRE";
+echo "";
+echo "";
+echo "Minimal gcc version required: 4.8.1"
+echo "Current gcc version: $(gcc -dumpversion)"
+echo "";
+echo "";
+
