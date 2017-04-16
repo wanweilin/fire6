@@ -315,8 +315,10 @@ bool operator<(const point &p1,const point &p2) {
     }
 
     for (unsigned int i=0;((i!=MAX_IND));++i) {
-        if (p1.ww[i]<p2.ww[i]) {return(true);}
-        if (p1.ww[i]>p2.ww[i]) {return(false);}
+        if (p1.ww[i]^p2.ww[i]) {
+            if (p1.ww[i]<p2.ww[i]) {return(true);}
+            return false;
+        }
     };
 
     return false;
