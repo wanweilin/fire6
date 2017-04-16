@@ -299,49 +299,22 @@ bool operator!=(const point &p1,const point &p2) {
 
 // we compare points first by h1, then by virtuality, then by the ww vector
 bool operator<(const point &p1,const point &p2) {
-    /*
-    if (p1.h1<p2.h1) {return(true);}
-    if (p1.h1>p2.h1) {return(false);}
-*/
-/*
-    if ((p1.virt()) && (!p2.virt())) return true;
-    if ((p2.virt()) && (!p1.virt())) return false;
+    // it's a tricky compare
+    // vectors are interpreted by ints, so direction is backwards to agree with memory orderings
+    // h1 that used to be in compare stands in memory after buf[22], so plays the role of top 2 bytes.
+    // MAX_IND = 22 it principally important now
 
-    if (p1.virt() && p2.virt()) {
-       virt_t v1=(*((virt_t*)(p1.ww+MAX_IND-5)));
-       virt_t v2=(*((virt_t*)(p2.ww+MAX_IND-5)));
-       return (v1<v2);
+    if (((uint64_t*)p1.ww)[2]^((uint64_t*)p2.ww)[2]) {
+        if (((uint64_t*)p1.ww)[2]<((uint64_t*)p2.ww)[2]) {return(true);}
+        //cout<<"no"<<endl;
+        return false;
     }
-*/
-    /*
-    for (unsigned int i=0;((i!=MAX_IND));++i) {
-        cout<<((int)p1.ww[MAX_IND-i-1])-128<<"| ";
+    if (((uint64_t*)p1.ww)[1]^((uint64_t*)p2.ww)[1]) {
+        if (((uint64_t*)p1.ww)[1]<((uint64_t*)p2.ww)[1]) {return(true);}
+        //cout<<"no"<<endl;
+        return false;
     }
-    cout<<endl;
-    for (unsigned int i=0;((i!=MAX_IND));++i) {
-        cout<<((int)p2.ww[MAX_IND-i-1])-128<<"| ";
-    }
-    cout<<endl;
-*/
-
-    for (int i=2;i>=0;i--) {
-        //cout<<((uint64_t*)p1.ww)[i]<<endl;
-        //cout<<((uint64_t*)p2.ww)[i]<<endl;
-        if (((uint64_t*)p1.ww)[i]^((uint64_t*)p2.ww)[i]) {
-            if (((uint64_t*)p1.ww)[i]<((uint64_t*)p2.ww)[i]) {return(true);}
-            //cout<<"no"<<endl;
-            return false;
-        }
-    }
-
-    /*
-    for (unsigned int i=0;((i!=MAX_IND));++i) {
-        if (p1.ww[MAX_IND-i-1]^p2.ww[MAX_IND-i-1]) {
-            if (p1.ww[MAX_IND-i-1]<p2.ww[MAX_IND-i-1]) {return(true);}
-            return false;
-        }
-    };
-    */
+    if (((uint64_t*)p1.ww)[0]<((uint64_t*)p2.ww)[0]) {return(true);}
     return false;
 }
 
