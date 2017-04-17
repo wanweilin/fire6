@@ -43,7 +43,7 @@ vector<point> p_get_monoms(point p,unsigned short fixed_database_sector) {
     result.reserve(len);
 
 
-    for (unsigned int i=0;i!=len;++i) {result.push_back(((point *)(res+3))[i]);}
+    for (unsigned int i=0;i!=len;++i) {result.emplace_back(((point *)(res+3))[i]);}
     kcfree(res);
     if ((len!=0) && (p!=result.back())) {
         cerr<<"get_monoms error"<<endl;

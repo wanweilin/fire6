@@ -1687,7 +1687,7 @@ void Laporta(unsigned short thread_number,unsigned short ssector_number) {
                 map<point,vector<pair<point,COEFF> >,indirect_more> to_test;
                 for(unsigned int i = 0; i!= current->length; ++i) {
                     vector<pair<point,COEFF> > v;
-                    to_test.insert(make_pair(current->terms[i]->p,v));
+                    to_test.emplace(current->terms[i]->p,v);
                 }
 
                 bool has_high = express_and_pass_back(to_test,masters,ssector_number,&virts_number);
@@ -3560,7 +3560,7 @@ void add(const vector<pair<point,COEFF> >& terms1,const vector<pair<point,COEFF>
     itr2=terms2.begin();
     while (itr2!=eq2end) {
         if ((itr1!=terms1.end()) && (itr1->first<itr2->first)) { // first equation only. just adding to result
-            rterms.push_back(*itr1);
+            rterms.emplace_back(*itr1);
             ++itr1;
             //cout<<"moving itr1"<<endl;
         } else
@@ -3572,7 +3572,7 @@ void add(const vector<pair<point,COEFF> >& terms1,const vector<pair<point,COEFF>
                 if (num) {
                     COEFF c;
                     c.n = num;
-                    rterms.push_back(make_pair(itr2->first,c));
+                    rterms.emplace_back(make_pair(itr2->first,c));
                 }
             } else {
                 string s;
@@ -3582,7 +3582,7 @@ void add(const vector<pair<point,COEFF> >& terms1,const vector<pair<point,COEFF>
                 s += ")";
                 COEFF c;
                 c.s = s;
-                rterms.push_back(make_pair(itr2->first,c));
+                rterms.emplace_back(make_pair(itr2->first,c));
             }
             ++itr2;
             //cout<<"moving itr2"<<endl;
@@ -3597,7 +3597,7 @@ void add(const vector<pair<point,COEFF> >& terms1,const vector<pair<point,COEFF>
                 if (num1) {
                     COEFF c;
                     c.n = num1;
-                    rterms.push_back(make_pair(itr2->first,c));
+                    rterms.emplace_back(make_pair(itr2->first,c));
                 }
             } else {
                 string s;
@@ -3609,7 +3609,7 @@ void add(const vector<pair<point,COEFF> >& terms1,const vector<pair<point,COEFF>
                 s += ")";
                 COEFF c;
                 c.s = s;
-                rterms.push_back(make_pair(itr2->first,c));
+                rterms.emplace_back(make_pair(itr2->first,c));
             }
             ++itr1;
             ++itr2;
@@ -3617,7 +3617,7 @@ void add(const vector<pair<point,COEFF> >& terms1,const vector<pair<point,COEFF>
         }
     }
 
-    while(itr1!=terms1.end()) {rterms.push_back(*itr1);++itr1;}
+    while(itr1!=terms1.end()) {rterms.emplace_back(*itr1);++itr1;}
 
     //terms1 = rterms;
     //cout<<"out from add_to"<<endl;
@@ -3643,7 +3643,7 @@ point __attribute__ ((noinline)) apply_table(vector<pair<point,COEFF> >& terms,b
     for (vector<pair<point,COEFF> >::iterator itr=terms.begin();itr!=terms.end();++itr,++i) {
         // building a list of points that need substitutions
 
-        point p=itr->first;
+        point& p=itr->first;
 
         if (((forward_mode) && ((p.s_number()<fixed_database_sector) || p.virt())) || (p.s_number()==1) || ((save!=NULL) && p==*save)) {
             rterms1.push_back(*itr);
