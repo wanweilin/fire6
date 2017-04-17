@@ -1648,7 +1648,7 @@ void Laporta(unsigned short thread_number,unsigned short ssector_number) {
 
             int print_counter = 0;
             unsigned int eqs_counter=0;
-            for(multimap<point,pair<point_fast,unsigned short> >::iterator ibps_itr = ibps.begin();ibps_itr != ibps.end();++ibps_itr,++eqs_counter) {
+            for(multimap<point,pair<point_fast,unsigned short> >::const_iterator ibps_itr = ibps.begin();ibps_itr != ibps.end();++ibps_itr,++eqs_counter) {
 
                 if (common::print_step!=0) {
                     ++print_counter;
@@ -3453,7 +3453,7 @@ bool express_and_pass_back(map<point,vector<pair<point,COEFF> >,indirect_more>& 
 
     for(map<point,vector<pair<point,COEFF> >,indirect_more>::iterator itr=to_test.begin();itr!=to_test.end();itr) {
 
-        point p=itr->first;
+        const point &p=itr->first;
 
         if ((p.s_number()!=sector) || (p.virt() && forward_mode)) {
             ritr = map<point,vector<pair<point,COEFF> >,indirect_more>::reverse_iterator(itr);
@@ -3464,9 +3464,9 @@ bool express_and_pass_back(map<point,vector<pair<point,COEFF> >,indirect_more>& 
 
         if (!itr->second.empty()) {
 
-            vector<pair<point,COEFF> >::iterator last = itr->second.end();
+            vector<pair<point,COEFF> >::const_iterator last = itr->second.end();
             last--;
-            for (vector<pair<point,COEFF> >::iterator mitr=itr->second.begin();mitr!=last;++mitr) {
+            for (vector<pair<point,COEFF> >::const_iterator mitr=itr->second.begin();mitr!=last;++mitr) {
                 // last is equal to p. not to check it all the time
                 if ((mitr->first.s_number()==sector) && ((!mitr->first.virt()) || (!forward_mode))) {
                     vector<pair<point,COEFF> > v;
