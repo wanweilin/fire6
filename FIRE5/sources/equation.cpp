@@ -118,7 +118,7 @@ void p_get(point p,vector<pair<point,COEFF> >& terms,unsigned short fixed_databa
             pos = end;
             ++pos;
         }
-        terms.push_back(make_pair(((point *)(res+3))[i],c));
+        terms.emplace_back(make_pair(((point *)(res+3))[i],c));
         //cout<<"GETTING "<<c.s<<endl;
     }
 

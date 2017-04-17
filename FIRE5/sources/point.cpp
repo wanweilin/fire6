@@ -95,8 +95,9 @@ bool over_fast(const point_fast l,const point_fast r) {
 
 
 point::point(const point& p) {
-    h1 = p.h1;
-    memcpy(ww,p.ww,MAX_IND);
+    ((uint64_t *)this)[2] = ((uint64_t *)p.ww)[2];
+    ((uint64_t *)this)[1] = ((uint64_t *)p.ww)[1];
+    ((uint64_t *)this)[0] = ((uint64_t *)p.ww)[0];
 }
 point& point::operator=(const point& p) {
     h1 = p.h1;
