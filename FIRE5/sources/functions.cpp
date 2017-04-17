@@ -3470,7 +3470,7 @@ bool express_and_pass_back(map<point,vector<pair<point,COEFF> >,indirect_more>& 
                 // last is equal to p. not to check it all the time
                 if ((mitr->first.s_number()==sector) && ((!mitr->first.virt()) || (!forward_mode))) {
                     vector<pair<point,COEFF> > v;
-                    to_test.insert(itr,make_pair(mitr->first,v)); // next come with empty table yet
+                    to_test.emplace_hint(itr,mitr->first,v); // next come with empty table yet
                 }
             }
             ++itr;
