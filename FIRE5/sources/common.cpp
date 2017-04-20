@@ -16,6 +16,7 @@ unsigned short* common::sector_numbers_fast;
 t_index* common::orderings_fast;
 
 bool common::reverse = false;
+bool common::ftool = false;
 
 t_compressor common::compressor=C_LZ4;
 

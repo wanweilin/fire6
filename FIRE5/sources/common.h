@@ -221,6 +221,7 @@ private:
 
 
     static bool reverse;
+    static bool ftool;
 
     // compressor for entries
     static t_compressor compressor;

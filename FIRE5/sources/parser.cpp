@@ -768,7 +768,7 @@ bool add_lbases(const char* c,unsigned short ssector) {
             // cout<<*it<<*(it+1)<<*(it+2)<<endl;
         }
         it++;
-        if (internal_count) cout<<"Found "<<internal_count<<" internal symmetries for sector "<<ssector<<endl;
+        if (internal_count && !common::ftool) cout<<"Found "<<internal_count<<" internal symmetries for sector "<<ssector<<endl;
 
     }
 
