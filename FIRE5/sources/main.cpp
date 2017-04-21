@@ -414,14 +414,14 @@ int main(int argc, char *argv[]) {
 
                 out<<"                {"<<terms[i].first.number()<<","<<"\"";
                 if (common::prime) {
-                    unsigned long long num,denum;
+                    uint128_t num,denum;
                     num = terms[i].second.n;
                     denum = terms.back().second.n;
                     num = common::prime - num;
                     denum = mul_inv(denum,common::prime);
                     num *= denum;
                     num %= common::prime;
-                    out << num;
+                    out << (uint64_t) num;
                 } else
                 out<<"-("<<terms[i].second.s<<")/("<<terms.back().second.s<<")";
                 out<<"\""<<"}";

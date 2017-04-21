@@ -39,6 +39,8 @@
 
 #define t_index char
 #define MAX_IND 22
+typedef __int128 int128_t;
+typedef unsigned __int128 uint128_t;
 
 // 5-loop propagator = 20
 // 6-loop bubble = 21
@@ -386,7 +388,7 @@ bool in_lsectors(unsigned short test_sector);
 void read_from_stream(char** buf, int* buf_size, FILE* stream_from_child);
 void file_not_needed(string path);
 void copy_database(unsigned short number,bool from_storage);
-uint64_t mul_inv(uint64_t a, uint64_t b);
+int128_t  mul_inv(int128_t  a, int128_t  b);
 string mod(string s, uint64_t b); //bring to the mod range
 string ReplaceAll(string str, const string& from, const string& to);
 string ReplaceAllVariables(string str);

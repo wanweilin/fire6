@@ -292,8 +292,10 @@ void apply(const vector<vector<COEFF> >& cc,const vector<point_fast>& m,point_fa
         while (((i+1)!=(*eq)->length) && ((*eq)->terms[i+1]->p == (*eq)->terms[k]->p)) {
             // the next term is equal
             if (common::prime) {
-                (*eq)->terms[k]->c.n += (*eq)->terms[i+1]->c.n;
-                (*eq)->terms[k]->c.n %= common::prime;
+                uint128_t nB = (*eq)->terms[k]->c.n;
+                nB += (*eq)->terms[i+1]->c.n;
+                nB %= common::prime;
+                (*eq)->terms[k]->c.n = nB;
                 if ((*eq)->terms[k]->c.n == 0) {
                     --k;
                     break; // out of the internal cycle. we will anyway increase i and k
@@ -431,10 +433,17 @@ map<point_fast,COEFF> calculate_product(list<vector<pair<COEFF,point_fast > > > 
                     if (common::prime) {
                         if (i3==new_local_coeffs.end()) {
                             COEFF new_c;
-                            new_c.n = (i1->first.n * i2->second.n)%common::prime;
+                            uint128_t nB = i1->first.n;
+                            nB *= (uint128_t)i2->second.n;
+                            nB %= common::prime;
+                            new_c.n = nB;
                             new_local_coeffs.insert(i3,pair<point_fast,COEFF>(new_v,new_c));
                         } else {
-                            i3->second.n = (i3->second.n + i1->first.n * i2->second.n)%common::prime;
+                            uint128_t nB = i1->first.n;
+                            nB *= (uint128_t)i2->second.n;
+                            nB += i3->second.n;
+                            nB %= common::prime;
+                            i3->second.n = nB;
                         }
                     } else {
                         if (i3==new_local_coeffs.end()) {
@@ -3566,12 +3575,12 @@ void add(const vector<pair<point,COEFF> >& terms1,const vector<pair<point,COEFF>
         } else
         if ((itr1==terms1.end()) || (itr2->first<itr1->first)) { // second equation only. have to multiply
             if (common::prime) {
-                unsigned long long num = itr2->second.n;
-                num*=coeff.n;
-                num%=common::prime;
-                if (num) {
+                uint128_t nB = itr2->second.n;
+                nB *= (uint128_t) coeff.n;
+                nB %= common::prime;
+                if (nB) {
                     COEFF c;
-                    c.n = num;
+                    c.n = nB;
                     rterms.emplace_back(make_pair(itr2->first,c));
                 }
             } else {
@@ -3588,11 +3597,11 @@ void add(const vector<pair<point,COEFF> >& terms1,const vector<pair<point,COEFF>
             //cout<<"moving itr2"<<endl;
         } else { // both equations. have to multiply and add
             if (common::prime) {
-                unsigned long long num1,num2;
+                uint128_t num1,num2;
                 num1 = itr1->second.n;
                 num2 = itr2->second.n;
-                num2*=coeff.n;
-                num1+=num2;
+                num2 *= (uint128_t) coeff.n;
+                num1 += num2;
                 num1%=common::prime;
                 if (num1) {
                     COEFF c;
@@ -3667,7 +3676,7 @@ point __attribute__ ((noinline)) apply_table(vector<pair<point,COEFF> >& terms,b
             changed = true;
 
             if (common::prime) {
-                unsigned long long num,denum;
+                uint128_t num,denum;
                 num = itr->second.n;
                 denum = terms2.back().second.n;
                 num = common::prime - num;
@@ -3904,8 +3913,10 @@ vector<pair<point,COEFF> > group_equal_in_sorted(const vector<pair<point,COEFF> 
         read2++;
         while ((read2!=mon.end()) && (read2->first==read->first)) {
             if (common::prime) {
-                c.n+=read2->second.n;
-                c.n%=common::prime;
+                uint128_t nB = c.n;
+                nB += read2->second.n;
+                nB %= common::prime;
+                c.n = nB;
             }
             else
                 c.s+="+("+read2->second.s+")";

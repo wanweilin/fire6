@@ -559,10 +559,10 @@ void copy_database(unsigned short number,bool from_storage) {
 }
 
 
-uint64_t mul_inv(uint64_t a, uint64_t b)
+int128_t mul_inv(int128_t a, int128_t b)
 {
-	__int128 b0 = b, t, q;
-	__int128 x0 = 0, x1 = 1;
+	int128_t b0 = b, t, q;
+	int128_t x0 = 0, x1 = 1;
 	if (b == 1) return 1;
 	while (a > 1) {
 		q = a / b;
