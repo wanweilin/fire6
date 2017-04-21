@@ -36,7 +36,7 @@ done
 text=`cat Makefile.in`
 stext=`cat sources/Makefile.in`
 if [ $enable_zlib = 1 ]; then echo "Enabling zlib compressor"; text=${text/"--disable-zlib "/""}; else stext=${stext/"-DWITH_ZLIB "/""}; fi
-if [ $enable_lzo = 1 ]; then echo "Enabling lzo compressor"; else text=${text/"--enable-lzo "/""}; stext=${stext/"-DWITH_LZO "/""}; fi
+if [ $enable_lzo = 1 ]; then echo "Enabling lzo compressor"; else text=${text/"--enable-lzo"/""}; stext=${stext/"-DWITH_LZO "/""}; fi
 if [ $enable_debug = 1 ]; then echo "Enabling debug symbols"; else stext=${stext/"-g "/""}; fi
 if [ $enable_fsb = 1 ]; then echo "Enabling FSB allocator"; cp extra/FSBAllocator.hh usr/include/; else stext=${stext/"-DWITH_FSB "/""}; fi
 if [ $enable_snappy = 1 ]; then echo "Enabling snappy compressor"; else 
