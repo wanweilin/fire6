@@ -1693,7 +1693,7 @@ void Laporta(unsigned short thread_number,unsigned short ssector_number) {
                     pass_back(0,needed,ritr,true,&virts_number,ssector_number);
                 */
 
-                map<point,vector<pair<point,COEFF> >,indirect_more> to_test;
+                map<point,vector<pair<point,COEFF> >,indirect_more,ALLOCATOR > to_test;
                 for(unsigned int i = 0; i!= current->length; ++i) {
                     vector<pair<point,COEFF> > v;
                     to_test.emplace(current->terms[i]->p,v);
@@ -3453,19 +3453,19 @@ void Evaluate() {
 
 }
 
-bool express_and_pass_back(map<point,vector<pair<point,COEFF> >,indirect_more>& to_test,const set<point>& no, unsigned short sector,unsigned int* virts_number) {
+bool express_and_pass_back(map<point,vector<pair<point,COEFF> >,indirect_more,ALLOCATOR >& to_test,const set<point>& no, unsigned short sector,unsigned int* virts_number) {
 
     bool forward_mode = true;
     bool has_high = false;
 
-    map<point,vector<pair<point,COEFF> >,indirect_more>::reverse_iterator ritr = to_test.rbegin();
+    map<point,vector<pair<point,COEFF> >,indirect_more,ALLOCATOR >::reverse_iterator ritr = to_test.rbegin();
 
-    for(map<point,vector<pair<point,COEFF> >,indirect_more>::iterator itr=to_test.begin();itr!=to_test.end();itr) {
+    for(map<point,vector<pair<point,COEFF> >,indirect_more,ALLOCATOR >::iterator itr=to_test.begin();itr!=to_test.end();itr) {
 
         const point &p=itr->first;
 
         if ((p.s_number()!=sector) || (p.virt() && forward_mode)) {
-            ritr = map<point,vector<pair<point,COEFF> >,indirect_more>::reverse_iterator(itr);
+            ritr = map<point,vector<pair<point,COEFF> >,indirect_more,ALLOCATOR >::reverse_iterator(itr);
             break;
         }
 
@@ -3495,7 +3495,7 @@ bool express_and_pass_back(map<point,vector<pair<point,COEFF> >,indirect_more>& 
     if (!has_high) return false;
     //pass_back
 
-    for (map<point,vector<pair<point,COEFF> >,indirect_more>::reverse_iterator itr=ritr;itr!=to_test.rend();++itr) {
+    for (map<point,vector<pair<point,COEFF> >,indirect_more,ALLOCATOR >::reverse_iterator itr=ritr;itr!=to_test.rend();++itr) {
         point p=itr->first;
 
         vector<pair<point,COEFF> >& terms = itr->second;
