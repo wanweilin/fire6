@@ -10,7 +10,7 @@ echo "--enable-zlib: enables the zlib compressor shipped with kyotocabinet, requ
 echo "--enable-lzo: enables the lzo compressor shipped with kyotocabinet, requires the lzo library (liblzo2-dev)";
 echo "--enable-snappy: tries to build the snappy library shipped with FIRE (might require some automake magic)";
 echo "--enable-debug: add -g to compile options for debugging symbols";
-echo "--enable-fsb: enable the Free Size Block memory allocator";
+echo "--enable-fsb: enable the Fixed Size Block memory allocator";
 echo "-----------------------------------------------------------------------------------------------------------";
 echo ""
 echo "Now creating Makefile";

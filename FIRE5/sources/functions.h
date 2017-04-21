@@ -10,7 +10,7 @@
 
 #ifdef WITH_FSB
 #include "FSBAllocator.hh"
-#define ALLOCATOR FSBAllocator<pair<point,vector<pair<const point,COEFF> > > >
+#define ALLOCATOR FSBAllocator2<pair<point,vector<pair<const point,COEFF> > > >
 #else
 #define ALLOCATOR std::allocator<pair<point,vector<pair<const point,COEFF> > > >
 #endif
