@@ -322,7 +322,7 @@ bool Sort7(const vector<t_index>& lhs, const vector<t_index>& rhs)
         if (sn1>sn2) return(false);
     }
 
-    t_index* ordering_now = common::orderings_fast + (sector_fast(lhs)*MAX_IND*MAX_IND);
+    t_index* ordering_now = common::orderings_fast[sector_fast(lhs)];
     vector<t_index> d1=degree(lhs);
     vector<t_index> d2=degree(rhs);
     unsigned int n=lhs.size();
@@ -349,7 +349,7 @@ bool pair_point_COEFF_smaller(const pair<point,COEFF>& lhs, const pair<point,COE
 
 bool point_fast_smaller_in_sector(point_fast pf1,point_fast pf2,unsigned int n,SECTOR s) {
     if (pf1==pf2) return false;
-    t_index* ordering_now = common::orderings_fast + (s*MAX_IND*MAX_IND);
+    t_index* ordering_now = common::orderings_fast[s];
     point_fast d1 = pf1.degree(n);
     point_fast d2 = pf2.degree(n);
 

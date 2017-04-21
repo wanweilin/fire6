@@ -328,7 +328,7 @@ void apply(const vector<vector<COEFF> >& cc,const vector<point_fast>& m,point_fa
 
 bool vector_smaller_in_sector(const vector<t_index>& lhs, const vector<t_index>& rhs,SECTOR s) {
     if (lhs==rhs) return false;
-    t_index * ordering_now = common::orderings_fast+s*MAX_IND*MAX_IND;
+    t_index * ordering_now = common::orderings_fast[s];
 
     unsigned int n=lhs.size();
 

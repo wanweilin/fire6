@@ -143,6 +143,9 @@ int main(int argc, char *argv[])
         }
     }
     free(common::sector_numbers_fast);
+    for (unsigned int i=0;i!=(1<<(common::dimension));++i) {
+        if (common::orderings_fast!=NULL) free(common::orderings_fast[i]);
+    }
     free(common::orderings_fast);
 
     return 0;

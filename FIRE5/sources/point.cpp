@@ -158,7 +158,7 @@ point::point(const vector<t_index>& v,virt_t virt,SECTOR ssector) {
         if (n!=MAX_IND) ww[MAX_IND-n-1]=255;
     } else {
 
-        t_index* ordering_now = common::orderings_fast + s*MAX_IND*MAX_IND;
+        t_index* ordering_now = common::orderings_fast[s];
         t_index degrees[MAX_IND];
         t_index* pos = (t_index *)degrees;
         for (vector<t_index>::const_iterator i=v.begin();i!=v.end();++pos,++i) if ((*i) > 0) *pos = (*i)-1; else *pos = -(*i);
@@ -223,7 +223,7 @@ point::point(const vector<t_index>& v,virt_t virt,SECTOR ssector) {
          if (n!=MAX_IND) ww[MAX_IND-n-1]=255;
      } else {
 
-         t_index* ordering_now = common::orderings_fast + s*MAX_IND*MAX_IND;
+         t_index* ordering_now = common::orderings_fast[s];
          //t_index degrees[MAX_IND];
          //t_index* pos = (t_index *)degrees;
          //for (vector<t_index>::const_iterator i=v.begin();i!=v.end();++pos,++i) if ((*i) > 0) *pos = (*i)-1; else *pos = -(*i);

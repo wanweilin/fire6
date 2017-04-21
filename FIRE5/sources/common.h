@@ -200,7 +200,7 @@ private:
   void print_vector(const vector<unsigned int>& v);
   void print_2vector(const vector<vector<t_index> >& v);
   void Orbit(const vector<t_index>& v2,vector<vector<t_index> >& orbit,vector<vector<vector<t_index> > >&);
-  void make_ordering(t_index *,vector<t_index>&);
+  void make_ordering(t_index *,const vector<t_index>&);
   vector<vector<t_index> > all_sectors(unsigned int d,int positive,int positive_start);
   vector<vector<t_index> >& ordering(vector<t_index>&);
   unsigned short sector_number(const vector<t_index>&);
@@ -217,8 +217,8 @@ private:
 
 
     static unsigned short* sector_numbers_fast;
-    static t_index* orderings_fast; // a sequence of MAX_IND * MAX_IND matrixes
-
+    static t_index** orderings_fast; // now it will be an array of pointers to matrices, NULL initially
+    static unsigned short dimension;
 
     static bool reverse;
     static bool ftool;
@@ -313,7 +313,7 @@ private:
     static map<pair<unsigned short,vector<t_index> >,vector<pair<pair<pair<string,vector<vector<t_index> > > ,vector<vector<t_index> > >,pair<vector<t_index>,vector<vector<t_index> > > > > > sbases;
 
     // orderings in sectors and their inverse
-    static map<pair<unsigned short,vector<t_index> >,vector<vector<t_index> > >  orderings;
+
     static map<pair<unsigned short,unsigned short>,vector<vector<t_index> > >  iorderings;
 
     // maps sectors (as vectors) to numbers) and backwards

@@ -11,9 +11,9 @@
 * refer to common.h for details
 */
 
-
+unsigned short common::dimension;
 unsigned short* common::sector_numbers_fast;
-t_index* common::orderings_fast;
+t_index** common::orderings_fast;
 
 bool common::reverse = false;
 bool common::ftool = false;
@@ -83,7 +83,7 @@ int common::f_queues=1;
 
 map<unsigned short,vector<pair<string,vector<vector<t_index> > > >  > common::ibps;
 map<pair<unsigned short,vector<t_index> >,vector<pair<pair<pair<string,vector<vector<t_index> > > ,vector<vector<t_index> > >,pair<vector<t_index>,vector<vector<t_index> > > > > > common::sbases;
-map<pair<unsigned short,vector<t_index> >,vector<vector<t_index> > > common::orderings;
+
 map<pair<unsigned short,unsigned short>,vector<vector<t_index> > > common::iorderings;
 map<pair<unsigned short,vector<t_index> >,unsigned short> common::sector_numbers;
 map<unsigned short,vector<vector<vector<t_index> > > > common::symmetries;
@@ -192,11 +192,6 @@ void Orbit(const vector<t_index>& v,vector<vector<t_index> >& orbit,vector<vecto
 }
 
 
-// retrievs the ordering in the given sector
-vector<vector<t_index> >& ordering(vector<t_index>& vv) {
-    map<pair<unsigned short,vector<t_index> >,vector<vector<t_index> > >::iterator iter=common::orderings.find(pair<unsigned short,vector<t_index> >(common::global_pn,vv));
-    return(iter->second);
-}
 
 // sector number (all sectors are enumerated)
 unsigned short sector_number(const vector<t_index>& v) {
@@ -206,7 +201,7 @@ unsigned short sector_number(const vector<t_index>& v) {
 }
 
 // creates an ordering for the sector (called in the initialization stage)
-void make_ordering(t_index* mat, vector<t_index>& sector) {
+void make_ordering(t_index* mat,const vector<t_index>& sector) {
     vector<vector<t_index> > result;
     result.reserve(sector.size());
     vector<t_index> neg;
@@ -216,7 +211,7 @@ void make_ordering(t_index* mat, vector<t_index>& sector) {
 
     bool all_plus=true;
     bool all_minus=true;
-    for(vector<t_index>::iterator it=sector.begin();it!=sector.end();++it) {
+    for(vector<t_index>::const_iterator it=sector.begin();it!=sector.end();++it) {
         if (*it!=1) all_plus=false;
         if (*it!=-1) all_minus=false;
     }

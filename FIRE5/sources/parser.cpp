@@ -1060,11 +1060,13 @@ bool add_problem(const unsigned short i,const char* cc,unsigned short sector) {
 
                 vector<vector<t_index> > all=all_sectors(n,positive,positive_start);
 
-                common::orderings_fast = (t_index *) malloc(sizeof(t_index) * MAX_IND * MAX_IND * (1<<(n)));
-
-                for(vector<vector<t_index> >::iterator ii=all.begin();ii!=all.end();ii++) {
-                    make_ordering(common::orderings_fast + sector_fast(*ii)*MAX_IND*MAX_IND,*ii);
-                };
+                common::dimension = n;
+                common::orderings_fast = (t_index **) malloc(sizeof(t_index*) * (1<<(n)));
+                memset(common::orderings_fast,0,8*(1<<(n)));
+                //for(vector<vector<t_index> >::iterator ii=all.begin();ii!=all.end();ii++) {
+                //    common::orderings_fast[ii] = NULL;
+                    //make_ordering(common::orderings_fast + sector_fast(*ii)*MAX_IND*MAX_IND,*ii);
+                //};
 
                 common::sector_numbers_fast = (unsigned short*) malloc(sizeof(unsigned short) * (1<<(n+1)));
 
@@ -1174,7 +1176,9 @@ bool add_problem(const unsigned short i,const char* cc,unsigned short sector) {
 
                     map<vector<t_index>,vector<vector<t_index> > >::iterator itr2=iih.find(sec);
                     if (itr2!=iih.end()) {
-                        t_index* mat = common::orderings_fast + sector_fast(sec)*MAX_IND*MAX_IND;
+                        common::orderings_fast[sector_fast(sec)] = (t_index *) malloc(MAX_IND*MAX_IND);
+                        //t_index* mat = common::orderings_fast + sector_fast(sec)*MAX_IND*MAX_IND;
+                        t_index *mat = common::orderings_fast[sector_fast(sec)];
                         int row = 0;
                         for (vector<vector<t_index> >::iterator itr_row = ord.begin();itr_row != ord.end(); ++itr_row,++row) {
                             // now we stopped using vectors, moving to arrays, it's much faster
@@ -1292,8 +1296,14 @@ bool add_problem(const unsigned short i,const char* cc,unsigned short sector) {
         if (itr->first.first==i) {
             int sn=itr->second;
             if (sn!=0) {
+
+                if (common::orderings_fast[sector_fast(itr->first.second)] == NULL) {
+                    common::orderings_fast[sector_fast(itr->first.second)] = (t_index*) malloc(MAX_IND * MAX_IND);
+                }
+                make_ordering(common::orderings_fast[sector_fast(itr->first.second)],itr->first.second);
+
                 double matrix[MAX_IND][MAX_IND];
-                for (int ii=0;ii!=dimension;++ii) for (int jj=0;jj!=dimension;++jj) matrix[ii][jj]= (common::orderings_fast[sector_fast(itr->first.second)*MAX_IND*MAX_IND + ii*MAX_IND + jj  ]    );
+                for (int ii=0;ii!=dimension;++ii) for (int jj=0;jj!=dimension;++jj) matrix[ii][jj]= (common::orderings_fast[sector_fast(itr->first.second)][ii*MAX_IND + jj  ]);
 
                 invers(matrix,dimension);
 
