@@ -9,6 +9,7 @@ echo "";
 echo "--enable-zlib: enables the zlib compressor shipped with kyotocabinet, requires the zlib/deflate library (zlib1g-dev)";
 echo "--enable-lzo: enables the lzo compressor shipped with kyotocabinet, requires the lzo library (liblzo2-dev)";
 echo "--enable-snappy: tries to build the snappy library shipped with FIRE (might require some automake magic)";
+echo "--enable-debug: add -g to compile options for debugging symbols";
 echo "-----------------------------------------------------------------------------------------------------------";
 echo ""
 echo "Now creating Makefile";
@@ -16,16 +17,19 @@ echo "Now creating Makefile";
 enable_zlib=0
 enable_lzo=0
 enable_snappy=0
+enable_debug=0
 for var in "$@"
 do
     if [ $var = "--enable-zlib" ]; then enable_zlib=1; fi
     if [ $var = "--enable-lzo" ]; then enable_lzo=1; fi
     if [ $var = "--enable-snappy" ]; then enable_snappy=1; fi
+    if [ $var = "--enable-debug" ]; then enable_debug=1; fi
 done
 text=`cat Makefile.in`
 stext=`cat sources/Makefile.in`
-if [ $enable_zlib = 1 ]; then echo "Enabling zlib compressor"; text=${text/"--disable-zlib"/""}; else stext=${stext/"-DWITH_ZLIB "/""}; fi
-if [ $enable_lzo = 1 ]; then echo "Enabling lzo compressor"; else text=${text/"--enable-lzo"/""}; stext=${stext/"-DWITH_LZO "/""}; fi
+if [ $enable_zlib = 1 ]; then echo "Enabling zlib compressor"; text=${text/"--disable-zlib "/""}; else stext=${stext/"-DWITH_ZLIB "/""}; fi
+if [ $enable_lzo = 1 ]; then echo "Enabling lzo compressor"; else text=${text/"--enable-lzo "/""}; stext=${stext/"-DWITH_LZO "/""}; fi
+if [ $enable_debug = 1 ]; then echo "Enabling debug symbols"; else text=${text/"-g "/""}; stext=${stext/"-g "/""}; fi
 if [ $enable_snappy = 1 ]; then echo "Enabling snappy compressor"; else 
     stext=${stext/"-DWITH_SNAPPY "/""};
     stext=${stext//"-lsnappy "/""};
