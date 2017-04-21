@@ -329,7 +329,7 @@ bool Sort7(const vector<t_index>& lhs, const vector<t_index>& rhs)
     for (unsigned int i=0;i!=n;++i) {
         int pr=0;
         for (unsigned int j=0;j!=n;++j) {
-            if (ordering_now[i*MAX_IND+j]==1) pr+=(d1[j]-d2[j]);
+            if (ordering_now[i*common::dimension+j]==1) pr+=(d1[j]-d2[j]);
         }
         if (pr<0) return true;
         if (pr>0) return false;
@@ -356,7 +356,7 @@ bool point_fast_smaller_in_sector(point_fast pf1,point_fast pf2,unsigned int n,S
     for (unsigned int i=0;i!=n;++i) {
         int pr=0;
         for (unsigned int j=0;j!=n;++j) {
-            if (ordering_now[i*MAX_IND+j]==1) pr+=(d1.buf[j]-d2.buf[j]);
+            if (ordering_now[i*common::dimension+j]==1) pr+=(d1.buf[j]-d2.buf[j]);
         }
         if (pr<0) return true;
         if (pr>0) return false;

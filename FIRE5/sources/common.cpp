@@ -273,7 +273,7 @@ void make_ordering(t_index* mat,const vector<t_index>& sector) {
         // and array of vectors leads to crashes
         int column = 0;
         for (vector<t_index>::iterator itr_column = itr_row->begin();itr_column != itr_row->end(); ++itr_column,++column) {
-            mat[row*MAX_IND+column] = *itr_column;
+            mat[row*common::dimension+column] = *itr_column;
         }
     }
 }

@@ -167,7 +167,7 @@ point::point(const vector<t_index>& v,virt_t virt,SECTOR ssector) {
         for (unsigned int i=0;i!=size;++i) {
             unsigned char pr=0;
             for (unsigned int j=0;j!=size;++j) {
-                pr+=ordering_now[i*MAX_IND + j]*(degrees[j]);
+                pr+=ordering_now[i*common::dimension + j]*(degrees[j]);
             }
             ww[MAX_IND-i-1]=128+pr;
         }
@@ -229,6 +229,7 @@ point::point(const vector<t_index>& v,virt_t virt,SECTOR ssector) {
          //for (vector<t_index>::const_iterator i=v.begin();i!=v.end();++pos,++i) if ((*i) > 0) *pos = (*i)-1; else *pos = -(*i);
          point_fast degrees = pf.degree(n);
 
+         // size should be equal to common::dimension in this case
          t_index* pos = ordering_now;
          for (unsigned int i=0;i!=size;++i) {
              unsigned char pr=0;
@@ -236,7 +237,6 @@ point::point(const vector<t_index>& v,virt_t virt,SECTOR ssector) {
              for (unsigned int j=0;j!=size;++j,++pos) {
                 ww[MAX_IND-i-1]+=(*pos)*(degrees.buf[j]);
              }
-             pos += (MAX_IND - size);
          }
 
          if (preferred_fast.find(pf) == preferred_fast.end()) h1=h1 | ((unsigned short) 1);

@@ -1176,7 +1176,7 @@ bool add_problem(const unsigned short i,const char* cc,unsigned short sector) {
 
                     map<vector<t_index>,vector<vector<t_index> > >::iterator itr2=iih.find(sec);
                     if (itr2!=iih.end()) {
-                        common::orderings_fast[sector_fast(sec)] = (t_index *) malloc(MAX_IND*MAX_IND);
+                        common::orderings_fast[sector_fast(sec)] = (t_index *) malloc(common::dimension*common::dimension);
                         //t_index* mat = common::orderings_fast + sector_fast(sec)*MAX_IND*MAX_IND;
                         t_index *mat = common::orderings_fast[sector_fast(sec)];
                         int row = 0;
@@ -1185,7 +1185,7 @@ bool add_problem(const unsigned short i,const char* cc,unsigned short sector) {
                             // and array of vectors leads to crashes
                             int column = 0;
                             for (vector<t_index>::iterator itr_column = itr_row->begin();itr_column != itr_row->end(); ++itr_column,++column) {
-                                mat[row*MAX_IND+column] = *itr_column;
+                                mat[row*common::dimension+column] = *itr_column;
                             }
                         }
                     }
@@ -1298,12 +1298,12 @@ bool add_problem(const unsigned short i,const char* cc,unsigned short sector) {
             if (sn!=0) {
 
                 if (common::orderings_fast[sector_fast(itr->first.second)] == NULL) {
-                    common::orderings_fast[sector_fast(itr->first.second)] = (t_index*) malloc(MAX_IND * MAX_IND);
+                    common::orderings_fast[sector_fast(itr->first.second)] = (t_index*) malloc(common::dimension * common::dimension);
                 }
                 make_ordering(common::orderings_fast[sector_fast(itr->first.second)],itr->first.second);
 
                 double matrix[MAX_IND][MAX_IND];
-                for (int ii=0;ii!=dimension;++ii) for (int jj=0;jj!=dimension;++jj) matrix[ii][jj]= (common::orderings_fast[sector_fast(itr->first.second)][ii*MAX_IND + jj  ]);
+                for (int ii=0;ii!=dimension;++ii) for (int jj=0;jj!=dimension;++jj) matrix[ii][jj]= (common::orderings_fast[sector_fast(itr->first.second)][ii*common::dimension + jj  ]);
 
                 invers(matrix,dimension);
 
