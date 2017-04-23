@@ -22,7 +22,7 @@ pthread_t equation::f_threads[MAX_THREADS];
 
 
 // get monoms from a point (Feynman integral). database access used
-vector<point> p_get_monoms(point p,unsigned short fixed_database_sector) {
+vector<point> p_get_monoms(const point& p,unsigned short fixed_database_sector) {
     vector<point> result;
 
     unsigned short dsector = (fixed_database_sector == 0) ? p.s_number() : fixed_database_sector;
@@ -59,7 +59,7 @@ vector<point> p_get_monoms(point p,unsigned short fixed_database_sector) {
 
 
 //checks whether a point is empty in the database (no entry or 0-length monom)
-bool p_is_empty(point p,unsigned short fixed_database_sector) {
+bool p_is_empty(const point& p,unsigned short fixed_database_sector) {
 
     unsigned short dsector = (fixed_database_sector == 0) ? p.s_number() : fixed_database_sector;
 
@@ -85,7 +85,7 @@ bool p_is_empty(point p,unsigned short fixed_database_sector) {
 
 
 // get monoms and coefficients from a point (Feynman integral). database access used
-void p_get(point p,vector<pair<point,COEFF> >& terms,unsigned short fixed_database_sector) {
+void p_get(const point& p,vector<pair<point,COEFF> >& terms,unsigned short fixed_database_sector) {
 
     unsigned short dsector = (fixed_database_sector == 0) ? p.s_number() : fixed_database_sector;
 
@@ -225,13 +225,13 @@ const char* visitemptyset(const char* kbuf, size_t ksiz, size_t *sp, void* opq) 
 
 // set monoms and coefficients for a point (Feynman integral). database access used
 
-void p_set(point p,const vector<pair<point,COEFF> >& terms,unsigned char level,unsigned short fixed_database_sector) {
+void p_set(const point& p,const vector<pair<point,COEFF> >& terms,unsigned char level,unsigned short fixed_database_sector) {
     unsigned int n = terms.size();
     p_set(p,n,terms.begin(),terms.end(),level,fixed_database_sector);
 }
 
 
-void p_set(point p,unsigned int n,vector<pair<point,COEFF> >::const_iterator termsB,vector<pair<point,COEFF> >::const_iterator termsE,unsigned char level,unsigned short fixed_database_sector) {
+void p_set(const point& p,unsigned int n,vector<pair<point,COEFF> >::const_iterator termsB,vector<pair<point,COEFF> >::const_iterator termsE,unsigned char level,unsigned short fixed_database_sector) {
     unsigned short dsector = (fixed_database_sector == 0) ? p.s_number() : fixed_database_sector;
 
 
