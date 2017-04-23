@@ -3,13 +3,13 @@ vpath %.h ../sources
 
 CC= g++
 cc= gcc
-CFLAGS = -O3 -g -std=c++11 -I../usr/include -DWITH_SNAPPY -DWITH_LZO -DWITH_ZLIB -DWITH_FSB 
+CFLAGS = -O3 -g -std=c++11 -I../usr/include -DWITH_SNAPPY -DWITH_LZO -DWITH_ZLIB -DWITH_FSB -fno-builtin-malloc -fno-builtin-calloc -fno-builtin-realloc -fno-builtin-free
 
 UNAME_S := $(shell uname -s)
 ifeq ($(UNAME_S),Darwin)
-LFLAGS = -L../usr/lib/ -L../usr/lib64/ -lkyotocabinet -lsnappy -lz4 -lstdc++ -lpthread -lm -lz -lc
+LFLAGS = -L../usr/lib/ -L../usr/lib64/ -ltcmalloc -lkyotocabinet -lsnappy -lz4 -lstdc++ -lpthread -lm -lz -lc
 else
-LFLAGS = -L../usr/lib/ -L../usr/lib64/ -Wl,-Bstatic  -lkyotocabinet -lsnappy -l:liblz4.a -Wl,-Bdynamic -lstdc++ -lrt -lpthread -lm -lz -lc
+LFLAGS = -L../usr/lib/ -L../usr/lib64/ -Wl,-Bstatic -ltcmalloc -lkyotocabinet -lsnappy -l:liblz4.a -Wl,-Bdynamic -lstdc++ -lrt -lpthread -lm -lz -lc
 endif
 
 
