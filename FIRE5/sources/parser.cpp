@@ -870,7 +870,24 @@ bool add_rules(const char* c, unsigned short sector) {
                 if (current_coeff.find(',')!=string::npos) current_coeff=current_coeff.substr(0,current_coeff.find(','));
                 current_coeff = ReplaceAllVariables(current_coeff);
                 COEFF current_COEFF;
-                //current_COEFF.s = current_coeff;   !!!!!!!!!!!!!!!!!!!!!!!!!!
+                #ifdef PRIME
+                    long long num,denum;
+                    sscanf(current_coeff.c_str(),"%lld",&num);
+                    const char* pos = current_coeff.c_str();
+                    while ((*pos!='\0') && (*pos!='/')) ++pos;
+                    if (num<0) num+=common::prime;
+                    if (*pos == '/') {
+                        ++pos;
+                        sscanf(pos,"%lld",&denum);
+                        denum = mul_inv(denum,common::prime);
+                        num *= denum;
+                        num %= common::prime;
+                    }
+                    num%=common::prime;
+                    current_COEFF.n = num;
+                #else
+                    current_COEFF.s = current_coeff;
+                #endif
 
                 str=str.substr(found+2);
                 move=s2i(str.data(),n2);
@@ -932,41 +949,40 @@ bool add_rules(const char* c, unsigned short sector) {
 
                 vector<pair<point,COEFF> > terms;
 
-/*
+
                 for(vector<pair<point,COEFF> >::iterator read=mon.begin();read!=mon.end();++read) {
-                    string coeff2 = "";
-                    coeff2+=read->second.s;
+                    COEFF coeff2;
+                    #ifdef PRIME
+                        coeff2.n = read->second.n;
+                    #else
+                        coeff2.s = read->second.s;
+                    #endif
                     vector<pair<point,COEFF> >::iterator read2=read;
                     read2++;
                     while ((read2!=mon.end()) && (read2->first==read->first)) {
-                        coeff2+="+("+read2->second.s+")";
+                        #ifdef PRIME
+                            coeff2.n += read2->second.n;
+                        #else
+                            coeff2.s += "+("+read2->second.s+")";
+                        #endif
                         read2++;
                     }
                     read2--;
                     read=read2;
-                    if ((sector==0) && (!common::receive_from_child)) {
-                        coeff2.erase(std::remove(coeff2.begin(), coeff2.end(), ' '), coeff2.end());
-                        coeff2 = calc(coeff2.c_str(),0);
-                    }
-                    else calc_wrapper(coeff2,0);
-
-                    COEFF c;
-
                     #ifdef PRIME
-                        long long num;
-                        sscanf(coeff2.c_str(),"%lld",&num);
-                        while (num<0) num+=common::prime;
-                        num%=common::prime;
-                        c.n = num;
-                        if (c.n) terms.push_back(make_pair(read->first,c));
+                        if (coeff2.n) terms.push_back(make_pair(read->first,coeff2));
                     #else
-                        if (!(coeff2=="0")) {
-                            c.s = coeff2;
-                            terms.push_back(make_pair(read->first,c));
+                        if ((sector==0) && (!common::receive_from_child)) {
+                            coeff2.s.erase(std::remove(coeff2.s.begin(), coeff2.s.end(), ' '), coeff2.s.end());
+                            coeff2.s = calc(coeff2.s.c_str(),0);
+                        }
+                        else calc_wrapper(coeff2.s,0);
+                        if (!(coeff2.s=="0")) {
+                            terms.push_back(make_pair(read->first,coeff2));
                         }
                     #endif
                 }
-*/
+
                 COEFF minus_one;
                 #ifdef PRIME
                     minus_one.n = common::prime-1;
