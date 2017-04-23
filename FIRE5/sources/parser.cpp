@@ -1573,13 +1573,15 @@ int parse_config(const char* filename,set<point,indirect_more>&points,string& ou
             str=str.substr(pos);
             s2i(str.data(),common::print_step);
         } else
-        if (str.substr(0,6)=="#prime") {
-            int pos=7;
-            while(str[pos]==' ') pos++;
-            str=str.substr(pos);
-            sscanf(str.data(),"%llu",(long long unsigned*)&common::prime);
-            char res[32];
-        } else
+        #ifdef PRIME
+            if (str.substr(0,6)=="#prime") {
+                int pos=7;
+                while(str[pos]==' ') pos++;
+                str=str.substr(pos);
+                sscanf(str.data(),"%llu",(long long unsigned*)&common::prime);
+                char res[32];
+            } else
+        #endif
         if (str.substr(0,7)=="#memory") {
             common::memory_db=true;
             if (sector==0) cout<<"Active databases will be stored in RAM"<<endl;
@@ -1617,6 +1619,11 @@ int parse_config(const char* filename,set<point,indirect_more>&points,string& ou
         } else
         if (str.substr(0,6)=="#start") {
             //cout<<"Reading #start in sector "<<sector<<endl;
+            #ifdef PRIME
+                if (!common::prime) {
+                    cerr<<"no proper #prime setting, exiting"<<endl; return 1;
+                }
+            #endif
             if (started) {cerr<<"extra #start directive, exiting"<<endl;return 1;}
             if(fermat=="") {cerr<<"No proper #fermat setting, exiting"<<endl;return 1;}
             //if(variables=="") {cerr<<"No proper #variables setting, exiting"<<endl;return 1;}

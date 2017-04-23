@@ -2149,7 +2149,11 @@ void run_child(int* pipe_from_child,int* pipe_to_child,int test_sector,int threa
 
     char *nargv[8];
     char par0[200];
-    strcpy(par0,(common::FIRE_folder + "FLAME5").c_str());
+    #ifdef PRIME
+        strcpy(par0,(common::FIRE_folder + "FLAME5p").c_str());
+    #else
+        strcpy(par0,(common::FIRE_folder + "FLAME5").c_str());
+    #endif
     char par1[] = "-c\0";
     char par2[200];
     strcpy(par2,common::config_file.c_str());

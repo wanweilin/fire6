@@ -2,9 +2,12 @@
 *~
 *backup
 *kate-swp
-sources/FIRE5
-sources/FLAME5
-sources/Ftool5
+poly/FIRE5
+poly/FLAME5
+poly/Ftool5
+prime/FIRE5
+prime/FLAME5
+prime/Ftool5
 temp/*
 !temp/.*
 usr/include/*
@@ -67,5 +70,6 @@ extra/lz4-r131/lib/liblz4.so
 extra/lz4-r131/lib/liblz4.so.1
 extra/lz4-r131/lib/liblz4.so.1.7.1
 extra/lz4-r131/programs/lz4c
-sources/Makefile
+poly/Makefile
+prime/Makefile
 /Makefile

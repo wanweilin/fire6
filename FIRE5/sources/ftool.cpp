@@ -37,7 +37,13 @@ int main(int argc, char *argv[])
     string scurrent = (string)current;
 
     string srun=(string)argv[0];
-    srun = srun.substr(0,srun.length()-6);  // this is important, there's the length of program name here!
+
+    #ifdef PRIME
+        srun = srun.substr(0,srun.length()-7);
+    #else
+        srun = srun.substr(0,srun.length()-6);
+    #endif
+
 
     if (srun[0]=='/') {  // running with full path
         common::FIRE_folder=srun;

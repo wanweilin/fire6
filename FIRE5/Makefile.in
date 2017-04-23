@@ -1,9 +1,10 @@
 default:
-	@echo "Not building KLink and FLink by default, use \"make math\" or \"make all\" to build them"
-	$(MAKE) -C ./sources
+	$(MAKE) -C ./poly
+	$(MAKE) -C ./prime
 
 all:
-	$(MAKE) -C ./sources
+	$(MAKE) -C ./poly
+	$(MAKE) -C ./prime
 	$(MAKE) -C ./KLink
 	$(MAKE) -C ./FLink
 
@@ -21,11 +22,12 @@ cleanall: clean cleanbin cleanbak cleandep cleantemp cleanmake
 
 .PHONY: cleanmake
 cleanmake:
-	rm -f Makefile sources/Makefile
+	rm -f Makefile poly/Makefile prime/Makefile
 
 .PHONY: clean
 clean:
-	rm -f sources/*.o
+	rm -f poly/*.o
+	rm -f prime/*.o
 	rm -f ./KLink/*.o
 	rm -f ./KLink/MathSide.c
 	rm -f ./FLink/*.o
@@ -33,7 +35,8 @@ clean:
 
 .PHONY: cleanbin
 cleanbin:
-	rm -f sources/FIRE5
+	rm -f poly/FIRE5 poly/FLAME5 poly/Ftool5
+	rm -f prime/FIRE5 prime/FLAME5 prime/Ftool5
 	rm -f ./KLink/KLink
 	rm -f ./FLink/FLink
 

@@ -34,20 +34,24 @@ do
     if [ $var = "--enable_fsb" ]; then enable_fsb=1; fi
 done
 text=`cat Makefile.in`
-stext=`cat sources/Makefile.in`
-if [ $enable_zlib = 1 ]; then echo "Enabling zlib compressor"; text=${text/"--disable-zlib "/""}; else stext=${stext/"-DWITH_ZLIB "/""}; fi
-if [ $enable_lzo = 1 ]; then echo "Enabling lzo compressor"; else text=${text/"--enable-lzo"/""}; stext=${stext/"-DWITH_LZO "/""}; fi
-if [ $enable_debug = 1 ]; then echo "Enabling debug symbols"; else stext=${stext/"-g "/""}; fi
-if [ $enable_fsb = 1 ]; then echo "Enabling FSB allocator"; cp extra/FSBAllocator.hh usr/include/; else stext=${stext/"-DWITH_FSB "/""}; fi
+stext=`cat poly/Makefile.in`
+ptext=`cat prime/Makefile.in`
+if [ $enable_zlib = 1 ]; then echo "Enabling zlib compressor"; text=${text/"--disable-zlib "/""}; else stext=${stext/"-DWITH_ZLIB "/""}; ptext=${ptext/"-DWITH_ZLIB "/""}; fi
+if [ $enable_lzo = 1 ]; then echo "Enabling lzo compressor"; else text=${text/"--enable-lzo"/""};  ptext=${ptext/"-DWITH_LZO "/""}; fi
+if [ $enable_debug = 1 ]; then echo "Enabling debug symbols"; else stext=${stext/"-g "/""}; ptext=${ptext/"-g "/""}; fi
+if [ $enable_fsb = 1 ]; then echo "Enabling FSB allocator"; cp extra/FSBAllocator.hh usr/include/; else stext=${stext/"-DWITH_FSB "/""}; ptext=${ptext/"-DWITH_FSB "/""}; fi
 if [ $enable_snappy = 1 ]; then echo "Enabling snappy compressor"; else 
     stext=${stext/"-DWITH_SNAPPY "/""};
     stext=${stext//"-lsnappy "/""};
+    ptext=${ptext/"-DWITH_SNAPPY "/""};
+    ptext=${ptext//"-lsnappy "/""};
     text=${text/"cd extra/snappy-1.1.1/ && ./configure --prefix=\`pwd\`/../../usr/ "/""}; 
     text=${text/"\$(MAKE) -C ./extra/snappy-1.1.1 install"/""};
     text=${text/"\$(MAKE) -C ./extra/snappy-1.1.1"/""};
 fi
 echo "$text" > Makefile
-echo "$stext" > sources/Makefile
+echo "$stext" > poly/Makefile
+echo "$ptext" > prime/Makefile
 
 echo "";
 echo "Done";

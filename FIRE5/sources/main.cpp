@@ -52,7 +52,11 @@ int main(int argc, char *argv[]) {
     string scurrent = (string)current;
 
     string srun=(string)argv[0];
-    srun = srun.substr(0,srun.length()-5);
+    #ifdef PRIME
+        srun = srun.substr(0,srun.length()-6);
+    #else
+        srun = srun.substr(0,srun.length()-5);
+    #endif
 
     getlogin_r(common::username, 128);
 
