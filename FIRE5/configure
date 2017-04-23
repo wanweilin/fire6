@@ -11,6 +11,7 @@ echo "--enable-lzo: enables the lzo compressor shipped with kyotocabinet, requir
 echo "--enable-snappy: tries to build the snappy library shipped with FIRE (might require some automake magic)";
 echo "--enable-debug: add -g to compile options for debugging symbols";
 echo "--enable-fsb: enable the Fixed Size Block memory allocator";
+echo "--enable-tcmalloc: use tcmalloc from google perf tools instead of the libc malloc"
 echo "-----------------------------------------------------------------------------------------------------------";
 echo ""
 echo "Now creating Makefile";
@@ -20,6 +21,7 @@ enable_lzo=0
 enable_snappy=0
 enable_debug=0
 enable_fsb=0
+enable_tcmalloc=0
 for var in "$@"
 do
     if [ $var = "--enable-zlib" ]; then enable_zlib=1; fi
@@ -27,11 +29,13 @@ do
     if [ $var = "--enable-snappy" ]; then enable_snappy=1; fi
     if [ $var = "--enable-debug" ]; then enable_debug=1; fi
     if [ $var = "--enable-fsb" ]; then enable_fsb=1; fi
+    if [ $var = "--enable-tcmalloc" ]; then enable_tcmalloc=1; fi
     if [ $var = "--enable_zlib" ]; then enable_zlib=1; fi
     if [ $var = "--enable_lzo" ]; then enable_lzo=1; fi
     if [ $var = "--enable_snappy" ]; then enable_snappy=1; fi
     if [ $var = "--enable_debug" ]; then enable_debug=1; fi
     if [ $var = "--enable_fsb" ]; then enable_fsb=1; fi
+    if [ $var = "--enable_tcmalloc" ]; then enable_tcmalloc=1; fi
 done
 text=`cat Makefile.in`
 stext=`cat poly/Makefile.in`
@@ -48,6 +52,11 @@ if [ $enable_snappy = 1 ]; then echo "Enabling snappy compressor"; else
     text=${text/"cd extra/snappy-1.1.1/ && ./configure --prefix=\`pwd\`/../../usr/ "/""}; 
     text=${text/"\$(MAKE) -C ./extra/snappy-1.1.1 install"/""};
     text=${text/"\$(MAKE) -C ./extra/snappy-1.1.1"/""};
+fi
+if [ $enable_tcmalloc = 1 ]; then echo "Enabling tcmalloc"; else
+    text=${text/"cd extra/gperftools-2.5/ && ./configure --prefix=\`pwd\`/../../usr/ "/""}; 
+    text=${text/"\$(MAKE) -C ./extra/gperftools-2.5 install"/""};
+    text=${text/"\$(MAKE) -C ./extra/gperftools-2.5"/""};
 fi
 echo "$text" > Makefile
 echo "$stext" > poly/Makefile

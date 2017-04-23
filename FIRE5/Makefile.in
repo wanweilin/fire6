@@ -72,6 +72,10 @@ depend:
 	$(MAKE) -C ./extra/kyotocabinet-1.2.76 install
 	$(MAKE) -C ./extra/lz4-r131
 	$(MAKE) -C ./extra/lz4-r131 PREFIX=`pwd`/usr/ install
+	cd extra/gperftools-2.5/ && ./configure --prefix=`pwd`/../../usr/ 
+	$(MAKE) -C ./extra/gperftools-2.5
+	$(MAKE) -C ./extra/gperftools-2.5 install
+
 
 cleandep:
 	rm -rf usr/include/*
