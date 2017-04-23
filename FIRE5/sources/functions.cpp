@@ -3863,7 +3863,7 @@ void split(vector<pair<point, COEFF> >& terms,unsigned short sector_number,unsig
         #endif
         *itr = make_pair(p,c);
         ++itr;
-        p_set(p,size+1,terms.begin(),itr,2*positive_index(common::ssectors[sector_number]),0);  // split won't happen in symmetries sector
+        p_set(p,terms,0,size+1,2*positive_index(common::ssectors[sector_number]),0);  // split won't happen in symmetries sector
 
         --itr;
         *itr = save; // returning the original pair
@@ -3875,10 +3875,10 @@ void split(vector<pair<point, COEFF> >& terms,unsigned short sector_number,unsig
         #endif
         *itr = make_pair(p,c);
 
-        p_set(terms.back().first,terms.size()-size+1,itr,terms.end(),2*positive_index(common::ssectors[sector_number]),0);  // split won't happen in symmetries sector
+        p_set(terms.back().first,terms,size-1,terms.size(),2*positive_index(common::ssectors[sector_number]),0);  // split won't happen in symmetries sector
 
     }
-    else p_set(terms.back().first,terms.size(),terms.begin(),terms.end(),2*positive_index(common::ssectors[sector_number]),0);  // split won't happen in symmetries sector
+    else p_set(terms.back().first,terms,2*positive_index(common::ssectors[sector_number]),0);  // split won't happen in symmetries sector
 }
 
 string mem_symbol(int power_level) {
