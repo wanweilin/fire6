@@ -23,7 +23,7 @@ class point{
     static bool print_g;
 
 
-    ~point();
+
     point();
     point(const point&);
     point(const point_fast&,unsigned short,virt_t virt=0,SECTOR ssector=-1);
@@ -111,7 +111,7 @@ class point{
     // each ibp is a pair, where the first and second are vectors of same size
     // each i-i term corresponds to a term in ibp
     // first part is a vector of coefficients, where the 0 term is free, and others are coefficient at a[j]. The second part is a point shift
-    
+
 
 };
 

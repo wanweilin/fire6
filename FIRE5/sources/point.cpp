@@ -345,9 +345,6 @@ ostream& operator << (ostream& out,const point& p) {
               return out;
 }
 
-// destructor for statistics
-point::~point() {
-}
 
 
 // get the real coordinates (here we use the inverse ordering)
