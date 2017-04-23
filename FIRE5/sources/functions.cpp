@@ -1743,7 +1743,7 @@ void Laporta(unsigned short thread_number,unsigned short ssector_number) {
                 }
 
 
-                point after=apply_table(terms,true,NULL,&virts_number,ssector_number,sector_level); // thread_number was here, but currently we use one queue in Laporta
+                point after=apply_table(terms,true,false,&virts_number,ssector_number,sector_level); // thread_number was here, but currently we use one queue in Laporta
 
 
                 delete current;
@@ -3529,12 +3529,11 @@ bool express_and_pass_back(map<point,vector<pair<point,COEFF> >,indirect_more,AL
     //pass_back
 
     for (map<point,vector<pair<point,COEFF> >,indirect_more,ALLOCATOR >::reverse_iterator itr=ritr;itr!=to_test.rend();++itr) {
-        point p=itr->first;
 
         vector<pair<point,COEFF> >& terms = itr->second;
 
         if (!terms.empty()) {
-            apply_table(terms,forward_mode,&p,virts_number,sector,0);
+            apply_table(terms,forward_mode,true,virts_number,sector,0);
         }
     }
 
@@ -3668,7 +3667,7 @@ void add(const vector<pair<point,COEFF> >& terms1,const vector<pair<point,COEFF>
 
 
 // this is a substitution of lower table values into a given table expression
-point __attribute__ ((noinline)) apply_table(vector<pair<point,COEFF> >& terms,bool forward_mode,point* save,unsigned int* virts_number,unsigned short fixed_database_sector,unsigned short sector_level) {
+point __attribute__ ((noinline)) apply_table(vector<pair<point,COEFF> >& terms,bool forward_mode,bool fixed_last,unsigned int* virts_number,unsigned short fixed_database_sector,unsigned short sector_level) {
 
 
     bool changed=false;
@@ -3682,12 +3681,15 @@ point __attribute__ ((noinline)) apply_table(vector<pair<point,COEFF> >& terms,b
     vector<pair<point,COEFF> >* eqs = new vector<pair<point,COEFF> >[terms.size()];
     unsigned int i = 0;
 
-    for (vector<pair<point,COEFF> >::iterator itr=terms.begin();itr!=terms.end();++itr,++i) {
+    vector<pair<point,COEFF> >::iterator end = terms.end();
+    if (fixed_last) --end;
+
+    for (vector<pair<point,COEFF> >::iterator itr=terms.begin();itr!=end;++itr,++i) {
         // building a list of points that need substitutions
 
         point& p=itr->first;
 
-        if (((forward_mode) && ((p.s_number()<fixed_database_sector) || p.virt())) || (p.s_number()==1) || ((save!=NULL) && p==*save)) {
+        if (((forward_mode) && ((p.s_number()<fixed_database_sector) || p.virt())) || (p.s_number()==1)) {
             rterms1.push_back(*itr);
             #ifdef PRIME
                 itr->second.n = 0;
@@ -3708,8 +3710,10 @@ point __attribute__ ((noinline)) apply_table(vector<pair<point,COEFF> >& terms,b
         }
     }
 
+    if (fixed_last) rterms1.push_back(terms.back());
+
     i=0;
-    for (vector<pair<point,COEFF> >::const_iterator itr=terms.begin();itr!=terms.end();++itr,++i) {
+    for (vector<pair<point,COEFF> >::const_iterator itr=terms.begin();itr!=end;++itr,++i) {
         #ifdef PRIME
             if (itr->second.n!=0)
         #else
@@ -3774,7 +3778,7 @@ point __attribute__ ((noinline)) apply_table(vector<pair<point,COEFF> >& terms,b
     if (rterms.empty()) return point();
 
     if (!changed) {
-        if (save==NULL) {
+        if (!fixed_last) {
             // means that it is a pure equation that should be checked for having at lease something over the corner and set
             point after = rterms.back().first;
             if ((after.s_number()>=fixed_database_sector) && (!after.virt())) {
@@ -3821,7 +3825,7 @@ void pass_back(int thread_number,const set<point,indirect_more>& cur_set,set<poi
         p_get(p,terms,fixed_database_sector);
 
         if (!terms.empty()) {
-            apply_table(terms,forward_mode,&p,virts_number,fixed_database_sector,0);
+            apply_table(terms,forward_mode,true,virts_number,fixed_database_sector,0);
         }
     }
 
