@@ -42,12 +42,8 @@ vector<point> p_get_monoms(point p,unsigned short fixed_database_sector) {
     unsigned short len=((unsigned short *)res)[0];
     result.reserve(len);
 
-    #ifdef PRIME
-        for (unsigned int i=0;i!=len;++i) {result.emplace_back(((pair<point,COEFF> *)(res+3))[i].first);}
-    #else
-        for (unsigned int i=0;i!=len;++i) {result.emplace_back(((point *)(res+3))[i]);}
-    #endif
 
+    for (unsigned int i=0;i!=len;++i) {result.emplace_back(((point *)(res+3))[i]);}
     kcfree(res);
     if ((len!=0) && (p!=result.back())) {
         cerr<<"get_monoms error"<<endl;
@@ -106,27 +102,25 @@ void p_get(point p,vector<pair<point,COEFF> >& terms,unsigned short fixed_databa
 
     if (len==0) {terms.clear();kcfree(res);return;} // empty point
 
-
-
-    #ifdef PRIME
-        terms.resize(len);
-        memcpy((char*)terms.data(),res+3,len*(sizeof(point)+sizeof(unsigned long long)));
-    #else
-        terms.reserve(len);
-        char* pos = res + 3 + len*sizeof(point);
-        //cout<<(string) pos<<endl;
-        for (unsigned int i=0;i!=len;++i) {
-            COEFF c;
+    terms.reserve(len);
+    char* pos = res + 3 + len*sizeof(point);
+    //cout<<(string) pos<<endl;
+    for (unsigned int i=0;i!=len;++i) {
+        COEFF c;
+        #ifdef PRIME
+            c.n = *(unsigned long long *)pos;
+            pos+=sizeof(unsigned long long);
+        #else
             char* end = pos;
             while (*end!='|') ++end;
             *end = '\0';
             c.s = (string) pos;
             pos = end;
             ++pos;
-            terms.emplace_back(make_pair(((point *)(res+3))[i],c));
-            //cout<<"GETTING "<<c.s<<endl;
-        }
-    #endif
+        #endif
+        terms.emplace_back(make_pair(((point *)(res+3))[i],c));
+        //cout<<"GETTING "<<c.s<<endl;
+    }
 
     kcfree(res);
     if ((len!=0) && (p!=terms.back().first)) {
@@ -232,20 +226,16 @@ const char* visitemptyset(const char* kbuf, size_t ksiz, size_t *sp, void* opq) 
 // set monoms and coefficients for a point (Feynman integral). database access used
 
 void p_set(point p,const vector<pair<point,COEFF> >& terms,unsigned char level,unsigned short fixed_database_sector) {
-    p_set(p,terms,0,terms.size(),level,fixed_database_sector);
+    unsigned int n = terms.size();
+    p_set(p,n,terms.begin(),terms.end(),level,fixed_database_sector);
 }
 
-void p_set(point p,const vector<pair<point,COEFF> >& terms,unsigned int start,unsigned int end,unsigned char level,unsigned short fixed_database_sector) {
+
+void p_set(point p,unsigned int n,vector<pair<point,COEFF> >::const_iterator termsB,vector<pair<point,COEFF> >::const_iterator termsE,unsigned char level,unsigned short fixed_database_sector) {
     unsigned short dsector = (fixed_database_sector == 0) ? p.s_number() : fixed_database_sector;
-    unsigned int n = end - start;
+
 
     unsigned int string_size = 0;
-    vector<pair<point,COEFF> >::const_iterator termsB = terms.begin();
-    termsB+=start;
-    vector<pair<point,COEFF> >::const_iterator termsE = termsB;
-    termsE+=(end-start);
-
-
     #ifdef PRIME
         string_size = n*sizeof(unsigned long long); // we will just put our number into the buffer
     #else
@@ -259,7 +249,10 @@ void p_set(point p,const vector<pair<point,COEFF> >& terms,unsigned int start,un
     ((unsigned short*)buf)[2]=n; // bytes 3 and 4
     ((unsigned char*)buf)[6]=level; // byte 5
 
+    for(vector<pair<point,COEFF> >::const_iterator itr=termsB;itr!=termsE;++itr) {((point *)(buf+7))[i]=itr->first;++i;}
 
+    //for(vector<pair<point,COEFF> >::const_iterator itr=termsB;itr!=termsE;++itr) {cout<<itr->first<<"|";}
+    //cout<<endl;
 
     if (n) {
         vector<pair<point,COEFF> >::const_iterator itr = termsE;
@@ -273,34 +266,20 @@ void p_set(point p,const vector<pair<point,COEFF> >& terms,unsigned int start,un
         }
     }
 
-    #ifdef PRIME
-        if (n) {
-            memcpy(buf+7,((char*)terms.data())+start*(sizeof(point)+sizeof(unsigned long long)),n*(sizeof(point)+sizeof(unsigned long long)));
-            //if (*(point*)(buf+7+(n-1)*(sizeof(point)+sizeof(unsigned long long)))!=p) {
-            //    cerr<<"sssssssssssss"<<endl;
-            //    throw 1;
-            //}
-        }
-    #else
-        for(vector<pair<point,COEFF> >::const_iterator itr=termsB;itr!=termsE;++itr) {((point *)(buf+7))[i]=itr->first;++i;}
+    char* pos = buf +7+(n*sizeof(point)); // preparing a string of coeffs
+    for(vector<pair<point,COEFF> >::const_iterator itr=termsB;itr!=termsE;++itr) {
+        #ifdef PRIME
+            *(unsigned long long*)pos = itr->second.n;
+            pos+=sizeof(unsigned long long);
+        #else
+            strncpy(pos,itr->second.s.c_str(),itr->second.s.size());
+            pos += itr->second.s.size();
+            *pos = '|';
+            ++pos;
+        #endif
+    }
 
-        char* pos = buf +7+(n*sizeof(point)); // preparing a string of coeffs
-        for(vector<pair<point,COEFF> >::const_iterator itr=termsB;itr!=termsE;++itr) {
-            #ifdef PRIME
-                *(unsigned long long*)pos = itr->second.n;
-                pos+=sizeof(unsigned long long);
-            #else
-                strncpy(pos,itr->second.s.c_str(),itr->second.s.size());
-                pos += itr->second.s.size();
-                *pos = '|';
-                ++pos;
-            #endif
-        }
-        *pos='\0'; // do we really need it? we won't be interpreting the contents as a string any longer
-    #endif
-
-
-
+    *pos='\0'; // do we really need it? we won't be interpreting the contents as a string any longer
 
     //cout<<(string)(buf +3+(n*sizeof(point)))<<endl;
 
