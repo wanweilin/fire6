@@ -117,16 +117,16 @@ common::ftool = true;
             int pos = 0;
 
             for (unsigned int i=0;i!=len;++i) {
-                if (common::prime) {
+                #ifdef PRIME
                     char buff[16];
                     sprintf(buff,"%llu",*(unsigned long long*)(buf+pos));
                     coeffs.push_back((string)buff);
                     pos+=8;
-                } else {
+                #else
                     int next=s.find("|",pos);
                     coeffs.push_back(s.substr(pos,next-pos));
                     pos=next+1;
-                }
+                #endif
             }
 
 

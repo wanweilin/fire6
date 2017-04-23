@@ -232,7 +232,7 @@ void apply(const vector<vector<COEFF> >& cc,const vector<point_fast>& m,point_fa
 
         if (new_p==point()) continue;
 
-        if (common::prime) {
+        #ifdef PRIME
             long long res = (*citr)[0].n;
             t_index* pos = v.buf;
             for (unsigned short i=0;i!=n;++i,++pos) {
@@ -249,8 +249,7 @@ void apply(const vector<vector<COEFF> >& cc,const vector<point_fast>& m,point_fa
                 ++length;
             }
 
-        }
-        else {
+        #else
             string cfast = (*citr)[0].s; // the free coefficient;
             if (cfast.empty()) cfast="0";
             t_index* pos = v.buf;
@@ -276,7 +275,7 @@ void apply(const vector<vector<COEFF> >& cc,const vector<point_fast>& m,point_fa
                 //cout<<cfast<<endl;
 //                mon.push_back(pair<point,COEFF>(new_p,c));
             }
-        }
+        #endif
 
 
 
@@ -291,7 +290,7 @@ void apply(const vector<vector<COEFF> >& cc,const vector<point_fast>& m,point_fa
 
         while (((i+1)!=(*eq)->length) && ((*eq)->terms[i+1]->p == (*eq)->terms[k]->p)) {
             // the next term is equal
-            if (common::prime) {
+            #ifdef PRIME
                 uint128_t nB = (*eq)->terms[k]->c.n;
                 nB += (*eq)->terms[i+1]->c.n;
                 nB %= common::prime;
@@ -300,15 +299,14 @@ void apply(const vector<vector<COEFF> >& cc,const vector<point_fast>& m,point_fa
                     --k;
                     break; // out of the internal cycle. we will anyway increase i and k
                 }
-            }
-            else {
+            #else
                 (*eq)->terms[k]->c.s+="+("+(*eq)->terms[i+1]->c.s+")";
                 calc_wrapper((*eq)->terms[k]->c.s,0);
                 if ((*eq)->terms[k]->c.s == "0") {
                     --k;
                     break; // out of the internal cycle. we will anyway increase i and k
                 }
-            }
+            #endif
             ++i;
         }
     }
@@ -430,7 +428,7 @@ map<point_fast,COEFF> calculate_product(list<vector<pair<COEFF,point_fast > > > 
                     point_fast new_v;
                     for (unsigned short u=0;u!=n;u++) new_v.buf[u] = i1->second.buf[u]+i2->first.buf[u];
                     map<point_fast,COEFF>::iterator i3=new_local_coeffs.find(new_v);
-                    if (common::prime) {
+                    #ifdef PRIME
                         if (i3==new_local_coeffs.end()) {
                             COEFF new_c;
                             uint128_t nB = i1->first.n;
@@ -445,7 +443,7 @@ map<point_fast,COEFF> calculate_product(list<vector<pair<COEFF,point_fast > > > 
                             nB %= common::prime;
                             i3->second.n = nB;
                         }
-                    } else {
+                    #else
                         if (i3==new_local_coeffs.end()) {
                             COEFF new_c;
                             new_c.s="(("+i1->first.s+")*("+i2->second.s+"))";
@@ -453,23 +451,23 @@ map<point_fast,COEFF> calculate_product(list<vector<pair<COEFF,point_fast > > > 
                         } else {
                             i3->second.s=i3->second.s+"+"+"("+"("+i1->first.s+")*("+i2->second.s+")"+")";
                         }
-                    }
+                    #endif
                 }
             }
         }
         local_coeffs.clear();
         for (map<point_fast,COEFF>::iterator i3=new_local_coeffs.begin();i3!=new_local_coeffs.end();++i3) {
-            if (common::prime) {
+            #ifdef PRIME
                 if (i3->second.n) {
                     local_coeffs.insert(*i3);
                 }
-            } else {
+            #else
                 string &ss=i3->second.s;
                 calc_wrapper(ss,0);
                 if (ss!="0") {
                     local_coeffs.insert(*i3);
                 }
-            }
+            #endif
         }
         //cout<<local_coeffs.size()<<endl;
     }
@@ -525,10 +523,11 @@ int write_symmetries(point& p_start,const unsigned int pos,const unsigned int ne
                 }
                 vector<pair<COEFF,point_fast > > new_term;
                 COEFF c;
-                if (common::prime)
+                #ifdef PRIME
                     c.n = 1;
-                else
+                #else
                     c.s = "1";
+                #endif
                 new_term.push_back(pair<COEFF,point_fast >(c,new_pp));
                 product.push_back(new_term);  // starting a product, next parts will be in a cycle
 
@@ -551,13 +550,18 @@ int write_symmetries(point& p_start,const unsigned int pos,const unsigned int ne
                 map<point_fast,COEFF>::iterator itr = local_coeffs.find(pp);
                 if (itr == local_coeffs.end()) {
                     COEFF c;
-                    if (common::prime) c.n = common::prime-1; else c.s = "-1";
+                    #ifdef PRIME
+                        c.n = common::prime-1;
+                    #else
+                        c.s = "-1";
+                    #endif
                     local_coeffs.insert(make_pair(pp,c));
                 } else {
-                    if (common::prime)
+                    #ifdef PRIME
                         itr->second.n = (itr->second.n + common::prime - 1) % common::prime;
-                    else
+                    #else
                         itr->second.s = itr->second.s + " -1";
+                    #endif
                 }
 
                 // now we will convert here to strings, but...
@@ -565,7 +569,12 @@ int write_symmetries(point& p_start,const unsigned int pos,const unsigned int ne
                 mon.reserve(local_coeffs.size());
 
                 for (map<point_fast,COEFF>::iterator local_coeffs_itr=local_coeffs.begin();local_coeffs_itr!=local_coeffs.end();++local_coeffs_itr) {
-                    if ((common::prime && local_coeffs_itr->second.n) || ((!common::prime) && (local_coeffs_itr->second.s!="0") )) {
+                    #ifdef PRIME
+                    if (local_coeffs_itr->second.n)
+                    #else
+                    if (local_coeffs_itr->second.s!="0")
+                    #endif
+                        {
                         point new_p=point_reference_fast(local_coeffs_itr->first,n);
                         if (new_p==point()) continue;
                         if (new_p.s_number()==1) { // it can send to sector 1???
@@ -588,8 +597,6 @@ int write_symmetries(point& p_start,const unsigned int pos,const unsigned int ne
                 }
 
 
-                // no, no, we added this before
-                //mon.push_back(pair<point,string>(p,common::minus_one));
 
                 // product ready, now sorting, joining, evaluating
 
@@ -597,7 +604,9 @@ int write_symmetries(point& p_start,const unsigned int pos,const unsigned int ne
 
                 mon = group_equal_in_sorted(mon);
 
-                if (!common::prime) normalize(mon,0);
+                #ifndef PRIME
+                    normalize(mon,0);
+                #endif
 
 
                 if ((mon.empty()) || mon[mon.size()-1].first!=p) {
@@ -1297,7 +1306,9 @@ void Laporta(unsigned short thread_number,unsigned short ssector_number) {
                     for (map<vector<t_index>,string>::iterator local_coeffs_itr=local_coeffs.begin();local_coeffs_itr!=local_coeffs.end();++local_coeffs_itr) {
                         string &ss=local_coeffs_itr->second;
                         calc_wrapper(ss,0);   // we are not using thread number here
-                        if (common::prime) ss = mod(ss,common::prime);
+                        #ifdef PRIME
+                            ss = mod(ss,common::prime);
+                        #endif
                         //cout<<ss<<endl;
                         if (ss!="0") {
                             point new_p=point_reference(local_coeffs_itr->first);
@@ -1314,7 +1325,7 @@ void Laporta(unsigned short thread_number,unsigned short ssector_number) {
                                     throw 1;
                                 }
                             }
-                            if (common::prime) {
+                            #ifdef PRIME
                                 COEFF c;
                                 long long num;
                                 sscanf(ss.c_str(),"%lld",&num);
@@ -1322,16 +1333,20 @@ void Laporta(unsigned short thread_number,unsigned short ssector_number) {
                                 num%=common::prime;
                                 c.n = num;
                                 if (c.n) mon.push_back(make_pair(new_p,c));
-                            } else {
+                            #else
                                 COEFF c;
                                 c.s = ss;
                                 mon.push_back(make_pair(new_p,c));
-                            }
+                            #endif
                         }
                     }
 
                     COEFF minus_one;
-                    minus_one.s = "-1"; minus_one.n = common::prime - 1;
+                    #ifdef PRIME
+                        minus_one.n = common::prime - 1;
+                    #else
+                        minus_one.s = "-1";
+                    #endif
                     mon.push_back(make_pair(p,minus_one));
                     sort(mon.begin(),mon.end(),pair_point_COEFF_smaller);
 
@@ -1399,7 +1414,11 @@ void Laporta(unsigned short thread_number,unsigned short ssector_number) {
             }
             vector<pair<COEFF,point_fast > > new_term;
             COEFF c1;
-            if (common::prime) c1.n = 1; else c1.s = "1";
+            #ifdef PRIME
+                c1.n = 1;
+            #else
+                c1.s = "1";
+            #endif
             new_term.push_back(pair<COEFF,point_fast >(c1,new_y)); // we start building a product of sums. first term is without sum
             product.push_back(new_term);
 
@@ -1419,20 +1438,30 @@ void Laporta(unsigned short thread_number,unsigned short ssector_number) {
             map<point_fast,COEFF>::iterator itr = local_coeffs.find(y);
             if (itr == local_coeffs.end()) {
                 COEFF c;
-                if (common::prime) c.n = common::prime-1; else c.s = "-1";
+                #ifdef PRIME
+                    c.n = common::prime-1;
+                #else
+                    c.s = "-1";
+                #endif
                 local_coeffs.insert(make_pair(y,c));
             } else {
-                if (common::prime)
+                #ifdef PRIME
                     itr->second.n = (itr->second.n + common::prime - 1) % common::prime;
-                else
+                #else
                     itr->second.s = itr->second.s + " -1";
+                #endif
             }
 
             vector<pair<point,COEFF> > mon;
             mon.reserve(local_coeffs.size());
 
             for (map<point_fast,COEFF>::iterator local_coeffs_itr=local_coeffs.begin();local_coeffs_itr!=local_coeffs.end();++local_coeffs_itr) {
-                if ((common::prime && local_coeffs_itr->second.n) || ((!common::prime) && (local_coeffs_itr->second.s!="0") )) {
+                #ifdef PRIME
+                    if (local_coeffs_itr->second.n)
+                #else
+                    if (local_coeffs_itr->second.s!="0")
+                #endif
+                    {
                     point new_p=point_reference_fast(local_coeffs_itr->first,n);
                     if (new_p==point()) continue;
                     if (new_p.s_number()==1) {
@@ -3574,7 +3603,7 @@ void add(const vector<pair<point,COEFF> >& terms1,const vector<pair<point,COEFF>
             //cout<<"moving itr1"<<endl;
         } else
         if ((itr1==terms1.end()) || (itr2->first<itr1->first)) { // second equation only. have to multiply
-            if (common::prime) {
+            #ifdef PRIME
                 uint128_t nB = itr2->second.n;
                 nB *= (uint128_t) coeff.n;
                 nB %= common::prime;
@@ -3583,7 +3612,7 @@ void add(const vector<pair<point,COEFF> >& terms1,const vector<pair<point,COEFF>
                     c.n = nB;
                     rterms.emplace_back(make_pair(itr2->first,c));
                 }
-            } else {
+            #else
                 string s;
                 s += coeff.s;
                 s += "*(";
@@ -3592,11 +3621,11 @@ void add(const vector<pair<point,COEFF> >& terms1,const vector<pair<point,COEFF>
                 COEFF c;
                 c.s = s;
                 rterms.emplace_back(make_pair(itr2->first,c));
-            }
+            #endif
             ++itr2;
             //cout<<"moving itr2"<<endl;
         } else { // both equations. have to multiply and add
-            if (common::prime) {
+            #ifdef PRIME
                 uint128_t num1,num2;
                 num1 = itr1->second.n;
                 num2 = itr2->second.n;
@@ -3608,7 +3637,7 @@ void add(const vector<pair<point,COEFF> >& terms1,const vector<pair<point,COEFF>
                     c.n = num1;
                     rterms.emplace_back(make_pair(itr2->first,c));
                 }
-            } else {
+            #else
                 string s;
                 s += itr1->second.s;
                 s += "+";
@@ -3619,7 +3648,7 @@ void add(const vector<pair<point,COEFF> >& terms1,const vector<pair<point,COEFF>
                 COEFF c;
                 c.s = s;
                 rterms.emplace_back(make_pair(itr2->first,c));
-            }
+            #endif
             ++itr1;
             ++itr2;
             //cout<<"moving both"<<endl;
@@ -3656,26 +3685,39 @@ point __attribute__ ((noinline)) apply_table(vector<pair<point,COEFF> >& terms,b
 
         if (((forward_mode) && ((p.s_number()<fixed_database_sector) || p.virt())) || (p.s_number()==1) || ((save!=NULL) && p==*save)) {
             rterms1.push_back(*itr);
-            if (common::prime) itr->second.n = 0; else itr->second.s ="0";
+            #ifdef PRIME
+                itr->second.n = 0;
+            #else
+                itr->second.s ="0";
+            #endif
             // marking already used coeffs
         } else {
             p_get(p,eqs[i],fixed_database_sector);
             if (eqs[i].empty()) {
                 rterms1.push_back(*itr);
-                if (common::prime) itr->second.n = 0; else itr->second.s ="0";
+                #ifdef PRIME
+                    itr->second.n = 0;
+                #else
+                    itr->second.s ="0";
+                #endif
             }
         }
     }
 
     i=0;
     for (vector<pair<point,COEFF> >::const_iterator itr=terms.begin();itr!=terms.end();++itr,++i) {
-        if (((common::prime) && (itr->second.n!=0)) || ((!common::prime) && (itr->second.s!="0"))) {
+        #ifdef PRIME
+            if (itr->second.n!=0)
+        #else
+            if (itr->second.s!="0")
+        #endif
+            {
             vector<pair<point,COEFF> > &terms2 = eqs[i];
             point p=itr->first;
 
             changed = true;
 
-            if (common::prime) {
+            #ifdef PRIME
                 uint128_t num,denum;
                 num = itr->second.n;
                 denum = terms2.back().second.n;
@@ -3691,8 +3733,7 @@ point __attribute__ ((noinline)) apply_table(vector<pair<point,COEFF> >& terms,b
                     add(rterms2,terms2,rterms1,c,true);
                     first = true;
                 }
-            }
-            else {
+            #else
                 COEFF c;
                 c.s = "-("+itr->second.s+")/("+terms2.back().second.s+")";
                 if (first) {
@@ -3703,7 +3744,7 @@ point __attribute__ ((noinline)) apply_table(vector<pair<point,COEFF> >& terms,b
                     first = true;
                 }
 
-            }
+            #endif
 
         }
     }
@@ -3739,7 +3780,9 @@ point __attribute__ ((noinline)) apply_table(vector<pair<point,COEFF> >& terms,b
         return rterms.back().first;
     }
 
-    if (!common::prime) normalize(rterms,0);
+    #ifndef PRIME
+        normalize(rterms,0);
+    #endif
 
     if (rterms.empty()) return point();
 
@@ -3809,7 +3852,11 @@ void split(vector<pair<point, COEFF> >& terms,unsigned short sector_number,unsig
         // the pair at itr position is saved, then used to temporarily store the pair with the new virtual definition
 
         COEFF c;
-        if (common::prime) c.n = common::prime-1; else c.s = "-1";
+        #ifdef PRIME
+            c.n = common::prime-1;
+        #else
+            c.s = "-1";
+        #endif
         *itr = make_pair(p,c);
         ++itr;
         p_set(p,size+1,terms.begin(),itr,2*positive_index(common::ssectors[sector_number]),0);  // split won't happen in symmetries sector
@@ -3817,7 +3864,11 @@ void split(vector<pair<point, COEFF> >& terms,unsigned short sector_number,unsig
         --itr;
         *itr = save; // returning the original pair
         --itr;
-        if (common::prime) c.n = 1; else c.s = "1";
+        #ifdef PRIME
+            c.n = 1;
+        #else
+            c.s = "1";
+        #endif
         *itr = make_pair(p,c);
 
         p_set(terms.back().first,terms.size()-size+1,itr,terms.end(),2*positive_index(common::ssectors[sector_number]),0);  // split won't happen in symmetries sector
@@ -3912,22 +3963,23 @@ vector<pair<point,COEFF> > group_equal_in_sorted(const vector<pair<point,COEFF> 
         vector<pair<point,COEFF> >::const_iterator read2=read;
         read2++;
         while ((read2!=mon.end()) && (read2->first==read->first)) {
-            if (common::prime) {
+            #ifdef PRIME
                 uint128_t nB = c.n;
                 nB += read2->second.n;
                 nB %= common::prime;
                 c.n = nB;
-            }
-            else
+            #else
                 c.s+="+("+read2->second.s+")";
+            #endif
             read2++;
         }
         read2--;
         read=read2;
-        if (common::prime) {
+        #ifdef PRIME
             if (c.n) terms.push_back(make_pair(read->first,c));
-        } else
+        #else
             terms.push_back(make_pair(read->first,c));
+        #endif
     }
     return terms;
 

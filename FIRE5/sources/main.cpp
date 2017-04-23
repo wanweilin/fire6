@@ -347,13 +347,13 @@ int main(int argc, char *argv[]) {
                     } else {    // there is no entry for our point, it is a master, sending the new one to the old one
                         COEFF one;
                         COEFF minus_one;
-                        if (common::prime) {
+                        #ifdef PRIME
                             one.n = 1;
                             minus_one.n = common::prime -1;
-                        } else {
+                        #else
                             one.s = "1";
                             minus_one.s = "-1";
-                        }
+                        #endif
                         terms.push_back(make_pair(p,minus_one));
                         terms.push_back(make_pair(new_p,one));
                     }
@@ -369,8 +369,11 @@ int main(int argc, char *argv[]) {
                 point new_p(vv);
 
                 COEFF c;
-                c.s = "1";
-                c.s = 1;
+                #ifdef PRIME
+                    c.n = 1;
+                #else
+                    c.s = "1";
+                #endif
                 vector<pair<point,COEFF> > terms;
                 terms.push_back(make_pair(new_p,c));
 
@@ -413,7 +416,7 @@ int main(int argc, char *argv[]) {
             for(int i=0;i!=terms.size()-1;++i) {
 
                 out<<"                {"<<terms[i].first.number()<<","<<"\"";
-                if (common::prime) {
+                #ifdef PRIME
                     uint128_t num,denum;
                     num = terms[i].second.n;
                     denum = terms.back().second.n;
@@ -422,8 +425,9 @@ int main(int argc, char *argv[]) {
                     num *= denum;
                     num %= common::prime;
                     out << (uint64_t) num;
-                } else
-                out<<"-("<<terms[i].second.s<<")/("<<terms.back().second.s<<")";
+                #else
+                    out<<"-("<<terms[i].second.s<<")/("<<terms.back().second.s<<")";
+                #endif
                 out<<"\""<<"}";
                 if (i!=terms.size()-2) out<<",";
                 out<<endl;

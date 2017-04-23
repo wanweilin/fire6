@@ -51,8 +51,11 @@ typedef unsigned __int128 uint128_t;
 // we need a bit for each sector coordinate.
 
 struct COEFF {
-    std::string s;
-    unsigned long long n;
+    #ifdef PRIME
+        unsigned long long n;
+    #else
+        std::string s;
+    #endif
 };
 
 
@@ -373,7 +376,6 @@ private:
     static bool save_external;
     static int print_step;
     static uint64_t prime;
-    static string minus_one;
     static map<string,string> variable_replacements;
 };
 

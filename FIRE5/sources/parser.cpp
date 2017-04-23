@@ -242,7 +242,8 @@ COEFF generate_free_coeff_from_string(string cc,unsigned short ssector) {
     cc = ReplaceAllVariables(cc);
 
     COEFF c;
-    if (common::prime) { // the coefficient is a number but it can be a fraction
+    #ifdef PRIME
+        // the coefficient is a number but it can be a fraction
         if ((ssector==0) && (!common::receive_from_child)) {
             cc = calc(cc.c_str(),0);
         }
@@ -262,9 +263,9 @@ COEFF generate_free_coeff_from_string(string cc,unsigned short ssector) {
 
         c.n = num;
 
-    }
-    else
+    #else
         c.s = cc;
+    #endif
 
     return c;
 }
@@ -869,7 +870,7 @@ bool add_rules(const char* c, unsigned short sector) {
                 if (current_coeff.find(',')!=string::npos) current_coeff=current_coeff.substr(0,current_coeff.find(','));
                 current_coeff = ReplaceAllVariables(current_coeff);
                 COEFF current_COEFF;
-                current_COEFF.s = current_coeff;
+                //current_COEFF.s = current_coeff;   !!!!!!!!!!!!!!!!!!!!!!!!!!
 
                 str=str.substr(found+2);
                 move=s2i(str.data(),n2);
@@ -899,7 +900,13 @@ bool add_rules(const char* c, unsigned short sector) {
                     point p3=point_reference(v2);
                     COEFF one;
                     COEFF minus_one;
-                    one.n = 1; one.s = "1"; minus_one.n = common::prime-1; minus_one.s = "-1";
+                    #ifdef PRIME
+                        one.n = 1;
+                        minus_one.n = common::prime-1;
+                    #else
+                        one.s = "1";
+                        minus_one.s = "-1";
+                    #endif
 
                     vector <pair<point,COEFF> > t;
                     t.push_back(make_pair(p3,one));
@@ -925,7 +932,7 @@ bool add_rules(const char* c, unsigned short sector) {
 
                 vector<pair<point,COEFF> > terms;
 
-
+/*
                 for(vector<pair<point,COEFF> >::iterator read=mon.begin();read!=mon.end();++read) {
                     string coeff2 = "";
                     coeff2+=read->second.s;
@@ -945,22 +952,27 @@ bool add_rules(const char* c, unsigned short sector) {
 
                     COEFF c;
 
-                    if (common::prime) {
+                    #ifdef PRIME
                         long long num;
                         sscanf(coeff2.c_str(),"%lld",&num);
                         while (num<0) num+=common::prime;
                         num%=common::prime;
                         c.n = num;
                         if (c.n) terms.push_back(make_pair(read->first,c));
-                    }
-                    else if (!(coeff2=="0")) {
-                        c.s = coeff2;
-                        terms.push_back(make_pair(read->first,c));
-                    }
+                    #else
+                        if (!(coeff2=="0")) {
+                            c.s = coeff2;
+                            terms.push_back(make_pair(read->first,c));
+                        }
+                    #endif
                 }
-
+*/
                 COEFF minus_one;
-                minus_one.n = common::prime-1; minus_one.s = "-1";
+                #ifdef PRIME
+                    minus_one.n = common::prime-1;
+                #else
+                    minus_one.s = "-1";
+                #endif
 
                 terms.push_back(make_pair(p,minus_one));
 
@@ -1567,10 +1579,6 @@ int parse_config(const char* filename,set<point,indirect_more>&points,string& ou
             str=str.substr(pos);
             sscanf(str.data(),"%llu",(long long unsigned*)&common::prime);
             char res[32];
-            if (common::prime) {
-                sprintf(res,"%llu",(unsigned long long)(common::prime-1));
-                common::minus_one = res;
-            }
         } else
         if (str.substr(0,7)=="#memory") {
             common::memory_db=true;
@@ -2048,7 +2056,11 @@ vector<COEFF> split_coeff(const string& s) {
     vector<COEFF> cc;
     cc.reserve(MAX_IND+1);
     COEFF c0;
-    c0.s="";
+    #ifdef PRIME
+        c0.n = 0;
+    #else
+        c0.s="";
+    #endif
     cc.push_back(c0);
     for (unsigned int i=0;i!=MAX_IND;++i) cc.push_back(c0);
     //string cc[MAX_IND+1];
@@ -2072,7 +2084,22 @@ vector<COEFF> split_coeff(const string& s) {
         sscanf(pos,"%d",&n); //{
         while (*pos!='}') ++pos;
         COEFF c;
-        c.s = coeff;
+        #ifdef PRIME
+            if (coeff.empty())
+                c.n = 0;
+            else {
+                coeff += "(1)";
+                coeff = ReplaceAll(coeff," ","");
+                if (*coeff.begin() == '+') coeff = "0"+coeff;
+                calc_wrapper(coeff,0);
+                long long num;
+                sscanf(coeff.data(),"%lld",&num);
+                if (num<0) num+=common::prime;
+                c.n = num;
+            }
+        #else
+            c.s = coeff;
+        #endif
         cc[n] = c; // n is 0 means free coeff
         ++pos; // passing closing bracket; //{
         while ((*pos!=',') && (*pos!='}')) ++pos;
@@ -2080,24 +2107,6 @@ vector<COEFF> split_coeff(const string& s) {
         //cout<<c.s<<endl;
     }
 
-
-    if (common::prime) {
-        // preparing numbers
-        for (vector<COEFF>::iterator i3 = cc.begin();i3!=cc.end();++i3) {
-            if (i3->s.empty())
-                i3->n = 0;
-            else {
-                i3->s += "(1)";
-                i3->s = ReplaceAll(i3->s," ","");
-                if (*i3->s.begin() == '+') i3->s = "0"+i3->s;
-                calc_wrapper(i3->s,0);
-                long long num;
-                sscanf(i3->s.data(),"%lld",&num);
-                if (num<0) num+=common::prime;
-                i3->n = num;
-            }
-        }
-    }
 
     return cc;
 

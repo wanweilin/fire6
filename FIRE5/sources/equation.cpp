@@ -107,17 +107,17 @@ void p_get(point p,vector<pair<point,COEFF> >& terms,unsigned short fixed_databa
     //cout<<(string) pos<<endl;
     for (unsigned int i=0;i!=len;++i) {
         COEFF c;
-        if (common::prime) {
+        #ifdef PRIME
             c.n = *(unsigned long long *)pos;
             pos+=sizeof(unsigned long long);
-        } else {
+        #else
             char* end = pos;
             while (*end!='|') ++end;
             *end = '\0';
             c.s = (string) pos;
             pos = end;
             ++pos;
-        }
+        #endif
         terms.emplace_back(make_pair(((point *)(res+3))[i],c));
         //cout<<"GETTING "<<c.s<<endl;
     }
@@ -236,10 +236,11 @@ void p_set(point p,unsigned int n,vector<pair<point,COEFF> >::const_iterator ter
 
 
     unsigned int string_size = 0;
-    if (common::prime)
+    #ifdef PRIME
         string_size = n*sizeof(unsigned long long); // we will just put our number into the buffer
-    else
+    #else
         for (vector<pair<point,COEFF> >::const_iterator itr = termsB;itr!=termsE;++itr ) string_size+= (itr->second.s.size() + 1);
+    #endif
 
     char* buf=(char *)malloc(7+n*sizeof(point)+string_size+1); // starting with 2 bytes for the size of buf itself
 
@@ -267,16 +268,15 @@ void p_set(point p,unsigned int n,vector<pair<point,COEFF> >::const_iterator ter
 
     char* pos = buf +7+(n*sizeof(point)); // preparing a string of coeffs
     for(vector<pair<point,COEFF> >::const_iterator itr=termsB;itr!=termsE;++itr) {
-        if (common::prime) {
+        #ifdef PRIME
             *(unsigned long long*)pos = itr->second.n;
             pos+=sizeof(unsigned long long);
-        }
-        else {
+        #else
             strncpy(pos,itr->second.s.c_str(),itr->second.s.size());
             pos += itr->second.s.size();
             *pos = '|';
             ++pos;
-        }
+        #endif
     }
 
     *pos='\0'; // do we really need it? we won't be interpreting the contents as a string any longer
@@ -470,6 +470,7 @@ point point_reference(const vector<t_index>& v) {
 * calls to fermat come from here
 */
 
+#ifndef PRIME
 void normalize(vector<pair<point,COEFF> >& terms,unsigned short thread_number) {
     vector<pair<point,COEFF> > mon;
     mon.reserve(terms.size());
@@ -566,6 +567,7 @@ void normalize(vector<pair<point,COEFF> >& terms,unsigned short thread_number) {
     terms = mon;
 
 }
+#endif
 
 // submit to fermat evaluation queue and wait for the result
 void calc_wrapper(string& ss,unsigned short thread_number) {

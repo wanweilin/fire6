@@ -21,7 +21,7 @@ bool common::ftool = false;
 t_compressor common::compressor=C_LZ4;
 
 uint64_t common::prime = 0; // the prime number for fast evaluations
-string common::minus_one = "-1"; // in case of prime numbers it is prime-1
+
 map<string,string> common::variable_replacements; // while parsing
 
 bool common::nolock=false;
