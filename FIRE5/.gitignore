@@ -240,3 +240,4 @@ extra/gperftools-2.5/tcmalloc_minimal_unittest
 extra/gperftools-2.5/tcmalloc_unittest
 extra/gperftools-2.5/tcmalloc_unittest.sh
 extra/gperftools-2.5/thread_dealloc_unittest
+extra/gperftools-2.5/libtool
