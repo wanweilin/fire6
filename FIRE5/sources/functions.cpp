@@ -3895,7 +3895,10 @@ void pass_back(int thread_number,const set<point,indirect_more>& cur_set,set<poi
         ++itr;
         ++size;
     }
-    if ((itr!=terms.begin()) && (itr!=terms.end())) {
+    if ((size>=2) && (itr!=terms.end())) {
+        // we tried larger split step values, but performance decreeses
+        // size>=2 means that there are at least 2 points below. 
+        // there is no sense of splitting in case of 1 point, since it will be just a one-to-one masking
 
         // starting the split
 
