@@ -3505,15 +3505,14 @@ bool express_and_pass_back(map<point,vector<pair<point,COEFF> >,indirect_more,AL
         p_get(p,itr->second,sector);
 
         if (!itr->second.empty()) {
-
-            vector<pair<point,COEFF> >::const_iterator last = itr->second.end();
-            last--;
-            for (vector<pair<point,COEFF> >::const_iterator mitr=itr->second.begin();mitr!=last;++mitr) {
+            auto insert_itr = itr;
+            vector<pair<point,COEFF> >::const_reverse_iterator mitr=itr->second.rbegin(); // the highest, that will be skipped
+            for (++mitr;mitr!=itr->second.rend();++mitr) {
                 // last is equal to p. not to check it all the time
                 if ((mitr->first.s_number()==sector) && ((!mitr->first.virt()) || (!forward_mode))) {
                     vector<pair<point,COEFF> > v;
-                    to_test.emplace_hint(itr,mitr->first,v); // next come with empty table yet
-                }
+                    insert_itr = to_test.insert(insert_itr,make_pair(mitr->first,v)); // we keep moving to lower entries, they will come later
+                } else break; // as soon as we see something out of the sector, there is no need to search more
             }
             ++itr;
         } else {
