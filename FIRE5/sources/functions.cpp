@@ -3520,7 +3520,8 @@ bool express_and_pass_back(map<point,vector<pair<point,COEFF> >,indirect_more,AL
                 has_high=true;
             }
             // it's been an empty table, but we don't change anything, it will be skipped on the back pass
-            to_test.erase(itr++);
+            //to_test.erase(itr++);
+            ++itr;
         }
     }
 
