@@ -234,8 +234,8 @@ point::point(const vector<t_index>& v,virt_t virt,SECTOR ssector) {
          for (unsigned int i=0;i!=size;++i) {
              unsigned char pr=0;
              ww[MAX_IND-i-1] = 128;
-             for (unsigned int j=0;j!=size;++j,++pos) {
-                ww[MAX_IND-i-1]+=(*pos)*(degrees.buf[j]);
+             for (unsigned int j=0;j!=size;++j) {
+                if (*pos++) ww[MAX_IND-i-1]+=(degrees.buf[j]);
              }
          }
 
