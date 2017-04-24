@@ -281,14 +281,9 @@ string point::number() const {
 
 // equal points
 bool operator==(const point &p1,const point &p2) {
-
-    if (p1.h1!=p2.h1) return false;
-    return !memcmp(p1.ww,p2.ww,MAX_IND);
-    /*
-    for (int i=0;((i!=MAX_IND)) ;++i) {
-        if (p1.ww[i]!=p2.ww[i]) return false;
-    }
-    */
+    if (((uint64_t*)p1.ww)[2]^((uint64_t*)p2.ww)[2])  return false;
+    if (((uint64_t*)p1.ww)[1]^((uint64_t*)p2.ww)[1])  return false;
+    if (((uint64_t*)p1.ww)[0]^((uint64_t*)p2.ww)[0])  return false;
     return true;
 }
 

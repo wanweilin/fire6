@@ -1743,7 +1743,7 @@ void Laporta(unsigned short thread_number,unsigned short ssector_number) {
                 }
 
 
-                point after=apply_table(terms,true,false,&virts_number,ssector_number,sector_level); // thread_number was here, but currently we use one queue in Laporta
+                apply_table(terms,true,false,&virts_number,ssector_number,sector_level); // thread_number was here, but currently we use one queue in Laporta
 
 
                 delete current;
@@ -3742,7 +3742,7 @@ point __attribute__ ((noinline)) apply_table(vector<pair<point,COEFF> >& terms,b
         if (!changed) {
             if (!fixed_last) {
                 // means that it is a pure equation that should be checked for having at lease something over the corner and set
-                point after = result.back().first;
+                point& after = result.back().first;
                 if ((after.s_number()>=fixed_database_sector) && (!after.virt())) {
                     p_set(after,result,2*sector_level,fixed_database_sector);  // p_set_list
                 }
@@ -3750,7 +3750,7 @@ point __attribute__ ((noinline)) apply_table(vector<pair<point,COEFF> >& terms,b
             return result.back().first;
         }
 
-        point after = result.back().first;
+        point& after = result.back().first;
 
         if (forward_mode) {
             if ((result.back().first.s_number()==fixed_database_sector) && (!(result.back().first.virt()))) {
@@ -3824,7 +3824,7 @@ point __attribute__ ((noinline)) apply_table(vector<pair<point,COEFF> >& terms,b
         if (!changed) {
             if (!fixed_last) {
                 // means that it is a pure equation that should be checked for having at lease something over the corner and set
-                point after = rterms.back().first;
+                point& after = rterms.back().first;
                 if ((after.s_number()>=fixed_database_sector) && (!after.virt())) {
                     p_set(after,rterms,2*sector_level,fixed_database_sector);
                 }
@@ -3836,7 +3836,7 @@ point __attribute__ ((noinline)) apply_table(vector<pair<point,COEFF> >& terms,b
 
         if (rterms.empty()) return point();
 
-        point after = rterms.back().first;
+        point& after = rterms.back().first;
 
         if (forward_mode) {
             if ((rterms.back().first.s_number()==fixed_database_sector) && (!(rterms.back().first.virt()))) {
