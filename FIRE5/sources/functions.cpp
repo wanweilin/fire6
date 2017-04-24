@@ -3701,7 +3701,7 @@ void add(const vector<pair<point,COEFF> >& terms1,const vector<pair<point,COEFF>
 #endif
 
 // this is a substitution of lower table values into a given table expression
-point __attribute__ ((noinline)) apply_table(vector<pair<point,COEFF> >& terms,bool forward_mode,bool fixed_last,unsigned int* virts_number,unsigned short fixed_database_sector,unsigned short sector_level) {
+void __attribute__ ((noinline)) apply_table(vector<pair<point,COEFF> >& terms,bool forward_mode,bool fixed_last,unsigned int* virts_number,unsigned short fixed_database_sector,unsigned short sector_level) {
 
 
     bool changed=false;
@@ -3737,7 +3737,7 @@ point __attribute__ ((noinline)) apply_table(vector<pair<point,COEFF> >& terms,b
         if (fixed_last) {
             result.push_back(terms.back());
         }
-        if (result.empty()) return point();
+        if (result.empty());
 
         if (!changed) {
             if (!fixed_last) {
@@ -3747,7 +3747,7 @@ point __attribute__ ((noinline)) apply_table(vector<pair<point,COEFF> >& terms,b
                     p_set(after,result,2*sector_level,fixed_database_sector);  // p_set_list
                 }
             }
-            return result.back().first;
+            return;
         }
 
         point& after = result.back().first;
@@ -3760,7 +3760,7 @@ point __attribute__ ((noinline)) apply_table(vector<pair<point,COEFF> >& terms,b
             p_set(after,result,2*sector_level,fixed_database_sector);
         }
 
-        return after;
+        return;
     #else
 
         vector<pair<point,COEFF> > rterms1;
@@ -3819,7 +3819,7 @@ point __attribute__ ((noinline)) apply_table(vector<pair<point,COEFF> >& terms,b
 
         vector<pair<point,COEFF> >& rterms = *rterms_p;
 
-        if (rterms.empty()) return point();
+        if (rterms.empty()) return;
 
         if (!changed) {
             if (!fixed_last) {
@@ -3829,12 +3829,12 @@ point __attribute__ ((noinline)) apply_table(vector<pair<point,COEFF> >& terms,b
                     p_set(after,rterms,2*sector_level,fixed_database_sector);
                 }
             }
-            return rterms.back().first;
+            return;
         }
 
         normalize(rterms,0);
 
-        if (rterms.empty()) return point();
+        if (rterms.empty()) return;
 
         point& after = rterms.back().first;
 
@@ -3846,7 +3846,7 @@ point __attribute__ ((noinline)) apply_table(vector<pair<point,COEFF> >& terms,b
             p_set(after,rterms,2*sector_level,fixed_database_sector);
         }
 
-        return after;
+        return;
 
     #endif
 

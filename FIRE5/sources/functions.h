@@ -39,7 +39,7 @@ string mem_symbol(int power_level);
 bool add_problem(const unsigned short,const char*);
 void normalize(string&,vector<point>&,unsigned short thread_number);
 
-point apply_table(vector<pair<point,COEFF> >& terms,bool forward_mode,bool fixed_last,unsigned int* virts_number,unsigned short fixed_database_sector,unsigned short sector_level) ;
+void apply_table(vector<pair<point,COEFF> >& terms,bool forward_mode,bool fixed_last,unsigned int* virts_number,unsigned short fixed_database_sector,unsigned short sector_level) ;
 
 set<point,indirect_more>::reverse_iterator expressed_by(set<point,indirect_more> &, const set<point> & no, unsigned short sector_number,bool* has_high);
 bool express_and_pass_back(map<point,vector<pair<point,COEFF> >,indirect_more,ALLOCATOR >& to_test,const set<point>& no, unsigned short sector,unsigned int* virts_number=NULL);
