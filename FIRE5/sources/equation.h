@@ -9,7 +9,9 @@
 #include "gateToFermat.h"
 #include <semaphore.h>
 
-
+#ifdef WITH_FSB
+#include "FSBAllocator.hh"
+#endif
 /*
  * equations are temporary equations not stored in final tables
  * usually equations are generated IBP's
@@ -76,8 +78,11 @@ bool pair_point_COEFF_smaller(const pair<point,COEFF>& lhs, const pair<point,COE
 
 bool p_is_empty(const point&,unsigned short fixed_database_sector = 0);
 void p_get(const point&,vector<pair<point,COEFF> >& terms,unsigned short fixed_database_sector = 0);
-void p_set(const point&,const vector<pair<point,COEFF> >& terms,unsigned char level,unsigned short fixed_database_sector = 0);  // we will be storing the level, we need it up to
-void p_set(const point&,unsigned int n,vector<pair<point,COEFF> >::const_iterator termsB,vector<pair<point,COEFF> >::const_iterator termsE,unsigned char level,unsigned short fixed_database_sector);
+void p_set(const point&,const vector<pair<point,COEFF> >& terms,unsigned char level,unsigned short fixed_database_sector = 0);
+void p_set(const point&,const list<pair<point,COEFF>,FSBAllocator2<pair<point,COEFF> > >& terms,unsigned char level,unsigned short fixed_database_sector = 0);
+template<class I>
+void p_set(const point&,unsigned int n,I termsB,I termsE,
+            unsigned char level,unsigned short fixed_database_sector);
 vector<point> p_get_monoms(const point&,unsigned short fixed_database_sector = 0);
 
 

@@ -230,8 +230,14 @@ void p_set(const point& p,const vector<pair<point,COEFF> >& terms,unsigned char 
     p_set(p,n,terms.begin(),terms.end(),level,fixed_database_sector);
 }
 
+void p_set(const point& p,const list<pair<point,COEFF>,FSBAllocator2<pair<point,COEFF> > >& terms,unsigned char level,unsigned short fixed_database_sector) {
+    unsigned int n = terms.size();
+    p_set(p,n,terms.begin(),terms.end(),level,fixed_database_sector);
+}
 
-void p_set(const point& p,unsigned int n,vector<pair<point,COEFF> >::const_iterator termsB,vector<pair<point,COEFF> >::const_iterator termsE,unsigned char level,unsigned short fixed_database_sector) {
+template<class I>
+void p_set(const point& p,unsigned int n, I termsB,I termsE,
+    unsigned char level,unsigned short fixed_database_sector) {
     unsigned short dsector = (fixed_database_sector == 0) ? p.s_number() : fixed_database_sector;
 
 
@@ -239,7 +245,7 @@ void p_set(const point& p,unsigned int n,vector<pair<point,COEFF> >::const_itera
     #ifdef PRIME
         string_size = n*sizeof(unsigned long long); // we will just put our number into the buffer
     #else
-        for (vector<pair<point,COEFF> >::const_iterator itr = termsB;itr!=termsE;++itr ) string_size+= (itr->second.s.size() + 1);
+        for (auto itr = termsB;itr!=termsE;++itr ) string_size+= (itr->second.s.size() + 1);
     #endif
 
     char* buf=(char *)malloc(7+n*sizeof(point)+string_size+1); // starting with 2 bytes for the size of buf itself
@@ -249,25 +255,25 @@ void p_set(const point& p,unsigned int n,vector<pair<point,COEFF> >::const_itera
     ((unsigned short*)buf)[2]=n; // bytes 3 and 4
     ((unsigned char*)buf)[6]=level; // byte 5
 
-    for(vector<pair<point,COEFF> >::const_iterator itr=termsB;itr!=termsE;++itr) {((point *)(buf+7))[i]=itr->first;++i;}
+    for(auto itr=termsB;itr!=termsE;++itr) {((point *)(buf+7))[i]=itr->first;++i;}
 
     //for(vector<pair<point,COEFF> >::const_iterator itr=termsB;itr!=termsE;++itr) {cout<<itr->first<<"|";}
     //cout<<endl;
 
     if (n) {
-        vector<pair<point,COEFF> >::const_iterator itr = termsE;
+        auto itr = termsE;
         --itr;
         if (p!=itr->first) {
             cerr<<"p_set error"<<endl;
             cerr<<p<<endl;
             cerr<<n<<endl;
-            for(vector<pair<point,COEFF> >::const_iterator itr=termsB;itr!=termsE;++itr) {cerr<<itr->first<<endl;}
+            for(auto itr=termsB;itr!=termsE;++itr) {cerr<<itr->first<<endl;}
             throw 1;
         }
     }
 
     char* pos = buf +7+(n*sizeof(point)); // preparing a string of coeffs
-    for(vector<pair<point,COEFF> >::const_iterator itr=termsB;itr!=termsE;++itr) {
+    for(auto itr=termsB;itr!=termsE;++itr) {
         #ifdef PRIME
             *(unsigned long long*)pos = itr->second.n;
             pos+=sizeof(unsigned long long);
@@ -281,16 +287,6 @@ void p_set(const point& p,unsigned int n,vector<pair<point,COEFF> >::const_itera
 
     *pos='\0'; // do we really need it? we won't be interpreting the contents as a string any longer
 
-    //cout<<(string)(buf +3+(n*sizeof(point)))<<endl;
-
-    //KCCUR* cur=kcdbcursor(common::points[dsector]);
-//    KCCUR* cur = common::cursors[dsector];
-    //cout<<'!'<<endl;
-//    kccurjump(cur);
-
-//    bool found = kccurjumpkey(cur,(const char*)&p,sizeof(point));
-
-
     kcdbaccept(common::points[dsector],(const char*)&p,sizeof(point),
                 visitfullset,
                 visitemptyset,
@@ -303,10 +299,6 @@ void p_set(const point& p,unsigned int n,vector<pair<point,COEFF> >::const_itera
         common::buckets[dsector]++;
         reopen_database(common::points+dsector,common::msiz,dsector);
     }
-//    free(buf);
-//    kccurdel(cur);
-
-
 
 }
 

@@ -615,8 +615,8 @@ int write_symmetries(point& p_start,const unsigned int pos,const unsigned int ne
                 }
 
 
-                split(mon,p.s_number(),virts_number);
-                //p_set(p,mon,2*sector_level);
+                //split(mon,p.s_number(),virts_number);
+                p_set(p,mon,2*sector_level);
 
                 ++result;
 
@@ -3583,10 +3583,69 @@ set<point,indirect_more>::reverse_iterator expressed_by(set<point,indirect_more>
 
 }
 
+#ifdef PRIME
+//adding a vector to list
+void add_to(list<pair<point,COEFF>,FSBAllocator2<pair<point,COEFF> > >& terms1,const vector<pair<point,COEFF> >& terms2,const COEFF& coeff,bool skip_last) {
+    vector<pair<point,COEFF> >::const_iterator eq2end=terms2.end();
+
+    if (skip_last) {
+        eq2end--;
+        //terms1.pop_back();  we do not need it!
+    }
+    list<pair<point,COEFF>,FSBAllocator2<pair<point,COEFF> > >::iterator itr1;
+    vector<pair<point,COEFF> >::const_iterator itr2;
+    itr1=terms1.begin();
+    itr2=terms2.begin();
+
+    //cout<<"!"<<endl;
+    //cout<<terms1.size()<<endl;
+    //cout<<terms2.size()-1<<endl;
+
+
+    while (itr2!=eq2end) {
+        if ((itr1!=terms1.end()) && (itr1->first<itr2->first)) { // first equation only. just adding to result
+            ++itr1;
+            //cout<<"just moving itr1"<<endl;
+            // just moving itr1, it is too small
+        } else
+        if ((itr1==terms1.end()) || (itr2->first<itr1->first)) { // second equation only. have to multiply
+            uint128_t nB = itr2->second.n;
+            nB *= (uint128_t) coeff.n;
+            nB %= common::prime;
+            if (nB) {
+                COEFF c;
+                c.n = nB;
+                itr1 = terms1.emplace(itr1,make_pair(itr2->first,c));
+                ++itr1;
+                //cout<<"inserting element"<<endl;
+            }
+            //cout<<"moving itr2"<<endl;
+            ++itr2;
+        } else { // both equations. have to multiply and add
+            uint128_t num1,num2;
+            num1 = itr1->second.n;
+            num2 = itr2->second.n;
+            num2 *= (uint128_t) coeff.n;
+            num1 += num2;
+            num1%=common::prime;
+            if (num1) {
+                itr1->second.n = num1;
+                ++itr1;
+                //cout<<"replacing element"<<endl;
+            } else {
+                itr1 = terms1.erase(itr1);
+                //cout<<"removing element"<<endl;
+            }
+            ++itr2;
+        }
+    }
+
+    return;
+}
+
+#else
 // adds an equation to another one
 void add(const vector<pair<point,COEFF> >& terms1,const vector<pair<point,COEFF> >& terms2,vector<pair<point,COEFF> >& rterms,const COEFF& coeff,bool skip_last) {
-    //cout<<"IN ADD_TO START: "<<"("<<terms1.size()<<")"<<endl;
-    //cout<<"IN ADD_TO START: "<<"("<<terms2.size()<<")"<<endl;
     //cout<<coeff.s<<endl;
 
 //    vector<pair<point,COEFF> > rterms;
@@ -3606,52 +3665,27 @@ void add(const vector<pair<point,COEFF> >& terms1,const vector<pair<point,COEFF>
             //cout<<"moving itr1"<<endl;
         } else
         if ((itr1==terms1.end()) || (itr2->first<itr1->first)) { // second equation only. have to multiply
-            #ifdef PRIME
-                uint128_t nB = itr2->second.n;
-                nB *= (uint128_t) coeff.n;
-                nB %= common::prime;
-                if (nB) {
-                    COEFF c;
-                    c.n = nB;
-                    rterms.emplace_back(make_pair(itr2->first,c));
-                }
-            #else
-                string s;
-                s += coeff.s;
-                s += "*(";
-                s += itr2->second.s;
-                s += ")";
-                COEFF c;
-                c.s = s;
-                rterms.emplace_back(make_pair(itr2->first,c));
-            #endif
+            string s;
+            s += coeff.s;
+            s += "*(";
+            s += itr2->second.s;
+            s += ")";
+            COEFF c;
+            c.s = s;
+            rterms.emplace_back(make_pair(itr2->first,c));
             ++itr2;
             //cout<<"moving itr2"<<endl;
         } else { // both equations. have to multiply and add
-            #ifdef PRIME
-                uint128_t num1,num2;
-                num1 = itr1->second.n;
-                num2 = itr2->second.n;
-                num2 *= (uint128_t) coeff.n;
-                num1 += num2;
-                num1%=common::prime;
-                if (num1) {
-                    COEFF c;
-                    c.n = num1;
-                    rterms.emplace_back(make_pair(itr2->first,c));
-                }
-            #else
-                string s;
-                s += itr1->second.s;
-                s += "+";
-                s += coeff.s;
-                s += "*(";
-                s += itr2->second.s;
-                s += ")";
-                COEFF c;
-                c.s = s;
-                rterms.emplace_back(make_pair(itr2->first,c));
-            #endif
+            string s;
+            s += itr1->second.s;
+            s += "+";
+            s += coeff.s;
+            s += "*(";
+            s += itr2->second.s;
+            s += ")";
+            COEFF c;
+            c.s = s;
+            rterms.emplace_back(make_pair(itr2->first,c));
             ++itr1;
             ++itr2;
             //cout<<"moving both"<<endl;
@@ -3661,52 +3695,33 @@ void add(const vector<pair<point,COEFF> >& terms1,const vector<pair<point,COEFF>
     while(itr1!=terms1.end()) {rterms.emplace_back(*itr1);++itr1;}
 
     //terms1 = rterms;
-    //cout<<"out from add_to"<<endl;
+
     return;
 }
-
+#endif
 
 // this is a substitution of lower table values into a given table expression
 point __attribute__ ((noinline)) apply_table(vector<pair<point,COEFF> >& terms,bool forward_mode,bool fixed_last,unsigned int* virts_number,unsigned short fixed_database_sector,unsigned short sector_level) {
 
 
     bool changed=false;
-
-
-    vector<pair<point,COEFF> > rterms1;
-    rterms1.reserve(terms.size());
-    bool first = true;
-    vector<pair<point,COEFF> > rterms2;
-
-
-    unsigned int i = 0;
-
     vector<pair<point,COEFF> >::iterator end = terms.end();
     if (fixed_last) --end;
 
-    for (vector<pair<point,COEFF> >::iterator itr=terms.begin();itr!=end;++itr,++i) {
-        // building a list of points that need substitutions
 
-        point& p=itr->first;
-
-        if (((forward_mode) && ((p.s_number()<fixed_database_sector) || p.virt())) || (p.s_number()==1)) {
-            if (first) {
-                rterms1.push_back(*itr);
+    #ifdef PRIME
+        list<pair<point,COEFF>, FSBAllocator2<pair<point,COEFF> > > result;
+        for (vector<pair<point,COEFF> >::iterator itr=terms.begin();itr!=end;++itr) {
+            point& p=itr->first;
+            if (((forward_mode) && ((p.s_number()<fixed_database_sector) || p.virt())) || (p.s_number()==1)) {
+                result.emplace_back(*itr);
             } else {
-                rterms2.push_back(*itr);
-            }
-        } else {
-            vector<pair<point,COEFF> > terms2;
-            p_get(p,terms2,fixed_database_sector);
-            if (terms2.empty()) {
-                if (first) {
-                    rterms1.push_back(*itr);
+                vector<pair<point,COEFF> > terms2;
+                p_get(p,terms2,fixed_database_sector);
+                if (terms2.empty()) {
+                    result.emplace_back(*itr);  // we just put the monomial at the end with no substitution
                 } else {
-                    rterms2.push_back(*itr);
-                }
-            } else {
-                changed = true;
-                #ifdef PRIME
+                    changed = true;
                     uint128_t num,denum;
                     num = itr->second.n;
                     denum = terms2.back().second.n;
@@ -3715,14 +3730,65 @@ point __attribute__ ((noinline)) apply_table(vector<pair<point,COEFF> >& terms,b
                     num = (num*denum)%common::prime;
                     COEFF c;
                     c.n = num;
+                    add_to(result,terms2,c,true); // we add the second expression with the last term killed
+                }
+            }
+        }
+        if (fixed_last) {
+            result.push_back(terms.back());
+        }
+        if (result.empty()) return point();
+
+        if (!changed) {
+            if (!fixed_last) {
+                // means that it is a pure equation that should be checked for having at lease something over the corner and set
+                point after = result.back().first;
+                if ((after.s_number()>=fixed_database_sector) && (!after.virt())) {
+                    p_set(after,result,2*sector_level,fixed_database_sector);  // p_set_list
+                }
+            }
+            return result.back().first;
+        }
+
+        point after = result.back().first;
+
+        if (forward_mode) {
+            if ((result.back().first.s_number()==fixed_database_sector) && (!(result.back().first.virt()))) {
+                split(result,fixed_database_sector,virts_number);      // split should work with a list
+            }
+        } else {
+            p_set(after,result,2*sector_level,fixed_database_sector);
+        }
+
+        return after;
+    #else
+
+        vector<pair<point,COEFF> > rterms1;
+        rterms1.reserve(terms.size());
+        bool first = true;
+        vector<pair<point,COEFF> > rterms2;
+
+        for (vector<pair<point,COEFF> >::iterator itr=terms.begin();itr!=end;++itr) {
+
+            point& p=itr->first;
+
+            if (((forward_mode) && ((p.s_number()<fixed_database_sector) || p.virt())) || (p.s_number()==1)) {
+                if (first) {
+                    rterms1.push_back(*itr);
+                } else {
+                    rterms2.push_back(*itr);
+                }
+            } else {
+                vector<pair<point,COEFF> > terms2;
+                p_get(p,terms2,fixed_database_sector);
+                if (terms2.empty()) {
                     if (first) {
-                        add(rterms1,terms2,rterms2,c,true);
-                        first = false;
+                        rterms1.push_back(*itr);
                     } else {
-                        add(rterms2,terms2,rterms1,c,true);
-                        first = true;
+                        rterms2.push_back(*itr);
                     }
-                #else
+                } else {
+                    changed = true;
                     COEFF c;
                     c.s = "-("+itr->second.s+")/("+terms2.back().second.s+")";
                     if (first) {
@@ -3732,69 +3798,57 @@ point __attribute__ ((noinline)) apply_table(vector<pair<point,COEFF> >& terms,b
                         add(rterms2,terms2,rterms1,c,true);
                         first = true;
                     }
-
-                #endif
+                }
             }
         }
-    }
 
-    if (fixed_last) {
+        if (fixed_last) {
+            if (first) {
+                rterms1.push_back(terms.back());
+            } else {
+                rterms2.push_back(terms.back());
+            }
+        }
+
+        vector<pair<point,COEFF> >* rterms_p;
         if (first) {
-            rterms1.push_back(terms.back());
+            rterms_p = &rterms1;
         } else {
-            rterms2.push_back(terms.back());
+            rterms_p = &rterms2;
         }
-    }
 
-    /*
-    for (vector<pair<point,COEFF> >::iterator itr=rterms.begin();itr!=rterms.end();++itr) {
-        cout<<itr->first<<": "<<itr->second.s<<endl;
-    }
-    cout<<"----------------"<<endl;
-    */
+        vector<pair<point,COEFF> >& rterms = *rterms_p;
 
-    vector<pair<point,COEFF> >* rterms_p;
-    if (first) {
-        rterms_p = &rterms1;
-    } else {
-        rterms_p = &rterms2;
-    }
+        if (rterms.empty()) return point();
 
-    vector<pair<point,COEFF> >& rterms = *rterms_p;
-
-    if (rterms.empty()) return point();
-
-    if (!changed) {
-        if (!fixed_last) {
-            // means that it is a pure equation that should be checked for having at lease something over the corner and set
-            point after = rterms.back().first;
-            if ((after.s_number()>=fixed_database_sector) && (!after.virt())) {
-                p_set(after,rterms,2*sector_level,fixed_database_sector);
+        if (!changed) {
+            if (!fixed_last) {
+                // means that it is a pure equation that should be checked for having at lease something over the corner and set
+                point after = rterms.back().first;
+                if ((after.s_number()>=fixed_database_sector) && (!after.virt())) {
+                    p_set(after,rterms,2*sector_level,fixed_database_sector);
+                }
             }
+            return rterms.back().first;
         }
-        return rterms.back().first;
-    }
 
-    #ifndef PRIME
         normalize(rterms,0);
-    #endif
 
-    if (rterms.empty()) return point();
+        if (rterms.empty()) return point();
 
-    point after = rterms.back().first;
+        point after = rterms.back().first;
 
-    if (forward_mode) {
-        if ((rterms.back().first.s_number()==fixed_database_sector) && (!(rterms.back().first.virt()))) {
-            split(rterms,fixed_database_sector,virts_number);
-            //p_set(after,rterms,2*sector_level,fixed_database_sector);
+        if (forward_mode) {
+            if ((rterms.back().first.s_number()==fixed_database_sector) && (!(rterms.back().first.virt()))) {
+                split(rterms,fixed_database_sector,virts_number); // classical split with vectors
+            }
+        } else {
+            p_set(after,rterms,2*sector_level,fixed_database_sector);
         }
-    } else {
-        p_set(after,rterms,2*sector_level,fixed_database_sector);
-    }
 
-    return after;
+        return after;
 
-
+    #endif
 
 }
 
@@ -3825,12 +3879,17 @@ void pass_back(int thread_number,const set<point,indirect_more>& cur_set,set<poi
 * a new virtual integral is introduces ans its table is set to be equal to the tail
 * the tail in the original expression is replaced by this new integral
 */
-void split(vector<pair<point, COEFF> >& terms,unsigned short sector_number,unsigned int* virts_number) {
+#ifdef PRIME
+    void split(list<pair<point,COEFF>,FSBAllocator2<pair<point,COEFF> > >& terms,unsigned short sector_number,unsigned int* virts_number)
+#else
+    void split(vector<pair<point,COEFF> >& terms,unsigned short sector_number,unsigned int* virts_number)
+#endif
+    {
 
     if (terms.empty()) return;
 
+    auto itr=terms.begin();
 
-    vector<pair<point,COEFF> >::iterator itr=terms.begin();
     int size = 0;
     while ((itr->first.s_number()<sector_number) || ((itr->first.virt()))) {
         ++itr;
@@ -3854,7 +3913,11 @@ void split(vector<pair<point, COEFF> >& terms,unsigned short sector_number,unsig
         #endif
         *itr = make_pair(p,c);
         ++itr;
-        p_set(p,size+1,terms.begin(),itr,2*positive_index(common::ssectors[sector_number]),0);  // split won't happen in symmetries sector
+        #ifdef PRIME
+            p_set<list<pair<point,COEFF>,FSBAllocator2<pair<point,COEFF> > >::const_iterator >(p,size+1,terms.begin(),itr,2*positive_index(common::ssectors[sector_number]),0);  // split won't happen in symmetries sector
+        #else
+            p_set<vector<pair<point,COEFF> >::const_iterator >(p,size+1,terms.begin(),itr,2*positive_index(common::ssectors[sector_number]),0);  // split won't happen in symmetries sector
+        #endif
 
         --itr;
         *itr = save; // returning the original pair
@@ -3866,10 +3929,13 @@ void split(vector<pair<point, COEFF> >& terms,unsigned short sector_number,unsig
         #endif
         *itr = make_pair(p,c);
 
-        p_set(terms.back().first,terms.size()-size+1,itr,terms.end(),2*positive_index(common::ssectors[sector_number]),0);  // split won't happen in symmetries sector
-
+        #ifdef PRIME
+            p_set<list<pair<point,COEFF>,FSBAllocator2<pair<point,COEFF> > >::const_iterator >(terms.back().first,terms.size()-size+1,itr,terms.end(),2*positive_index(common::ssectors[sector_number]),0);  // split won't happen in symmetries sector
+        #else
+            p_set<vector<pair<point,COEFF> >::const_iterator >(terms.back().first,terms.size()-size+1,itr,terms.end(),2*positive_index(common::ssectors[sector_number]),0);  // split won't happen in symmetries sector
+        #endif
     }
-    else p_set(terms.back().first,terms.size(),terms.begin(),terms.end(),2*positive_index(common::ssectors[sector_number]),0);  // split won't happen in symmetries sector
+    else p_set(terms.back().first,terms,2*positive_index(common::ssectors[sector_number]),0);  // split won't happen in symmetries sector
 }
 
 string mem_symbol(int power_level) {
