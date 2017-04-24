@@ -3678,7 +3678,7 @@ point __attribute__ ((noinline)) apply_table(vector<pair<point,COEFF> >& terms,b
     bool first = true;
     vector<pair<point,COEFF> > rterms2;
 
-    vector<pair<point,COEFF> >* eqs = new vector<pair<point,COEFF> >[terms.size()];
+
     unsigned int i = 0;
 
     vector<pair<point,COEFF> >::iterator end = terms.end();
@@ -3690,74 +3690,61 @@ point __attribute__ ((noinline)) apply_table(vector<pair<point,COEFF> >& terms,b
         point& p=itr->first;
 
         if (((forward_mode) && ((p.s_number()<fixed_database_sector) || p.virt())) || (p.s_number()==1)) {
-            rterms1.push_back(*itr);
-            #ifdef PRIME
-                itr->second.n = 0;
-            #else
-                itr->second.s ="0";
-            #endif
-            // marking already used coeffs
-        } else {
-            p_get(p,eqs[i],fixed_database_sector);
-            if (eqs[i].empty()) {
+            if (first) {
                 rterms1.push_back(*itr);
+            } else {
+                rterms2.push_back(*itr);
+            }
+        } else {
+            vector<pair<point,COEFF> > terms2;
+            p_get(p,terms2,fixed_database_sector);
+            if (terms2.empty()) {
+                if (first) {
+                    rterms1.push_back(*itr);
+                } else {
+                    rterms2.push_back(*itr);
+                }
+            } else {
+                changed = true;
                 #ifdef PRIME
-                    itr->second.n = 0;
+                    uint128_t num,denum;
+                    num = itr->second.n;
+                    denum = terms2.back().second.n;
+                    num = common::prime - num;
+                    denum = mul_inv(denum,common::prime);
+                    num = (num*denum)%common::prime;
+                    COEFF c;
+                    c.n = num;
+                    if (first) {
+                        add(rterms1,terms2,rterms2,c,true);
+                        first = false;
+                    } else {
+                        add(rterms2,terms2,rterms1,c,true);
+                        first = true;
+                    }
                 #else
-                    itr->second.s ="0";
+                    COEFF c;
+                    c.s = "-("+itr->second.s+")/("+terms2.back().second.s+")";
+                    if (first) {
+                        add(rterms1,terms2,rterms2,c,true);
+                        first = false;
+                    } else {
+                        add(rterms2,terms2,rterms1,c,true);
+                        first = true;
+                    }
+
                 #endif
             }
         }
     }
 
-    if (fixed_last) rterms1.push_back(terms.back());
-
-    i=0;
-    for (vector<pair<point,COEFF> >::const_iterator itr=terms.begin();itr!=end;++itr,++i) {
-        #ifdef PRIME
-            if (itr->second.n!=0)
-        #else
-            if (itr->second.s!="0")
-        #endif
-            {
-            vector<pair<point,COEFF> > &terms2 = eqs[i];
-            point p=itr->first;
-
-            changed = true;
-
-            #ifdef PRIME
-                uint128_t num,denum;
-                num = itr->second.n;
-                denum = terms2.back().second.n;
-                num = common::prime - num;
-                denum = mul_inv(denum,common::prime);
-                num = (num*denum)%common::prime;
-                COEFF c;
-                c.n = num;
-                if (first) {
-                    add(rterms1,terms2,rterms2,c,true);
-                    first = false;
-                } else {
-                    add(rterms2,terms2,rterms1,c,true);
-                    first = true;
-                }
-            #else
-                COEFF c;
-                c.s = "-("+itr->second.s+")/("+terms2.back().second.s+")";
-                if (first) {
-                    add(rterms1,terms2,rterms2,c,true);
-                    first = false;
-                } else {
-                    add(rterms2,terms2,rterms1,c,true);
-                    first = true;
-                }
-
-            #endif
-
+    if (fixed_last) {
+        if (first) {
+            rterms1.push_back(terms.back());
+        } else {
+            rterms2.push_back(terms.back());
         }
     }
-
-    delete[] eqs;
 
     /*
     for (vector<pair<point,COEFF> >::iterator itr=rterms.begin();itr!=rterms.end();++itr) {
