@@ -1884,7 +1884,7 @@ void clear_sector(unsigned short sn,set<point,indirect_more>* ivpl) {
     double records2log;
     records2log=log2(records2);
     if (common::memory_db)
-    cout<<"Database "<<sn<<" has "<<records2<<" entries (log = "<<records2log<<")"<<endl;
+    cout<<"Database "<<sn<<" has size "<<GBsize(kcdbsize(common::points[sn]))<<" and "<<records2<<" entries (log = "<<records2log<<")"<<endl;
     else
     cout<<"Database "<<sn<<" has size "<<GBsize(realsize(common::points[sn]))<<" and "<<records2<<" entries (log = "<<records2log<<")"<<endl;
     if (common::keep_all) return;
