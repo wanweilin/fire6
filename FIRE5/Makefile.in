@@ -75,6 +75,7 @@ depend:
 	cd extra/gperftools-2.5/ && ./configure --prefix=`pwd`/../../usr/ 
 	$(MAKE) -C ./extra/gperftools-2.5
 	$(MAKE) -C ./extra/gperftools-2.5 install
+	cp extra/FSBAllocator.hh usr/include/
 
 
 cleandep:

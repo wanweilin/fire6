@@ -7,13 +7,9 @@
 #define FUNCTIONS_H_INCLUDED
 
 #include "equation.h"
-
-#ifdef WITH_FSB
 #include "FSBAllocator.hh"
+
 #define ALLOCATOR FSBAllocator2<pair<point,vector<pair<const point,COEFF> > > >
-#else
-#define ALLOCATOR std::allocator<pair<point,vector<pair<const point,COEFF> > > >
-#endif
 
 //compare point pointers by their values
 struct indirect_less

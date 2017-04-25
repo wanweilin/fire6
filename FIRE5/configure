@@ -10,7 +10,6 @@ echo "--enable-zlib: enables the zlib compressor shipped with kyotocabinet, requ
 echo "--enable-lzo: enables the lzo compressor shipped with kyotocabinet, requires the lzo library (liblzo2-dev)";
 echo "--enable-snappy: tries to build the snappy library shipped with FIRE (might require some automake magic)";
 echo "--enable-debug: add -g to compile options for debugging symbols";
-echo "--enable-fsb: enable the Fixed Size Block memory allocator";
 echo "--enable-tcmalloc: use tcmalloc from google perf tools instead of the libc malloc"
 echo "-----------------------------------------------------------------------------------------------------------";
 echo ""
@@ -20,7 +19,6 @@ enable_zlib=0
 enable_lzo=0
 enable_snappy=0
 enable_debug=0
-enable_fsb=0
 enable_tcmalloc=0
 for var in "$@"
 do
@@ -28,13 +26,11 @@ do
     if [ $var = "--enable-lzo" ]; then enable_lzo=1; fi
     if [ $var = "--enable-snappy" ]; then enable_snappy=1; fi
     if [ $var = "--enable-debug" ]; then enable_debug=1; fi
-    if [ $var = "--enable-fsb" ]; then enable_fsb=1; fi
     if [ $var = "--enable-tcmalloc" ]; then enable_tcmalloc=1; fi
     if [ $var = "--enable_zlib" ]; then enable_zlib=1; fi
     if [ $var = "--enable_lzo" ]; then enable_lzo=1; fi
     if [ $var = "--enable_snappy" ]; then enable_snappy=1; fi
     if [ $var = "--enable_debug" ]; then enable_debug=1; fi
-    if [ $var = "--enable_fsb" ]; then enable_fsb=1; fi
     if [ $var = "--enable_tcmalloc" ]; then enable_tcmalloc=1; fi
 done
 text=`cat Makefile.in`
@@ -43,7 +39,6 @@ ptext=`cat prime/Makefile.in`
 if [ $enable_zlib = 1 ]; then echo "Enabling zlib compressor"; text=${text/"--disable-zlib "/""}; else stext=${stext/"-DWITH_ZLIB "/""}; ptext=${ptext/"-DWITH_ZLIB "/""}; fi
 if [ $enable_lzo = 1 ]; then echo "Enabling lzo compressor"; else text=${text/"--enable-lzo"/""};  ptext=${ptext/"-DWITH_LZO "/""}; fi
 if [ $enable_debug = 1 ]; then echo "Enabling debug symbols"; else stext=${stext/"-g "/""}; ptext=${ptext/"-g "/""}; fi
-if [ $enable_fsb = 1 ]; then echo "Enabling FSB allocator"; cp extra/FSBAllocator.hh usr/include/; else stext=${stext/"-DWITH_FSB "/""}; ptext=${ptext/"-DWITH_FSB "/""}; fi
 if [ $enable_snappy = 1 ]; then echo "Enabling snappy compressor"; else 
     stext=${stext/"-DWITH_SNAPPY "/""};
     stext=${stext//"-lsnappy "/""};

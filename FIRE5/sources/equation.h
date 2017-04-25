@@ -9,9 +9,8 @@
 #include "gateToFermat.h"
 #include <semaphore.h>
 
-#ifdef WITH_FSB
 #include "FSBAllocator.hh"
-#endif
+
 /*
  * equations are temporary equations not stored in final tables
  * usually equations are generated IBP's
