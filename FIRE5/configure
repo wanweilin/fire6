@@ -36,7 +36,13 @@ done
 text=`cat Makefile.in`
 stext=`cat poly/Makefile.in`
 ptext=`cat prime/Makefile.in`
-if [ $enable_zlib = 1 ]; then echo "Enabling zlib compressor"; text=${text/"--disable-zlib "/""}; else stext=${stext/"-DWITH_ZLIB "/""}; ptext=${ptext/"-DWITH_ZLIB "/""}; fi
+if [ $enable_zlib = 1 ]; then echo "Enabling zlib compressor"; 
+    text=${text/"--disable-zlib "/""}; else 
+    stext=${stext/"-DWITH_ZLIB "/""}; 
+    ptext=${ptext/"-DWITH_ZLIB "/""}; 
+    stext=${stext/"-lz "/""};     stext=${stext/"-lz "/""}; 
+    ptext=${ptext/"-lz "/""};    ptext=${ptext/"-lz "/""};
+fi
 if [ $enable_lzo = 1 ]; then echo "Enabling lzo compressor"; else text=${text/"--enable-lzo"/""};  ptext=${ptext/"-DWITH_LZO "/""}; stext=${stext/"-DWITH_LZO "/""}; fi
 if [ $enable_debug = 1 ]; then echo "Enabling debug symbols"; else stext=${stext/"-g "/""}; ptext=${ptext/"-g "/""}; fi
 if [ $enable_snappy = 1 ]; then echo "Enabling snappy compressor"; else 
