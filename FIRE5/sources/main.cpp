@@ -75,7 +75,13 @@ int main(int argc, char *argv[]) {
 
     int err;
     string in=(string)argv[0];
-    if ((argc>1) && (((string)argv[1])=="-c")) {
+    if ((argc>1)) {
+        #ifdef PRIME
+            if (((string)argv[1])!="-c") {
+                sscanf(argv[1],"%llu",(unsigned long long*)&common::prime);
+                common::change_tables_name = true;
+            }
+        #endif
         in=(string)argv[2];
         common::config_file=in;
     }

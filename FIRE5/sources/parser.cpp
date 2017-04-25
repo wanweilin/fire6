@@ -1591,11 +1591,14 @@ int parse_config(const char* filename,set<point,indirect_more>&points,string& ou
         } else
         #ifdef PRIME
             if (str.substr(0,6)=="#prime") {
-                int pos=7;
-                while(str[pos]==' ') pos++;
-                str=str.substr(pos);
-                sscanf(str.data(),"%llu",(long long unsigned*)&common::prime);
-                char res[32];
+                if (common::prime) {
+                    cout<<"Option #prime ignored: either duplicate line or provided as an option"<<endl;
+                } else {
+                    int pos=7;
+                    while(str[pos]==' ') pos++;
+                    str=str.substr(pos);
+                    sscanf(str.data(),"%llu",(long long unsigned*)&common::prime);
+                }
             } else
         #endif
         if (str.substr(0,7)=="#memory") {
@@ -1937,6 +1940,12 @@ int parse_config(const char* filename,set<point,indirect_more>&points,string& ou
                     if (str.find('\n')!=string::npos) str.erase(str.find('\n'));
                     if (str.data()[0]=='/') output=str; else output=folder+str;
                     common::only_masters=false;
+                    if (common::change_tables_name) {
+                        char buf[32];
+                        sprintf(buf,"-%llu.tables",(unsigned long long)common::prime);
+                        output = ReplaceAll(output,".tables",(string)buf);
+                        cout<<"Tables will be saved to "<<output<<endl;
+                    }
                 }
             }
             if (str.substr(0,8)=="#masters") {

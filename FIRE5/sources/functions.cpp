@@ -2154,7 +2154,12 @@ void run_child(int* pipe_from_child,int* pipe_to_child,int test_sector,int threa
     #else
         strcpy(par0,(common::FIRE_folder + "FLAME5").c_str());
     #endif
-    char par1[] = "-c\0";
+    char par1[16];
+    if (common::change_tables_name) {
+        sprintf(par1,"%llu",(unsigned long long)common::prime);
+    } else {
+        sprintf(par1,"-c");        
+    }
     char par2[200];
     strcpy(par2,common::config_file.c_str());
     char par3[10];
@@ -3897,7 +3902,7 @@ void pass_back(int thread_number,const set<point,indirect_more>& cur_set,set<poi
     }
     if ((size>=2) && (itr!=terms.end())) {
         // we tried larger split step values, but performance decreeses
-        // size>=2 means that there are at least 2 points below. 
+        // size>=2 means that there are at least 2 points below.
         // there is no sense of splitting in case of 1 point, since it will be just a one-to-one masking
 
         // starting the split
