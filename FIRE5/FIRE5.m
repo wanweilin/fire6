@@ -4132,25 +4132,81 @@ CreateNewBasis[name_, path_] := Module[{temp, SetTemporary},
 ]
 
 
-Thiele[keys_, values_, d_] :=
- Module[{n = Length[keys], result, coeffs, i, temp, j, out},
-  coeffs = Table[0, {n}];
-  For[i = 1, i <= n, i++,
-   temp = values[[i]];
-   For[j = 1, j < i, j++,
-    If[temp == coeffs[[j]],
-     Print[i - 1, " is enough"];
-     Goto[out];
-     ];
-    temp = (keys[[i]] - keys[[j]])/(temp - coeffs[[j]]);
+Thiele[keys_, values_, d_] := Module[{n = Length[keys], result, coeffs, i, temp, j, out}, coeffs = Table[0, {n}];
+    For[i = 1, i <= n, i++,
+        temp = values[[i]];
+        For[j = 1, j < i, j++,
+            If[temp == coeffs[[j]],
+                Print[i - 1, " is enough"];
+                Goto[out];
+                ];
+                temp = (keys[[i]] - keys[[j]])/(temp - coeffs[[j]]);
+        ];
+        coeffs[[i]] = temp;
     ];
-   coeffs[[i]] = temp;
-   ];
-  Label[out];
-  n = i - 1;
-  result = coeffs[[n]];
-  For[i = n - 1, i >= 1, i--,
-   result = coeffs[[i]] + (d - keys[[i]])/result;
-   ];
-  result // Together
+    Label[out];
+    n = i - 1;
+    result = coeffs[[n]];
+    For[i = n - 1, i >= 1, i--,
+        result = coeffs[[i]] + (d - keys[[i]])/result;
+    ];
+    result // Together
+]
+
+RationalReconstruct[a_Integer, p_Integer] := Module[{g = a, s = 1, t = 0, g1 = p, s1 = 0, t1 = 1},
+    While[Abs[g]^2 > p,
+        {g, s, t, g1, s1, t1} = {g1, s1, t1, g - Quotient[g, g1] g1, s - Quotient[g, g1] s1, t - Quotient[g, g1] t1}
+    ];
+    g/s
+];
+
+RationalMod[a_, p_] := Mod[Numerator[a]*PowerMod[Denominator[a], -1, p], p];
+
+RationalReconstruct[aa_List, pp_List] := Module[{prod = 1, res = 0, resQ = 1, i, temp, steps = 0, resQprev = 0},
+    For[i = 1, i <= Length[aa], ++i,
+        res = ChineseRemainder[{res, aa[[i]]}, {prod, pp[[i]]}];
+        prod = prod*pp[[i]];
+        resQ = RationalReconstruct[res, prod];
+        If[resQ == resQprev,
+            Print["Reconstruction stable after " <> ToString[steps] <> " steps"];
+            Return[resQ];
+        ];
+        resQprev = resQ;
+        steps++;
+    ];
+    Print["Reconstruction unstable"];
+    resQ
+];
+
+RationalReconstructTables[filename_, pp_List] := Module[{temp, temp2, files, tables, min, pos, primes, convs},
+    temp = StringReplace[filename, ".tables" -> ""];
+    temp = Table[temp, {Length[pp]}];
+    temp = Transpose[{temp, pp}];
+    files = (##[[1]] <> "-" <> ToString[##[[2]]] <> ".tables") & /@ temp;
+    tables = Get /@ files;
+    temp = Length[##[[2]]] & /@ tables; (*searching for longer second parts and removing*)
+
+    min = Min @@ temp;
+    pos = Position[temp, min];
+    temp2 = Transpose[{temp, pp}];
+    temp2 = Delete[temp2, pos];
+    If[Length[temp2] > 0,
+        Print["Dropping results for " <> ToString[Last /@ temp2]];
+    ];
+    tables = Extract[tables, pos];
+    primes = Extract[pp, pos];
+    convs = tables[[1]][[2]];  (*second part is equal*)
+
+    tables = First /@ tables;
+    tables = {First[##], Transpose /@ Transpose[Last[##]]} & /@ Transpose /@ Transpose[tables];
+    (*in case of same table structure they are combined like standart tables, but on each place there is a list of coefficients; this will fail if something is wrong*)
+
+    If[Max @@ First[##] =!= Min @@ First[##], Print["ERROR"]] & /@ tables;
+    tables = {Max @@ First[##], Last[##]} & /@ tables;
+    (*in case of same table structure they are combined like standart tables, but on each place there is a list of coefficients; this will fail if something is wrong*)
+    (If[Max @@ First[##] =!= Min @@ First[##], Print["ERROR2"]] & /@ Last[##]) & /@ tables;
+    tables = {First[##], {Max @@ First[##], Last[##]} & /@ Last[##]} & /@ tables;
+    tables = {First[##], {First[##], RationalReconstruct[ToExpression[Last[##]], primes]} & /@ Last[##]} & /@ tables;
+    tables = {First[##], {First[##], ToString[Last[##], InputForm]} & /@ Last[##]} & /@ tables;
+    Put[{tables, convs}, filename];
 ]
