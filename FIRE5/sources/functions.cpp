@@ -2156,10 +2156,14 @@ void run_child(int* pipe_from_child,int* pipe_to_child,int test_sector,int threa
     #endif
     char par1[16];
     if (common::change_tables_name) {
-        sprintf(par1,"%llu",(unsigned long long)common::prime);
+        if (common::change_tables_name_d)
+            sprintf(par1,"%hu-%hu",common::d_value,common::prime_number);
+        else
+            sprintf(par1,"%hu",common::prime_number);
     } else {
-        sprintf(par1,"-c");        
+        sprintf(par1,"-c");
     }
+    //cout<<par1<<endl;
     char par2[200];
     strcpy(par2,common::config_file.c_str());
     char par3[10];

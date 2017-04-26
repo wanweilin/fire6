@@ -11,6 +11,8 @@
 string common::FIRE_folder;
 string common::config_file;
 
+extern unsigned long long primes[128];
+
 //main
 int main(int argc, char *argv[])
 
@@ -57,7 +59,21 @@ int main(int argc, char *argv[])
     if ((argc>1)) {
         #ifdef PRIME
             if (((string)argv[1])!="-c") {
-                sscanf(argv[1],"%llu",(unsigned long long*)&common::prime);
+                const char* pos = argv[1];
+                while ((*pos!='\0') && (*pos!=' ')) {  // searching for a separator
+                    //cout<<*pos<<endl;
+                    if (*pos=='-') break;
+                    ++pos;
+                }
+                if (*pos=='-') {
+                    //cout<<"!!!!!!!!!"<<endl;
+                    sscanf(argv[1],"%hu",&common::d_value);
+                    common::change_tables_name_d = true;
+                    ++pos; // position to start reading prime number
+                }
+                else pos = argv[1]; // moving to start to read prime number
+                sscanf(pos,"%hu",&common::prime_number);
+                common::prime = primes[common::prime_number];
                 common::change_tables_name = true;
             }
         #endif

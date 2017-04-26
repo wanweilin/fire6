@@ -1543,11 +1543,26 @@ int parse_config(const char* filename,set<point,indirect_more>&points,string& ou
                     if (mode_right) { // now making a variable replacement rule
                         string right = begin;
                         mode_right = false;
+                        if ((!strcmp(left.data(),"d")) && common::change_tables_name_d) {
+                            // d is set in command line, using it instead of config value
+                            char buf[16];
+                            sprintf(buf,"%hu",common::d_value);
+                            common::variable_replacements.emplace(left,(string)buf);
+                            if (sector==0) cout<<"Value for d used in config file ignored, using "<<buf<<" instead"<<endl;
+                        } else
                         common::variable_replacements.emplace(left,right);
                         left = "";
                     } else { // just adding a variable
-                        variables += begin;
-                        variables += '\n';
+                        if ((!strcmp(begin,"d")) && common::change_tables_name_d) {
+                            // d is set in command line
+                            char buf[16];
+                            sprintf(buf,"%hu",common::d_value);
+                            common::variable_replacements.emplace(begin,(string)buf);
+                            if (sector==0) cout<<"Using value "<<buf<<" for d"<<endl;
+                        } else  {
+                            variables += begin;
+                            variables += '\n';
+                        }
                     }
                     now++;
                     begin = now;
@@ -1940,6 +1955,11 @@ int parse_config(const char* filename,set<point,indirect_more>&points,string& ou
                     if (str.find('\n')!=string::npos) str.erase(str.find('\n'));
                     if (str.data()[0]=='/') output=str; else output=folder+str;
                     common::only_masters=false;
+                    if (common::change_tables_name_d) { // this one comes first,
+                        char buf[32];
+                        sprintf(buf,"-%hu.tables",common::d_value);
+                        output = ReplaceAll(output,".tables",(string)buf);
+                    }
                     if (common::change_tables_name) {
                         char buf[32];
                         sprintf(buf,"-%hu.tables",common::prime_number);
