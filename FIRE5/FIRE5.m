@@ -4137,13 +4137,14 @@ Thiele[keys_, values_, d_] := Module[{n = Length[keys], result, coeffs, i, temp,
         temp = values[[i]];
         For[j = 1, j < i, j++,
             If[temp == coeffs[[j]],
-                Print[i - 1, " is enough"];
+                Print["Thiele reconstruction stable after " <> ToString[i-1] <> " steps"];
                 Goto[out];
                 ];
                 temp = (keys[[i]] - keys[[j]])/(temp - coeffs[[j]]);
         ];
         coeffs[[i]] = temp;
     ];
+    Print["Thiele reconstruction unstable"];
     Label[out];
     n = i - 1;
     result = coeffs[[n]];
@@ -4168,17 +4169,51 @@ RationalReconstruct[aa_List, pp_List] := Module[{prod = 1, res = 0, resQ = 1, i,
         prod = prod*pp[[i]];
         resQ = RationalReconstruct[res, prod];
         If[resQ == resQprev,
-            Print["Reconstruction stable after " <> ToString[steps] <> " steps"];
+            Print["Rational reconstruction stable after " <> ToString[steps] <> " steps"];
             Return[resQ];
         ];
         resQprev = resQ;
         steps++;
     ];
-    Print["Reconstruction unstable"];
+    Print["Rational reconstruction unstable"];
     resQ
 ];
 
-RationalReconstructTables[filename_, pnum_Integer] := RationalReconstructTables[filename, Prime /@ Range[Power[2, 40] + 1, Power[2, 40] + pnum]];
+HardCodedPrimes := {
+          2017, 33089240375551, 33089240375557, 33089240375563, \
+33089240375657, 33089240375683, 33089240375771, 33089240375861, \
+33089240375881, 33089240375909, 33089240375911, 33089240375929, \
+33089240375941, 33089240375957, 33089240375963, 33089240375977, \
+33089240375987, 33089240376011, 33089240376089, 33089240376169, \
+33089240376209, 33089240376221, 33089240376229, 33089240376239, \
+33089240376271, 33089240376293, 33089240376427, 33089240376433, \
+33089240376469, 33089240376509, 33089240376539, 33089240376547, \
+33089240376593, 33089240376641, 33089240376719, 33089240376727, \
+33089240376761, 33089240376793, 33089240376893, 33089240377019, \
+33089240377097, 33089240377121, 33089240377157, 33089240377181, \
+33089240377229, 33089240377327, 33089240377399, 33089240377409, \
+33089240377439, 33089240377441, 33089240377451, 33089240377463, \
+33089240377477, 33089240377499, 33089240377513, 33089240377547, \
+33089240377561, 33089240377573, 33089240377577, 33089240377619, \
+33089240377643, 33089240377657, 33089240377679, 33089240377757, \
+33089240377771, 33089240377793, 33089240377849, 33089240377901, \
+33089240377903, 33089240377909, 33089240377969, 33089240378011, \
+33089240378027, 33089240378053, 33089240378063, 33089240378119, \
+33089240378137, 33089240378167, 33089240378189, 33089240378221, \
+33089240378261, 33089240378267, 33089240378273, 33089240378281, \
+33089240378309, 33089240378329, 33089240378351, 33089240378437, \
+33089240378501, 33089240378503, 33089240378569, 33089240378633, \
+33089240378669, 33089240378671, 33089240378699, 33089240378713, \
+33089240378729, 33089240378731, 33089240378783, 33089240378819, \
+33089240378837, 33089240378879, 33089240378891, 33089240378977, \
+33089240378981, 33089240378989, 33089240379043, 33089240379049, \
+33089240379053, 33089240379059, 33089240379119, 33089240379121, \
+33089240379179, 33089240379191, 33089240379193, 33089240379229, \
+33089240379253, 33089240379257, 33089240379311, 33089240379341, \
+33089240379409, 33089240379421, 33089240379467, 33089240379541, \
+33089240379659, 33089240379709, 33089240379737, 33089240379743};
+
+RationalReconstructTables[filename_, pnum_Integer] := RationalReconstructTables[filename, HardCodedPrimes[[##]] &/@ Range[2, pnum+1]];
 
 RationalReconstructTables[filename_, pp_List] := Module[{temp, temp2, files, tables, min, pos, primes, convs},
     temp = StringReplace[filename, ".tables" -> ""];
@@ -4211,4 +4246,47 @@ RationalReconstructTables[filename_, pp_List] := Module[{temp, temp2, files, tab
     tables = {First[##], {First[##], RationalReconstruct[ToExpression[Last[##]], primes]} & /@ Last[##]} & /@ tables;
     tables = {First[##], {First[##], ToString[Last[##], InputForm]} & /@ Last[##]} & /@ tables;
     Put[{tables, convs}, filename];
+]
+
+ThieleReconstructTables[filename_, pp_List] := Module[{temp, temp2, files, tables, min, pos, primes, convs},
+    (* those are not primes here, but I did not change the name to avoid edit errors *)
+    temp = StringReplace[filename, ".tables" -> ""];
+    temp = Table[temp, {Length[pp]}];
+    temp = Transpose[{temp, pp}];
+    files = (##[[1]] <> "-" <> ToString[##[[2]]] <> ".tables") & /@ temp;
+    tables = Get /@ files;
+    temp = Length[##[[2]]] & /@ tables; (*searching for longer second parts and removing*)
+
+    min = Min @@ temp;
+    pos = Position[temp, min];
+    temp2 = Transpose[{temp, pp}];
+    temp2 = Delete[temp2, pos];
+    If[Length[temp2] > 0,
+        Print["Dropping results for " <> ToString[Last /@ temp2]];
+    ];
+    tables = Extract[tables, pos];
+    primes = Extract[pp, pos];
+    convs = tables[[1]][[2]];  (*second part is equal*)
+
+    tables = First /@ tables;
+    tables = {First[##], Transpose /@ Transpose[Last[##]]} & /@ Transpose /@ Transpose[tables];
+    (*in case of same table structure they are combined like standart tables, but on each place there is a list of coefficients; this will fail if something is wrong*)
+
+    If[Max @@ First[##] =!= Min @@ First[##], Print["ERROR"]] & /@ tables;
+    tables = {Max @@ First[##], Last[##]} & /@ tables;
+    (*in case of same table structure they are combined like standart tables, but on each place there is a list of coefficients; this will fail if something is wrong*)
+    (If[Max @@ First[##] =!= Min @@ First[##], Print["ERROR2"]] & /@ Last[##]) & /@ tables;
+    tables = {First[##], {Max @@ First[##], Last[##]} & /@ Last[##]} & /@ tables;
+    tables = {First[##], {First[##], Thiele[primes, ToExpression[Last[##]], d]} & /@ Last[##]} & /@ tables;
+    tables = {First[##], {First[##], ToString[Last[##], InputForm]} & /@ Last[##]} & /@ tables;
+    Put[{tables, convs}, filename];
+]
+
+ReconstructTables[filename_, dd_List, pnum_Integer] := Module[{temp},
+    (
+        Print["Rational reconstructing tables at d = " <> ToString[##]];
+        RationalReconstructTables[StringReplace[filename,".tables"->"-"] <> ToString[##] <> ".tables",pnum];
+    ) & /@ dd;
+    Print["Thiele reconstructing tables"];
+    ThieleReconstructTables[filename, dd];
 ]

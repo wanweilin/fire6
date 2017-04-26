@@ -1,0 +1,1283 @@
+(* Content-type: application/vnd.wolfram.mathematica *)
+
+(*** Wolfram Notebook File ***)
+(* http://www.wolfram.com/nb *)
+
+(* CreatedBy='Mathematica 11.0' *)
+
+(*CacheID: 234*)
+(* Internal cache information:
+NotebookFileLineBreakTest
+NotebookFileLineBreakTest
+NotebookDataPosition[       158,          7]
+NotebookDataLength[     49503,       1275]
+NotebookOptionsPosition[     41228,       1049]
+NotebookOutlinePosition[     41569,       1064]
+CellTagsIndexPosition[     41526,       1061]
+WindowFrame->Normal*)
+
+(* Beginning of Notebook Content *)
+Notebook[{
+
+Cell[CellGroupData[{
+Cell[BoxData[{
+ RowBox[{
+  RowBox[{"FIREPath", "=", 
+   RowBox[{
+    RowBox[{"NotebookDirectory", "[", "]"}], "<>", "\"\<../\>\""}]}], 
+  ";"}], "\[IndentingNewLine]", 
+ RowBox[{
+  RowBox[{"Get", "[", 
+   RowBox[{"FIREPath", "<>", "\"\<FIRE5.m\>\""}], "]"}], ";"}]}], "Input"],
+
+Cell[CellGroupData[{
+
+Cell[BoxData["\<\"FIRE, version 5.7.dev\"\>"], "Print",
+ CellChangeTimes->{3.7021965822826023`*^9, 3.702197238188822*^9, 
+  3.702197280992278*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"DatabaseUsage: \"\>", "\[InvisibleSpace]", "0"}],
+  SequenceForm["DatabaseUsage: ", 0],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.7021965822826023`*^9, 3.702197238188822*^9, 
+  3.70219728099373*^9}],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{"\<\"UsingFermat: \"\>", "\[InvisibleSpace]", "False"}],
+  SequenceForm["UsingFermat: ", False],
+  Editable->False]], "Print",
+ CellChangeTimes->{3.7021965822826023`*^9, 3.702197238188822*^9, 
+  3.70219728099533*^9}]
+}, Open  ]]
+}, Open  ]],
+
+Cell[BoxData[
+ RowBox[{"(*", " ", 
+  RowBox[{
+  "this", " ", "file", " ", "demonstrates", " ", "the", " ", "reconstructon", 
+   " ", "from", " ", "multiple", " ", "tables", " ", "for", " ", "different", 
+   " ", "values", " ", "of", " ", "d", " ", "and", " ", "prime", " ", 
+   "numbers"}], "*)"}]], "Input",
+ CellChangeTimes->{{3.702196266234706*^9, 3.702196305441556*^9}}],
+
+Cell[BoxData[
+ RowBox[{"(*", " ", 
+  RowBox[{
+  "to", " ", "see", " ", "results", " ", "first", " ", "run", " ", "the", " ",
+    "script", " ", 
+   RowBox[{"examples", "/", "run_box"}], "_prime"}], " ", "*)"}]], "Input",
+ CellChangeTimes->{{3.7021963078798523`*^9, 3.702196338996435*^9}}],
+
+Cell[BoxData[
+ RowBox[{"(*", " ", 
+  RowBox[{
+   RowBox[{
+   "it", " ", "creates", " ", "multiple", " ", "tables", " ", "in", " ", 
+    "the", " ", "folder", " ", "\"\<temp\>\"", " ", "named", " ", "as", " ", 
+    "\"\<box-d-p.tables\>\""}], ",", " ", 
+   RowBox[{
+   "where", " ", "d", " ", "is", " ", "the", " ", "value", " ", "of", " ", 
+    "d", " ", "from", " ", "100", " ", "to", " ", "125", " ", "and", " ", "p",
+     " ", "is", " ", "the", " ", "prime", " ", "number"}]}], " ", 
+  "*)"}]], "Input",
+ CellChangeTimes->{{3.702196340608068*^9, 3.702196394970396*^9}}],
+
+Cell[BoxData[
+ RowBox[{"(*", " ", 
+  RowBox[{
+   RowBox[{
+   "prime", " ", "numbers", " ", "are", " ", "encoded", " ", "in", " ", 
+    RowBox[{"primes", ".", "h"}]}], ",", " ", 
+   RowBox[{"currently", " ", "they", " ", "correspond", " ", "to", " ", 
+    RowBox[{"Prime", "[", 
+     RowBox[{
+      RowBox[{"2", "^", "40"}], " ", "+", " ", "n"}], "]"}]}]}], " ", 
+  "*)"}]], "Input",
+ CellChangeTimes->{{3.702196397721305*^9, 3.702196430963229*^9}}],
+
+Cell[BoxData[
+ RowBox[{"(*", " ", 
+  RowBox[{"after", " ", "running", " ", "the", " ", "script", " ", 
+   RowBox[{"(", 
+    RowBox[{
+     RowBox[{"it", " ", "will", " ", "take", " ", "some", " ", "time"}], ",", 
+     " ", 
+     RowBox[{"run", " ", "the", " ", "following", " ", "command"}]}], " "}]}],
+   "*)"}]], "Input",
+ CellChangeTimes->{{3.702196432414844*^9, 3.702196451450688*^9}}],
+
+Cell[BoxData[
+ RowBox[{"(*", " ", 
+  RowBox[{
+  "it", " ", "first", " ", "uses", " ", "rational", " ", "reconstruction", 
+   " ", "to", " ", "create", " ", "tables", " ", "named", " ", "as", " ", 
+   "\"\<box-d.tables\>\"", " ", "for", " ", "different", " ", "values", " ", 
+   "of", " ", "d"}], " ", "*)"}]], "Input",
+ CellChangeTimes->{{3.7021964526305428`*^9, 3.702196489397703*^9}}],
+
+Cell[BoxData[
+ RowBox[{"(*", " ", 
+  RowBox[{
+  "then", " ", "it", " ", "uses", " ", "Thiele", " ", "reconstruction", " ", 
+   "to", " ", "get", " ", "standart", " ", "tables"}], " ", "*)"}]], "Input",
+ CellChangeTimes->{{3.702196491046022*^9, 3.702196510169754*^9}}],
+
+Cell[CellGroupData[{
+
+Cell[BoxData[
+ RowBox[{"ReconstructTables", "[", 
+  RowBox[{"\"\</home/sander/fire/FIRE5/temp/box.tables\>\"", ",", 
+   RowBox[{"Range", "[", 
+    RowBox[{"100", ",", "125"}], "]"}], ",", "5"}], "]"}]], "Input"],
+
+Cell[CellGroupData[{
+
+Cell[BoxData["\<\"Rational reconstructing tables at d = 100\"\>"], "Print",
+ CellChangeTimes->{3.702196584629519*^9, 3.702197241196797*^9, 
+  3.702197283320443*^9}],
+
+Cell[BoxData["\<\"Rational reconstruction stable after 3 steps\"\>"], "Print",
+ CellChangeTimes->{3.702196584629519*^9, 3.702197241196797*^9, 
+  3.702197283321268*^9}],
+
+Cell[BoxData["\<\"Rational reconstruction stable after 3 steps\"\>"], "Print",
+ CellChangeTimes->{3.702196584629519*^9, 3.702197241196797*^9, 
+  3.702197283321926*^9}],
+
+Cell[BoxData["\<\"Rational reconstruction stable after 3 steps\"\>"], "Print",
+ CellChangeTimes->{3.702196584629519*^9, 3.702197241196797*^9, 
+  3.702197283322599*^9}],
+
+Cell[BoxData["\<\"Rational reconstruction stable after 1 steps\"\>"], "Print",
+ CellChangeTimes->{3.702196584629519*^9, 3.702197241196797*^9, 
+  3.702197283323243*^9}],
+
+Cell[BoxData["\<\"Rational reconstruction stable after 1 steps\"\>"], "Print",
+ CellChangeTimes->{3.702196584629519*^9, 3.702197241196797*^9, 
+  3.7021972833238897`*^9}],
+
+Cell[BoxData["\<\"Rational reconstruction stable after 1 steps\"\>"], "Print",
+ CellChangeTimes->{3.702196584629519*^9, 3.702197241196797*^9, 
+  3.7021972833245077`*^9}],
+
+Cell[BoxData["\<\"Rational reconstructing tables at d = 101\"\>"], "Print",
+ CellChangeTimes->{3.702196584629519*^9, 3.702197241196797*^9, 
+  3.70219728332512*^9}],
+
+Cell[BoxData["\<\"Rational reconstruction stable after 4 steps\"\>"], "Print",
+ CellChangeTimes->{3.702196584629519*^9, 3.702197241196797*^9, 
+  3.702197283325748*^9}],
+
+Cell[BoxData["\<\"Rational reconstruction stable after 4 steps\"\>"], "Print",
+ CellChangeTimes->{3.702196584629519*^9, 3.702197241196797*^9, 
+  3.702197283326442*^9}],
+
+Cell[BoxData["\<\"Rational reconstruction stable after 3 steps\"\>"], "Print",
+ CellChangeTimes->{3.702196584629519*^9, 3.702197241196797*^9, 
+  3.702197283327092*^9}],
+
+Cell[BoxData["\<\"Rational reconstruction stable after 1 steps\"\>"], "Print",
+ CellChangeTimes->{3.702196584629519*^9, 3.702197241196797*^9, 
+  3.702197283327764*^9}],
+
+Cell[BoxData["\<\"Rational reconstruction stable after 1 steps\"\>"], "Print",
+ CellChangeTimes->{3.702196584629519*^9, 3.702197241196797*^9, 
+  3.702197283328388*^9}],
+
+Cell[BoxData["\<\"Rational reconstruction stable after 1 steps\"\>"], "Print",
+ CellChangeTimes->{3.702196584629519*^9, 3.702197241196797*^9, 
+  3.7021972833290157`*^9}],
+
+Cell[BoxData["\<\"Rational reconstructing tables at d = 102\"\>"], "Print",
+ CellChangeTimes->{3.702196584629519*^9, 3.702197241196797*^9, 
+  3.702197283329649*^9}],
+
+Cell[BoxData["\<\"Rational reconstruction stable after 3 steps\"\>"], "Print",
+ CellChangeTimes->{3.702196584629519*^9, 3.702197241196797*^9, 
+  3.702197283330349*^9}],
+
+Cell[BoxData["\<\"Rational reconstruction stable after 3 steps\"\>"], "Print",
+ CellChangeTimes->{3.702196584629519*^9, 3.702197241196797*^9, 
+  3.702197283330996*^9}],
+
+Cell[BoxData["\<\"Rational reconstruction stable after 3 steps\"\>"], "Print",
+ CellChangeTimes->{3.702196584629519*^9, 3.702197241196797*^9, 
+  3.702197283331642*^9}],
+
+Cell[BoxData["\<\"Rational reconstruction stable after 1 steps\"\>"], "Print",
+ CellChangeTimes->{3.702196584629519*^9, 3.702197241196797*^9, 
+  3.7021972833322783`*^9}],
+
+Cell[BoxData["\<\"Rational reconstruction stable after 1 steps\"\>"], "Print",
+ CellChangeTimes->{3.702196584629519*^9, 3.702197241196797*^9, 
+  3.702197283332896*^9}],
+
+Cell[BoxData["\<\"Rational reconstruction stable after 1 steps\"\>"], "Print",
+ CellChangeTimes->{3.702196584629519*^9, 3.702197241196797*^9, 
+  3.7021972833335238`*^9}],
+
+Cell[BoxData["\<\"Rational reconstructing tables at d = 103\"\>"], "Print",
+ CellChangeTimes->{3.702196584629519*^9, 3.702197241196797*^9, 
+  3.702197283334201*^9}],
+
+Cell[BoxData["\<\"Rational reconstruction stable after 4 steps\"\>"], "Print",
+ CellChangeTimes->{3.702196584629519*^9, 3.702197241196797*^9, 
+  3.702197283334901*^9}],
+
+Cell[BoxData["\<\"Rational reconstruction stable after 4 steps\"\>"], "Print",
+ CellChangeTimes->{3.702196584629519*^9, 3.702197241196797*^9, 
+  3.702197283335596*^9}],
+
+Cell[BoxData["\<\"Rational reconstruction stable after 3 steps\"\>"], "Print",
+ CellChangeTimes->{3.702196584629519*^9, 3.702197241196797*^9, 
+  3.70219728333626*^9}],
+
+Cell[BoxData["\<\"Rational reconstruction stable after 1 steps\"\>"], "Print",
+ CellChangeTimes->{3.702196584629519*^9, 3.702197241196797*^9, 
+  3.7021972833369102`*^9}],
+
+Cell[BoxData["\<\"Rational reconstruction stable after 1 steps\"\>"], "Print",
+ CellChangeTimes->{3.702196584629519*^9, 3.702197241196797*^9, 
+  3.702197283337592*^9}],
+
+Cell[BoxData["\<\"Rational reconstruction stable after 1 steps\"\>"], "Print",
+ CellChangeTimes->{3.702196584629519*^9, 3.702197241196797*^9, 
+  3.702197283338297*^9}],
+
+Cell[BoxData["\<\"Rational reconstructing tables at d = 104\"\>"], "Print",
+ CellChangeTimes->{3.702196584629519*^9, 3.702197241196797*^9, 
+  3.7021972833389606`*^9}],
+
+Cell[BoxData["\<\"Rational reconstruction stable after 3 steps\"\>"], "Print",
+ CellChangeTimes->{3.702196584629519*^9, 3.702197241196797*^9, 
+  3.702197283339643*^9}],
+
+Cell[BoxData["\<\"Rational reconstruction stable after 3 steps\"\>"], "Print",
+ CellChangeTimes->{3.702196584629519*^9, 3.702197241196797*^9, 
+  3.702197283340281*^9}],
+
+Cell[BoxData["\<\"Rational reconstruction stable after 3 steps\"\>"], "Print",
+ CellChangeTimes->{3.702196584629519*^9, 3.702197241196797*^9, 
+  3.702197283340917*^9}],
+
+Cell[BoxData["\<\"Rational reconstruction stable after 1 steps\"\>"], "Print",
+ CellChangeTimes->{3.702196584629519*^9, 3.702197241196797*^9, 
+  3.702197283341565*^9}],
+
+Cell[BoxData["\<\"Rational reconstruction stable after 1 steps\"\>"], "Print",
+ CellChangeTimes->{3.702196584629519*^9, 3.702197241196797*^9, 
+  3.702197283342267*^9}],
+
+Cell[BoxData["\<\"Rational reconstruction stable after 1 steps\"\>"], "Print",
+ CellChangeTimes->{3.702196584629519*^9, 3.702197241196797*^9, 
+  3.702197283342951*^9}],
+
+Cell[BoxData["\<\"Rational reconstructing tables at d = 105\"\>"], "Print",
+ CellChangeTimes->{3.702196584629519*^9, 3.702197241196797*^9, 
+  3.702197283343635*^9}],
+
+Cell[BoxData["\<\"Rational reconstruction stable after 4 steps\"\>"], "Print",
+ CellChangeTimes->{3.702196584629519*^9, 3.702197241196797*^9, 
+  3.702197283344301*^9}],
+
+Cell[BoxData["\<\"Rational reconstruction stable after 4 steps\"\>"], "Print",
+ CellChangeTimes->{3.702196584629519*^9, 3.702197241196797*^9, 
+  3.7021972833449583`*^9}],
+
+Cell[BoxData["\<\"Rational reconstruction stable after 3 steps\"\>"], "Print",
+ CellChangeTimes->{3.702196584629519*^9, 3.702197241196797*^9, 
+  3.7021972833465*^9}],
+
+Cell[BoxData["\<\"Rational reconstruction stable after 1 steps\"\>"], "Print",
+ CellChangeTimes->{3.702196584629519*^9, 3.702197241196797*^9, 
+  3.702197283347478*^9}],
+
+Cell[BoxData["\<\"Rational reconstruction stable after 1 steps\"\>"], "Print",
+ CellChangeTimes->{3.702196584629519*^9, 3.702197241196797*^9, 
+  3.7021972833482447`*^9}],
+
+Cell[BoxData["\<\"Rational reconstruction stable after 1 steps\"\>"], "Print",
+ CellChangeTimes->{3.702196584629519*^9, 3.702197241196797*^9, 
+  3.702197283349177*^9}],
+
+Cell[BoxData["\<\"Rational reconstructing tables at d = 106\"\>"], "Print",
+ CellChangeTimes->{3.702196584629519*^9, 3.702197241196797*^9, 
+  3.702197283350008*^9}],
+
+Cell[BoxData["\<\"Rational reconstruction stable after 3 steps\"\>"], "Print",
+ CellChangeTimes->{3.702196584629519*^9, 3.702197241196797*^9, 
+  3.702197283350791*^9}],
+
+Cell[BoxData["\<\"Rational reconstruction stable after 3 steps\"\>"], "Print",
+ CellChangeTimes->{3.702196584629519*^9, 3.702197241196797*^9, 
+  3.702197283351536*^9}],
+
+Cell[BoxData["\<\"Rational reconstruction stable after 3 steps\"\>"], "Print",
+ CellChangeTimes->{3.702196584629519*^9, 3.702197241196797*^9, 
+  3.702197283352243*^9}],
+
+Cell[BoxData["\<\"Rational reconstruction stable after 1 steps\"\>"], "Print",
+ CellChangeTimes->{3.702196584629519*^9, 3.702197241196797*^9, 
+  3.702197283352944*^9}],
+
+Cell[BoxData["\<\"Rational reconstruction stable after 1 steps\"\>"], "Print",
+ CellChangeTimes->{3.702196584629519*^9, 3.702197241196797*^9, 
+  3.7021972833537693`*^9}],
+
+Cell[BoxData["\<\"Rational reconstruction stable after 1 steps\"\>"], "Print",
+ CellChangeTimes->{3.702196584629519*^9, 3.702197241196797*^9, 
+  3.702197283354545*^9}],
+
+Cell[BoxData["\<\"Rational reconstructing tables at d = 107\"\>"], "Print",
+ CellChangeTimes->{3.702196584629519*^9, 3.702197241196797*^9, 
+  3.7021972833552732`*^9}],
+
+Cell[BoxData["\<\"Rational reconstruction stable after 4 steps\"\>"], "Print",
+ CellChangeTimes->{3.702196584629519*^9, 3.702197241196797*^9, 
+  3.702197283355981*^9}],
+
+Cell[BoxData["\<\"Rational reconstruction stable after 4 steps\"\>"], "Print",
+ CellChangeTimes->{3.702196584629519*^9, 3.702197241196797*^9, 
+  3.702197283357621*^9}],
+
+Cell[BoxData["\<\"Rational reconstruction stable after 3 steps\"\>"], "Print",
+ CellChangeTimes->{3.702196584629519*^9, 3.702197241196797*^9, 
+  3.7021972833584213`*^9}],
+
+Cell[BoxData["\<\"Rational reconstruction stable after 1 steps\"\>"], "Print",
+ CellChangeTimes->{3.702196584629519*^9, 3.702197241196797*^9, 
+  3.702197283359145*^9}],
+
+Cell[BoxData["\<\"Rational reconstruction stable after 1 steps\"\>"], "Print",
+ CellChangeTimes->{3.702196584629519*^9, 3.702197241196797*^9, 
+  3.702197283359869*^9}],
+
+Cell[BoxData["\<\"Rational reconstruction stable after 1 steps\"\>"], "Print",
+ CellChangeTimes->{3.702196584629519*^9, 3.702197241196797*^9, 
+  3.702197283360572*^9}],
+
+Cell[BoxData["\<\"Rational reconstructing tables at d = 108\"\>"], "Print",
+ CellChangeTimes->{3.702196584629519*^9, 3.702197241196797*^9, 
+  3.702197283361349*^9}],
+
+Cell[BoxData["\<\"Rational reconstruction stable after 3 steps\"\>"], "Print",
+ CellChangeTimes->{3.702196584629519*^9, 3.702197241196797*^9, 
+  3.702197283362091*^9}],
+
+Cell[BoxData["\<\"Rational reconstruction stable after 3 steps\"\>"], "Print",
+ CellChangeTimes->{3.702196584629519*^9, 3.702197241196797*^9, 
+  3.7021972833627987`*^9}],
+
+Cell[BoxData["\<\"Rational reconstruction stable after 3 steps\"\>"], "Print",
+ CellChangeTimes->{3.702196584629519*^9, 3.702197241196797*^9, 
+  3.702197283363516*^9}],
+
+Cell[BoxData["\<\"Rational reconstruction stable after 1 steps\"\>"], "Print",
+ CellChangeTimes->{3.702196584629519*^9, 3.702197241196797*^9, 
+  3.702197283364214*^9}],
+
+Cell[BoxData["\<\"Rational reconstruction stable after 1 steps\"\>"], "Print",
+ CellChangeTimes->{3.702196584629519*^9, 3.702197241196797*^9, 
+  3.7021972833649693`*^9}],
+
+Cell[BoxData["\<\"Rational reconstruction stable after 1 steps\"\>"], "Print",
+ CellChangeTimes->{3.702196584629519*^9, 3.702197241196797*^9, 
+  3.70219728336572*^9}],
+
+Cell[BoxData["\<\"Rational reconstructing tables at d = 109\"\>"], "Print",
+ CellChangeTimes->{3.702196584629519*^9, 3.702197241196797*^9, 
+  3.702197283366434*^9}],
+
+Cell[BoxData["\<\"Rational reconstruction stable after 4 steps\"\>"], "Print",
+ CellChangeTimes->{3.702196584629519*^9, 3.702197241196797*^9, 
+  3.702197283367141*^9}],
+
+Cell[BoxData["\<\"Rational reconstruction stable after 4 steps\"\>"], "Print",
+ CellChangeTimes->{3.702196584629519*^9, 3.702197241196797*^9, 
+  3.702197283367876*^9}],
+
+Cell[BoxData["\<\"Rational reconstruction stable after 3 steps\"\>"], "Print",
+ CellChangeTimes->{3.702196584629519*^9, 3.702197241196797*^9, 
+  3.702197283368698*^9}],
+
+Cell[BoxData["\<\"Rational reconstruction stable after 1 steps\"\>"], "Print",
+ CellChangeTimes->{3.702196584629519*^9, 3.702197241196797*^9, 
+  3.702197283369493*^9}],
+
+Cell[BoxData["\<\"Rational reconstruction stable after 1 steps\"\>"], "Print",
+ CellChangeTimes->{3.702196584629519*^9, 3.702197241196797*^9, 
+  3.702197283370234*^9}],
+
+Cell[BoxData["\<\"Rational reconstruction stable after 1 steps\"\>"], "Print",
+ CellChangeTimes->{3.702196584629519*^9, 3.702197241196797*^9, 
+  3.702197283370945*^9}],
+
+Cell[BoxData["\<\"Rational reconstructing tables at d = 110\"\>"], "Print",
+ CellChangeTimes->{3.702196584629519*^9, 3.702197241196797*^9, 
+  3.702197283371688*^9}],
+
+Cell[BoxData["\<\"Rational reconstruction stable after 3 steps\"\>"], "Print",
+ CellChangeTimes->{3.702196584629519*^9, 3.702197241196797*^9, 
+  3.702197283372491*^9}],
+
+Cell[BoxData["\<\"Rational reconstruction stable after 3 steps\"\>"], "Print",
+ CellChangeTimes->{3.702196584629519*^9, 3.702197241196797*^9, 
+  3.702197283373241*^9}],
+
+Cell[BoxData["\<\"Rational reconstruction stable after 3 steps\"\>"], "Print",
+ CellChangeTimes->{3.702196584629519*^9, 3.702197241196797*^9, 
+  3.702197283373966*^9}],
+
+Cell[BoxData["\<\"Rational reconstruction stable after 1 steps\"\>"], "Print",
+ CellChangeTimes->{3.702196584629519*^9, 3.702197241196797*^9, 
+  3.702197283374682*^9}],
+
+Cell[BoxData["\<\"Rational reconstruction stable after 1 steps\"\>"], "Print",
+ CellChangeTimes->{3.702196584629519*^9, 3.702197241196797*^9, 
+  3.702197283375499*^9}],
+
+Cell[BoxData["\<\"Rational reconstruction stable after 1 steps\"\>"], "Print",
+ CellChangeTimes->{3.702196584629519*^9, 3.702197241196797*^9, 
+  3.702197283376279*^9}],
+
+Cell[BoxData["\<\"Rational reconstructing tables at d = 111\"\>"], "Print",
+ CellChangeTimes->{3.702196584629519*^9, 3.702197241196797*^9, 
+  3.70219728337702*^9}],
+
+Cell[BoxData["\<\"Rational reconstruction stable after 4 steps\"\>"], "Print",
+ CellChangeTimes->{3.702196584629519*^9, 3.702197241196797*^9, 
+  3.7021972833777514`*^9}],
+
+Cell[BoxData["\<\"Rational reconstruction stable after 4 steps\"\>"], "Print",
+ CellChangeTimes->{3.702196584629519*^9, 3.702197241196797*^9, 
+  3.702197283378474*^9}],
+
+Cell[BoxData["\<\"Rational reconstruction stable after 3 steps\"\>"], "Print",
+ CellChangeTimes->{3.702196584629519*^9, 3.702197241196797*^9, 
+  3.702197283379262*^9}],
+
+Cell[BoxData["\<\"Rational reconstruction stable after 1 steps\"\>"], "Print",
+ CellChangeTimes->{3.702196584629519*^9, 3.702197241196797*^9, 
+  3.702197283380063*^9}],
+
+Cell[BoxData["\<\"Rational reconstruction stable after 1 steps\"\>"], "Print",
+ CellChangeTimes->{3.702196584629519*^9, 3.702197241196797*^9, 
+  3.702197283380816*^9}],
+
+Cell[BoxData["\<\"Rational reconstruction stable after 1 steps\"\>"], "Print",
+ CellChangeTimes->{3.702196584629519*^9, 3.702197241196797*^9, 
+  3.70219728338155*^9}],
+
+Cell[BoxData["\<\"Rational reconstructing tables at d = 112\"\>"], "Print",
+ CellChangeTimes->{3.702196584629519*^9, 3.702197241196797*^9, 
+  3.702197283382284*^9}],
+
+Cell[BoxData["\<\"Rational reconstruction stable after 3 steps\"\>"], "Print",
+ CellChangeTimes->{3.702196584629519*^9, 3.702197241196797*^9, 
+  3.7021972833831043`*^9}],
+
+Cell[BoxData["\<\"Rational reconstruction stable after 3 steps\"\>"], "Print",
+ CellChangeTimes->{3.702196584629519*^9, 3.702197241196797*^9, 
+  3.702197283383881*^9}],
+
+Cell[BoxData["\<\"Rational reconstruction stable after 3 steps\"\>"], "Print",
+ CellChangeTimes->{3.702196584629519*^9, 3.702197241196797*^9, 
+  3.7021972833846188`*^9}],
+
+Cell[BoxData["\<\"Rational reconstruction stable after 1 steps\"\>"], "Print",
+ CellChangeTimes->{3.702196584629519*^9, 3.702197241196797*^9, 
+  3.702197283385347*^9}],
+
+Cell[BoxData["\<\"Rational reconstruction stable after 1 steps\"\>"], "Print",
+ CellChangeTimes->{3.702196584629519*^9, 3.702197241196797*^9, 
+  3.702197283386127*^9}],
+
+Cell[BoxData["\<\"Rational reconstruction stable after 1 steps\"\>"], "Print",
+ CellChangeTimes->{3.702196584629519*^9, 3.702197241196797*^9, 
+  3.70219728338693*^9}],
+
+Cell[BoxData["\<\"Rational reconstructing tables at d = 113\"\>"], "Print",
+ CellChangeTimes->{3.702196584629519*^9, 3.702197241196797*^9, 
+  3.7021972833877068`*^9}],
+
+Cell[BoxData["\<\"Rational reconstruction stable after 4 steps\"\>"], "Print",
+ CellChangeTimes->{3.702196584629519*^9, 3.702197241196797*^9, 
+  3.7021972833884573`*^9}],
+
+Cell[BoxData["\<\"Rational reconstruction stable after 4 steps\"\>"], "Print",
+ CellChangeTimes->{3.702196584629519*^9, 3.702197241196797*^9, 
+  3.702197283389203*^9}],
+
+Cell[BoxData["\<\"Rational reconstruction stable after 3 steps\"\>"], "Print",
+ CellChangeTimes->{3.702196584629519*^9, 3.702197241196797*^9, 
+  3.702197283390028*^9}],
+
+Cell[BoxData["\<\"Rational reconstruction stable after 1 steps\"\>"], "Print",
+ CellChangeTimes->{3.702196584629519*^9, 3.702197241196797*^9, 
+  3.7021972833907967`*^9}],
+
+Cell[BoxData["\<\"Rational reconstruction stable after 1 steps\"\>"], "Print",
+ CellChangeTimes->{3.702196584629519*^9, 3.702197241196797*^9, 
+  3.7021972833915997`*^9}],
+
+Cell[BoxData["\<\"Rational reconstruction stable after 1 steps\"\>"], "Print",
+ CellChangeTimes->{3.702196584629519*^9, 3.702197241196797*^9, 
+  3.702197283392358*^9}],
+
+Cell[BoxData["\<\"Rational reconstructing tables at d = 114\"\>"], "Print",
+ CellChangeTimes->{3.702196584629519*^9, 3.702197241196797*^9, 
+  3.702197283393112*^9}],
+
+Cell[BoxData["\<\"Rational reconstruction stable after 3 steps\"\>"], "Print",
+ CellChangeTimes->{3.702196584629519*^9, 3.702197241196797*^9, 
+  3.7021972833939734`*^9}],
+
+Cell[BoxData["\<\"Rational reconstruction stable after 3 steps\"\>"], "Print",
+ CellChangeTimes->{3.702196584629519*^9, 3.702197241196797*^9, 
+  3.702197283394762*^9}],
+
+Cell[BoxData["\<\"Rational reconstruction stable after 3 steps\"\>"], "Print",
+ CellChangeTimes->{3.702196584629519*^9, 3.702197241196797*^9, 
+  3.702197283395536*^9}],
+
+Cell[BoxData["\<\"Rational reconstruction stable after 1 steps\"\>"], "Print",
+ CellChangeTimes->{3.702196584629519*^9, 3.702197241196797*^9, 
+  3.702197283396288*^9}],
+
+Cell[BoxData["\<\"Rational reconstruction stable after 1 steps\"\>"], "Print",
+ CellChangeTimes->{3.702196584629519*^9, 3.702197241196797*^9, 
+  3.702197283397098*^9}],
+
+Cell[BoxData["\<\"Rational reconstruction stable after 1 steps\"\>"], "Print",
+ CellChangeTimes->{3.702196584629519*^9, 3.702197241196797*^9, 
+  3.702197283397915*^9}],
+
+Cell[BoxData["\<\"Rational reconstructing tables at d = 115\"\>"], "Print",
+ CellChangeTimes->{3.702196584629519*^9, 3.702197241196797*^9, 
+  3.702197283398684*^9}],
+
+Cell[BoxData["\<\"Rational reconstruction stable after 4 steps\"\>"], "Print",
+ CellChangeTimes->{3.702196584629519*^9, 3.702197241196797*^9, 
+  3.70219728339946*^9}],
+
+Cell[BoxData["\<\"Rational reconstruction stable after 4 steps\"\>"], "Print",
+ CellChangeTimes->{3.702196584629519*^9, 3.702197241196797*^9, 
+  3.702197283400222*^9}],
+
+Cell[BoxData["\<\"Rational reconstruction stable after 3 steps\"\>"], "Print",
+ CellChangeTimes->{3.702196584629519*^9, 3.702197241196797*^9, 
+  3.702197283401053*^9}],
+
+Cell[BoxData["\<\"Rational reconstruction stable after 1 steps\"\>"], "Print",
+ CellChangeTimes->{3.702196584629519*^9, 3.702197241196797*^9, 
+  3.702197283401841*^9}],
+
+Cell[BoxData["\<\"Rational reconstruction stable after 1 steps\"\>"], "Print",
+ CellChangeTimes->{3.702196584629519*^9, 3.702197241196797*^9, 
+  3.702197283402589*^9}],
+
+Cell[BoxData["\<\"Rational reconstruction stable after 1 steps\"\>"], "Print",
+ CellChangeTimes->{3.702196584629519*^9, 3.702197241196797*^9, 
+  3.702197283403367*^9}],
+
+Cell[BoxData["\<\"Rational reconstructing tables at d = 116\"\>"], "Print",
+ CellChangeTimes->{3.702196584629519*^9, 3.702197241196797*^9, 
+  3.702197283404121*^9}],
+
+Cell[BoxData["\<\"Rational reconstruction stable after 3 steps\"\>"], "Print",
+ CellChangeTimes->{3.702196584629519*^9, 3.702197241196797*^9, 
+  3.7021972834048557`*^9}],
+
+Cell[BoxData["\<\"Rational reconstruction stable after 3 steps\"\>"], "Print",
+ CellChangeTimes->{3.702196584629519*^9, 3.702197241196797*^9, 
+  3.70219728340558*^9}],
+
+Cell[BoxData["\<\"Rational reconstruction stable after 3 steps\"\>"], "Print",
+ CellChangeTimes->{3.702196584629519*^9, 3.702197241196797*^9, 
+  3.702197283406312*^9}],
+
+Cell[BoxData["\<\"Rational reconstruction stable after 1 steps\"\>"], "Print",
+ CellChangeTimes->{3.702196584629519*^9, 3.702197241196797*^9, 
+  3.702197283407055*^9}],
+
+Cell[BoxData["\<\"Rational reconstruction stable after 1 steps\"\>"], "Print",
+ CellChangeTimes->{3.702196584629519*^9, 3.702197241196797*^9, 
+  3.702197283407793*^9}],
+
+Cell[BoxData["\<\"Rational reconstruction stable after 1 steps\"\>"], "Print",
+ CellChangeTimes->{3.702196584629519*^9, 3.702197241196797*^9, 
+  3.702197283408511*^9}],
+
+Cell[BoxData["\<\"Rational reconstructing tables at d = 117\"\>"], "Print",
+ CellChangeTimes->{3.702196584629519*^9, 3.702197241196797*^9, 
+  3.702197283409236*^9}],
+
+Cell[BoxData["\<\"Rational reconstruction stable after 4 steps\"\>"], "Print",
+ CellChangeTimes->{3.702196584629519*^9, 3.702197241196797*^9, 
+  3.7021972834099627`*^9}],
+
+Cell[BoxData["\<\"Rational reconstruction stable after 4 steps\"\>"], "Print",
+ CellChangeTimes->{3.702196584629519*^9, 3.702197241196797*^9, 
+  3.702197283410726*^9}],
+
+Cell[BoxData["\<\"Rational reconstruction stable after 3 steps\"\>"], "Print",
+ CellChangeTimes->{3.702196584629519*^9, 3.702197241196797*^9, 
+  3.7021972834114933`*^9}],
+
+Cell[BoxData["\<\"Rational reconstruction stable after 1 steps\"\>"], "Print",
+ CellChangeTimes->{3.702196584629519*^9, 3.702197241196797*^9, 
+  3.7021972834122267`*^9}],
+
+Cell[BoxData["\<\"Rational reconstruction stable after 1 steps\"\>"], "Print",
+ CellChangeTimes->{3.702196584629519*^9, 3.702197241196797*^9, 
+  3.702197283412956*^9}],
+
+Cell[BoxData["\<\"Rational reconstruction stable after 1 steps\"\>"], "Print",
+ CellChangeTimes->{3.702196584629519*^9, 3.702197241196797*^9, 
+  3.702197283413682*^9}],
+
+Cell[BoxData["\<\"Rational reconstructing tables at d = 118\"\>"], "Print",
+ CellChangeTimes->{3.702196584629519*^9, 3.702197241196797*^9, 
+  3.7021972834144278`*^9}],
+
+Cell[BoxData["\<\"Rational reconstruction stable after 3 steps\"\>"], "Print",
+ CellChangeTimes->{3.702196584629519*^9, 3.702197241196797*^9, 
+  3.702197283415189*^9}],
+
+Cell[BoxData["\<\"Rational reconstruction stable after 3 steps\"\>"], "Print",
+ CellChangeTimes->{3.702196584629519*^9, 3.702197241196797*^9, 
+  3.702197283415943*^9}],
+
+Cell[BoxData["\<\"Rational reconstruction stable after 3 steps\"\>"], "Print",
+ CellChangeTimes->{3.702196584629519*^9, 3.702197241196797*^9, 
+  3.702197283416689*^9}],
+
+Cell[BoxData["\<\"Rational reconstruction stable after 1 steps\"\>"], "Print",
+ CellChangeTimes->{3.702196584629519*^9, 3.702197241196797*^9, 
+  3.7021972834174423`*^9}],
+
+Cell[BoxData["\<\"Rational reconstruction stable after 1 steps\"\>"], "Print",
+ CellChangeTimes->{3.702196584629519*^9, 3.702197241196797*^9, 
+  3.702197283418219*^9}],
+
+Cell[BoxData["\<\"Rational reconstruction stable after 1 steps\"\>"], "Print",
+ CellChangeTimes->{3.702196584629519*^9, 3.702197241196797*^9, 
+  3.7021972834190474`*^9}],
+
+Cell[BoxData["\<\"Rational reconstructing tables at d = 119\"\>"], "Print",
+ CellChangeTimes->{3.702196584629519*^9, 3.702197241196797*^9, 
+  3.7021972834198837`*^9}],
+
+Cell[BoxData["\<\"Rational reconstruction stable after 4 steps\"\>"], "Print",
+ CellChangeTimes->{3.702196584629519*^9, 3.702197241196797*^9, 
+  3.702197283420628*^9}],
+
+Cell[BoxData["\<\"Rational reconstruction stable after 4 steps\"\>"], "Print",
+ CellChangeTimes->{3.702196584629519*^9, 3.702197241196797*^9, 
+  3.702197283421351*^9}],
+
+Cell[BoxData["\<\"Rational reconstruction stable after 3 steps\"\>"], "Print",
+ CellChangeTimes->{3.702196584629519*^9, 3.702197241196797*^9, 
+  3.702197283422113*^9}],
+
+Cell[BoxData["\<\"Rational reconstruction stable after 1 steps\"\>"], "Print",
+ CellChangeTimes->{3.702196584629519*^9, 3.702197241196797*^9, 
+  3.702197283422826*^9}],
+
+Cell[BoxData["\<\"Rational reconstruction stable after 1 steps\"\>"], "Print",
+ CellChangeTimes->{3.702196584629519*^9, 3.702197241196797*^9, 
+  3.702197283423568*^9}],
+
+Cell[BoxData["\<\"Rational reconstruction stable after 1 steps\"\>"], "Print",
+ CellChangeTimes->{3.702196584629519*^9, 3.702197241196797*^9, 
+  3.7021972834243*^9}],
+
+Cell[BoxData["\<\"Rational reconstructing tables at d = 120\"\>"], "Print",
+ CellChangeTimes->{3.702196584629519*^9, 3.702197241196797*^9, 
+  3.702197283425008*^9}],
+
+Cell[BoxData["\<\"Rational reconstruction stable after 3 steps\"\>"], "Print",
+ CellChangeTimes->{3.702196584629519*^9, 3.702197241196797*^9, 
+  3.702197283425716*^9}],
+
+Cell[BoxData["\<\"Rational reconstruction stable after 3 steps\"\>"], "Print",
+ CellChangeTimes->{3.702196584629519*^9, 3.702197241196797*^9, 
+  3.702197283426443*^9}],
+
+Cell[BoxData["\<\"Rational reconstruction stable after 3 steps\"\>"], "Print",
+ CellChangeTimes->{3.702196584629519*^9, 3.702197241196797*^9, 
+  3.702197283427145*^9}],
+
+Cell[BoxData["\<\"Rational reconstruction stable after 1 steps\"\>"], "Print",
+ CellChangeTimes->{3.702196584629519*^9, 3.702197241196797*^9, 
+  3.702197283427888*^9}],
+
+Cell[BoxData["\<\"Rational reconstruction stable after 1 steps\"\>"], "Print",
+ CellChangeTimes->{3.702196584629519*^9, 3.702197241196797*^9, 
+  3.702197283428594*^9}],
+
+Cell[BoxData["\<\"Rational reconstruction stable after 1 steps\"\>"], "Print",
+ CellChangeTimes->{3.702196584629519*^9, 3.702197241196797*^9, 
+  3.702197283429297*^9}],
+
+Cell[BoxData["\<\"Rational reconstructing tables at d = 121\"\>"], "Print",
+ CellChangeTimes->{3.702196584629519*^9, 3.702197241196797*^9, 
+  3.702197283429998*^9}],
+
+Cell[BoxData["\<\"Rational reconstruction stable after 4 steps\"\>"], "Print",
+ CellChangeTimes->{3.702196584629519*^9, 3.702197241196797*^9, 
+  3.702197283430704*^9}],
+
+Cell[BoxData["\<\"Rational reconstruction stable after 4 steps\"\>"], "Print",
+ CellChangeTimes->{3.702196584629519*^9, 3.702197241196797*^9, 
+  3.702197283431596*^9}],
+
+Cell[BoxData["\<\"Rational reconstruction stable after 3 steps\"\>"], "Print",
+ CellChangeTimes->{3.702196584629519*^9, 3.702197241196797*^9, 
+  3.7021972834334183`*^9}],
+
+Cell[BoxData["\<\"Rational reconstruction stable after 1 steps\"\>"], "Print",
+ CellChangeTimes->{3.702196584629519*^9, 3.702197241196797*^9, 
+  3.702197283434346*^9}],
+
+Cell[BoxData["\<\"Rational reconstruction stable after 1 steps\"\>"], "Print",
+ CellChangeTimes->{3.702196584629519*^9, 3.702197241196797*^9, 
+  3.702197283435165*^9}],
+
+Cell[BoxData["\<\"Rational reconstruction stable after 1 steps\"\>"], "Print",
+ CellChangeTimes->{3.702196584629519*^9, 3.702197241196797*^9, 
+  3.702197283436059*^9}],
+
+Cell[BoxData["\<\"Rational reconstructing tables at d = 122\"\>"], "Print",
+ CellChangeTimes->{3.702196584629519*^9, 3.702197241196797*^9, 
+  3.7021972834368753`*^9}],
+
+Cell[BoxData["\<\"Rational reconstruction stable after 3 steps\"\>"], "Print",
+ CellChangeTimes->{3.702196584629519*^9, 3.702197241196797*^9, 
+  3.702197283437666*^9}],
+
+Cell[BoxData["\<\"Rational reconstruction stable after 3 steps\"\>"], "Print",
+ CellChangeTimes->{3.702196584629519*^9, 3.702197241196797*^9, 
+  3.702197283438438*^9}],
+
+Cell[BoxData["\<\"Rational reconstruction stable after 3 steps\"\>"], "Print",
+ CellChangeTimes->{3.702196584629519*^9, 3.702197241196797*^9, 
+  3.702197283439225*^9}],
+
+Cell[BoxData["\<\"Rational reconstruction stable after 1 steps\"\>"], "Print",
+ CellChangeTimes->{3.702196584629519*^9, 3.702197241196797*^9, 
+  3.702197283439992*^9}],
+
+Cell[BoxData["\<\"Rational reconstruction stable after 1 steps\"\>"], "Print",
+ CellChangeTimes->{3.702196584629519*^9, 3.702197241196797*^9, 
+  3.702197283440754*^9}],
+
+Cell[BoxData["\<\"Rational reconstruction stable after 1 steps\"\>"], "Print",
+ CellChangeTimes->{3.702196584629519*^9, 3.702197241196797*^9, 
+  3.702197283441512*^9}],
+
+Cell[BoxData["\<\"Rational reconstructing tables at d = 123\"\>"], "Print",
+ CellChangeTimes->{3.702196584629519*^9, 3.702197241196797*^9, 
+  3.702197283442271*^9}],
+
+Cell[BoxData["\<\"Rational reconstruction stable after 4 steps\"\>"], "Print",
+ CellChangeTimes->{3.702196584629519*^9, 3.702197241196797*^9, 
+  3.70219728344302*^9}],
+
+Cell[BoxData["\<\"Rational reconstruction stable after 4 steps\"\>"], "Print",
+ CellChangeTimes->{3.702196584629519*^9, 3.702197241196797*^9, 
+  3.702197283443795*^9}],
+
+Cell[BoxData["\<\"Rational reconstruction stable after 3 steps\"\>"], "Print",
+ CellChangeTimes->{3.702196584629519*^9, 3.702197241196797*^9, 
+  3.702197283444578*^9}],
+
+Cell[BoxData["\<\"Rational reconstruction stable after 1 steps\"\>"], "Print",
+ CellChangeTimes->{3.702196584629519*^9, 3.702197241196797*^9, 
+  3.7021972834453363`*^9}],
+
+Cell[BoxData["\<\"Rational reconstruction stable after 1 steps\"\>"], "Print",
+ CellChangeTimes->{3.702196584629519*^9, 3.702197241196797*^9, 
+  3.702197283446117*^9}],
+
+Cell[BoxData["\<\"Rational reconstruction stable after 1 steps\"\>"], "Print",
+ CellChangeTimes->{3.702196584629519*^9, 3.702197241196797*^9, 
+  3.702197283446876*^9}],
+
+Cell[BoxData["\<\"Rational reconstructing tables at d = 124\"\>"], "Print",
+ CellChangeTimes->{3.702196584629519*^9, 3.702197241196797*^9, 
+  3.7021972834476967`*^9}],
+
+Cell[BoxData["\<\"Rational reconstruction stable after 4 steps\"\>"], "Print",
+ CellChangeTimes->{3.702196584629519*^9, 3.702197241196797*^9, 
+  3.7021972834484873`*^9}],
+
+Cell[BoxData["\<\"Rational reconstruction stable after 4 steps\"\>"], "Print",
+ CellChangeTimes->{3.702196584629519*^9, 3.702197241196797*^9, 
+  3.702197283449256*^9}],
+
+Cell[BoxData["\<\"Rational reconstruction stable after 3 steps\"\>"], "Print",
+ CellChangeTimes->{3.702196584629519*^9, 3.702197241196797*^9, 
+  3.702197283450069*^9}],
+
+Cell[BoxData["\<\"Rational reconstruction stable after 1 steps\"\>"], "Print",
+ CellChangeTimes->{3.702196584629519*^9, 3.702197241196797*^9, 
+  3.702197283450848*^9}],
+
+Cell[BoxData["\<\"Rational reconstruction stable after 1 steps\"\>"], "Print",
+ CellChangeTimes->{3.702196584629519*^9, 3.702197241196797*^9, 
+  3.70219728345163*^9}],
+
+Cell[BoxData["\<\"Rational reconstruction stable after 1 steps\"\>"], "Print",
+ CellChangeTimes->{3.702196584629519*^9, 3.702197241196797*^9, 
+  3.702197283452394*^9}],
+
+Cell[BoxData["\<\"Rational reconstructing tables at d = 125\"\>"], "Print",
+ CellChangeTimes->{3.702196584629519*^9, 3.702197241196797*^9, 
+  3.702197283453156*^9}],
+
+Cell[BoxData["\<\"Rational reconstruction stable after 4 steps\"\>"], "Print",
+ CellChangeTimes->{3.702196584629519*^9, 3.702197241196797*^9, 
+  3.702197283453923*^9}],
+
+Cell[BoxData["\<\"Rational reconstruction stable after 4 steps\"\>"], "Print",
+ CellChangeTimes->{3.702196584629519*^9, 3.702197241196797*^9, 
+  3.702197283454688*^9}],
+
+Cell[BoxData["\<\"Rational reconstruction stable after 3 steps\"\>"], "Print",
+ CellChangeTimes->{3.702196584629519*^9, 3.702197241196797*^9, 
+  3.702197283455463*^9}],
+
+Cell[BoxData["\<\"Rational reconstruction stable after 1 steps\"\>"], "Print",
+ CellChangeTimes->{3.702196584629519*^9, 3.702197241196797*^9, 
+  3.702197283456256*^9}],
+
+Cell[BoxData["\<\"Rational reconstruction stable after 1 steps\"\>"], "Print",
+ CellChangeTimes->{3.702196584629519*^9, 3.702197241196797*^9, 
+  3.7021972834572678`*^9}],
+
+Cell[BoxData["\<\"Rational reconstruction stable after 1 steps\"\>"], "Print",
+ CellChangeTimes->{3.702196584629519*^9, 3.702197241196797*^9, 
+  3.702197283457994*^9}],
+
+Cell[BoxData["\<\"Thiele reconstructing tables\"\>"], "Print",
+ CellChangeTimes->{3.702196584629519*^9, 3.702197241196797*^9, 
+  3.7021972834587507`*^9}],
+
+Cell[BoxData["\<\"Thiele reconstruction stable after 24 steps\"\>"], "Print",
+ CellChangeTimes->{3.702196584629519*^9, 3.702197241196797*^9, 
+  3.7021972834594707`*^9}],
+
+Cell[BoxData["\<\"Thiele reconstruction stable after 24 steps\"\>"], "Print",
+ CellChangeTimes->{3.702196584629519*^9, 3.702197241196797*^9, 
+  3.70219728346025*^9}],
+
+Cell[BoxData["\<\"Thiele reconstruction stable after 16 steps\"\>"], "Print",
+ CellChangeTimes->{3.702196584629519*^9, 3.702197241196797*^9, 
+  3.702197283461025*^9}],
+
+Cell[BoxData["\<\"Thiele reconstruction stable after 1 steps\"\>"], "Print",
+ CellChangeTimes->{3.702196584629519*^9, 3.702197241196797*^9, 
+  3.7021972834617977`*^9}],
+
+Cell[BoxData["\<\"Thiele reconstruction stable after 1 steps\"\>"], "Print",
+ CellChangeTimes->{3.702196584629519*^9, 3.702197241196797*^9, 
+  3.70219728346257*^9}],
+
+Cell[BoxData["\<\"Thiele reconstruction stable after 1 steps\"\>"], "Print",
+ CellChangeTimes->{3.702196584629519*^9, 3.702197241196797*^9, 
+  3.702197283463355*^9}]
+}, Open  ]]
+}, Open  ]],
+
+Cell[CellGroupData[{
+
+Cell[BoxData[{
+ RowBox[{
+  RowBox[{"LoadStart", "[", 
+   RowBox[{
+    RowBox[{"FIREPath", "<>", "\"\<examples/box\>\""}], ",", "1"}], "]"}], 
+  ";"}], "\[IndentingNewLine]", 
+ RowBox[{
+  RowBox[{"Burn", "[", "]"}], ";"}], "\[IndentingNewLine]", 
+ RowBox[{
+  RowBox[{"LoadTables", "[", 
+   RowBox[{"FIREPath", "<>", "\"\<temp/box.tables\>\""}], "]"}], 
+  ";"}], "\[IndentingNewLine]", 
+ RowBox[{"F", "[", 
+  RowBox[{"1", ",", 
+   RowBox[{"{", 
+    RowBox[{"3", ",", "3", ",", "3", ",", "3"}], "}"}]}], "]"}]}], "Input",
+ CellChangeTimes->{{3.702197321161532*^9, 3.70219733960751*^9}}],
+
+Cell[BoxData["\<\"Initial data loaded\"\>"], "Print",
+ CellChangeTimes->{3.7021973400069304`*^9}],
+
+Cell[BoxData[
+ RowBox[{
+  RowBox[{"-", 
+   FractionBox[
+    RowBox[{
+     RowBox[{"(", 
+      RowBox[{
+       RowBox[{"-", "11"}], "+", "d"}], ")"}], " ", 
+     RowBox[{"(", 
+      RowBox[{
+       RowBox[{"-", "9"}], "+", "d"}], ")"}], " ", 
+     RowBox[{"(", 
+      RowBox[{
+       RowBox[{"-", "7"}], "+", "d"}], ")"}], " ", 
+     RowBox[{"(", 
+      RowBox[{
+       RowBox[{"-", "5"}], "+", "d"}], ")"}], " ", 
+     RowBox[{"(", 
+      RowBox[{
+       RowBox[{"-", "3"}], "+", "d"}], ")"}], " ", 
+     RowBox[{"(", 
+      RowBox[{
+       RowBox[{"-", "69218304"}], "+", 
+       RowBox[{"38766336", " ", "d"}], "-", 
+       RowBox[{"9104832", " ", 
+        SuperscriptBox["d", "2"]}], "+", 
+       RowBox[{"1164912", " ", 
+        SuperscriptBox["d", "3"]}], "-", 
+       RowBox[{"87888", " ", 
+        SuperscriptBox["d", "4"]}], "+", 
+       RowBox[{"3920", " ", 
+        SuperscriptBox["d", "5"]}], "-", 
+       RowBox[{"96", " ", 
+        SuperscriptBox["d", "6"]}], "+", 
+       SuperscriptBox["d", "7"]}], ")"}], " ", 
+     RowBox[{"G", "[", 
+      RowBox[{"1", ",", 
+       RowBox[{"{", 
+        RowBox[{"0", ",", "1", ",", "0", ",", "1"}], "}"}]}], "]"}]}], 
+    RowBox[{"4", " ", 
+     RowBox[{"(", 
+      RowBox[{
+       RowBox[{"-", "12"}], "+", "d"}], ")"}], " ", 
+     RowBox[{"(", 
+      RowBox[{
+       RowBox[{"-", "10"}], "+", "d"}], ")"}], " ", 
+     RowBox[{"(", 
+      RowBox[{
+       RowBox[{"-", "8"}], "+", "d"}], ")"}], " ", 
+     RowBox[{"(", 
+      RowBox[{
+       RowBox[{"-", "6"}], "+", "d"}], ")"}]}]]}], "-", 
+  FractionBox[
+   RowBox[{
+    RowBox[{"(", 
+     RowBox[{
+      RowBox[{"-", "11"}], "+", "d"}], ")"}], " ", 
+    RowBox[{"(", 
+     RowBox[{
+      RowBox[{"-", "9"}], "+", "d"}], ")"}], " ", 
+    RowBox[{"(", 
+     RowBox[{
+      RowBox[{"-", "7"}], "+", "d"}], ")"}], " ", 
+    RowBox[{"(", 
+     RowBox[{
+      RowBox[{"-", "5"}], "+", "d"}], ")"}], " ", 
+    RowBox[{"(", 
+     RowBox[{
+      RowBox[{"-", "3"}], "+", "d"}], ")"}], " ", 
+    RowBox[{"(", 
+     RowBox[{
+      RowBox[{"-", "69218304"}], "+", 
+      RowBox[{"38766336", " ", "d"}], "-", 
+      RowBox[{"9104832", " ", 
+       SuperscriptBox["d", "2"]}], "+", 
+      RowBox[{"1164912", " ", 
+       SuperscriptBox["d", "3"]}], "-", 
+      RowBox[{"87888", " ", 
+       SuperscriptBox["d", "4"]}], "+", 
+      RowBox[{"3920", " ", 
+       SuperscriptBox["d", "5"]}], "-", 
+      RowBox[{"96", " ", 
+       SuperscriptBox["d", "6"]}], "+", 
+      SuperscriptBox["d", "7"]}], ")"}], " ", 
+    RowBox[{"G", "[", 
+     RowBox[{"1", ",", 
+      RowBox[{"{", 
+       RowBox[{"1", ",", "0", ",", "1", ",", "0"}], "}"}]}], "]"}]}], 
+   RowBox[{"4", " ", 
+    RowBox[{"(", 
+     RowBox[{
+      RowBox[{"-", "12"}], "+", "d"}], ")"}], " ", 
+    RowBox[{"(", 
+     RowBox[{
+      RowBox[{"-", "10"}], "+", "d"}], ")"}], " ", 
+    RowBox[{"(", 
+     RowBox[{
+      RowBox[{"-", "8"}], "+", "d"}], ")"}], " ", 
+    RowBox[{"(", 
+     RowBox[{
+      RowBox[{"-", "6"}], "+", "d"}], ")"}]}]], "+", 
+  RowBox[{
+   FractionBox["1", "16"], " ", 
+   RowBox[{"(", 
+    RowBox[{
+     RowBox[{"-", "11"}], "+", "d"}], ")"}], " ", 
+   RowBox[{"(", 
+    RowBox[{
+     RowBox[{"-", "9"}], "+", "d"}], ")"}], " ", 
+   RowBox[{"(", 
+    RowBox[{
+     RowBox[{"-", "7"}], "+", "d"}], ")"}], " ", 
+   RowBox[{"(", 
+    RowBox[{
+     RowBox[{"-", "5"}], "+", "d"}], ")"}], " ", 
+   RowBox[{"(", 
+    RowBox[{"88192", "-", 
+     RowBox[{"20272", " ", "d"}], "+", 
+     RowBox[{"1756", " ", 
+      SuperscriptBox["d", "2"]}], "-", 
+     RowBox[{"68", " ", 
+      SuperscriptBox["d", "3"]}], "+", 
+     SuperscriptBox["d", "4"]}], ")"}], " ", 
+   RowBox[{"G", "[", 
+    RowBox[{"1", ",", 
+     RowBox[{"{", 
+      RowBox[{"1", ",", "1", ",", "1", ",", "1"}], "}"}]}], 
+    "]"}]}]}]], "Output",
+ CellChangeTimes->{3.70219734002985*^9}]
+}, Open  ]]
+},
+WindowSize->{1598, 823},
+WindowMargins->{{124, Automatic}, {Automatic, 85}},
+FrontEndVersion->"11.0 for Linux x86 (64-bit) (September 21, 2016)",
+StyleDefinitions->"Default.nb"
+]
+(* End of Notebook Content *)
+
+(* Internal cache information *)
+(*CellTagsOutline
+CellTagsIndex->{}
+*)
+(*CellTagsIndex
+CellTagsIndex->{}
+*)
+(*NotebookFileOutline
+Notebook[{
+Cell[CellGroupData[{
+Cell[580, 22, 276, 8, 57, "Input"],
+Cell[CellGroupData[{
+Cell[881, 34, 146, 2, 26, "Print"],
+Cell[1030, 38, 256, 6, 24, "Print"],
+Cell[1289, 46, 260, 6, 24, "Print"]
+}, Open  ]]
+}, Open  ]],
+Cell[1576, 56, 374, 7, 32, "Input"],
+Cell[1953, 65, 288, 6, 34, "Input"],
+Cell[2244, 73, 572, 12, 56, "Input"],
+Cell[2819, 87, 448, 11, 34, "Input"],
+Cell[3270, 100, 388, 9, 34, "Input"],
+Cell[3661, 111, 386, 7, 32, "Input"],
+Cell[4050, 120, 267, 5, 32, "Input"],
+Cell[CellGroupData[{
+Cell[4342, 129, 211, 4, 34, "Input"],
+Cell[CellGroupData[{
+Cell[4578, 137, 164, 2, 24, "Print"],
+Cell[4745, 141, 167, 2, 24, "Print"],
+Cell[4915, 145, 167, 2, 24, "Print"],
+Cell[5085, 149, 167, 2, 24, "Print"],
+Cell[5255, 153, 167, 2, 24, "Print"],
+Cell[5425, 157, 169, 2, 24, "Print"],
+Cell[5597, 161, 169, 2, 24, "Print"],
+Cell[5769, 165, 163, 2, 24, "Print"],
+Cell[5935, 169, 167, 2, 24, "Print"],
+Cell[6105, 173, 167, 2, 24, "Print"],
+Cell[6275, 177, 167, 2, 24, "Print"],
+Cell[6445, 181, 167, 2, 24, "Print"],
+Cell[6615, 185, 167, 2, 24, "Print"],
+Cell[6785, 189, 169, 2, 24, "Print"],
+Cell[6957, 193, 164, 2, 24, "Print"],
+Cell[7124, 197, 167, 2, 24, "Print"],
+Cell[7294, 201, 167, 2, 24, "Print"],
+Cell[7464, 205, 167, 2, 24, "Print"],
+Cell[7634, 209, 169, 2, 24, "Print"],
+Cell[7806, 213, 167, 2, 24, "Print"],
+Cell[7976, 217, 169, 2, 24, "Print"],
+Cell[8148, 221, 164, 2, 24, "Print"],
+Cell[8315, 225, 167, 2, 24, "Print"],
+Cell[8485, 229, 167, 2, 24, "Print"],
+Cell[8655, 233, 166, 2, 24, "Print"],
+Cell[8824, 237, 169, 2, 24, "Print"],
+Cell[8996, 241, 167, 2, 24, "Print"],
+Cell[9166, 245, 167, 2, 24, "Print"],
+Cell[9336, 249, 166, 2, 24, "Print"],
+Cell[9505, 253, 167, 2, 24, "Print"],
+Cell[9675, 257, 167, 2, 24, "Print"],
+Cell[9845, 261, 167, 2, 24, "Print"],
+Cell[10015, 265, 167, 2, 24, "Print"],
+Cell[10185, 269, 167, 2, 24, "Print"],
+Cell[10355, 273, 167, 2, 24, "Print"],
+Cell[10525, 277, 164, 2, 24, "Print"],
+Cell[10692, 281, 167, 2, 24, "Print"],
+Cell[10862, 285, 169, 2, 24, "Print"],
+Cell[11034, 289, 165, 2, 24, "Print"],
+Cell[11202, 293, 167, 2, 24, "Print"],
+Cell[11372, 297, 169, 2, 24, "Print"],
+Cell[11544, 301, 167, 2, 24, "Print"],
+Cell[11714, 305, 164, 2, 24, "Print"],
+Cell[11881, 309, 167, 2, 24, "Print"],
+Cell[12051, 313, 167, 2, 24, "Print"],
+Cell[12221, 317, 167, 2, 24, "Print"],
+Cell[12391, 321, 167, 2, 24, "Print"],
+Cell[12561, 325, 169, 2, 24, "Print"],
+Cell[12733, 329, 167, 2, 24, "Print"],
+Cell[12903, 333, 166, 2, 24, "Print"],
+Cell[13072, 337, 167, 2, 24, "Print"],
+Cell[13242, 341, 167, 2, 24, "Print"],
+Cell[13412, 345, 169, 2, 24, "Print"],
+Cell[13584, 349, 167, 2, 24, "Print"],
+Cell[13754, 353, 167, 2, 24, "Print"],
+Cell[13924, 357, 167, 2, 24, "Print"],
+Cell[14094, 361, 164, 2, 24, "Print"],
+Cell[14261, 365, 167, 2, 24, "Print"],
+Cell[14431, 369, 169, 2, 24, "Print"],
+Cell[14603, 373, 167, 2, 24, "Print"],
+Cell[14773, 377, 167, 2, 24, "Print"],
+Cell[14943, 381, 169, 2, 24, "Print"],
+Cell[15115, 385, 166, 2, 24, "Print"],
+Cell[15284, 389, 164, 2, 24, "Print"],
+Cell[15451, 393, 167, 2, 24, "Print"],
+Cell[15621, 397, 167, 2, 24, "Print"],
+Cell[15791, 401, 167, 2, 24, "Print"],
+Cell[15961, 405, 167, 2, 24, "Print"],
+Cell[16131, 409, 167, 2, 24, "Print"],
+Cell[16301, 413, 167, 2, 24, "Print"],
+Cell[16471, 417, 164, 2, 24, "Print"],
+Cell[16638, 421, 167, 2, 24, "Print"],
+Cell[16808, 425, 167, 2, 24, "Print"],
+Cell[16978, 429, 167, 2, 24, "Print"],
+Cell[17148, 433, 167, 2, 24, "Print"],
+Cell[17318, 437, 167, 2, 24, "Print"],
+Cell[17488, 441, 167, 2, 24, "Print"],
+Cell[17658, 445, 163, 2, 24, "Print"],
+Cell[17824, 449, 169, 2, 24, "Print"],
+Cell[17996, 453, 167, 2, 24, "Print"],
+Cell[18166, 457, 167, 2, 24, "Print"],
+Cell[18336, 461, 167, 2, 24, "Print"],
+Cell[18506, 465, 167, 2, 24, "Print"],
+Cell[18676, 469, 166, 2, 24, "Print"],
+Cell[18845, 473, 164, 2, 24, "Print"],
+Cell[19012, 477, 169, 2, 24, "Print"],
+Cell[19184, 481, 167, 2, 24, "Print"],
+Cell[19354, 485, 169, 2, 24, "Print"],
+Cell[19526, 489, 167, 2, 24, "Print"],
+Cell[19696, 493, 167, 2, 24, "Print"],
+Cell[19866, 497, 166, 2, 24, "Print"],
+Cell[20035, 501, 166, 2, 24, "Print"],
+Cell[20204, 505, 169, 2, 24, "Print"],
+Cell[20376, 509, 167, 2, 24, "Print"],
+Cell[20546, 513, 167, 2, 24, "Print"],
+Cell[20716, 517, 169, 2, 24, "Print"],
+Cell[20888, 521, 169, 2, 24, "Print"],
+Cell[21060, 525, 167, 2, 24, "Print"],
+Cell[21230, 529, 164, 2, 24, "Print"],
+Cell[21397, 533, 169, 2, 24, "Print"],
+Cell[21569, 537, 167, 2, 24, "Print"],
+Cell[21739, 541, 167, 2, 24, "Print"],
+Cell[21909, 545, 167, 2, 24, "Print"],
+Cell[22079, 549, 167, 2, 24, "Print"],
+Cell[22249, 553, 167, 2, 24, "Print"],
+Cell[22419, 557, 164, 2, 24, "Print"],
+Cell[22586, 561, 166, 2, 24, "Print"],
+Cell[22755, 565, 167, 2, 24, "Print"],
+Cell[22925, 569, 167, 2, 24, "Print"],
+Cell[23095, 573, 167, 2, 24, "Print"],
+Cell[23265, 577, 167, 2, 24, "Print"],
+Cell[23435, 581, 167, 2, 24, "Print"],
+Cell[23605, 585, 164, 2, 24, "Print"],
+Cell[23772, 589, 169, 2, 24, "Print"],
+Cell[23944, 593, 166, 2, 24, "Print"],
+Cell[24113, 597, 167, 2, 24, "Print"],
+Cell[24283, 601, 167, 2, 24, "Print"],
+Cell[24453, 605, 167, 2, 24, "Print"],
+Cell[24623, 609, 167, 2, 24, "Print"],
+Cell[24793, 613, 164, 2, 24, "Print"],
+Cell[24960, 617, 169, 2, 24, "Print"],
+Cell[25132, 621, 167, 2, 24, "Print"],
+Cell[25302, 625, 169, 2, 24, "Print"],
+Cell[25474, 629, 169, 2, 24, "Print"],
+Cell[25646, 633, 167, 2, 24, "Print"],
+Cell[25816, 637, 167, 2, 24, "Print"],
+Cell[25986, 641, 166, 2, 24, "Print"],
+Cell[26155, 645, 167, 2, 24, "Print"],
+Cell[26325, 649, 167, 2, 24, "Print"],
+Cell[26495, 653, 167, 2, 24, "Print"],
+Cell[26665, 657, 169, 2, 24, "Print"],
+Cell[26837, 661, 167, 2, 24, "Print"],
+Cell[27007, 665, 169, 2, 24, "Print"],
+Cell[27179, 669, 166, 2, 24, "Print"],
+Cell[27348, 673, 167, 2, 24, "Print"],
+Cell[27518, 677, 167, 2, 24, "Print"],
+Cell[27688, 681, 167, 2, 24, "Print"],
+Cell[27858, 685, 167, 2, 24, "Print"],
+Cell[28028, 689, 167, 2, 24, "Print"],
+Cell[28198, 693, 165, 2, 24, "Print"],
+Cell[28366, 697, 164, 2, 24, "Print"],
+Cell[28533, 701, 167, 2, 24, "Print"],
+Cell[28703, 705, 167, 2, 24, "Print"],
+Cell[28873, 709, 167, 2, 24, "Print"],
+Cell[29043, 713, 167, 2, 24, "Print"],
+Cell[29213, 717, 167, 2, 24, "Print"],
+Cell[29383, 721, 167, 2, 24, "Print"],
+Cell[29553, 725, 164, 2, 24, "Print"],
+Cell[29720, 729, 167, 2, 24, "Print"],
+Cell[29890, 733, 167, 2, 24, "Print"],
+Cell[30060, 737, 169, 2, 24, "Print"],
+Cell[30232, 741, 167, 2, 24, "Print"],
+Cell[30402, 745, 167, 2, 24, "Print"],
+Cell[30572, 749, 167, 2, 24, "Print"],
+Cell[30742, 753, 166, 2, 24, "Print"],
+Cell[30911, 757, 167, 2, 24, "Print"],
+Cell[31081, 761, 167, 2, 24, "Print"],
+Cell[31251, 765, 167, 2, 24, "Print"],
+Cell[31421, 769, 167, 2, 24, "Print"],
+Cell[31591, 773, 167, 2, 24, "Print"],
+Cell[31761, 777, 167, 2, 24, "Print"],
+Cell[31931, 781, 164, 2, 24, "Print"],
+Cell[32098, 785, 166, 2, 24, "Print"],
+Cell[32267, 789, 167, 2, 24, "Print"],
+Cell[32437, 793, 167, 2, 24, "Print"],
+Cell[32607, 797, 169, 2, 24, "Print"],
+Cell[32779, 801, 167, 2, 24, "Print"],
+Cell[32949, 805, 167, 2, 24, "Print"],
+Cell[33119, 809, 166, 2, 24, "Print"],
+Cell[33288, 813, 169, 2, 24, "Print"],
+Cell[33460, 817, 167, 2, 24, "Print"],
+Cell[33630, 821, 167, 2, 24, "Print"],
+Cell[33800, 825, 167, 2, 24, "Print"],
+Cell[33970, 829, 166, 2, 24, "Print"],
+Cell[34139, 833, 167, 2, 24, "Print"],
+Cell[34309, 837, 164, 2, 24, "Print"],
+Cell[34476, 841, 167, 2, 24, "Print"],
+Cell[34646, 845, 167, 2, 24, "Print"],
+Cell[34816, 849, 167, 2, 24, "Print"],
+Cell[34986, 853, 167, 2, 24, "Print"],
+Cell[35156, 857, 169, 2, 24, "Print"],
+Cell[35328, 861, 167, 2, 24, "Print"],
+Cell[35498, 865, 153, 2, 24, "Print"],
+Cell[35654, 869, 168, 2, 24, "Print"],
+Cell[35825, 873, 165, 2, 24, "Print"],
+Cell[35993, 877, 166, 2, 24, "Print"],
+Cell[36162, 881, 167, 2, 24, "Print"],
+Cell[36332, 885, 164, 2, 24, "Print"],
+Cell[36499, 889, 165, 2, 24, "Print"]
+}, Open  ]]
+}, Open  ]],
+Cell[CellGroupData[{
+Cell[36713, 897, 583, 16, 103, "Input"],
+Cell[37299, 915, 97, 1, 24, "Print"],
+Cell[37399, 918, 3813, 128, 184, "Output"]
+}, Open  ]]
+}
+]
+*)
+
