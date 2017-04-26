@@ -1,0 +1,8 @@
+#!/bin/bash
+for d in {100..125}
+do
+    for p in {1..5}
+    do
+	bin/FIRE5p $d-$p examples/box
+    done
+done
