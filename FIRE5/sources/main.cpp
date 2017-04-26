@@ -391,7 +391,8 @@ int main(int argc, char *argv[]) {
                 }
             } else {  // it is a zero point, mapping it to zero
                 vector<t_index> vv=itr->first;
-                vv.push_back(1); //  WHY IS THAT???????????????????
+
+                vv.insert(vv.begin(),1); // the point becomes longer and so the sector function returns 1 for it; the vector is saved without changes                
 
                 point new_p(vv);
 
