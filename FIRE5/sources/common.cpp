@@ -21,6 +21,7 @@ bool common::ftool = false;
 t_compressor common::compressor=C_LZ4;
 
 uint64_t common::prime = 0; // the prime number for fast evaluations
+unsigned short common::prime_number = 0;
 bool common::change_tables_name = false;
 
 map<string,string> common::variable_replacements; // while parsing

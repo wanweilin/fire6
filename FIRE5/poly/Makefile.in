@@ -69,4 +69,3 @@ ftool.o: equation.h
 ftool.o: point.h
 ftool.o: gateToFermat.h
 
-

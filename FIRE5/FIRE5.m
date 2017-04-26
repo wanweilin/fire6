@@ -4178,10 +4178,12 @@ RationalReconstruct[aa_List, pp_List] := Module[{prod = 1, res = 0, resQ = 1, i,
     resQ
 ];
 
+RationalReconstructTables[filename_, pnum_Integer] := RationalReconstructTables[filename, Prime /@ Range[Power[2, 40] + 1, Power[2, 40] + pnum]];
+
 RationalReconstructTables[filename_, pp_List] := Module[{temp, temp2, files, tables, min, pos, primes, convs},
     temp = StringReplace[filename, ".tables" -> ""];
     temp = Table[temp, {Length[pp]}];
-    temp = Transpose[{temp, pp}];
+    temp = Transpose[{temp, Range[1,Length[pp]]}];
     files = (##[[1]] <> "-" <> ToString[##[[2]]] <> ".tables") & /@ temp;
     tables = Get /@ files;
     temp = Length[##[[2]]] & /@ tables; (*searching for longer second parts and removing*)

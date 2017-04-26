@@ -376,6 +376,7 @@ private:
     static bool save_external;
     static int print_step;
     static uint64_t prime;
+    static unsigned short prime_number;
     static bool change_tables_name;
     static map<string,string> variable_replacements;
 };

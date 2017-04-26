@@ -14,7 +14,7 @@ endif
 
 
 
-OBJ = point.o equation.o functions.o gateToFermat.o common.o parser.o
+OBJ = point.o equation.o functions.o gateToFermat.o common.o parser.o primes.o
 
 default: FIRE5 FLAME5 Ftool5
 

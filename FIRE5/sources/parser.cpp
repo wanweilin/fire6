@@ -1942,7 +1942,7 @@ int parse_config(const char* filename,set<point,indirect_more>&points,string& ou
                     common::only_masters=false;
                     if (common::change_tables_name) {
                         char buf[32];
-                        sprintf(buf,"-%llu.tables",(unsigned long long)common::prime);
+                        sprintf(buf,"-%hu.tables",common::prime_number);
                         output = ReplaceAll(output,".tables",(string)buf);
                         cout<<"Tables will be saved to "<<output<<endl;
                     }

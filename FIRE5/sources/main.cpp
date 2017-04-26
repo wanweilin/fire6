@@ -12,6 +12,7 @@
 #include <string.h>
 #include <arpa/inet.h>
 
+
 // routines to save and load temporary tables
 map<point,vector<pair<point,COEFF> > > temp;
 map<vector<t_index>,point> temp_back;
@@ -33,6 +34,8 @@ void p_get_temp(point p,vector<pair<point,COEFF> > &terms) {
 
 string common::FIRE_folder;
 string common::config_file;
+
+extern unsigned long long primes[128];
 
 //main
 int main(int argc, char *argv[]) {
@@ -78,7 +81,8 @@ int main(int argc, char *argv[]) {
     if ((argc>1)) {
         #ifdef PRIME
             if (((string)argv[1])!="-c") {
-                sscanf(argv[1],"%llu",(unsigned long long*)&common::prime);
+                sscanf(argv[1],"%hu",&common::prime_number);
+                common::prime = primes[common::prime_number];
                 common::change_tables_name = true;
             }
         #endif
