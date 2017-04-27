@@ -233,13 +233,13 @@ void apply(const vector<vector<COEFF> >& cc,const vector<point_fast>& m,point_fa
         if (new_p==point()) continue;
 
         #ifdef PRIME
-            long long res = (*citr)[0].n;
+            int128_t res = (*citr)[0].n;
             t_index* pos = v.buf;
             for (unsigned short i=0;i!=n;++i,++pos) {
-                res += ((int)(*pos) * (*citr)[i+1].n);
+                res += ((int128_t)(*pos) * (*citr)[i+1].n);
             }
-            while (res<0) res+= common::prime;
             res %= common::prime;
+            if (res<0) res+= common::prime;
             if (res) {
                 COEFF c;
                 c.n = res;
