@@ -558,7 +558,10 @@ int write_symmetries(point& p_start,const unsigned int pos,const unsigned int ne
                     local_coeffs.insert(make_pair(pp,c));
                 } else {
                     #ifdef PRIME
-                        itr->second.n = (itr->second.n + common::prime - 1) % common::prime;
+                        if (itr->second.n)
+                            itr->second.n = (itr->second.n - 1) % common::prime;
+                        else
+                            itr->second.n = (common::prime - 1);
                     #else
                         itr->second.s = itr->second.s + " -1";
                     #endif
@@ -1446,7 +1449,10 @@ void Laporta(unsigned short thread_number,unsigned short ssector_number) {
                 local_coeffs.insert(make_pair(y,c));
             } else {
                 #ifdef PRIME
-                    itr->second.n = (itr->second.n + common::prime - 1) % common::prime;
+                    if (itr->second.n)
+                        itr->second.n = (itr->second.n - 1) % common::prime;
+                    else
+                        itr->second.n = (common::prime - 1);
                 #else
                     itr->second.s = itr->second.s + " -1";
                 #endif
