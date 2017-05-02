@@ -3933,6 +3933,20 @@ void pass_back(int thread_number,const set<point,indirect_more>& cur_set,set<poi
         ++itr;
         #ifdef PRIME
             p_set<list<pair<point,COEFF>,FSBAllocator2<pair<point,COEFF> > >::const_iterator >(p,size+1,terms.begin(),itr,2*positive_index(common::ssectors[sector_number]),0);  // split won't happen in symmetries sector
+/*
+            vector<pair<point,COEFF> > back_terms;
+            p_get(p,back_terms,p.s_number());
+            auto itr1 = back_terms.begin();
+            auto itr2 = terms.begin();
+            while (itr1!=back_terms.end()) {
+                if (itr1->first != itr2->first) {
+                    cout<<"!!!!!!!!";
+                    throw 1;
+                }
+                ++itr1;++itr2;
+            }
+            // we will keep it here just in case, not to rewrite when a new type of storing spoils everything
+*/
         #else
             p_set<vector<pair<point,COEFF> >::const_iterator >(p,size+1,terms.begin(),itr,2*positive_index(common::ssectors[sector_number]),0);  // split won't happen in symmetries sector
         #endif

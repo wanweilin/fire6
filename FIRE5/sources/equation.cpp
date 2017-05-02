@@ -43,8 +43,8 @@ vector<point> p_get_monoms(const point& p,unsigned short fixed_database_sector) 
     result.reserve(len);
 
     if (common::small) {
-        unsigned char* poss = (unsigned char* ) res + 3;
-        unsigned char* posp = (unsigned char* ) res + 3 + (len>>2) + (len & 3 || 1); // the number of bytes needed to have 2 bit per point
+        unsigned char* poss = (unsigned char* ) res + 3 - 1;
+        unsigned char* posp = (unsigned char* ) res + 3 + (len>>2) + ((len & 3) && 1); // the number of bytes needed to have 2 bit per point
         unsigned short i = 8; // cycles through the internal 4-loop
         for (unsigned int j=0;j!=len;++j) {
             if (i==8) {
@@ -64,7 +64,7 @@ vector<point> p_get_monoms(const point& p,unsigned short fixed_database_sector) 
             } else if (type == 2) {
                 // virtual
                 * (unsigned short *) (pbuf + 22) = ((p.s_number() << 1)); // virtual points have 0 at the preffered bit
-                * (uint32_t *) (pbuf + MAX_IND - 5); * (uint32_t *) posp; // virtual number
+                * (uint32_t *) (pbuf + MAX_IND - 5) = * (uint32_t *) posp; // virtual number
                 * (unsigned char *) (pbuf + MAX_IND - 1) = 0; // virtual indication
                 posp += 4;
             } else { // 0 or 1
@@ -145,8 +145,8 @@ void p_get(const point& p,vector<pair<point,COEFF> >& terms,unsigned short fixed
 
     if (common::small) {
         // we have to calculate the coefficient shift
-        unsigned char* poss = (unsigned char* ) res + 3;
-        unsigned char* posp = (unsigned char* ) res + 3 + (len>>2) + (len & 3 || 1); // the number of bytes needed to have 2 bit per point
+        unsigned char* poss = (unsigned char* ) res + 3 - 1;
+        unsigned char* posp = (unsigned char* ) res + 3 + (len>>2) + ((len & 3) && 1); // the number of bytes needed to have 2 bit per point
         unsigned short i = 8; // cycles through the internal 4-loop
         for (unsigned int j=0;j!=len;++j) {
             if (i==8) {
@@ -166,8 +166,8 @@ void p_get(const point& p,vector<pair<point,COEFF> >& terms,unsigned short fixed
         pos = (char*) posp;
     } else pos = res + 3 + len*sizeof(point);
 
-    unsigned char* poss = (unsigned char* ) res + 3; // needed only in small
-    unsigned char* posp = (unsigned char* ) res + 3 + (len>>2) + (len & 3 || 1); // the number of bytes needed to have 2 bit per point
+    unsigned char* poss = (unsigned char* ) res + 3 - 1; // needed only in small
+    unsigned char* posp = (unsigned char* ) res + 3 + (len>>2) + ((len & 3) && 1); // the number of bytes needed to have 2 bit per point
     unsigned short i = 8; // cycles through the internal 4-loop
 
     for (unsigned int j=0;j!=len;++j) {
@@ -202,7 +202,7 @@ void p_get(const point& p,vector<pair<point,COEFF> >& terms,unsigned short fixed
             } else if (type == 2) {
                 // virtual
                 * (unsigned short *) (pbuf + 22) = ((p.s_number() << 1)); // virtual points have 0 at the preffered bit
-                * (uint32_t *) (pbuf + MAX_IND - 5); * (uint32_t *) posp; // virtual number
+                * (uint32_t *) (pbuf + MAX_IND - 5) = * (uint32_t *) posp; // virtual number
                 * (unsigned char *) (pbuf + MAX_IND - 1) = 0; // virtual indication
                 posp += 4;
             } else { // 0 or 1
@@ -361,8 +361,8 @@ void p_set(const point& p,unsigned int n, I termsB,I termsE,
 
     unsigned int points_size;
     if (common::small) {
-        unsigned char* poss = (unsigned char*) buf + 7;
-        unsigned char* posp = (unsigned char*) buf + 7 + (n>>2) + (n & 3 || 1); // the number of bytes needed to have 2 bit per point
+        unsigned char* poss = (unsigned char*) buf + 7 - 1;
+        unsigned char* posp = (unsigned char*) buf + 7 + (n>>2) + ((n & 3) && 1); // the number of bytes needed to have 2 bit per point
         unsigned short i = 8; // cycles through the internal 4-loop
         for (auto itr = termsB;itr!=termsE;++itr ) {
             if (i==8) {
