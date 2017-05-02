@@ -141,7 +141,7 @@ point::point(const vector<t_index>& v,virt_t virt,SECTOR ssector) {
 
 
     if (virt!=0) {
-        ww[MAX_IND-1]=0;
+        ww[MAX_IND-1]=255;
         *((virt_t *)(ww+MAX_IND-5))=(virt);
         return;
     }
@@ -153,7 +153,7 @@ point::point(const vector<t_index>& v,virt_t virt,SECTOR ssector) {
         unsigned int n=v.size();
         if (sn==1) n--;
         for (unsigned int i=0;i!=n;++i) {
-            ww[MAX_IND-i-1]=128+v[i];
+            ww[MAX_IND-i-1]=(common::small ? 8 : 128)+v[i];
         }
         //if (n!=MAX_IND) ww[MAX_IND-n-1]=255;
     } else {
@@ -169,7 +169,7 @@ point::point(const vector<t_index>& v,virt_t virt,SECTOR ssector) {
             for (unsigned int j=0;j!=size;++j) {
                 pr+=ordering_now[i*common::dimension + j]*(degrees[j]);
             }
-            ww[MAX_IND-i-1]=128+pr;
+            ww[MAX_IND-i-1]=pr;  // 128 not needed here
         }
         if (preferred.find(v) == preferred.end()) h1=h1 | ((unsigned short) 1);
 
@@ -206,7 +206,7 @@ point::point(const point_fast& pf,unsigned short n,virt_t virt,SECTOR ssector) {
 
 
     if (virt!=0) {
-        ww[MAX_IND-1]=0;
+        ww[MAX_IND-1]=255;
         *((virt_t *)(ww+MAX_IND-5))=(virt);
         return;
     }
@@ -218,7 +218,7 @@ point::point(const point_fast& pf,unsigned short n,virt_t virt,SECTOR ssector) {
         //unsigned int n=v.size();
         if (sn==1) n--;
         for (unsigned int i=0;i!=n;++i) {
-            ww[MAX_IND-i-1]=128+pf.buf[i];
+            ww[MAX_IND-i-1]=(common::small ? 8 : 128)+pf.buf[i];
         }
         //if (n!=MAX_IND) ww[MAX_IND-n-1]=255;
     } else {
@@ -233,7 +233,7 @@ point::point(const point_fast& pf,unsigned short n,virt_t virt,SECTOR ssector) {
         t_index* pos = ordering_now;
         for (unsigned int i=0;i!=size;++i) {
             unsigned char pr=0;
-            ww[MAX_IND-i-1] = 128;
+            ww[MAX_IND-i-1] = 0; // 128 not needed here
             for (unsigned int j=0;j!=size;++j) {
                 if (*pos++) ww[MAX_IND-i-1]+=(degrees.buf[j]);
             }
@@ -271,7 +271,7 @@ string point::number() const {
     ss  << h1;
 
     for (int i=0;i!=common::dimension;++i) {
-	ss << std::setfill('0') << std::setw(3) << ((int)((unsigned char *)ww)[MAX_IND-i-1]-128);
+	ss << std::setfill('0') << std::setw(3) << ((int)((unsigned char *)ww)[MAX_IND-i-1]); //128
     }
 
     return ss.str();
@@ -348,7 +348,7 @@ vector<t_index> point::get_vector() const {
     vector<t_index> result;
     if ((sn==1) || (sn==common::virtual_sector)) {
         for (int i=0;i!=common::dimension;i++) {
-            result.push_back(((char)ww[MAX_IND-i-1])+128);
+            result.push_back(((char)ww[MAX_IND-i-1])+(common::small ? 8 : 128));
         }
     } else {
         vector<vector<t_index> >& iordering=common::iorderings.find(pair<unsigned short,unsigned short>(common::global_pn,sn))->second;
@@ -358,7 +358,7 @@ vector<t_index> point::get_vector() const {
             t_index z=0;
             if (!virt()) {
                 for (int j=0;j!=l;++j) {
-                    if (iordering[i][j]==1) z+=(ww[MAX_IND-j-1]-128);else if (iordering[i][j]==-1) z-=(ww[MAX_IND-j-1]-128);
+                    if (iordering[i][j]==1) z+=(ww[MAX_IND-j-1]);else if (iordering[i][j]==-1) z-=(ww[MAX_IND-j-1]); //128
                 }
             }
             if (ssector[i]==1) z++; else z=-z;

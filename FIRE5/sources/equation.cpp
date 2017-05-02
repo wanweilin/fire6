@@ -65,7 +65,7 @@ vector<point> p_get_monoms(const point& p,unsigned short fixed_database_sector) 
                 // virtual
                 * (unsigned short *) (pbuf + 22) = ((p.s_number() << 1)); // virtual points have 0 at the preffered bit
                 * (uint32_t *) (pbuf + MAX_IND - 5) = * (uint32_t *) posp; // virtual number
-                * (unsigned char *) (pbuf + MAX_IND - 1) = 0; // virtual indication
+                * (unsigned char *) (pbuf + MAX_IND - 1) = 255; // virtual indication
                 posp += 4;
             } else { // 0 or 1
                 // points in this sector
@@ -203,7 +203,7 @@ void p_get(const point& p,vector<pair<point,COEFF> >& terms,unsigned short fixed
                 // virtual
                 * (unsigned short *) (pbuf + 22) = ((p.s_number() << 1)); // virtual points have 0 at the preffered bit
                 * (uint32_t *) (pbuf + MAX_IND - 5) = * (uint32_t *) posp; // virtual number
-                * (unsigned char *) (pbuf + MAX_IND - 1) = 0; // virtual indication
+                * (unsigned char *) (pbuf + MAX_IND - 1) = 255; // virtual indication
                 posp += 4;
             } else { // 0 or 1
                 // points in this sector
