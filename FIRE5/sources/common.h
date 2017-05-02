@@ -381,6 +381,7 @@ private:
     static bool change_tables_name_d;
     static bool change_tables_name;
     static map<string,string> variable_replacements;
+    static bool small;
 };
 
 

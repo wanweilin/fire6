@@ -58,6 +58,7 @@ bool common::send_to_parent=false;
 unsigned short common::port = 8080;
 
 bool common::remote_worker = false;
+bool common::small = false;
 
 int common::abs_min_sector=2;
 int common::abs_max_sector=3;

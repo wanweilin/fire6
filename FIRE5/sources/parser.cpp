@@ -1643,6 +1643,10 @@ int parse_config(const char* filename,set<point,indirect_more>&points,string& ou
             common::keep_all=true;
             if (sector==0) cout<<"Keeping all entries"<<endl;
         } else
+        if (str.substr(0,6)=="#small") {
+            common::small=true;
+            if (sector==0) cout<<"Using small point size in database"<<endl;
+        } else
         if (str.substr(0,7)=="#allIBP") {
             common::all_ibps=true;
             if (sector==0) cout<<"Using all IBPs"<<endl;

@@ -42,8 +42,45 @@ vector<point> p_get_monoms(const point& p,unsigned short fixed_database_sector) 
     unsigned short len=((unsigned short *)res)[0];
     result.reserve(len);
 
+    if (common::small) {
+        unsigned char* poss = (unsigned char* ) res + 3;
+        unsigned char* posp = (unsigned char* ) res + 3 + (len>>2) + (len & 3 || 1); // the number of bytes needed to have 2 bit per point
+        unsigned short i = 8; // cycles through the internal 4-loop
+        for (unsigned int j=0;j!=len;++j) {
+            if (i==8) {
+                ++poss;
+                i = 0;
+            }
+            unsigned char type = ((*poss) >> i) & 3;
+            unsigned char pbuf[24];
+            ((uint64_t*) pbuf) [0] = 0;
+            ((uint64_t*) pbuf) [1] = 0;
+            ((uint64_t*) pbuf) [2] = 0;
 
-    for (unsigned int i=0;i!=len;++i) {result.emplace_back(((point *)(res+3))[i]);}
+            if (type == 3) {
+                // point in a lower sector
+                memcpy(pbuf + (MAX_IND - common::dimension),posp,2+common::dimension);
+                posp += (2 + common::dimension);
+            } else if (type == 2) {
+                // virtual
+                * (unsigned short *) (pbuf + 22) = ((p.s_number() << 1)); // virtual points have 0 at the preffered bit
+                * (uint32_t *) (pbuf + MAX_IND - 5); * (uint32_t *) posp; // virtual number
+                * (unsigned char *) (pbuf + MAX_IND - 1) = 0; // virtual indication
+                posp += 4;
+            } else { // 0 or 1
+                // points in this sector
+                * (unsigned short *) (pbuf + 22) = ((p.s_number() << 1) ^ type); // that's the preffered bit
+                memcpy(pbuf + (MAX_IND - common::dimension),posp,common::dimension); // coordinates without h1
+                posp += common::dimension;
+            }
+            i += 2;
+            result.emplace_back(*(point*)pbuf);
+        }
+    } else {
+        for (unsigned int i=0;i!=len;++i) {result.emplace_back(((point *)(res+3))[i]);}
+    }
+
+
     kcfree(res);
     if ((len!=0) && (p!=result.back())) {
         cerr<<"get_monoms error"<<endl;
@@ -103,9 +140,37 @@ void p_get(const point& p,vector<pair<point,COEFF> >& terms,unsigned short fixed
     if (len==0) {terms.clear();kcfree(res);return;} // empty point
 
     terms.reserve(len);
-    char* pos = res + 3 + len*sizeof(point);
-    //cout<<(string) pos<<endl;
-    for (unsigned int i=0;i!=len;++i) {
+
+    char* pos;
+
+    if (common::small) {
+        // we have to calculate the coefficient shift
+        unsigned char* poss = (unsigned char* ) res + 3;
+        unsigned char* posp = (unsigned char* ) res + 3 + (len>>2) + (len & 3 || 1); // the number of bytes needed to have 2 bit per point
+        unsigned short i = 8; // cycles through the internal 4-loop
+        for (unsigned int j=0;j!=len;++j) {
+            if (i==8) {
+                ++poss;
+                i = 0;
+            }
+            unsigned char type = ((*poss) >> i) & 3;
+            if (type == 3) {
+                posp += (2 + common::dimension);
+            } else if (type == 2) {
+                posp += 4;
+            } else { // 0 or 1
+                posp += common::dimension;
+            }
+            i += 2;
+        }
+        pos = (char*) posp;
+    } else pos = res + 3 + len*sizeof(point);
+
+    unsigned char* poss = (unsigned char* ) res + 3; // needed only in small
+    unsigned char* posp = (unsigned char* ) res + 3 + (len>>2) + (len & 3 || 1); // the number of bytes needed to have 2 bit per point
+    unsigned short i = 8; // cycles through the internal 4-loop
+
+    for (unsigned int j=0;j!=len;++j) {
         COEFF c;
         #ifdef PRIME
             c.n = *(unsigned long long *)pos;
@@ -118,7 +183,37 @@ void p_get(const point& p,vector<pair<point,COEFF> >& terms,unsigned short fixed
             pos = end;
             ++pos;
         #endif
-        terms.emplace_back(make_pair(((point *)(res+3))[i],c));
+
+        if (common::small) {
+            if (i==8) {
+                ++poss;
+                i = 0;
+            }
+            unsigned char type = ((*poss) >> i) & 3;
+            unsigned char pbuf[24];
+            ((uint64_t*) pbuf) [0] = 0;
+            ((uint64_t*) pbuf) [1] = 0;
+            ((uint64_t*) pbuf) [2] = 0;
+
+            if (type == 3) {
+                // point in a lower sector
+                memcpy(pbuf + (MAX_IND - common::dimension),posp,2+common::dimension);
+                posp += (2 + common::dimension);
+            } else if (type == 2) {
+                // virtual
+                * (unsigned short *) (pbuf + 22) = ((p.s_number() << 1)); // virtual points have 0 at the preffered bit
+                * (uint32_t *) (pbuf + MAX_IND - 5); * (uint32_t *) posp; // virtual number
+                * (unsigned char *) (pbuf + MAX_IND - 1) = 0; // virtual indication
+                posp += 4;
+            } else { // 0 or 1
+                // points in this sector
+                * (unsigned short *) (pbuf + 22) = ((p.s_number() << 1) ^ type); // that's the preffered bit
+                memcpy(pbuf + (MAX_IND - common::dimension),posp,common::dimension); // coordinates without h1
+                posp += common::dimension;
+            }
+            i += 2;
+            terms.emplace_back(make_pair(*(point*)pbuf,c));
+        } else terms.emplace_back(make_pair(((point *)(res+3))[j],c));
         //cout<<"GETTING "<<c.s<<endl;
     }
 
@@ -248,19 +343,59 @@ void p_set(const point& p,unsigned int n, I termsB,I termsE,
         for (auto itr = termsB;itr!=termsE;++itr ) string_size+= (itr->second.s.size() + 1);
     #endif
 
+
     char* buf=(char *)malloc(7+n*sizeof(point)+string_size+1); // starting with 2 bytes for the size of buf itself
+    // that's the maximal buffer size; the real size will be actually smaller, but it will be allocated by kc itself
 
-    unsigned int i=0;
-    ((uint32_t*)buf)[0]=3+n*sizeof(point)+string_size+1; // bytes 1 and 2
-    ((unsigned short*)buf)[2]=n; // bytes 3 and 4
-    ((unsigned char*)buf)[6]=level; // byte 5
+    // the structure of the buffer
+    // 1) the size of the buffer after item 1, 4 bytes
+    // 2) n, 2 bytes
+    // 3) level, 1 byte
+    // 4) types of lower points, n/4 bytes in case of small, nothing otherwise
+    // 5) points, differs in case of small, 24*n otherwise
+    // 6) coeffs, 8*n in case of prime, string_size otherwise
+    // 7) the 0 symbol, just in case
 
-    for(auto itr=termsB;itr!=termsE;++itr) {((point *)(buf+7))[i]=itr->first;++i;}
+    ((unsigned short*)buf)[2]=n; // bytes 5 and 6
+    ((unsigned char*)buf)[6]=level; // byte 7
 
-    //for(vector<pair<point,COEFF> >::const_iterator itr=termsB;itr!=termsE;++itr) {cout<<itr->first<<"|";}
-    //cout<<endl;
+    unsigned int points_size;
+    if (common::small) {
+        unsigned char* poss = (unsigned char*) buf + 7;
+        unsigned char* posp = (unsigned char*) buf + 7 + (n>>2) + (n & 3 || 1); // the number of bytes needed to have 2 bit per point
+        unsigned short i = 8; // cycles through the internal 4-loop
+        for (auto itr = termsB;itr!=termsE;++itr ) {
+            if (i==8) {
+                ++poss;
+                *poss = 0;
+                i = 0;
+            }
+            if (itr->first.s_number() != p.s_number()) {
+                *poss ^= (3)<<i; // lower sector point
+                memcpy(posp, ((unsigned char *) &itr->first) + (MAX_IND - common::dimension), 2+common::dimension); // we just do not need those zeros
+                posp += (2 + common::dimension); // easy way. we need to make it more compact later
+            } else if (itr->first.virt()) {
+                *poss ^= (2)<<i; // virtual point
+                * (uint32_t *) posp = * (uint32_t *) (itr->first.ww + MAX_IND - 5); // that's where the virtual number is stored
+                posp += 4; // only storing the virtual number
+            } else {
+                // standart points in the same sector
+                *poss ^= (itr->first.h1 & 1)<<i; // the bit indicating its priority, the high bit is 0
+                memcpy(posp, ((unsigned char *) &itr->first) + (MAX_IND - common::dimension), common::dimension); // similar to lower points but we do not store h1
+                posp += common::dimension;
+            }
+            i += 2;
+        }
+        points_size = (unsigned char* )posp - ((unsigned char* ) buf + 7);
+    } else {
+        unsigned short j = 0;
+        for(auto itr=termsB;itr!=termsE;++itr) {((point *)(buf+7))[j]=itr->first;++j;}
+        points_size = n*sizeof(point);
+    }
 
-    if (n) {
+    ((uint32_t*)buf)[0]=3+points_size+string_size+1; // bytes 1-4
+
+    if (n) { // just some checks
         auto itr = termsE;
         --itr;
         if (p!=itr->first) {
@@ -272,7 +407,7 @@ void p_set(const point& p,unsigned int n, I termsB,I termsE,
         }
     }
 
-    char* pos = buf +7+(n*sizeof(point)); // preparing a string of coeffs
+    char* pos = buf + 7 + points_size; // preparing a string of coeffs
     for(auto itr=termsB;itr!=termsE;++itr) {
         #ifdef PRIME
             *(unsigned long long*)pos = itr->second.n;
