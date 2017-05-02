@@ -256,8 +256,9 @@ void apply(const vector<vector<COEFF> >& cc,const vector<point_fast>& m,point_fa
             char buf[16];
             for (unsigned short i=0;i!=n;++i,++pos) {
                 if (!(*citr)[i+1].s.empty()) {
-                    if ((*citr)[i+1].s.data()[0]!='+') cfast += "+";
+                    cfast += "+(";
                     cfast += (*citr)[i+1].s;
+                    cfast += ")*";
                     sprintf(buf,"%d",(int)(*pos));
                     cfast += "(";
                     cfast += buf;
