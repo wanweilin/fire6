@@ -857,15 +857,30 @@ unsigned int sort_ibps(point& p,const set<vector<unsigned int> > current_levels,
             for (unsigned short j=0;j!=dimension;++j) highest_fast.buf[j] = p.buf[j] + IBPdegreeFull[i].buf[j];
 
             SECTOR bit = 1<< (dimension-1);
-            for (unsigned int j=0;j<dimension;++j,bit>>=1)
-                if (sector & bit)
-                    highest_fast.buf[j] = max(highest_fast.buf[j],(char)1);
-                else
-                    highest_fast.buf[j] = min(highest_fast.buf[j],(char)0);
-
-
-            ibps.insert(make_pair(point(highest_fast,dimension),make_pair(*itr,(unsigned short)i)));
-            ++counter;
+            bool need_full = false;
+            for (unsigned int j=0;j<dimension;++j,bit>>=1) {
+                if (sector & bit) {
+                    if (highest_fast.buf[j] < (char) 1) {need_full = true; break;};
+                }
+                else {
+                    if (highest_fast.buf[j] > (char) 0) {need_full = true; break;};
+                }
+            }
+            if (need_full) {
+                equation* current = NULL;
+                apply(sscc[i],mm[i],p,sector,dimension,&current);
+                if (current!=NULL) {
+                    point& highest = current->terms[current->length-1]->p;
+                    vector<t_index> v = highest.get_vector();
+                    for (unsigned int j=0;j!=common::dimension;++j) highest_fast.buf[j] = v[j];
+                    ibps.insert(make_pair(point(highest_fast,dimension),make_pair(*itr,(unsigned short)i)));
+                    ++counter;
+                    delete current;
+                }
+            } else {
+                ibps.insert(make_pair(point(highest_fast,dimension),make_pair(*itr,(unsigned short)i)));
+                ++counter;
+            }
             //equation* pr = NULL;
             // apply will call new
         //    apply(sscc[i],mm[i],p,sector,dimension,&pr);
