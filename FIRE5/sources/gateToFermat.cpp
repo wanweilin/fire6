@@ -309,13 +309,15 @@ static pid_t initFermat(FILE **to, FILE **from, const char *pvars,int thread_num
     fflush(*to);
     readup(*from,"0",1,thread_number);
 
-    // turn off the new fast multiplication method
-    /*
-    fprintf(*to,"&_o=0\n");
+    /*Set the number of bits for each symbol power. Fermat provides 128 bits in total.
+          We choose 16 bits per symbol here, for a maximum of 128/16 = 8 symbols.
+          If the problem exceeds this, Fermat reverts to the slow method.
+          The default is 9 bits, for a maximum power of 511. This is *not* sufficient!
+          16 bits allows a maximum symbol power of 65535, which "should be" sufficient.*/
+    fprintf(*to,"&(_o=16)\n");
     fflush(*to);
     readup(*from,"0",1,thread_number);
     res=fgets(g_fbuf[thread_number],FROMFERMATBUFSIZE,*from);
-    */
 
     return childpid;
 }/*initFermat*/
