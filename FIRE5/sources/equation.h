@@ -90,6 +90,7 @@ bool Sort6(const pair<point,string>& lhs, const pair<point,string>& rhs);
 void calc_wrapper(string& s,unsigned short thread_number);// if null, not clearing
 #ifndef PRIME
 void normalize(vector<pair<point,COEFF> >&,unsigned short thread_number);
+void normalize_eq(equation* eq,unsigned short thread_number);
 #endif
 
 point point_reference(const vector<t_index>& v);

@@ -713,7 +713,117 @@ void normalize(vector<pair<point,COEFF> >& terms,unsigned short thread_number) {
     terms = mon;
 
 }
+
+
+void normalize_eq(equation* eq,unsigned short thread_number) {
+//    vector<pair<point,COEFF> > mon;
+//    mon.reserve(eq->length);
+
+    if (common::send_to_parent) {
+        char lbuf[10];
+        sprintf(lbuf,"%d\n",(int)eq->length);
+        fputs(lbuf,common::child_stream_from_child);
+        fflush(common::child_stream_from_child);
+        char buf[49];
+        buf[48]='\0';
+        int submitted=0;
+
+        MONOM** itr = eq->terms;
+        //vector<pair<point,COEFF> >::iterator itr = terms.begin();
+        while (itr != eq->terms+eq->length) {
+        //while (itr != terms.end()) {
+            // we put the point
+            (*itr)->p.safe_string(buf);
+            fputs(buf,common::child_stream_from_child);
+            // we put the coefficient
+            //cout<<itr->second.s<<endl;
+            fputs((*itr)->c.s.c_str(),common::child_stream_from_child);
+            fputs("\n",common::child_stream_from_child);
+            fflush(common::child_stream_from_child);
+            submitted++;
+            ++itr;
+        }
+
+        int new_length = 0;
+
+        while (submitted!=0) {
+
+            int buf_size = 3;
+            char* bbuf = (char*)malloc(buf_size);
+
+            read_from_stream(&bbuf, &buf_size, common::child_stream_to_child);
+
+            bbuf[strlen(bbuf)-1]='\0';
+            string ss = (bbuf+48);
+            if (ss!="0") {
+                eq->terms[new_length][0].p = point(bbuf);
+                eq->terms[new_length][0].c.s = ss;
+                ++new_length;
+            }
+            submitted--;
+            free(bbuf);
+        }
+        eq->length = new_length;
+
+    } else {
+
+        list<pair<int,pair<point,string> > > to_submit;
+
+        int submitted=0;
+
+
+        MONOM** itr = eq->terms;
+        //vector<pair<point,COEFF> >::iterator itr = terms.begin();
+        while (itr != eq->terms+eq->length) {
+            to_submit.push_back(pair<int,pair<point,string> >(thread_number,pair<point,string>((*itr)->p,(*itr)->c.s)));
+            ++itr;
+            submitted++;
+        }
+
+        pthread_mutex_lock(equation::f_submit_mutex+(thread_number%common::f_queues));
+        for (list<pair<int,pair<point,string> > >::iterator itr=to_submit.begin();itr!=to_submit.end();++itr) equation::f_jobs[(thread_number%common::f_queues)].push_back(*itr);
+        pthread_mutex_unlock(equation::f_submit_mutex+(thread_number%common::f_queues));
+
+        for (int i=0;i!=submitted;++i) sem_post(equation::f_submit_sem[(thread_number%common::f_queues)]);
+
+        to_submit.clear();
+
+
+        int new_length = 0;
+
+        while (submitted!=0) {
+            timeval start_timeA,stop_timeA;
+            gettimeofday(&start_timeA,NULL);
+            sem_wait(equation::f_receive_sem[thread_number]);
+            pthread_mutex_lock(equation::f_receive_mutex+thread_number);
+            pair<point,string> res=*(equation::f_result[thread_number].begin());
+            equation::f_result[thread_number].pop_front();
+            pthread_mutex_unlock(equation::f_receive_mutex+thread_number);
+            gettimeofday(&stop_timeA,NULL);
+            __sync_fetch_and_add_8(&common::thread_time,-1000000*(stop_timeA.tv_sec-start_timeA.tv_sec)-(stop_timeA.tv_usec-start_timeA.tv_usec));
+
+            if (res.second!="0") {
+                eq->terms[new_length][0].p = res.first;
+                eq->terms[new_length][0].c.s = res.second;
+                ++new_length;
+            }
+            submitted--;
+        }
+
+        eq->length = new_length;
+
+    }
+
+
+    //sort(mon.begin(),mon.end(),pair_point_COEFF_smaller);
+    // sorting is done outside
+
+}
+
+
 #endif
+
+
 
 // submit to fermat evaluation queue and wait for the result
 void calc_wrapper(string& ss,unsigned short thread_number) {

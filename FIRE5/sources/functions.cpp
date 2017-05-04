@@ -265,7 +265,7 @@ void apply(const vector<vector<COEFF> >& cc,const vector<point_fast>& m,point_fa
                     cfast += ") ";
                 }
             }
-            calc_wrapper(cfast,0);
+            //calc_wrapper(cfast,0);
             if (cfast!="0") {
                 COEFF c;
                 c.s = cfast;
@@ -302,7 +302,7 @@ void apply(const vector<vector<COEFF> >& cc,const vector<point_fast>& m,point_fa
                 }
             #else
                 (*eq)->terms[k]->c.s+="+("+(*eq)->terms[i+1]->c.s+")";
-                calc_wrapper((*eq)->terms[k]->c.s,0);
+                //calc_wrapper((*eq)->terms[k]->c.s,0);
                 if ((*eq)->terms[k]->c.s == "0") {
                     --k;
                     break; // out of the internal cycle. we will anyway increase i and k
@@ -311,7 +311,14 @@ void apply(const vector<vector<COEFF> >& cc,const vector<point_fast>& m,point_fa
             ++i;
         }
     }
+
+
     (*eq)->length -= ((*eq)->length-k);
+
+    #ifndef PRIME
+        normalize_eq(*eq,0);
+        sort((*eq)->terms,(*eq)->terms+length,MONOM_smaller);
+    #endif
 
     if (((*eq)->length)==0) {
         delete *eq;
