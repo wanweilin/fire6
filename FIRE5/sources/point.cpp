@@ -151,9 +151,14 @@ point::point(const vector<t_index>& v,virt_t virt,SECTOR ssector) {
     if ((sn==1) || (sn==common::virtual_sector)) {
         //we save length-1 -> we don't need MAX_IND+1
         unsigned int n=v.size();
-        if (sn==1) n--;
+        unsigned int step = 0;
+        if (sn==1) ++step;
+        // sector 1 is a dirty trick. it appears only when a longer vector is sent.
+        // this happens in case of rules and also zero integrals
+        // sector 1 means no symmetries, no orderings, and we save the vector itself
+        // but first we remove the first member that resulted in leading to sector 1
         for (unsigned int i=0;i!=n;++i) {
-            ww[MAX_IND-i-1]=(common::small ? 8 : 128)+v[i];
+            ww[MAX_IND-i-1]=(common::small ? 8 : 128)+v[i+step];
         }
         //if (n!=MAX_IND) ww[MAX_IND-n-1]=255;
     } else {
