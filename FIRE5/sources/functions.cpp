@@ -1813,24 +1813,84 @@ pair<unsigned int,unsigned int> reduce_in_level(point& Corner,const set<vector<u
     }
 
     fstream out;
+    fstream in;
+    char readbuf[128];
     bool hint_exists = false;
-
+    char buf[64];
     // we are expecting length 1 in current_levels now, keeping multiple for easy checks
     if (common::hint) {
-        char buf[64];
+
         sprintf(buf,"%s-%d-{%d,%d}.m",common::hint_path.data(),(int)ssector_number,(int)(*current_levels.begin()->begin()),(int)(current_levels.begin()->back()));
-        out.open(buf,fstream::out);
-        out<<"{"<<endl;//}
+        in.open(buf,fstream::in);
+        if (in.good()) {
+            hint_exists = true;
+            //cout<<"reading from hint"<<endl;
+            in.getline(readbuf,64);
+            //cout<<(string)readbuf<<endl;
+            if (strcmp(readbuf,"{")) {cout<<"incorrect hint"<<endl; throw 1;}//}
+        } else {
+            in.close();
+            out.open(buf,fstream::out);
+            out<<"{"<<endl;//}
+        }
         //cout<<(string)buf<<endl;
     }
 
 
     multimap<point,pair<point_fast,unsigned short> > ibps;
-    unsigned int eqs_number = sort_ibps(Corner,current_levels,ibps,IBPdegree,IBPdegreeFull,sscc,mm);
+    vector<pair<point_fast,unsigned short> > ibps_vector;
+    unsigned int eqs_number;
+
+    if (common::hint && hint_exists) {
+        // using the hint file to create lists of ibps
+        eqs_number = 0;
+        ibps_vector.reserve(std::count(std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>(), '\n'));
+        in.close();
+        in.open(buf,fstream::in);
+        in.getline(readbuf,64);
+        while (true) {
+            in.getline(readbuf,64);
+            //cout<<(string)readbuf<<endl;
+            point_fast p;
+            const char* pos = readbuf;
+            if (*pos!='{') {cout<<"Wrong line start in hint;"; throw 1;} //}
+            ++pos;
+            if (*pos!='{') {cout<<"Wrong line start in hint;"; throw 1;} //}
+            ++pos;
+            int n; int i=0;
+            while (true) {
+                int move = s2i(pos,n);
+                p.buf[i] = n;
+                pos += move; //{
+                if (*pos=='}') {++pos;break;}
+                ++pos; // passing the comma
+                ++i;
+            }
+            if (*pos!=',') {cout<<"Wrong line middle in hint;"; throw 1;}
+            ++pos;
+            int move = s2i(pos,n);
+            pos += move; //{
+            if (*pos!='}') {cout<<"Wrong line end in hint;"; throw 1;}
+            ++pos; //{
+            ibps_vector.emplace_back(make_pair(p,n));
+            ++eqs_number;
+            if (*pos=='}') break; // final closing bracket
+        }
+
+    } else {
+        // preparing ibp lists
+        eqs_number = sort_ibps(Corner,current_levels,ibps,IBPdegree,IBPdegreeFull,sscc,mm);
+        ibps_vector.reserve(ibps.size());
+        for(multimap<point,pair<point_fast,unsigned short> >::const_iterator ibps_itr = ibps.begin();ibps_itr != ibps.end();++ibps_itr) {
+            ibps_vector.emplace_back(ibps_itr->second);
+        }
+    }
+
+
     unsigned int used_number = 0;
 
     int print_counter = 0;
-    for(multimap<point,pair<point_fast,unsigned short> >::const_iterator ibps_itr = ibps.begin();ibps_itr != ibps.end();++ibps_itr) {
+    for(vector<pair<point_fast,unsigned short> >::const_iterator ibps_itr = ibps_vector.begin();ibps_itr != ibps_vector.end();++ibps_itr) {
 
         if (common::print_step!=0) {
             ++print_counter;
@@ -1839,8 +1899,8 @@ pair<unsigned int,unsigned int> reduce_in_level(point& Corner,const set<vector<u
             }
         }
 
-        unsigned short i = ibps_itr->second.second;
-        point_fast p = ibps_itr->second.first;
+        unsigned short i = ibps_itr->second;
+        point_fast p = ibps_itr->first;
         equation* current = NULL;
         // apply will call new
         apply(sscc[i],mm[i],p,sector_fast,n,&current);
@@ -1888,9 +1948,13 @@ pair<unsigned int,unsigned int> reduce_in_level(point& Corner,const set<vector<u
 
     } //equation cycle
 
-    if (common::hint && !hint_exists) {
-        out<<"}"<<endl;
-        out.close();
+    if (common::hint) {
+        if (hint_exists) {
+            in.close();
+        } else { //{
+            out<<"}"<<endl;
+            out.close();
+        }
     }
 
     return make_pair(eqs_number,used_number);
