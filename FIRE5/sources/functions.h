@@ -35,16 +35,16 @@ string mem_symbol(int power_level);
 bool add_problem(const unsigned short,const char*);
 void normalize(string&,vector<point>&,unsigned short thread_number);
 
-void apply_table(vector<pair<point,COEFF> >& terms,bool forward_mode,bool fixed_last,unsigned int* virts_number,unsigned short fixed_database_sector,unsigned short sector_level) ;
+void apply_table(vector<pair<point,COEFF> >& terms,bool forward_mode,bool fixed_last,unsigned short fixed_database_sector,unsigned short sector_level) ;
 
 set<point,indirect_more>::reverse_iterator expressed_by(set<point,indirect_more> &, const set<point> & no, unsigned short sector_number,bool* has_high);
-bool express_and_pass_back(map<point,vector<pair<point,COEFF> >,indirect_more,ALLOCATOR >& to_test,const set<point>& no, unsigned short sector,unsigned int* virts_number=NULL);
-void pass_back(int thread_number,const set<point,indirect_more> &,set<point,indirect_more>::const_reverse_iterator ritr,bool forward_mode,unsigned int* virts_number=NULL,unsigned short fixed_database_sector = 0);
+bool express_and_pass_back(map<point,vector<pair<point,COEFF> >,indirect_more,ALLOCATOR >& to_test,const set<point>& no, unsigned short sector);
+void pass_back(int thread_number,const set<point,indirect_more> &,set<point,indirect_more>::const_reverse_iterator ritr,bool forward_mode,unsigned short fixed_database_sector = 0);
 
 #ifdef PRIME
-    void split(list<pair<point,COEFF>,FSBAllocator2<pair<point,COEFF> > >&,unsigned short sector_number,unsigned int* virts_number=NULL);
+    void split(list<pair<point,COEFF>,FSBAllocator2<pair<point,COEFF> > >&,unsigned short sector_number);
 #else
-    void split(vector<pair<point,COEFF> >&,unsigned short sector_number,unsigned int* virts_number=NULL);
+    void split(vector<pair<point,COEFF> >&,unsigned short sector_number);
 #endif
 
 vector<t_index>  apply_find_highest (const vector<vector<t_index> >& m,SECTOR sector);
@@ -78,6 +78,7 @@ set<point_fast> level_points_fast(unsigned short dimension,point_fast s,const un
 unsigned int generate_ibps(point&,const set<vector<unsigned int> > current_levels,equation***,vector<point_fast >& IBPdegree,vector<vector<vector<COEFF> > >& sscc,vector<vector<point_fast > >& mm);
 
 unsigned int sort_ibps(point&,const set<vector<unsigned int> > current_levels,multimap<point,pair<point_fast,unsigned short> >& ibps,vector<point_fast >& IBPdegree,vector<point_fast >& IBPdegreeFull,vector<vector<vector<COEFF> > >& sscc,vector<vector<point_fast > >& mm);
+pair<unsigned int,unsigned int> reduce_in_level(point& Corner,const set<vector<unsigned int> > current_levels,multimap<point,pair<point_fast,unsigned short> >& ibps,vector<point_fast >& IBPdegree,vector<point_fast >& IBPdegreeFull,vector<vector<vector<COEFF> > >& sscc,vector<vector<point_fast > >& mm,set<point>& masters);
 
 void mark_master_integrals(point&,const unsigned int,const unsigned int,set<point>& masters);
 vector<vector<unsigned int> > under_levels(const unsigned int, const unsigned int);

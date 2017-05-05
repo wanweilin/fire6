@@ -486,7 +486,7 @@ map<point_fast,COEFF> calculate_product(list<vector<pair<COEFF,point_fast > > > 
 
 // writes Lee symmetries with the given complexity level to the database
 
-int write_symmetries(point& p_start,const unsigned int pos,const unsigned int neg,int sector_level,unsigned int* virts_number) {
+int write_symmetries(point& p_start,const unsigned int pos,const unsigned int neg,int sector_level) {
 
     int result = 0;
 
@@ -625,8 +625,6 @@ int write_symmetries(point& p_start,const unsigned int pos,const unsigned int ne
                     // trivial or sending higher symmetries are simply ignored
                 }
 
-
-                //split(mon,p.s_number(),virts_number);
                 p_set(p,mon,2*sector_level);
 
                 ++result;
@@ -1079,7 +1077,7 @@ void finish_sector(set<point> needed_lower_temp,set<unsigned short> set_needed_l
 }
 
 
-
+unsigned int virts_number=1;
 
 /* main worker in a sector
 * tries different methods
@@ -1155,7 +1153,7 @@ void Laporta(unsigned short thread_number,unsigned short ssector_number) {
     point Corner=point_reference(c);
     int n=ssector.size();
 
-    unsigned int virts_number=1;
+
 
     start:
 
@@ -1660,7 +1658,7 @@ void Laporta(unsigned short thread_number,unsigned short ssector_number) {
         for (set<vector<unsigned int> >::const_iterator litr=current_levels.begin();litr!=current_levels.end();++litr)  {
             vector<unsigned int> current_level=*litr;
             if ((current_level[0]==1) && (current_level[1]==1)) {
-                symmetries+=write_symmetries(Corner,current_level[0],current_level[1],sector_level,&virts_number);
+                symmetries+=write_symmetries(Corner,current_level[0],current_level[1],sector_level);
             }
         }
 
@@ -1670,72 +1668,21 @@ void Laporta(unsigned short thread_number,unsigned short ssector_number) {
 
         // finished writing symmetries --- directly to database
 
-        unsigned int eqs_number;
+        unsigned int eqs_number = 0;
+        unsigned int used_number = 0;
 
         multimap<point,pair<point_fast,unsigned short> > ibps;
 
-        unsigned int eqs_counter=0;
-        /*
-        for (auto litr = current_levels.begin();litr!=current_levels.end();++litr) {
+
+        //for (auto litr = current_levels.begin();litr!=current_levels.end();++litr) {
 
             // returns: number of equations generated, number of equations used
-            auto res = reduce_in_level(Corner,current_levels,ibps,IBPdegree,IBPdegreeFull,sscc,mm);
-            eqs_counter += res.first;
+            auto res = reduce_in_level(Corner,current_levels,ibps,IBPdegree,IBPdegreeFull,sscc,mm,masters);
+            eqs_number += res.first;
+            used_number += res.second;
 
-        }
-        */
+        //}
 
-        eqs_number = sort_ibps(Corner,current_levels,ibps,IBPdegree,IBPdegreeFull,sscc,mm);
-
-        int print_counter = 0;
-        for(multimap<point,pair<point_fast,unsigned short> >::const_iterator ibps_itr = ibps.begin();ibps_itr != ibps.end();++ibps_itr,++eqs_counter) {
-
-            if (common::print_step!=0) {
-                ++print_counter;
-                if (print_counter%common::print_step == 0) {
-                    cout<<"Thread "<<thread_number<<", sector "<<ssector_number<<": "<<print_counter<<"/"<<eqs_number<<endl;
-                }
-            }
-
-            unsigned short i = ibps_itr->second.second;
-            point_fast p = ibps_itr->second.first;
-            equation* current = NULL;
-            // apply will call new
-            apply(sscc[i],mm[i],p,sector_fast,n,&current);
-
-            if (!current) {
-                continue;
-            }
-
-            map<point,vector<pair<point,COEFF> >,indirect_more,ALLOCATOR > to_test;
-            for(unsigned int i = 0; i!= current->length; ++i) {
-                vector<pair<point,COEFF> > v;
-                to_test.emplace(current->terms[i]->p,v);
-            }
-
-            bool has_high = express_and_pass_back(to_test,masters,ssector_number,&virts_number);
-
-            if (!has_high) {
-                delete current;
-                continue;
-            }
-
-
-            vector<pair<point,COEFF> > terms;
-            terms.reserve(current->length);
-            for(unsigned int i = 0; i!= current->length; ++i) {
-                terms.push_back(make_pair(current->terms[i]->p,current->terms[i]->c));
-            }
-
-
-            apply_table(terms,true,false,&virts_number,ssector_number,sector_level); // thread_number was here, but currently we use one queue in Laporta
-
-
-            delete current;
-
-
-
-        } //equation cycle
 
         timeval stop_time;
         gettimeofday(&stop_time,NULL);
@@ -1743,6 +1690,7 @@ void Laporta(unsigned short thread_number,unsigned short ssector_number) {
         timeval_subtract(&diff_time,&stop_time,&start_time);
         cout<<"Thread "<<thread_number<<": ";
         cout<<"Equations: "<<eqs_number<<", ";
+        cout<<"used: "<<used_number<<", ";
         cout<<"reduction time: "<<(double)diff_time.tv_sec+((double)diff_time.tv_usec/1000000.0)<<endl;
         //eqs.clear();
 
@@ -1847,6 +1795,78 @@ void Laporta(unsigned short thread_number,unsigned short ssector_number) {
 }
 
 
+// masters are save to pass, they are not changed. actually it only writes to database and can change virts_number
+pair<unsigned int,unsigned int> reduce_in_level(point& Corner,const set<vector<unsigned int> > current_levels,multimap<point,pair<point_fast,unsigned short> >& ibps,vector<point_fast >& IBPdegree,vector<point_fast >& IBPdegreeFull,vector<vector<vector<COEFF> > >& sscc,vector<vector<point_fast > >& mm,set<point>& masters) {
+
+    unsigned short ssector_number = Corner.s_number();
+    unsigned short sector_level = 0;
+    unsigned short n = common::dimension;
+    vector<t_index> v = Corner.get_vector();
+    point_fast p_fast(Corner);
+    SECTOR sector_fast = p_fast.sector_fast(n);
+
+    for (vector<t_index>::iterator itr = v.begin(); itr!=v.end(); ++itr) {
+        if (*itr==1) ++sector_level;
+    }
+
+
+    unsigned int eqs_number = sort_ibps(Corner,current_levels,ibps,IBPdegree,IBPdegreeFull,sscc,mm);
+    unsigned int used_number = 0;
+
+    int print_counter = 0;
+    for(multimap<point,pair<point_fast,unsigned short> >::const_iterator ibps_itr = ibps.begin();ibps_itr != ibps.end();++ibps_itr) {
+
+        if (common::print_step!=0) {
+            ++print_counter;
+            if (print_counter%common::print_step == 0) {
+                cout<<"Sector "<<ssector_number<<": "<<print_counter<<"/"<<eqs_number<<endl;
+            }
+        }
+
+        unsigned short i = ibps_itr->second.second;
+        point_fast p = ibps_itr->second.first;
+        equation* current = NULL;
+        // apply will call new
+        apply(sscc[i],mm[i],p,sector_fast,n,&current);
+
+        if (!current) {
+            continue;
+        }
+
+        map<point,vector<pair<point,COEFF> >,indirect_more,ALLOCATOR > to_test;
+        for(unsigned int i = 0; i!= current->length; ++i) {
+            vector<pair<point,COEFF> > v;
+            to_test.emplace(current->terms[i]->p,v);
+        }
+
+        bool has_high = express_and_pass_back(to_test,masters,ssector_number);
+
+        if (!has_high) {
+            delete current;
+            continue;
+        }
+
+        ++used_number;
+
+        vector<pair<point,COEFF> > terms;
+        terms.reserve(current->length);
+        for(unsigned int i = 0; i!= current->length; ++i) {
+            terms.push_back(make_pair(current->terms[i]->p,current->terms[i]->c));
+        }
+
+
+        apply_table(terms,true,false,ssector_number,sector_level); // thread_number was here, but currently we use one queue in Laporta
+
+
+        delete current;
+
+
+
+    } //equation cycle
+
+    return make_pair(eqs_number,used_number);
+
+}
 
 
 // remove unneeded integrals after the sector is over
@@ -2037,7 +2057,7 @@ void perform_substitution(unsigned short thread_number,unsigned short ssector_nu
 
 
 
-    pass_back(0,needed,ritr,false,NULL,ssector_number);
+    pass_back(0,needed,ritr,false,ssector_number);
 
     // clearing here
     gettimeofday(&stop_timeP,NULL);
@@ -3474,7 +3494,7 @@ void Evaluate() {
 
 }
 
-bool express_and_pass_back(map<point,vector<pair<point,COEFF> >,indirect_more,ALLOCATOR >& to_test,const set<point>& no, unsigned short sector,unsigned int* virts_number) {
+bool express_and_pass_back(map<point,vector<pair<point,COEFF> >,indirect_more,ALLOCATOR >& to_test,const set<point>& no, unsigned short sector) {
 
     bool forward_mode = true;
     bool has_high = false;
@@ -3521,7 +3541,7 @@ bool express_and_pass_back(map<point,vector<pair<point,COEFF> >,indirect_more,AL
         vector<pair<point,COEFF> >& terms = itr->second;
 
         if (!terms.empty()) {
-            apply_table(terms,forward_mode,true,virts_number,sector,0);
+            apply_table(terms,forward_mode,true,sector,0);
         }
     }
 
@@ -3689,7 +3709,7 @@ void add(const vector<pair<point,COEFF> >& terms1,const vector<pair<point,COEFF>
 #endif
 
 // this is a substitution of lower table values into a given table expression
-void __attribute__ ((noinline)) apply_table(vector<pair<point,COEFF> >& terms,bool forward_mode,bool fixed_last,unsigned int* virts_number,unsigned short fixed_database_sector,unsigned short sector_level) {
+void __attribute__ ((noinline)) apply_table(vector<pair<point,COEFF> >& terms,bool forward_mode,bool fixed_last,unsigned short fixed_database_sector,unsigned short sector_level) {
 
 
     bool changed=false;
@@ -3742,7 +3762,7 @@ void __attribute__ ((noinline)) apply_table(vector<pair<point,COEFF> >& terms,bo
 
         if (forward_mode) {
             if ((result.back().first.s_number()==fixed_database_sector) && (!(result.back().first.virt()))) {
-                split(result,fixed_database_sector,virts_number);      // split should work with a list
+                split(result,fixed_database_sector);      // split should work with a list
             }
         } else {
             p_set(after,result,2*sector_level,fixed_database_sector);
@@ -3828,7 +3848,7 @@ void __attribute__ ((noinline)) apply_table(vector<pair<point,COEFF> >& terms,bo
 
         if (forward_mode) {
             if ((rterms.back().first.s_number()==fixed_database_sector) && (!(rterms.back().first.virt()))) {
-                split(rterms,fixed_database_sector,virts_number); // classical split with vectors
+                split(rterms,fixed_database_sector); // classical split with vectors
             }
         } else {
             p_set(after,rterms,2*sector_level,fixed_database_sector);
@@ -3844,7 +3864,7 @@ void __attribute__ ((noinline)) apply_table(vector<pair<point,COEFF> >& terms,bo
 /* this is a backward reduction stage, either for a single integral, or after the whole reduction
 * only substitutions are made but they have to be done from lowest integrals upwards
 */
-void pass_back(int thread_number,const set<point,indirect_more>& cur_set,set<point,indirect_more>::const_reverse_iterator ritr, bool forward_mode,unsigned int* virts_number,unsigned short fixed_database_sector) {
+void pass_back(int thread_number,const set<point,indirect_more>& cur_set,set<point,indirect_more>::const_reverse_iterator ritr, bool forward_mode,unsigned short fixed_database_sector) {
 
     for (set<point,indirect_more>::reverse_iterator itr=ritr;itr!=cur_set.rend();++itr) {
         point p=*itr;
@@ -3854,7 +3874,7 @@ void pass_back(int thread_number,const set<point,indirect_more>& cur_set,set<poi
         p_get(p,terms,fixed_database_sector);
 
         if (!terms.empty()) {
-            apply_table(terms,forward_mode,true,virts_number,fixed_database_sector,0);
+            apply_table(terms,forward_mode,true,fixed_database_sector,0);
         }
     }
 
@@ -3868,9 +3888,9 @@ void pass_back(int thread_number,const set<point,indirect_more>& cur_set,set<poi
 * the tail in the original expression is replaced by this new integral
 */
 #ifdef PRIME
-    void split(list<pair<point,COEFF>,FSBAllocator2<pair<point,COEFF> > >& terms,unsigned short sector_number,unsigned int* virts_number)
+    void split(list<pair<point,COEFF>,FSBAllocator2<pair<point,COEFF> > >& terms,unsigned short sector_number)
 #else
-    void split(vector<pair<point,COEFF> >& terms,unsigned short sector_number,unsigned int* virts_number)
+    void split(vector<pair<point,COEFF> >& terms,unsigned short sector_number)
 #endif
     {
 
@@ -3890,8 +3910,8 @@ void pass_back(int thread_number,const set<point,indirect_more>& cur_set,set<poi
 
         // starting the split
 
-        point p(common::ssectors[sector_number],(*virts_number)+1); // virtual
-        (*virts_number)++;
+        point p(common::ssectors[sector_number],(virts_number)+1); // virtual
+        (virts_number)++;
 
         pair<point,COEFF> save = *itr;
         // the pair at itr position is saved, then used to temporarily store the pair with the new virtual definition
