@@ -1671,17 +1671,20 @@ void Laporta(unsigned short thread_number,unsigned short ssector_number) {
         unsigned int eqs_number = 0;
         unsigned int used_number = 0;
 
-        multimap<point,pair<point_fast,unsigned short> > ibps;
+        //multimap<point,pair<point_fast,unsigned short> > ibps;
 
 
-        //for (auto litr = current_levels.begin();litr!=current_levels.end();++litr) {
+        for (auto litr = current_levels.begin();litr!=current_levels.end();++litr) {
+
+            set<vector<unsigned int> > current_levels_single;
+            current_levels_single.insert(*litr);
 
             // returns: number of equations generated, number of equations used
-            auto res = reduce_in_level(Corner,current_levels,ibps,IBPdegree,IBPdegreeFull,sscc,mm,masters);
+            auto res = reduce_in_level(Corner,current_levels_single,IBPdegree,IBPdegreeFull,sscc,mm,masters);
             eqs_number += res.first;
             used_number += res.second;
 
-        //}
+        }
 
 
         timeval stop_time;
@@ -1796,7 +1799,7 @@ void Laporta(unsigned short thread_number,unsigned short ssector_number) {
 
 
 // masters are save to pass, they are not changed. actually it only writes to database and can change virts_number
-pair<unsigned int,unsigned int> reduce_in_level(point& Corner,const set<vector<unsigned int> > current_levels,multimap<point,pair<point_fast,unsigned short> >& ibps,vector<point_fast >& IBPdegree,vector<point_fast >& IBPdegreeFull,vector<vector<vector<COEFF> > >& sscc,vector<vector<point_fast > >& mm,set<point>& masters) {
+pair<unsigned int,unsigned int> reduce_in_level(point& Corner,const set<vector<unsigned int> > current_levels,vector<point_fast >& IBPdegree,vector<point_fast >& IBPdegreeFull,vector<vector<vector<COEFF> > >& sscc,vector<vector<point_fast > >& mm,set<point>& masters) {
 
     unsigned short ssector_number = Corner.s_number();
     unsigned short sector_level = 0;
@@ -1810,6 +1813,7 @@ pair<unsigned int,unsigned int> reduce_in_level(point& Corner,const set<vector<u
     }
 
 
+    multimap<point,pair<point_fast,unsigned short> > ibps;
     unsigned int eqs_number = sort_ibps(Corner,current_levels,ibps,IBPdegree,IBPdegreeFull,sscc,mm);
     unsigned int used_number = 0;
 

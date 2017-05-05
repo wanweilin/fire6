@@ -78,7 +78,7 @@ set<point_fast> level_points_fast(unsigned short dimension,point_fast s,const un
 unsigned int generate_ibps(point&,const set<vector<unsigned int> > current_levels,equation***,vector<point_fast >& IBPdegree,vector<vector<vector<COEFF> > >& sscc,vector<vector<point_fast > >& mm);
 
 unsigned int sort_ibps(point&,const set<vector<unsigned int> > current_levels,multimap<point,pair<point_fast,unsigned short> >& ibps,vector<point_fast >& IBPdegree,vector<point_fast >& IBPdegreeFull,vector<vector<vector<COEFF> > >& sscc,vector<vector<point_fast > >& mm);
-pair<unsigned int,unsigned int> reduce_in_level(point& Corner,const set<vector<unsigned int> > current_levels,multimap<point,pair<point_fast,unsigned short> >& ibps,vector<point_fast >& IBPdegree,vector<point_fast >& IBPdegreeFull,vector<vector<vector<COEFF> > >& sscc,vector<vector<point_fast > >& mm,set<point>& masters);
+pair<unsigned int,unsigned int> reduce_in_level(point& Corner,const set<vector<unsigned int> > current_levels,vector<point_fast >& IBPdegree,vector<point_fast >& IBPdegreeFull,vector<vector<vector<COEFF> > >& sscc,vector<vector<point_fast > >& mm,set<point>& masters);
 
 void mark_master_integrals(point&,const unsigned int,const unsigned int,set<point>& masters);
 vector<vector<unsigned int> > under_levels(const unsigned int, const unsigned int);
