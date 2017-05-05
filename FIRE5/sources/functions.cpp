@@ -1812,6 +1812,18 @@ pair<unsigned int,unsigned int> reduce_in_level(point& Corner,const set<vector<u
         if (*itr==1) ++sector_level;
     }
 
+    fstream out;
+    bool hint_exists = false;
+
+    // we are expecting length 1 in current_levels now, keeping multiple for easy checks
+    if (common::hint) {
+        char buf[64];
+        sprintf(buf,"%s-%d-{%d,%d}.m",common::hint_path.data(),(int)ssector_number,(int)(*current_levels.begin()->begin()),(int)(current_levels.begin()->back()));
+        out.open(buf,fstream::out);
+        out<<"{"<<endl;//}
+        //cout<<(string)buf<<endl;
+    }
+
 
     multimap<point,pair<point_fast,unsigned short> > ibps;
     unsigned int eqs_number = sort_ibps(Corner,current_levels,ibps,IBPdegree,IBPdegreeFull,sscc,mm);
@@ -1850,6 +1862,14 @@ pair<unsigned int,unsigned int> reduce_in_level(point& Corner,const set<vector<u
             continue;
         }
 
+        if (common::hint && !hint_exists) {
+            if (used_number) out<<","<<endl;
+            out<<"{{";
+            for (unsigned j=0;j!=common::dimension-1;++j) {
+                out<<(int)p.buf[j]<<",";
+            }
+            out<<(int)p.buf[common::dimension-1]<<"}"<<","<<i<<"}";
+        }
         ++used_number;
 
         vector<pair<point,COEFF> > terms;
@@ -1867,6 +1887,11 @@ pair<unsigned int,unsigned int> reduce_in_level(point& Corner,const set<vector<u
 
 
     } //equation cycle
+
+    if (common::hint && !hint_exists) {
+        out<<"}"<<endl;
+        out.close();
+    }
 
     return make_pair(eqs_number,used_number);
 

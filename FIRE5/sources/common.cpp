@@ -18,6 +18,9 @@ t_index** common::orderings_fast;
 bool common::reverse = false;
 bool common::ftool = false;
 
+bool common::hint;
+string common::hint_path;
+
 t_compressor common::compressor=C_LZ4;
 
 uint64_t common::prime = 0; // the prime number for fast evaluations

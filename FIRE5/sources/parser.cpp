@@ -1913,6 +1913,14 @@ int parse_config(const char* filename,set<point,indirect_more>&points,string& ou
                     }
                 }
             }
+            if (str.substr(0,5)=="#hint") {
+                int pos=6;
+                while(str[pos]==' ') pos++;
+                common::hint = true;                
+                common::hint_path = str.substr(pos);
+                common::hint_path.erase(common::hint_path.find('\n'));
+                common::hint_path = folder + common::hint_path;
+            }
             if (str.substr(0,6)=="#rules") {
                 if ((sector!=0) || (!common::remote_worker)) {
                     // we need to load prefered from rules anyway
