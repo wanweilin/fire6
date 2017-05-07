@@ -1543,6 +1543,13 @@ void Laporta(unsigned short thread_number,unsigned short ssector_number) {
 
     // ok, back to Laporta
 
+    cout<<"Thread "<<thread_number<<" requested: ";
+    for (set<vector<unsigned int> >::const_iterator litr=input_levels.begin();litr!=input_levels.end();++litr) {
+        vector<unsigned int> current_level=*litr;
+        cout<<"("<<current_level[0]<<","<<current_level[1]<<") ";
+    }
+    cout<<endl;
+
 
     set<vector<unsigned int>,level_smaller> levels;
     for (set<vector<unsigned int> >::iterator itr=input_levels.begin();itr!=input_levels.end();++itr) {
