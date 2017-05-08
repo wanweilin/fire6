@@ -42,6 +42,7 @@ char common::username[128];
 int common::virtual_sector=0;
 string common::path;
 string common::cpath;
+bool common::cpath_on_substitutions=false;
 int common::buckets[MAX_SECTORS+1];
 int64_t common::buckets_full[MAX_SECTORS+1];
 int64_t common::entries[MAX_SECTORS+1] ={0};

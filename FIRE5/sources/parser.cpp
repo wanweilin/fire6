@@ -1587,6 +1587,10 @@ int parse_config(const char* filename,set<point,indirect_more>&points,string& ou
         } else
         if (str.substr(0,8)=="#storage") {
             int pos=8;
+            if (str[pos]=='!') {
+                common::cpath_on_substitutions = true;
+                ++pos;
+            }
             while(str[pos]==' ') pos++;
             cdatabase=str.substr(pos);
             cdatabase.erase(cdatabase.find('\n'));

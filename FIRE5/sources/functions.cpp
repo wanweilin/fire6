@@ -2225,7 +2225,7 @@ void perform_substitution(unsigned short thread_number,unsigned short ssector_nu
     close_database(common::points+ssector_number,ssector_number);
 
     if (common::cpath!="") {
-        //copy_database(ssector_number,false);
+        if (common::cpath_on_substitutions) copy_database(ssector_number,false);
     }
 
     gettimeofday(&stop_timeP,NULL);
@@ -3462,7 +3462,9 @@ void Evaluate() {
                     }
 
                     close_database(common::points+test_sector,test_sector);
-                    //if (common::cpath!="") copy_database(test_sector,false);
+                    if (common::cpath!="") {
+                        if (common::cpath_on_substitutions) copy_database(test_sector,false);
+                    }
                 }// for (sector_set_this_level_itr=sector_set_this_level.begin();sector_set_this_level_itr!=sector_set_this_level.end();++sector_set_this_level)
 
 

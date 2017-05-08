@@ -308,6 +308,8 @@ private:
     // for copies of databases
     static string cpath;
 
+    static bool cpath_on_substitutions;
+
     // use all ibps
     static bool all_ibps;
 
