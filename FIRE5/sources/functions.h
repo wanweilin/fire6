@@ -81,7 +81,6 @@ unsigned int sort_ibps(point&,const set<vector<unsigned int> > current_levels,mu
 
 struct reduce_in_level_params {
     point Corner;
-    set<vector<unsigned int> > current_levels;
     vector<point_fast > IBPdegree;
     vector<point_fast > IBPdegreeFull;
     vector<vector<vector<COEFF> > > sscc;

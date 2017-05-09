@@ -86,6 +86,7 @@ int common::msiz=26;
 
 unsigned short common::global_pn=0;
 int common::threads_number=0;
+int common::lthreads_number=1;
 int common::sthreads_number=0;
 int common::f_number=0;
 int common::f_queues=1;
