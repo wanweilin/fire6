@@ -1850,6 +1850,23 @@ void Laporta(unsigned short thread_number,unsigned short ssector_number) {
     }
 
 
+    // we can stop the level queues here
+    level_stop = true;
+
+    for (int i=0;i!=common::lthreads_number;++i) {
+        sem_post(level_sem); // signal level threads to get them out of waiting
+    }
+
+    for (int i=0;i!=common::lthreads_number;++i) {
+        pthread_join(level_worker[i], NULL); // join all the level threads
+        // we do not use the retval
+    }
+
+    level_stop = false;
+
+    sem_unlink(level_sem_name);
+    sem_unlink(level_done_sem_name);
+
     goto start;
 
 
