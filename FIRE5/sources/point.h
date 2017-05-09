@@ -60,7 +60,7 @@ class point{
     unsigned short s_number() const {return (h1>>1);}
 
     // whether the point is virtual
-    bool virt() const {return (ww[MAX_IND-1]==255);}
+    bool virt() const {return (ww[MAX_IND-1]==0);}
 
     // the level of the point
     int level();

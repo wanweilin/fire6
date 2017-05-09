@@ -141,7 +141,7 @@ point::point(const vector<t_index>& v,virt_t virt,SECTOR ssector) {
 
 
     if (virt!=0) {
-        ww[MAX_IND-1]=255;
+        ww[MAX_IND-1]=0;
         *((virt_t *)(ww+MAX_IND-5))=(virt);
         return;
     }
@@ -170,11 +170,11 @@ point::point(const vector<t_index>& v,virt_t virt,SECTOR ssector) {
 //        vector<t_index> d=degree(v);
         //unsigned int n=ordering_now.size();
         for (unsigned int i=0;i!=size;++i) {
-            unsigned char pr=0;
+            unsigned char pr=1;  // it should be at least 1 to be higher than virtual
             for (unsigned int j=0;j!=size;++j) {
                 pr+=ordering_now[i*common::dimension + j]*(degrees[j]);
             }
-            ww[MAX_IND-i-1]=pr;  // 128 not needed here
+            ww[MAX_IND-i-1]=pr;
         }
         if (preferred.find(v) == preferred.end()) h1=h1 | ((unsigned short) 1);
 
@@ -211,7 +211,7 @@ point::point(const point_fast& pf,unsigned short n,virt_t virt,SECTOR ssector) {
 
 
     if (virt!=0) {
-        ww[MAX_IND-1]=255;
+        ww[MAX_IND-1]=0;    // it should be 0 since virt should be smaller than other. for other we will add at least 1
         *((virt_t *)(ww+MAX_IND-5))=(virt);
         return;
     }
@@ -238,7 +238,7 @@ point::point(const point_fast& pf,unsigned short n,virt_t virt,SECTOR ssector) {
         t_index* pos = ordering_now;
         for (unsigned int i=0;i!=size;++i) {
             unsigned char pr=0;
-            ww[MAX_IND-i-1] = 0; // 128 not needed here
+            ww[MAX_IND-i-1] = 1; // to be higher than virtual anyway even for preffered
             for (unsigned int j=0;j!=size;++j) {
                 if (*pos++) ww[MAX_IND-i-1]+=(degrees.buf[j]);
             }
@@ -276,7 +276,7 @@ string point::number() const {
     ss  << h1;
 
     for (int i=0;i!=common::dimension;++i) {
-	ss << std::setfill('0') << std::setw(3) << ((int)((unsigned char *)ww)[MAX_IND-i-1]); //128
+	ss << std::setfill('0') << std::setw(3) << ((int)((unsigned char *)ww)[MAX_IND-i-1]-1); //128
     }
 
     return ss.str();
@@ -363,7 +363,7 @@ vector<t_index> point::get_vector() const {
             t_index z=0;
             if (!virt()) {
                 for (int j=0;j!=l;++j) {
-                    if (iordering[i][j]==1) z+=(ww[MAX_IND-j-1]);else if (iordering[i][j]==-1) z-=(ww[MAX_IND-j-1]); //128
+                    if (iordering[i][j]==1) z+=(ww[MAX_IND-j-1]-1);else if (iordering[i][j]==-1) z-=(ww[MAX_IND-j-1]-1); //128
                 }
             }
             if (ssector[i]==1) z++; else z=-z;
