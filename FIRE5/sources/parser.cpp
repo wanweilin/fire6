@@ -1501,6 +1501,12 @@ int parse_config(const char* filename,set<point,indirect_more>&points,string& ou
             str=str.substr(pos);
             s2i(str.data(),common::sthreads_number);
         } else
+        if (str.substr(0,9)=="#lthreads") {
+            int pos=9;
+            while(str[pos]==' ') pos++;
+            str=str.substr(pos);
+            s2i(str.data(),common::lthreads_number);
+        } else
         if (str.substr(0,5)=="#port") {
             int pos=9;
             while(str[pos]==' ') pos++;
