@@ -1078,6 +1078,8 @@ void finish_sector(set<point> needed_lower_temp,set<unsigned short> set_needed_l
 
 
 unsigned int virts_number=1;
+uint64_t eqs_number_global = 0;
+uint64_t used_number_global = 0;
 
 /* main worker in a sector
 * tries different methods
@@ -1675,8 +1677,8 @@ void Laporta(unsigned short thread_number,unsigned short ssector_number) {
 
         // finished writing symmetries --- directly to database
 
-        unsigned int eqs_number = 0;
-        unsigned int used_number = 0;
+        eqs_number_global = 0;
+        used_number_global = 0;
 
         //multimap<point,pair<point_fast,unsigned short> > ibps;
 
@@ -1687,10 +1689,16 @@ void Laporta(unsigned short thread_number,unsigned short ssector_number) {
             current_levels_single.insert(*litr);
 
             // returns: number of equations generated, number of equations used
-            auto res = reduce_in_level(Corner,current_levels_single,IBPdegree,IBPdegreeFull,sscc,mm,masters);
-            eqs_number += res.first;
-            used_number += res.second;
+            reduce_in_level_params par;
+            par.Corner = Corner;
+            par.current_levels = current_levels_single;
+            par.IBPdegree = IBPdegree;
+            par.IBPdegreeFull = IBPdegreeFull;
+            par.sscc = sscc;
+            par.mm = mm;
+            par.masters = masters;
 
+            reduce_in_level(&par);
         }
 
 
@@ -1699,8 +1707,8 @@ void Laporta(unsigned short thread_number,unsigned short ssector_number) {
         timeval diff_time;
         timeval_subtract(&diff_time,&stop_time,&start_time);
         cout<<"Thread "<<thread_number<<": ";
-        cout<<"Equations: "<<eqs_number<<", ";
-        cout<<"used: "<<used_number<<", ";
+        cout<<"Equations: "<<eqs_number_global<<", ";
+        cout<<"used: "<<used_number_global<<", ";
         cout<<"reduction time: "<<(double)diff_time.tv_sec+((double)diff_time.tv_usec/1000000.0)<<endl;
         //eqs.clear();
 
@@ -1806,7 +1814,16 @@ void Laporta(unsigned short thread_number,unsigned short ssector_number) {
 
 
 // masters are save to pass, they are not changed. actually it only writes to database and can change virts_number
-pair<unsigned int,unsigned int> reduce_in_level(point& Corner,const set<vector<unsigned int> > current_levels,vector<point_fast >& IBPdegree,vector<point_fast >& IBPdegreeFull,vector<vector<vector<COEFF> > >& sscc,vector<vector<point_fast > >& mm,set<point>& masters) {
+void* reduce_in_level(void* par) {
+
+    reduce_in_level_params* params = (reduce_in_level_params*)par;
+    point& Corner = params->Corner;
+    const set<vector<unsigned int> > &current_levels = params->current_levels;
+    vector<point_fast >& IBPdegree = params->IBPdegree;
+    vector<point_fast >& IBPdegreeFull = params->IBPdegreeFull;
+    vector<vector<vector<COEFF> > >& sscc = params->sscc;
+    vector<vector<point_fast > >& mm = params->mm;
+    set<point>& masters = params->masters;
 
     unsigned short ssector_number = Corner.s_number();
     unsigned short sector_level = 0;
@@ -1964,7 +1981,10 @@ pair<unsigned int,unsigned int> reduce_in_level(point& Corner,const set<vector<u
         }
     }
 
-    return make_pair(eqs_number,used_number);
+    __sync_fetch_and_add_8(&eqs_number_global,eqs_number);
+    __sync_fetch_and_add_8(&used_number_global,used_number);
+
+    return NULL;
 
 }
 
