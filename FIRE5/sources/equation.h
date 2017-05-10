@@ -10,6 +10,8 @@
 #include <semaphore.h>
 
 #include "FSBAllocator.hh"
+#define ALLOCATOR1 FSBAllocator2<pair<point,vector<pair<const point,COEFF> > > >
+#define ALLOCATOR2 FSBAllocator2<pair<point,COEFF> >
 
 /*
  * equations are temporary equations not stored in final tables
@@ -78,7 +80,7 @@ bool pair_point_COEFF_smaller(const pair<point,COEFF>& lhs, const pair<point,COE
 bool p_is_empty(const point&,unsigned short fixed_database_sector = 0);
 void p_get(const point&,vector<pair<point,COEFF> >& terms,unsigned short fixed_database_sector = 0);
 void p_set(const point&,const vector<pair<point,COEFF> >& terms,unsigned char level,unsigned short fixed_database_sector = 0);
-void p_set(const point&,const list<pair<point,COEFF>,FSBAllocator2<pair<point,COEFF> > >& terms,unsigned char level,unsigned short fixed_database_sector = 0);
+void p_set(const point&,const list<pair<point,COEFF>,ALLOCATOR2 >& terms,unsigned char level,unsigned short fixed_database_sector = 0);
 template<class I>
 void p_set(const point&,unsigned int n,I termsB,I termsE,
             unsigned char level,unsigned short fixed_database_sector);

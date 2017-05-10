@@ -9,7 +9,7 @@
 #include "equation.h"
 #include "FSBAllocator.hh"
 
-#define ALLOCATOR FSBAllocator2<pair<point,vector<pair<const point,COEFF> > > >
+
 
 //compare point pointers by their values
 struct indirect_less
@@ -38,11 +38,11 @@ void normalize(string&,vector<point>&,unsigned short thread_number);
 void apply_table(vector<pair<point,COEFF> >& terms,bool forward_mode,bool fixed_last,unsigned short fixed_database_sector,unsigned short sector_level) ;
 
 set<point,indirect_more>::reverse_iterator expressed_by(set<point,indirect_more> &, const set<point> & no, unsigned short sector_number,bool* has_high);
-bool express_and_pass_back(map<point,vector<pair<point,COEFF> >,indirect_more,ALLOCATOR >& to_test,const set<point>& no, unsigned short sector);
+bool express_and_pass_back(map<point,vector<pair<point,COEFF> >,indirect_more,ALLOCATOR1 >& to_test,const set<point>& no, unsigned short sector);
 void pass_back(int thread_number,const set<point,indirect_more> &,set<point,indirect_more>::const_reverse_iterator ritr,bool forward_mode,unsigned short fixed_database_sector = 0);
 
 #ifdef PRIME
-    void split(list<pair<point,COEFF>,FSBAllocator2<pair<point,COEFF> > >&,unsigned short sector_number);
+    void split(list<pair<point,COEFF>,ALLOCATOR2 >&,unsigned short sector_number);
 #else
     void split(vector<pair<point,COEFF> >&,unsigned short sector_number);
 #endif

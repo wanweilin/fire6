@@ -2009,7 +2009,7 @@ void* reduce_in_level(void* par) {
                 continue;
             }
 
-            map<point,vector<pair<point,COEFF> >,indirect_more,ALLOCATOR > to_test;
+            map<point,vector<pair<point,COEFF> >,indirect_more,ALLOCATOR1 > to_test;
             for(unsigned int i = 0; i!= current->length; ++i) {
                 vector<pair<point,COEFF> > v;
                 to_test.emplace(current->terms[i]->p,v);
@@ -3695,19 +3695,19 @@ void Evaluate() {
 
 }
 
-bool express_and_pass_back(map<point,vector<pair<point,COEFF> >,indirect_more,ALLOCATOR >& to_test,const set<point>& no, unsigned short sector) {
+bool express_and_pass_back(map<point,vector<pair<point,COEFF> >,indirect_more,ALLOCATOR1 >& to_test,const set<point>& no, unsigned short sector) {
 
     bool forward_mode = true;
     bool has_high = false;
 
-    map<point,vector<pair<point,COEFF> >,indirect_more,ALLOCATOR >::reverse_iterator ritr = to_test.rbegin();
+    map<point,vector<pair<point,COEFF> >,indirect_more,ALLOCATOR1 >::reverse_iterator ritr = to_test.rbegin();
 
-    for(map<point,vector<pair<point,COEFF> >,indirect_more,ALLOCATOR >::iterator itr=to_test.begin();itr!=to_test.end();itr) {
+    for(map<point,vector<pair<point,COEFF> >,indirect_more,ALLOCATOR1 >::iterator itr=to_test.begin();itr!=to_test.end();itr) {
 
         const point &p=itr->first;
 
         if ((p.s_number()!=sector) || (p.virt() && forward_mode)) {
-            ritr = map<point,vector<pair<point,COEFF> >,indirect_more,ALLOCATOR >::reverse_iterator(itr);
+            ritr = map<point,vector<pair<point,COEFF> >,indirect_more,ALLOCATOR1 >::reverse_iterator(itr);
             break;
         }
 
@@ -3737,7 +3737,7 @@ bool express_and_pass_back(map<point,vector<pair<point,COEFF> >,indirect_more,AL
     if (!has_high) return false;
     //pass_back
 
-    for (map<point,vector<pair<point,COEFF> >,indirect_more,ALLOCATOR >::reverse_iterator itr=ritr;itr!=to_test.rend();++itr) {
+    for (map<point,vector<pair<point,COEFF> >,indirect_more,ALLOCATOR1 >::reverse_iterator itr=ritr;itr!=to_test.rend();++itr) {
 
         vector<pair<point,COEFF> >& terms = itr->second;
 
@@ -3794,14 +3794,14 @@ set<point,indirect_more>::reverse_iterator expressed_by(set<point,indirect_more>
 
 #ifdef PRIME
 //adding a vector to list
-void add_to(list<pair<point,COEFF>,FSBAllocator2<pair<point,COEFF> > >& terms1,const vector<pair<point,COEFF> >& terms2,const COEFF& coeff,bool skip_last) {
+void add_to(list<pair<point,COEFF>,ALLOCATOR2 >& terms1,const vector<pair<point,COEFF> >& terms2,const COEFF& coeff,bool skip_last) {
     vector<pair<point,COEFF> >::const_iterator eq2end=terms2.end();
 
     if (skip_last) {
         eq2end--;
         //terms1.pop_back();  we do not need it!
     }
-    list<pair<point,COEFF>,FSBAllocator2<pair<point,COEFF> > >::iterator itr1;
+    list<pair<point,COEFF>,ALLOCATOR2 >::iterator itr1;
     vector<pair<point,COEFF> >::const_iterator itr2;
     itr1=terms1.begin();
     itr2=terms2.begin();
@@ -3919,7 +3919,7 @@ void __attribute__ ((noinline)) apply_table(vector<pair<point,COEFF> >& terms,bo
 
 
     #ifdef PRIME
-        list<pair<point,COEFF>, FSBAllocator2<pair<point,COEFF> > > result;
+        list<pair<point,COEFF>, ALLOCATOR2 > result;
         for (vector<pair<point,COEFF> >::iterator itr=terms.begin();itr!=end;++itr) {
             point& p=itr->first;
             if (((forward_mode) && ((p.s_number()<fixed_database_sector) || p.virt())) || (p.s_number()==1)) {
@@ -4089,7 +4089,7 @@ void pass_back(int thread_number,const set<point,indirect_more>& cur_set,set<poi
 * the tail in the original expression is replaced by this new integral
 */
 #ifdef PRIME
-    void split(list<pair<point,COEFF>,FSBAllocator2<pair<point,COEFF> > >& terms,unsigned short sector_number)
+    void split(list<pair<point,COEFF>,ALLOCATOR2 >& terms,unsigned short sector_number)
 #else
     void split(vector<pair<point,COEFF> >& terms,unsigned short sector_number)
 #endif
@@ -4128,7 +4128,7 @@ void pass_back(int thread_number,const set<point,indirect_more>& cur_set,set<poi
         *itr = make_pair(p,c);
         ++itr;
         #ifdef PRIME
-            p_set<list<pair<point,COEFF>,FSBAllocator2<pair<point,COEFF> > >::const_iterator >(p,size+1,terms.begin(),itr,2*positive_index(common::ssectors[sector_number]),0);  // split won't happen in symmetries sector
+            p_set<list<pair<point,COEFF>,ALLOCATOR2 >::const_iterator >(p,size+1,terms.begin(),itr,2*positive_index(common::ssectors[sector_number]),0);  // split won't happen in symmetries sector
 /*
             vector<pair<point,COEFF> > back_terms;
             p_get(p,back_terms,p.s_number());
@@ -4158,7 +4158,7 @@ void pass_back(int thread_number,const set<point,indirect_more>& cur_set,set<poi
         *itr = make_pair(p,c);
 
         #ifdef PRIME
-            p_set<list<pair<point,COEFF>,FSBAllocator2<pair<point,COEFF> > >::const_iterator >(terms.back().first,terms.size()-size+1,itr,terms.end(),2*positive_index(common::ssectors[sector_number]),0);  // split won't happen in symmetries sector
+            p_set<list<pair<point,COEFF>,ALLOCATOR2 >::const_iterator >(terms.back().first,terms.size()-size+1,itr,terms.end(),2*positive_index(common::ssectors[sector_number]),0);  // split won't happen in symmetries sector
         #else
             p_set<vector<pair<point,COEFF> >::const_iterator >(terms.back().first,terms.size()-size+1,itr,terms.end(),2*positive_index(common::ssectors[sector_number]),0);  // split won't happen in symmetries sector
         #endif

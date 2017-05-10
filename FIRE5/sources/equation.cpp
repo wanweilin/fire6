@@ -339,7 +339,7 @@ void p_set(const point& p,const vector<pair<point,COEFF> >& terms,unsigned char 
     p_set(p,n,terms.begin(),terms.end(),level,fixed_database_sector);
 }
 
-void p_set(const point& p,const list<pair<point,COEFF>,FSBAllocator2<pair<point,COEFF> > >& terms,unsigned char level,unsigned short fixed_database_sector) {
+void p_set(const point& p,const list<pair<point,COEFF>,ALLOCATOR2 >& terms,unsigned char level,unsigned short fixed_database_sector) {
     unsigned int n = terms.size();
     p_set(p,n,terms.begin(),terms.end(),level,fixed_database_sector);
 }
