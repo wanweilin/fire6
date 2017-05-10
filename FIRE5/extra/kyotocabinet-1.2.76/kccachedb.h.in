@@ -409,7 +409,7 @@ class CacheDB : public BasicDB {
    */
   bool accept(const char* kbuf, size_t ksiz, Visitor* visitor, bool writable = true) {
     _assert_(kbuf && ksiz <= MEMMAXSIZ && visitor);
-    //ScopedRWLock lock(&mlock_, false);  MY CHANGES !!!!!!!!!!!
+    //@// ScopedRWLock lock(&mlock_, false);
     if (omode_ == 0) {
       set_error(_KCCODELINE_, Error::INVALID, "not opened");
       return false;
@@ -423,9 +423,9 @@ class CacheDB : public BasicDB {
     int32_t sidx = hash % SLOTNUM;
     hash /= SLOTNUM;
     Slot* slot = slots_ + sidx;
-    //slot->lock.lock();  MY CHANGES !!!!!!!!!!!
+    //@// slot->lock.lock();
     accept_impl(slot, hash, kbuf, ksiz, visitor, comp_, rttmode_);
-    //slot->lock.unlock();  MY CHANGES !!!!!!!!!!!
+    //@// slot->lock.unlock();
     return true;
   }
   /**

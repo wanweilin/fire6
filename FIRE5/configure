@@ -6,11 +6,12 @@ echo "It only creates the Makefile according to the options you pass.";
 echo "Changes in some options require rebuilding of dependancy libraries (make cleandep && make dep) first.";
 echo "The following options are valid:";
 echo "";
-echo "--enable-zlib: enables the zlib compressor shipped with kyotocabinet, requires the zlib/deflate library (zlib1g-dev)";
-echo "--enable-lzo: enables the lzo compressor shipped with kyotocabinet, requires the lzo library (liblzo2-dev)";
-echo "--enable-snappy: tries to build the snappy library shipped with FIRE (might require some automake magic)";
-echo "--enable-debug: add -g to compile options for debugging symbols";
-echo "--enable-tcmalloc: use tcmalloc from google perf tools instead of the libc malloc"
+echo "--enable_zlib: enables the zlib compressor shipped with kyotocabinet, requires the zlib/deflate library (zlib1g-dev)";
+echo "--enable_lzo: enables the lzo compressor shipped with kyotocabinet, requires the lzo library (liblzo2-dev)";
+echo "--enable_snappy: tries to build the snappy library shipped with FIRE (might require some automake magic)";
+echo "--enable_debug: add -g to compile options for debugging symbols";
+echo "--enable_tcmalloc: use tcmalloc from google perf tools instead of the libc malloc"
+echo "--enable_lthreads: enable multiple threads inside a sector (separated by levels): the #lthreads option in config"
 echo "-----------------------------------------------------------------------------------------------------------";
 echo ""
 echo "Now creating Makefile";
@@ -20,6 +21,7 @@ enable_lzo=0
 enable_snappy=0
 enable_debug=0
 enable_tcmalloc=0
+enable_lthreads=0
 for var in "$@"
 do
     if [ $var = "--enable-zlib" ]; then enable_zlib=1; fi
@@ -27,11 +29,13 @@ do
     if [ $var = "--enable-snappy" ]; then enable_snappy=1; fi
     if [ $var = "--enable-debug" ]; then enable_debug=1; fi
     if [ $var = "--enable-tcmalloc" ]; then enable_tcmalloc=1; fi
+    if [ $var = "--enable-lthreads" ]; then enable_lthreads=1; fi
     if [ $var = "--enable_zlib" ]; then enable_zlib=1; fi
     if [ $var = "--enable_lzo" ]; then enable_lzo=1; fi
     if [ $var = "--enable_snappy" ]; then enable_snappy=1; fi
     if [ $var = "--enable_debug" ]; then enable_debug=1; fi
     if [ $var = "--enable_tcmalloc" ]; then enable_tcmalloc=1; fi
+    if [ $var = "--enable_lthreads" ]; then enable_lthreads=1; fi
 done
 text=`cat Makefile.in`
 stext=`cat poly/Makefile.in`
@@ -63,6 +67,15 @@ if [ $enable_tcmalloc = 1 ]; then echo "Enabling tcmalloc"; else
     text=${text/"\$(MAKE) -C ./extra/gperftools-2.5 install"/""};
     text=${text/"\$(MAKE) -C ./extra/gperftools-2.5"/""};
 fi
+if [ $enable_lthreads = 1 ]; then 
+    echo "Enabling level threads"; 
+    cp extra/kyotocabinet-1.2.76/kccachedb.h.threadsafe.in extra/kyotocabinet-1.2.76/kccachedb.h
+    else
+    cp extra/kyotocabinet-1.2.76/kccachedb.h.in extra/kyotocabinet-1.2.76/kccachedb.h
+    stext=${stext/"-DFSBALLOCATOR_USE_THREAD_SAFE_LOCKING_GCC_WITH_SCHED "/""};
+    ptext=${ptext/"-DFSBALLOCATOR_USE_THREAD_SAFE_LOCKING_GCC_WITH_SCHED "/""};
+fi
+
 echo "$text" > Makefile
 echo "$stext" > poly/Makefile
 echo "$ptext" > prime/Makefile
