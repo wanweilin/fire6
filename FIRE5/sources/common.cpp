@@ -45,10 +45,8 @@ string common::cpath;
 bool common::cpath_on_substitutions=false;
 int common::buckets[MAX_SECTORS+1];
 int64_t common::buckets_full[MAX_SECTORS+1];
-int64_t common::entries[MAX_SECTORS+1] ={0};
-int64_t common::entries_max[MAX_SECTORS+1]={0};
-int64_t common::entries_tot[MAX_SECTORS+1]={0};
-int64_t common::entries_eqs[MAX_SECTORS+1]={0};
+
+
 
 bool common::only_masters=false;
 bool common::keep_all=false;
@@ -82,6 +80,7 @@ int common::current_level=0;
 unsigned long common::eqs_total=0;
 unsigned long common::eqs_cur=0;
 unsigned long common::eqs_max=0;
+
 int common::msiz=26;
 
 unsigned short common::global_pn=0;
@@ -440,14 +439,14 @@ void open_database(KCDB** db,int msiz,int number,bool reorganize) {
         pdb->db_=(kyotocabinet::BasicDB*)ldb;
     }
 
-    common::entries[number]=kcdbcount(*db);
+    int64_t entries=kcdbcount(*db);
 
     //common::cursors[number]=kcdbcursor(*db);
     //cout<<"CREATED CURSOR NUMBER "<< number<<endl;
 
-    if (2*common::entries[number]>common::buckets_full[number]) {
+    if (2*entries > common::buckets_full[number]) {
         //cout<<"IMMIDIATE REOPEN!!!!!!!!"<<endl;
-        while (2*common::entries[number]>common::buckets_full[number]) {
+        while (2*entries > common::buckets_full[number]) {
             common::buckets[number]++;
             common::buckets_full[number]*=2;
         }
@@ -491,7 +490,6 @@ void reopen_database(KCDB** db,int msiz,int number) {
     if (!common::memory_db) clear_database(number);
     open_database(db,msiz,number);
     if (!common::memory_db) kcdbloadsnap(*db,path.c_str());
-    common::entries[number]=kcdbcount(*db);
     file_not_needed(path);
 }
 

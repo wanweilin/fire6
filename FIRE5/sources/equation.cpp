@@ -269,12 +269,6 @@ const char* visitfullset(const char* kbuf, size_t ksiz, const char* vbuf, size_t
     len = ((unsigned short *)res)[0];
     old_level = ((unsigned char *)res)[2];  // third byte
 
-    if ((len==0) && (n)) {
-        common::entries_tot[p.s_number()]++;
-        common::entries_eqs[p.s_number()]++;
-        common::entries_max[p.s_number()] = max(common::entries_eqs[p.s_number()], common::entries_max[p.s_number()]);
-    }
-
 
     if ((len!=0) && (n==0)) {
         //this means that we have a rule in a lower sector and now it is being marked as needed
@@ -312,23 +306,11 @@ const char* visitemptyset(const char* kbuf, size_t ksiz, size_t *sp, void* opq) 
     point p = *(point*) kbuf;
     unsigned short n = ((unsigned short*)opq)[2];
     //cout<<p<<" is missing"<<endl;
-
-    common::entries[p.s_number()]++;
-
     *sp = ((uint32_t*)opq)[0];
     //cout<<*sp<<endl;
     //cout<< ((unsigned short*)opq)[1]<<endl;
     //cout<< (string)(char*)(opq+5+sizeof(point)*5)<<endl;
     return (char*)opq+4;
-
-
-    if (n) {
-        common::entries_tot[p.s_number()]++;
-        common::entries_eqs[p.s_number()]++;
-        common::entries_max[p.s_number()] = max(common::entries_eqs[p.s_number()], common::entries_max[p.s_number()]);
-    }
-
-
 
 }
 
@@ -448,11 +430,6 @@ void p_set(const point& p,unsigned int n, I termsB,I termsE,
             );
 
     free(buf);
-
-    if (2*common::entries[dsector]>common::buckets_full[dsector]) {
-        common::buckets[dsector]++;
-        reopen_database(common::points+dsector,common::msiz,dsector);
-    }
 
 }
 

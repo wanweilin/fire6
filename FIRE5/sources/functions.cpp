@@ -971,8 +971,6 @@ void finish_sector(set<point> needed_lower_temp,set<unsigned short> set_needed_l
 
     // INT64_MAX means override anyway
     kcdbincrint(common::points[test_sector],"lower_size",10,needed_lower_temp.size(),INT64_MAX);
-    kcdbincrint(common::points[test_sector],"eqs_max",7,common::entries_max[test_sector],INT64_MAX);
-    kcdbincrint(common::points[test_sector],"eqs_tot",7,common::entries_tot[test_sector],INT64_MAX);
 
     close_database(common::points+test_sector,test_sector);
 
@@ -1602,6 +1600,15 @@ void Laporta(unsigned short thread_number,unsigned short ssector_number) {
         }
         if (current_levels.size()==0) continue;
 
+
+        // time to check if database reopen is needed
+        int64_t entries = kcdbcount(common::points[ssector_number]);
+        if (2*entries > common::buckets_full[ssector_number]) {
+            common::buckets[ssector_number]++;
+            reopen_database(common::points+ssector_number,common::msiz,ssector_number);
+        }
+
+
         cout<<"Thread "<<thread_number<<": ";
         for (set<vector<unsigned int> >::const_iterator litr=current_levels.begin();litr!=current_levels.end();++litr) {
             vector<unsigned int> current_level=*litr;
@@ -2016,8 +2023,6 @@ void clear_sector(unsigned short sn,set<point,indirect_more>* ivpl) {
 
                 point test= *((point *) kbuf);
                 if (ivpl->find(test)==ivpl->end()) {
-                    common::entries[sn]--;
-                    common::entries_eqs[sn]--;
                     return REMOVE;
                 } else return NOP;
             }

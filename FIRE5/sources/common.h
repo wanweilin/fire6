@@ -262,12 +262,7 @@ private:
     // database bucket settings and sizes
     static int buckets[MAX_SECTORS+1];
     static int64_t buckets_full[MAX_SECTORS+1];
-    static int64_t entries[MAX_SECTORS+1];
-
-    // with equations those
-    static int64_t entries_max[MAX_SECTORS+1];
-    static int64_t entries_tot[MAX_SECTORS+1];
-    static int64_t entries_eqs[MAX_SECTORS+1];
+    
 
     // whether it is a RAM database
     static bool memory_db;
