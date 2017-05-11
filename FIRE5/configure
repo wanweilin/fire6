@@ -72,8 +72,8 @@ if [ $enable_lthreads = 1 ]; then
     cp extra/kyotocabinet-1.2.76/kccachedb.h.threadsafe.in extra/kyotocabinet-1.2.76/kccachedb.h
     else
     cp extra/kyotocabinet-1.2.76/kccachedb.h.in extra/kyotocabinet-1.2.76/kccachedb.h
-    stext=${stext/"-DFSBALLOCATOR_USE_THREAD_SAFE_LOCKING_GCC_WITH_SCHED "/""};
-    ptext=${ptext/"-DFSBALLOCATOR_USE_THREAD_SAFE_LOCKING_GCC_WITH_SCHED "/""};
+    stext=${stext/"-DFSBALLOCATOR_USE_THREAD_SAFE_LOCKING_PTHREAD "/""};
+    ptext=${ptext/"-DFSBALLOCATOR_USE_THREAD_SAFE_LOCKING_PTHREAD "/""};
 fi
 
 echo "$text" > Makefile

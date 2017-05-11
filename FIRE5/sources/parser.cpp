@@ -1501,7 +1501,7 @@ int parse_config(const char* filename,set<point,indirect_more>&points,string& ou
             str=str.substr(pos);
             s2i(str.data(),common::sthreads_number);
         } else
-#ifdef FSBALLOCATOR_USE_THREAD_SAFE_LOCKING_GCC_WITH_SCHED        
+#ifdef FSBALLOCATOR_USE_THREAD_SAFE_LOCKING_PTHREAD
         if (str.substr(0,9)=="#lthreads") {
             int pos=9;
             while(str[pos]==' ') pos++;
