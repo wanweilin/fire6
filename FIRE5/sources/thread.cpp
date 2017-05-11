@@ -168,7 +168,7 @@ int main(int argc, char *argv[])
             sprintf(sname,"%s:FIRE_fs%d:%d",common::username,i,pid);
             sem_unlink(sname);
         }
-        for (int i=0;i!=common::threads_number;++i) {
+        for (int i=0;i!=common::lthreads_number;++i) {
             sprintf(rname,"%s:FIRE_fr%d:%d",common::username,i,pid);
             sem_unlink(rname);
         }

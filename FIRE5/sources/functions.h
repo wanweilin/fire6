@@ -35,10 +35,10 @@ string mem_symbol(int power_level);
 bool add_problem(const unsigned short,const char*);
 void normalize(string&,vector<point>&,unsigned short thread_number);
 
-void apply_table(vector<pair<point,COEFF> >& terms,bool forward_mode,bool fixed_last,unsigned short fixed_database_sector,unsigned short sector_level) ;
+void apply_table(vector<pair<point,COEFF> >& terms,bool forward_mode,bool fixed_last,unsigned short fixed_database_sector,unsigned short sector_level,unsigned int thread_number) ;
 
 set<point,indirect_more>::reverse_iterator expressed_by(set<point,indirect_more> &, const set<point> & no, unsigned short sector_number,bool* has_high);
-bool express_and_pass_back(map<point,vector<pair<point,COEFF> >,indirect_more,ALLOCATOR1 >& to_test,const set<point>& no, unsigned short sector);
+bool express_and_pass_back(map<point,vector<pair<point,COEFF> >,indirect_more,ALLOCATOR1 >& to_test,const set<point>& no, unsigned short sector,unsigned int thread_number);
 void pass_back(int thread_number,const set<point,indirect_more> &,set<point,indirect_more>::const_reverse_iterator ritr,bool forward_mode,unsigned short fixed_database_sector = 0);
 
 #ifdef PRIME
@@ -75,9 +75,8 @@ int s2vvv(const char* digit, vector<vector<vector<t_index> > >& result);
 
 
 set<point_fast> level_points_fast(unsigned short dimension,point_fast s,const unsigned int pos,const unsigned int neg);
-unsigned int generate_ibps(point&,const set<vector<unsigned int> > current_levels,equation***,vector<point_fast >& IBPdegree,vector<vector<vector<COEFF> > >& sscc,vector<vector<point_fast > >& mm);
 
-unsigned int sort_ibps(point&,const set<vector<unsigned int> > current_levels,multimap<point,pair<point_fast,unsigned short> >& ibps,vector<point_fast >& IBPdegree,vector<point_fast >& IBPdegreeFull,vector<vector<vector<COEFF> > >& sscc,vector<vector<point_fast > >& mm);
+unsigned int sort_ibps(point&,const set<vector<unsigned int> > current_levels,multimap<point,pair<point_fast,unsigned short> >& ibps,vector<point_fast >& IBPdegree,vector<point_fast >& IBPdegreeFull,vector<vector<vector<COEFF> > >& sscc,vector<vector<point_fast > >& mm,unsigned int thread_number);
 
 struct reduce_in_level_params {
     point Corner;
@@ -86,6 +85,7 @@ struct reduce_in_level_params {
     vector<vector<vector<COEFF> > > sscc;
     vector<vector<point_fast > > mm;
     set<point> masters;
+    unsigned int thread_number;
 };
 
 void* reduce_in_level(void * par);

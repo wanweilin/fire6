@@ -1507,6 +1507,7 @@ int parse_config(const char* filename,set<point,indirect_more>&points,string& ou
             while(str[pos]==' ') pos++;
             str=str.substr(pos);
             s2i(str.data(),common::lthreads_number);
+            if (sector == 0) cout<<"Level threads: "<<common::lthreads_number<<endl;
         } else
 #endif
         if (str.substr(0,5)=="#port") {
@@ -1682,6 +1683,13 @@ int parse_config(const char* filename,set<point,indirect_more>&points,string& ou
             if(bucket_value<=0) {cerr<<"No proper #bucket setting, exiting"<<endl;return 1;}
             if(common::threads_number<=0) {cerr<<"No proper #threads setting, exiting"<<endl;return 1;}
 
+            #ifndef PRIME
+                if (common::send_to_parent && common::lthreads_number>1) {
+                    cerr<<"Level threads in poly version require separate fermat workers";
+                    throw 1;
+                }
+            #endif
+
             if (sector!=0) {
                 common::f_number/=common::threads_number; // child has less workers
                 common::threads_number = 1; // only one thread inside
@@ -1721,7 +1729,13 @@ int parse_config(const char* filename,set<point,indirect_more>&points,string& ou
                     }
                 }
 
-                for (int i=0;i!=common::threads_number;++i) {
+                unsigned int rs;
+                if (sector==0) { // parent receiving
+                    rs = common::threads_number; // receive mutex for each of the child threads
+                } else { //child calculating itself
+                    rs = common::lthreads_number; // each level thread needs separate results;
+                }
+                for (int i=0;i!=rs;++i) {
                     pthread_mutex_init (equation::f_receive_mutex+i, NULL);
                     sprintf(rname,"%s:FIRE_fr%d:%d",common::username,i,pid);
                     equation::f_receive_sem[i] = sem_open(rname, O_CREAT|O_EXCL,0666,0);

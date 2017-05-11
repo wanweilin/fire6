@@ -18,7 +18,7 @@ uint64_t total_size=0;
 // counting database size
 
 unsigned short thread_numbers[MAX_THREADS];
-
+reduce_in_level_params level_params[MAX_THREADS];
 
 // mutex things, laporta worker threads and their options
 pthread_mutex_t worker_mutex = PTHREAD_MUTEX_INITIALIZER;
@@ -203,7 +203,7 @@ bool MONOM_smaller(const MONOM* lhs, const MONOM* rhs)
 
 
 // applies an IBP (index substitution)
-void apply(const vector<vector<COEFF> >& cc,const vector<point_fast>& m,point_fast v,const SECTOR ssector_fast,unsigned int n,equation ** eq){
+void apply(const vector<vector<COEFF> >& cc,const vector<point_fast>& m,point_fast v,const SECTOR ssector_fast,unsigned int n,equation ** eq,unsigned int thread_number){
 
     //int n = ssector.size();
     //int pos=0;
@@ -323,7 +323,7 @@ void apply(const vector<vector<COEFF> >& cc,const vector<point_fast>& m,point_fa
     (*eq)->length -= ((*eq)->length-k);
 
     #ifndef PRIME
-        normalize_eq(*eq,0);
+        normalize_eq(*eq,thread_number);
         sort((*eq)->terms,(*eq)->terms+length,MONOM_smaller);
     #endif
 
@@ -623,7 +623,7 @@ int write_symmetries(point& p_start,const unsigned int pos,const unsigned int ne
                 mon = group_equal_in_sorted(mon);
 
                 #ifndef PRIME
-                    normalize(mon,0);
+                    normalize(mon,0);  // symmetries are written in main thread, so no need to pass number
                 #endif
 
 
@@ -732,82 +732,6 @@ struct ibp_comparator {
   }
 } ibpcompare;
 
-// generates IBPs with the given complexity level
-// returns the number
-// equation*** is a pointer to the array of equation*
-unsigned int generate_ibps(point& p,const set<vector<unsigned int> > current_levels,equation*** r,vector<point_fast >& IBPdegree,vector<vector<vector<COEFF> > >& sscc,vector<vector<point_fast > >& mm) {
-
-    unsigned short dimension = p.get_vector().size();
-    point_fast p_fast(p);
-    SECTOR sector = p_fast.sector_fast(dimension);
-    set<point_fast> s_fast;
-
-    for (set<vector<unsigned int> >::const_iterator litr=current_levels.begin();litr!=current_levels.end();++litr)  {
-        vector<unsigned int> current_level=*litr;
-        const unsigned int pos = current_level[0];
-        const unsigned int neg = current_level[1];
-        set<point_fast> s0=level_points_fast(dimension,p_fast,pos,neg);
-        for(set<point_fast>::iterator itr=s0.begin();itr!=s0.end();++itr) s_fast.insert(*itr);
-        if (neg==1) {
-            set<point_fast> s2=level_points_fast(dimension,p_fast,pos,0);
-            for(set<point_fast>::iterator itr=s2.begin();itr!=s2.end();++itr) s_fast.insert(*itr);
-        }
-        if (pos==1) {
-            set<point_fast> s2=level_points_fast(dimension,p_fast,0,neg);
-            for(set<point_fast>::iterator itr=s2.begin();itr!=s2.end();++itr) s_fast.insert(*itr);
-        }
-        if ((neg==1) && (pos==1)) {
-            set<point_fast> s2=level_points_fast(dimension,p_fast,0,0);
-            for(set<point_fast>::iterator itr=s2.begin();itr!=s2.end();++itr) s_fast.insert(*itr);
-        }
-
-    }
-
-
-    map<unsigned short,vector<vector<vector<t_index> > > >::iterator f=common::symmetries.find(common::global_pn);
-
-    if ((f!=common::symmetries.end()) && (f->second.size()>1)) {  //there are symmetries
-        vector<vector<vector<t_index> > >& sym=f->second;
-
-        set<point_fast> s_new_fast;
-
-        // now taking only lowest in orbits
-        for (set<point_fast>::iterator itr=s_fast.begin();itr!=s_fast.end();++itr) {
-            s_new_fast.insert(lowest_in_sector_orbit_fast(*itr,dimension, sector, sym));
-        }
-
-        s_fast = s_new_fast;
-
-    }
-
-    *r = (equation**) malloc(s_fast.size()*IBPdegree.size()*sizeof(equation*));
-    unsigned int counter=0;
-
-    for(set<point_fast>::const_iterator itr=s_fast.begin();itr!=s_fast.end();++itr){
-        point_fast p = *itr;
-        point_fast deg = p.degree(dimension);
-
-        for(unsigned int i=0;i!=IBPdegree.size();++i) {
-            vector<pair<point,COEFF> > terms;
-
-            equation* pr = NULL;
-            // apply will call new
-            apply(sscc[i],mm[i],p,sector,dimension,&pr);
-
-            if (pr) {
-                (*r)[counter]=pr;
-                ++counter;
-            }
-
-            if (!common::all_ibps) {
-                if (over_fast(deg,IBPdegree[i])) break;
-            }
-        }
-    }
-
-    sort(*r,(*r)+counter,Smaller2);
-    return counter;
-};
 
 
 unsigned int sort_ibps(point& p,const set<vector<unsigned int> > current_levels,multimap<point,pair<point_fast,unsigned short> >& ibps,vector<point_fast >& IBPdegree,vector<point_fast >& IBPdegreeFull,vector<vector<vector<COEFF> > >& sscc,vector<vector<point_fast > >& mm) {
@@ -878,14 +802,6 @@ unsigned int sort_ibps(point& p,const set<vector<unsigned int> > current_levels,
 
             ibps.insert(make_pair(point(highest_fast,dimension),make_pair(*itr,(unsigned short)i)));
             ++counter;
-            //equation* pr = NULL;
-            // apply will call new
-        //    apply(sscc[i],mm[i],p,sector,dimension,&pr);
-
-        //    if (pr) {
-        //        (*r)[counter]=pr;
-            //    ++counter;
-        //    }
 
             if (!common::all_ibps) {
                 if (over_fast(deg,IBPdegree[i])) break;
@@ -1644,13 +1560,15 @@ void Laporta(unsigned short thread_number,unsigned short ssector_number) {
     // creating threads for level reduction
     // the catch is that goto start will take us above
 
-    reduce_in_level_params par;
-    par.Corner = Corner;
-    par.IBPdegree = IBPdegree;
-    par.IBPdegreeFull = IBPdegreeFull;
-    par.sscc = sscc;
-    par.mm = mm;
-    par.masters = masters;
+    for (int i=0;i!=common::lthreads_number;++i) {
+        level_params[i].Corner = Corner;
+        level_params[i].IBPdegree = IBPdegree;
+        level_params[i].IBPdegreeFull = IBPdegreeFull;
+        level_params[i].sscc = sscc;
+        level_params[i].mm = mm;
+        level_params[i].masters = masters;
+        level_params[i].thread_number = i;
+    }
 
     int pid = (int) getpid();
     char level_sem_name[128];
@@ -1663,7 +1581,7 @@ void Laporta(unsigned short thread_number,unsigned short ssector_number) {
 
 
     for (int i=0;i!=common::lthreads_number;++i) {
-        pthread_create(level_worker+i, NULL, reduce_in_level, (void*) &par);
+        pthread_create(level_worker+i, NULL, reduce_in_level, (void*) (level_params+i));
     }
 
 
@@ -1885,6 +1803,7 @@ void* reduce_in_level(void* par) {
     vector<vector<vector<COEFF> > >& sscc = params->sscc;
     vector<vector<point_fast > >& mm = params->mm;
     set<point>& masters = params->masters;
+    unsigned int thread_number = params->thread_number;
 
     unsigned short ssector_number = Corner.s_number();
     unsigned short sector_level = 0;
@@ -2003,7 +1922,7 @@ void* reduce_in_level(void* par) {
             point_fast p = ibps_itr->first;
             equation* current = NULL;
             // apply will call new
-            apply(sscc[i],mm[i],p,sector_fast,n,&current);
+            apply(sscc[i],mm[i],p,sector_fast,n,&current,thread_number);
 
             if (!current) {
                 continue;
@@ -2015,7 +1934,7 @@ void* reduce_in_level(void* par) {
                 to_test.emplace(current->terms[i]->p,v);
             }
 
-            bool has_high = express_and_pass_back(to_test,masters,ssector_number);
+            bool has_high = express_and_pass_back(to_test,masters,ssector_number,thread_number);
 
             if (!has_high) {
                 delete current;
@@ -2039,7 +1958,7 @@ void* reduce_in_level(void* par) {
             }
 
 
-            apply_table(terms,true,false,ssector_number,sector_level); // thread_number was here, but currently we use one queue in Laporta
+            apply_table(terms,true,false,ssector_number,sector_level,thread_number);
 
 
             delete current;
@@ -3695,7 +3614,7 @@ void Evaluate() {
 
 }
 
-bool express_and_pass_back(map<point,vector<pair<point,COEFF> >,indirect_more,ALLOCATOR1 >& to_test,const set<point>& no, unsigned short sector) {
+bool express_and_pass_back(map<point,vector<pair<point,COEFF> >,indirect_more,ALLOCATOR1 >& to_test,const set<point>& no, unsigned short sector, unsigned int thread_number) {
 
     bool forward_mode = true;
     bool has_high = false;
@@ -3742,7 +3661,7 @@ bool express_and_pass_back(map<point,vector<pair<point,COEFF> >,indirect_more,AL
         vector<pair<point,COEFF> >& terms = itr->second;
 
         if (!terms.empty()) {
-            apply_table(terms,forward_mode,true,sector,0);
+            apply_table(terms,forward_mode,true,sector,0,thread_number);
         }
     }
 
@@ -3910,7 +3829,7 @@ void add(const vector<pair<point,COEFF> >& terms1,const vector<pair<point,COEFF>
 #endif
 
 // this is a substitution of lower table values into a given table expression
-void __attribute__ ((noinline)) apply_table(vector<pair<point,COEFF> >& terms,bool forward_mode,bool fixed_last,unsigned short fixed_database_sector,unsigned short sector_level) {
+void apply_table(vector<pair<point,COEFF> >& terms,bool forward_mode,bool fixed_last,unsigned short fixed_database_sector,unsigned short sector_level,unsigned int thread_number) {
 
 
     bool changed=false;
@@ -4041,7 +3960,7 @@ void __attribute__ ((noinline)) apply_table(vector<pair<point,COEFF> >& terms,bo
             return;
         }
 
-        normalize(rterms,0);
+        normalize(rterms,thread_number);
 
         if (rterms.empty()) return;
 
@@ -4075,7 +3994,7 @@ void pass_back(int thread_number,const set<point,indirect_more>& cur_set,set<poi
         p_get(p,terms,fixed_database_sector);
 
         if (!terms.empty()) {
-            apply_table(terms,forward_mode,true,fixed_database_sector,0);
+            apply_table(terms,forward_mode,true,fixed_database_sector,0,0);  // backward reduction with 0 as sector and 0 as thread_number
         }
     }
 
