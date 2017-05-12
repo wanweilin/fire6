@@ -1768,6 +1768,23 @@ void Laporta(unsigned short thread_number,unsigned short ssector_number) {
 }
 
 
+bool Smaller2(const equation* lhs, const equation* rhs)
+{
+    int i = lhs->length;
+    int j = rhs->length;
+    while ((i!=0) && (j!=0)) {
+        const point &p1=lhs->terms[i-1]->p;
+        const point &p2=rhs->terms[j-1]->p;
+        if ((p1)<(p2)) return true;
+        if ((p2)<(p1)) return false;
+        --i;
+        --j;
+    }
+    if (i == 0) return true;
+    return false;
+}
+
+
 // masters are save to pass, they are not changed. actually it only writes to database and can change virts_number
 void* reduce_in_level(void* par) {
 
@@ -1888,54 +1905,76 @@ void* reduce_in_level(void* par) {
                     cout<<"Sector "<<ssector_number<<": "<<print_counter<<"/"<<eqs_number<<endl;
                 }
             }
-
-            unsigned short i = ibps_itr->second.second;
-            point_fast p = ibps_itr->second.first;
-            equation* current = NULL;
-            // apply will call new
-            apply(sscc[i],mm[i],p,sector_fast,n,&current,thread_number);
-
-            if (!current) {
-                continue;
+            auto itr2 = ibps_itr;
+            int dist = 0;
+            if (hint_exists) {
+                ++itr2;
+                ++dist;
+            }
+            else { // moving untill the highest member is changed
+                while ((itr2!=ibps_vector.end()) && (itr2->first == ibps_itr->first)) {++itr2;++dist;}
             }
 
-            map<point,vector<pair<point,COEFF> >,indirect_more,ALLOCATOR1 > to_test;
-            for(unsigned int i = 0; i!= current->length; ++i) {
-                vector<pair<point,COEFF> > v;
-                to_test.emplace(current->terms[i]->p,v);
+            equation** eqs = (equation**)malloc(sizeof(equation*)*dist); // with same highest member
+            int k;
+            int write = 0;
+            for (k=0;k!=dist;++k) {
+
+                unsigned short i = (ibps_itr+k)->second.second;
+                const point_fast& p = (ibps_itr+k)->second.first;
+                eqs[write] = NULL;
+                // apply will call new
+                apply(sscc[i],mm[i],p,sector_fast,n,eqs+write,thread_number);
+                // generating
+                if (eqs[write]) {
+                    ++write;
+                }
             }
+            sort(eqs,eqs+write,Smaller2); // sorting those with same highest member
 
-            bool has_high = express_and_pass_back(to_test,masters,ssector_number,thread_number);
+            for (k=0;k!=write;++k) {  //cycle of same starting point
+                map<point,vector<pair<point,COEFF> >,indirect_more,ALLOCATOR1 > to_test;
+                for(unsigned int i = 0; i!= eqs[k]->length; ++i) {
+                    vector<pair<point,COEFF> > v;
+                    to_test.emplace(eqs[k]->terms[i]->p,v);
+                }
 
-            if (!has_high) {
-                delete current;
-                continue;
-            }
+                bool has_high = express_and_pass_back(to_test,masters,ssector_number,thread_number);
 
-            if (common::hint && !hint_exists) {
+                if (!has_high) {
+                    delete eqs[k];
+                    continue;
+                }
+
+                /*
+                if (common::hint && !hint_exists) {
+                unsigned short i = eqs[k]->second.second;
+                point_fast& p = eqs[k]->second.first;
                 if (used_number) out<<","<<endl;
                 out<<"{{";
                 for (unsigned j=0;j!=common::dimension-1;++j) {
-                    out<<(int)p.buf[j]<<",";
+                out<<(int)p.buf[j]<<",";
                 }
                 out<<(int)p.buf[common::dimension-1]<<"}"<<","<<i<<"}";
+                }
+                */
+                ++used_number;
+
+                vector<pair<point,COEFF> > terms;
+                terms.reserve(eqs[k]->length);
+                for(unsigned int i = 0; i!= eqs[k]->length; ++i) {
+                    terms.push_back(make_pair(eqs[k]->terms[i]->p,eqs[k]->terms[i]->c));
+                }
+
+
+                apply_table(terms,true,false,ssector_number,sector_level,thread_number);
+
+
+                delete eqs[k];
             }
-            ++used_number;
-
-            vector<pair<point,COEFF> > terms;
-            terms.reserve(current->length);
-            for(unsigned int i = 0; i!= current->length; ++i) {
-                terms.push_back(make_pair(current->terms[i]->p,current->terms[i]->c));
-            }
-
-
-            apply_table(terms,true,false,ssector_number,sector_level,thread_number);
-
-
-            delete current;
-
-
-
+            free(eqs);
+	        ibps_itr = itr2;
+	        --ibps_itr;
         } //equation cycle
 
         if (common::hint) {
