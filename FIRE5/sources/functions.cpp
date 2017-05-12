@@ -391,37 +391,6 @@ vector<t_index>  apply_find_highest (const vector<vector<t_index> >& mm,SECTOR s
     return highest;
 }
 
-// used to sort IBPs
-bool Smaller2(const equation* lhs, const equation* rhs)
-{
-    /*
-    vector<pair<point,COEFF> >::const_reverse_iterator itr1 = lhs.terms.rbegin();
-    vector<pair<point,COEFF> >::const_reverse_iterator itr2 = rhs.terms.rbegin();
-    while ((itr1!=lhs.terms.rend()) && (itr2!=rhs.terms.rend())) {
-        const point &p1=itr1->first;
-        const point &p2=itr2->first;
-        if ((p1)<(p2)) return true;
-        if ((p2)<(p1)) return false;
-        itr1++;itr2++;
-    }
-    if (itr1 == lhs.terms.rend()) return true;
-    return false;
-    */
-
-    int i1=lhs->length-1;
-    int i2=rhs->length-1;
-    //while ((i1>0) && (i2>0)) {
-        const point &p1=lhs->terms[i1]->p;
-        const point &p2=rhs->terms[i2]->p;
-        if ((p1)<(p2)) return true;
-    //    if ((p2)<(p1)) return false;
-    //    i2--;i1--;
-    //}
-    //if (i2>0) return true;
-    return false;
-
-}
-
 
 map<point_fast,COEFF> calculate_product(list<vector<pair<COEFF,point_fast > > > product, unsigned int n) {
 
@@ -734,7 +703,7 @@ struct ibp_comparator {
 
 
 
-unsigned int sort_ibps(point& p,const set<vector<unsigned int> > current_levels,multimap<point,pair<point_fast,unsigned short> >& ibps,vector<point_fast >& IBPdegree,vector<point_fast >& IBPdegreeFull,vector<vector<vector<COEFF> > >& sscc,vector<vector<point_fast > >& mm) {
+unsigned int sort_ibps(point& p,const set<vector<unsigned int> > current_levels,vector<pair<point,pair<point_fast,unsigned short> > >& ibps,vector<point_fast >& IBPdegree,vector<point_fast >& IBPdegreeFull,vector<vector<vector<COEFF> > >& sscc,vector<vector<point_fast > >& mm) {
 
     unsigned short dimension = p.get_vector().size();
     point_fast p_fast(p);
@@ -779,7 +748,7 @@ unsigned int sort_ibps(point& p,const set<vector<unsigned int> > current_levels,
 
     }
 
-    //*r = (equation**) malloc(s_fast.size()*IBPdegree.size()*sizeof(equation*));
+    ibps.reserve(s_fast.size()*IBPdegree.size());
     unsigned int counter=0;
 
     for(set<point_fast>::const_iterator itr=s_fast.begin();itr!=s_fast.end();++itr){
@@ -800,7 +769,7 @@ unsigned int sort_ibps(point& p,const set<vector<unsigned int> > current_levels,
                     highest_fast.buf[j] = min(highest_fast.buf[j],(char)0);
 
 
-            ibps.insert(make_pair(point(highest_fast,dimension),make_pair(*itr,(unsigned short)i)));
+            ibps.emplace_back(make_pair(point(highest_fast,dimension),make_pair(*itr,(unsigned short)i)));
             ++counter;
 
             if (!common::all_ibps) {
@@ -809,7 +778,7 @@ unsigned int sort_ibps(point& p,const set<vector<unsigned int> > current_levels,
         }
     }
 
-//    sort(*r,(*r)+counter,Smaller2);
+    sort(ibps.begin(),ibps.end(),[](const pair<point,pair<point_fast,unsigned short> >& a, const pair<point,pair<point_fast,unsigned short> >& b) -> bool{return a.first < b.first;});
     return counter;
 };
 
@@ -1863,8 +1832,7 @@ void* reduce_in_level(void* par) {
         }
 
 
-        multimap<point,pair<point_fast,unsigned short> > ibps;
-        vector<pair<point_fast,unsigned short> > ibps_vector;
+        vector<pair<point,pair<point_fast,unsigned short> > > ibps_vector; // the first point is just for sorting by sort_ibps; when loaded from file it can be filled with empty
         unsigned int eqs_number;
 
         if (common::hint && hint_exists) {
@@ -1898,25 +1866,21 @@ void* reduce_in_level(void* par) {
                 pos += move; //{
                 if (*pos!='}') {cout<<"Wrong line end in hint;"; throw 1;}
                 ++pos; //{
-                ibps_vector.emplace_back(make_pair(p,n));
+                ibps_vector.emplace_back(make_pair(point(),make_pair(p,n)));
                 ++eqs_number;
                 if (*pos=='}') break; // final closing bracket
             }
 
         } else {
             // preparing ibp lists
-            eqs_number = sort_ibps(Corner,current_levels,ibps,IBPdegree,IBPdegreeFull,sscc,mm);
-            ibps_vector.reserve(ibps.size());
-            for(multimap<point,pair<point_fast,unsigned short> >::const_iterator ibps_itr = ibps.begin();ibps_itr != ibps.end();++ibps_itr) {
-                ibps_vector.emplace_back(ibps_itr->second);
-            }
+            eqs_number = sort_ibps(Corner,current_levels,ibps_vector,IBPdegree,IBPdegreeFull,sscc,mm);
         }
 
 
         unsigned int used_number = 0;
 
         int print_counter = 0;
-        for(vector<pair<point_fast,unsigned short> >::const_iterator ibps_itr = ibps_vector.begin();ibps_itr != ibps_vector.end();++ibps_itr) {
+        for(vector<pair<point,pair<point_fast,unsigned short> > >::const_iterator ibps_itr = ibps_vector.begin();ibps_itr != ibps_vector.end();++ibps_itr) {
 
             if (common::print_step!=0) {
                 ++print_counter;
@@ -1925,8 +1889,8 @@ void* reduce_in_level(void* par) {
                 }
             }
 
-            unsigned short i = ibps_itr->second;
-            point_fast p = ibps_itr->first;
+            unsigned short i = ibps_itr->second.second;
+            point_fast p = ibps_itr->second.first;
             equation* current = NULL;
             // apply will call new
             apply(sscc[i],mm[i],p,sector_fast,n,&current,thread_number);

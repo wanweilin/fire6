@@ -76,7 +76,7 @@ int s2vvv(const char* digit, vector<vector<vector<t_index> > >& result);
 
 set<point_fast> level_points_fast(unsigned short dimension,point_fast s,const unsigned int pos,const unsigned int neg);
 
-unsigned int sort_ibps(point&,const set<vector<unsigned int> > current_levels,multimap<point,pair<point_fast,unsigned short> >& ibps,vector<point_fast >& IBPdegree,vector<point_fast >& IBPdegreeFull,vector<vector<vector<COEFF> > >& sscc,vector<vector<point_fast > >& mm,unsigned int thread_number);
+unsigned int sort_ibps(point&,const set<vector<unsigned int> > current_levels,vector<pair<point,pair<point_fast,unsigned short> > >& ibps,vector<point_fast >& IBPdegree,vector<point_fast >& IBPdegreeFull,vector<vector<vector<COEFF> > >& sscc,vector<vector<point_fast > >& mm,unsigned int thread_number);
 
 struct reduce_in_level_params {
     point Corner;
