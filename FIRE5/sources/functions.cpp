@@ -1610,13 +1610,13 @@ void Laporta(unsigned short thread_number,unsigned short ssector_number) {
         //multimap<point,pair<point_fast,unsigned short> > ibps;
 
         pthread_mutex_lock(&level_mutex); // we will be putting tasks
-        for (auto litr = current_levels.begin();litr!=current_levels.end();++litr) {
+        for (auto litr = current_levels.rbegin();litr!=current_levels.rend();++litr) {
             level_tasks.push_back(*litr);
             sem_post(level_sem);
         }
         pthread_mutex_unlock(&level_mutex); // mutex released, now we can start signalling
 
-        for (auto litr = current_levels.begin();litr!=current_levels.end();++litr) {
+        for (auto litr = current_levels.rbegin();litr!=current_levels.rend();++litr) {
             sem_wait(level_done_sem); // waiting for all work to be done
         }
 
