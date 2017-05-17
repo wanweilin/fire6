@@ -64,6 +64,8 @@ class equation{
     MONOM** terms;
     MONOM* data; // the actual terms. The terms members are initially pointing at data members;
 
+    pair<point_fast,unsigned short> source; // ibp indication;
+
     // the list of points in the equation
     //vector<point> vmonoms;
     // all coefficients with separators

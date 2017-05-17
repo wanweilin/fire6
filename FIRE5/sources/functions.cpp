@@ -1897,6 +1897,12 @@ void* reduce_in_level(void* par) {
         unsigned int used_number = 0;
 
         int print_counter = 0;
+        equation** eqs;
+
+        if (hint_exists) {
+            eqs = (equation**)malloc(sizeof(equation*)); // no need to all this sorting if we already have a hint
+        }
+
         for(vector<pair<point,pair<point_fast,unsigned short> > >::const_iterator ibps_itr = ibps_vector.begin();ibps_itr != ibps_vector.end();++ibps_itr) {
 
             if (common::print_step!=0) {
@@ -1906,31 +1912,40 @@ void* reduce_in_level(void* par) {
                 }
             }
             auto itr2 = ibps_itr;
-            int dist = 0;
+            int k;
+            int write;
+
             if (hint_exists) {
-                ++itr2;
-                ++dist;
+                // just generating the first equation from hint
+                unsigned short i = (ibps_itr)->second.second;
+                const point_fast& p = (ibps_itr)->second.first;
+                apply(sscc[i],mm[i],p,sector_fast,n,eqs,thread_number);
+                write = 1; //there is just one equation
             }
             else { // moving untill the highest member is changed
-                while ((itr2!=ibps_vector.end()) && (itr2->first == ibps_itr->first)) {++itr2;++dist;}
-            }
-
-            equation** eqs = (equation**)malloc(sizeof(equation*)*dist); // with same highest member
-            int k;
-            int write = 0;
-            for (k=0;k!=dist;++k) {
-
-                unsigned short i = (ibps_itr+k)->second.second;
-                const point_fast& p = (ibps_itr+k)->second.first;
-                eqs[write] = NULL;
-                // apply will call new
-                apply(sscc[i],mm[i],p,sector_fast,n,eqs+write,thread_number);
-                // generating
-                if (eqs[write]) {
-                    ++write;
+                int dist = 0;
+                write = 0;
+                while ((itr2!=ibps_vector.end()) && (itr2->first == ibps_itr->first)) {
+                    ++itr2;
+                    ++dist;
                 }
+
+                eqs = (equation**)malloc(sizeof(equation*)*dist); // with same highest member
+                for (k=0;k!=dist;++k) {
+
+                    unsigned short i = (ibps_itr+k)->second.second;
+                    const point_fast& p = (ibps_itr+k)->second.first;
+                    eqs[write] = NULL;
+                    // apply will call new
+                    apply(sscc[i],mm[i],p,sector_fast,n,eqs+write,thread_number);
+                    // generating
+                    if (eqs[write]) {
+                        eqs[write]->source = (ibps_itr+k)->second;
+                        ++write;
+                    }
+                }
+                sort(eqs,eqs+write,Smaller2); // sorting those with same highest member
             }
-            sort(eqs,eqs+write,Smaller2); // sorting those with same highest member
 
             for (k=0;k!=write;++k) {  //cycle of same starting point
                 map<point,vector<pair<point,COEFF> >,indirect_more,ALLOCATOR1 > to_test;
@@ -1946,18 +1961,18 @@ void* reduce_in_level(void* par) {
                     continue;
                 }
 
-                /*
+
                 if (common::hint && !hint_exists) {
-                unsigned short i = eqs[k]->second.second;
-                point_fast& p = eqs[k]->second.first;
-                if (used_number) out<<","<<endl;
-                out<<"{{";
-                for (unsigned j=0;j!=common::dimension-1;++j) {
-                out<<(int)p.buf[j]<<",";
+                    unsigned short i = eqs[k]->source.second;
+                    point_fast& p = eqs[k]->source.first;
+                    if (used_number) out<<","<<endl;
+                    out<<"{{";
+                    for (unsigned j=0;j!=common::dimension-1;++j) {
+                        out<<(int)p.buf[j]<<",";
+                    }
+                    out<<(int)p.buf[common::dimension-1]<<"}"<<","<<i<<"}";
                 }
-                out<<(int)p.buf[common::dimension-1]<<"}"<<","<<i<<"}";
-                }
-                */
+
                 ++used_number;
 
                 vector<pair<point,COEFF> > terms;
@@ -1972,10 +1987,16 @@ void* reduce_in_level(void* par) {
 
                 delete eqs[k];
             }
-            free(eqs);
-	        ibps_itr = itr2;
-	        --ibps_itr;
+            if (!hint_exists) {
+                free(eqs);
+	            ibps_itr = itr2;
+	            --ibps_itr;
+            }
         } //equation cycle
+
+        if (hint_exists) {
+            free(eqs);
+        }
 
         if (common::hint) {
             if (hint_exists) {
