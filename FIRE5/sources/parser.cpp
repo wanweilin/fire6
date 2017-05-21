@@ -869,6 +869,7 @@ bool add_rules(const char* c, unsigned short sector) {
                 if (found==0) current_coeff="1"; else current_coeff=str.substr(0,found);
                 if (current_coeff.find(',')!=string::npos) current_coeff=current_coeff.substr(0,current_coeff.find(','));
                 current_coeff = ReplaceAllVariables(current_coeff);
+                calc_wrapper(current_coeff,0);
                 COEFF current_COEFF;
                 #ifdef PRIME
                     long long num,denum;
