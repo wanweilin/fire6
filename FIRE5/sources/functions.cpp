@@ -819,8 +819,32 @@ vector<vector<unsigned int> > under_levels(const unsigned int p0,const unsigned 
     return result;
 }
 
-// adds encountered masters in a sector to the list
-void mark_master_integrals(point& Corner,const unsigned int pos,const unsigned int neg,set<point>& masters) {
+void make_master(point& p) {
+    //cout<<"Thread "<<thread_number<<": ";
+    cout<<"New master integral: "<<p<<endl;
+
+    vector<t_index> v2 = p.get_vector();
+    v2.insert(v2.begin(),1); // sector 1
+    point p2=point_reference(v2);
+    COEFF one;
+    COEFF minus_one;
+    #ifdef PRIME
+        one.n = 1;
+        minus_one.n = common::prime-1;
+    #else
+        one.s = "1";
+        minus_one.s = "-1";
+    #endif
+
+    vector <pair<point,COEFF> > t;
+    t.push_back(make_pair(p2,one));
+    t.push_back(make_pair(p,minus_one));
+    p_set(p,t,254,p.s_number());
+}
+
+
+// adds encountered masters in1 a sector to the list
+void mark_master_integrals(point& Corner,const unsigned int pos,const unsigned int neg) {
     unsigned short n = Corner.get_vector().size();
 
     SECTOR s = point_fast(Corner).sector_fast(n);
@@ -848,13 +872,8 @@ void mark_master_integrals(point& Corner,const unsigned int pos,const unsigned i
 
         for (set<point_fast>::iterator pitr=p_refs_fast.begin();pitr!=p_refs_fast.end();++pitr) {
             point p = point(*pitr,n,0,s);
-            if ((p_is_empty(p)) && (masters.find(p)==masters.end())) {
-                cout<<"New master integral: "<<(p)<<endl;
-
-                masters.insert(p);
-
-                vector<pair<point,COEFF> > t;
-                p_set(p,t,255);
+            if (p_is_empty(p)) {
+                make_master(p);
             }
         }
     }
@@ -1012,8 +1031,6 @@ void Laporta(unsigned short thread_number,unsigned short ssector_number) {
             if (((unsigned char *)vbuf)[2]>2*sector_level) needed.insert(test);
             // if ii is a lower sector that is needed for a symmetry sector, it surely happens
             // if it is a higher symetry sector it is also ok, because they are never needed for their level, only for higher
-            if (((unsigned char *)vbuf)[2]==255) masters.insert(test);
-            //cout<<test<<"| "<<(int)(((unsigned char *)vbuf)[2])<<endl;
             return NOP;
         }
         // call back function for an empty record space
@@ -1022,7 +1039,6 @@ void Laporta(unsigned short thread_number,unsigned short ssector_number) {
         }
     public:
         set<point> needed;
-        set<point> masters;
         unsigned short sector;
         unsigned short sector_level;
     } visitor;
@@ -1036,9 +1052,6 @@ void Laporta(unsigned short thread_number,unsigned short ssector_number) {
     }
 
     set<point>* needed = &visitor.needed;
-
-
-    set<point> masters = visitor.masters;
 
     vector<t_index> c=corner(ssector);
 
@@ -1071,8 +1084,7 @@ void Laporta(unsigned short thread_number,unsigned short ssector_number) {
             vector<point> monoms=p_get_monoms(p);
             if (!monoms.empty()) {
                 for (vector<point>::iterator mitr=monoms.begin();mitr!=monoms.end();++mitr) if((*mitr).s_number()==ssector_number) ivpl.insert(ivpl_counter,(*mitr));
-            } else
-            if (masters.find(p)==masters.end()) {
+            } else {
                 done=false;
                 break;
             }
@@ -1097,14 +1109,7 @@ void Laporta(unsigned short thread_number,unsigned short ssector_number) {
                         }
 
                     }
-                } /*else {
-
-                    cout<<"Thread "<<thread_number<<": ";
-                    cout<<"New master integral: "<<((p))<<endl;
-                    vector<point> m;
-                    string s;
-                    p_set(p,s,m,255);
-                }*/
+                }
             }
 
 
@@ -1154,7 +1159,7 @@ void Laporta(unsigned short thread_number,unsigned short ssector_number) {
         vector<pair<vector<pair<vector<t_index>,pair<short,bool> > >,vector<pair<string,vector<pair<vector<t_index>, short> > > > > > lbasis=litr->second;
         for (ivpl_counter=ivpl.begin();ivpl_counter!=ivpl.end();++ivpl_counter) {
             point p=*ivpl_counter;
-            if ((!p_is_empty(p)) || (masters.find(p)!=masters.end())) continue;
+            if (!p_is_empty(p)) continue;
             vector<t_index> y=p.get_vector();
             bool made_table=false;
             for (vector<pair<vector<pair<vector<t_index>,pair<short,bool> > >,vector<pair<string,vector<pair<vector<t_index>, short> > > > > >::iterator ritr=lbasis.begin();ritr!=lbasis.end();++ritr) {
@@ -1279,10 +1284,7 @@ void Laporta(unsigned short thread_number,unsigned short ssector_number) {
 
             } // rule cycle
             if (!made_table) {
-                cout<<"New master integral: "<<(p)<<endl;
-                masters.insert(p);
-                vector<pair<point,COEFF> > t;
-                p_set(p,t,255);
+                make_master(p);
             }
 
 
@@ -1306,7 +1308,7 @@ void Laporta(unsigned short thread_number,unsigned short ssector_number) {
         cout<<"L-symmetry found."<<endl;
         for (ivpl_counter=ivpl.begin();ivpl_counter!=ivpl.end();++ivpl_counter) {
             point p=*ivpl_counter;
-            if ((!p_is_empty(p)) || (masters.find(p)!=masters.end())) continue;
+            if (!p_is_empty(p)) continue;
             point_fast y=point_fast(p);
             list<vector<pair<COEFF,point_fast > > > product;
             point_fast new_y;
@@ -1533,7 +1535,6 @@ void Laporta(unsigned short thread_number,unsigned short ssector_number) {
         level_params[i].IBPdegreeFull = IBPdegreeFull;
         level_params[i].sscc = sscc;
         level_params[i].mm = mm;
-        level_params[i].masters = masters;
         level_params[i].thread_number = i;
     }
 
@@ -1642,7 +1643,7 @@ void Laporta(unsigned short thread_number,unsigned short ssector_number) {
                 kcdbset(common::points[ssector_number],buf,strlen(buf),"True",4);
             }
 
-            mark_master_integrals(Corner,current_level[0],current_level[1],masters);
+            mark_master_integrals(Corner,current_level[0],current_level[1]);
         }
 
         ivpl.clear();
@@ -1653,8 +1654,7 @@ void Laporta(unsigned short thread_number,unsigned short ssector_number) {
             vector<point> monoms=p_get_monoms(p);
             if (!monoms.empty()) {
                 for (vector<point>::iterator mitr=monoms.begin();mitr!=monoms.end();++mitr) if((*mitr).s_number()==ssector_number) ivpl.insert(ivpl_counter,(*mitr));
-            } else
-            if (masters.find(p)==masters.end()) {
+            } else {
                 done=false;
                 break;
             }
@@ -1695,11 +1695,7 @@ void Laporta(unsigned short thread_number,unsigned short ssector_number) {
 
                     }
                 } else {
-
-                    cout<<"Thread "<<thread_number<<": ";
-                    cout<<"New master integral: "<<((p))<<endl;
-                    vector<pair<point,COEFF> > t;
-                    p_set(p,t,255);
+                    make_master(p);
                 }
             }
 
@@ -1737,8 +1733,7 @@ void Laporta(unsigned short thread_number,unsigned short ssector_number) {
         if (!monoms.empty()) {
 
             for (vector<point>::iterator mitr=monoms.begin();mitr!=monoms.end();++mitr) if((*mitr).s_number()==ssector_number) ivpl.insert(ivpl_counter,(*mitr));
-        } else
-        if (masters.find(p)==masters.end()) {
+        } else {
             needed->insert(p);
         }
     }
@@ -1785,7 +1780,7 @@ bool Smaller2(const equation* lhs, const equation* rhs)
 }
 
 
-// masters are save to pass, they are not changed. actually it only writes to database and can change virts_number
+// actually it only writes to database and can change virts_number
 void* reduce_in_level(void* par) {
 
 
@@ -1795,7 +1790,6 @@ void* reduce_in_level(void* par) {
     vector<point_fast >& IBPdegreeFull = params->IBPdegreeFull;
     vector<vector<vector<COEFF> > >& sscc = params->sscc;
     vector<vector<point_fast > >& mm = params->mm;
-    set<point>& masters = params->masters;
     unsigned int thread_number = params->thread_number;
 
     unsigned short ssector_number = Corner.s_number();
@@ -1954,7 +1948,7 @@ void* reduce_in_level(void* par) {
                     to_test.emplace(eqs[k]->terms[i]->p,v);
                 }
 
-                bool has_high = express_and_pass_back(to_test,masters,ssector_number,thread_number);
+                bool has_high = express_and_pass_back(to_test,ssector_number,thread_number);
 
                 if (!has_high) {
                     delete eqs[k];
@@ -3643,7 +3637,7 @@ void Evaluate() {
 
 }
 
-bool express_and_pass_back(map<point,vector<pair<point,COEFF> >,indirect_more,ALLOCATOR1 >& to_test,const set<point>& no, unsigned short sector, unsigned int thread_number) {
+bool express_and_pass_back(map<point,vector<pair<point,COEFF> >,indirect_more,ALLOCATOR1 >& to_test, unsigned short sector, unsigned int thread_number) {
 
     bool forward_mode = true;
     bool has_high = false;
@@ -3673,9 +3667,7 @@ bool express_and_pass_back(map<point,vector<pair<point,COEFF> >,indirect_more,AL
             }
             ++itr;
         } else {
-            if (no.find(p)==no.end()) {
-                has_high=true;
-            }
+            has_high=true;
             // it's been an empty table, but we don't change anything, it will be skipped on the back pass
             //to_test.erase(itr++);
             ++itr;
