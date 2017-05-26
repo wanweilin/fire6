@@ -611,7 +611,7 @@ string ReplaceAll(string str, const string& from, const string& to) {
 
 string ReplaceAllVariables(string str) {
     for (map<string,string>::iterator sitr = common::variable_replacements.begin(); sitr != common::variable_replacements.end();++sitr) {
-        str = ReplaceAll(str,sitr->first,sitr->second);
+        str = ReplaceAll(str,sitr->first,"("+sitr->second+")");
     }
     return str;
 }
