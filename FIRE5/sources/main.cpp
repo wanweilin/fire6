@@ -39,7 +39,7 @@ extern unsigned long long primes[128];
 
 //main
 int main(int argc, char *argv[]) {
-    cout<<"FIRE 5.7.dev"<<endl;
+    cout<<"FIRE 5.7"<<endl;
 
     if ((argc==2) && !strcmp(argv[1],"-test")) {
         printf("Ok\n");
@@ -392,7 +392,7 @@ int main(int argc, char *argv[]) {
             } else {  // it is a zero point, mapping it to zero
                 vector<t_index> vv=itr->first;
 
-                vv.insert(vv.begin(),1); // the point becomes longer and so the sector function returns 1 for it; the vector is saved without changes                
+                vv.insert(vv.begin(),1); // the point becomes longer and so the sector function returns 1 for it; the vector is saved without changes
 
                 point new_p(vv);
 
