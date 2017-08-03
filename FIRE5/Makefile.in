@@ -1,10 +1,12 @@
 default:
 	$(MAKE) -C ./poly
 	$(MAKE) -C ./prime
+	$(MAKE) -C ./mpi
 
 all:
 	$(MAKE) -C ./poly
 	$(MAKE) -C ./prime
+	$(MAKE) -C ./mpi
 	$(MAKE) -C ./KLink
 	$(MAKE) -C ./FLink
 

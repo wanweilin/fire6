@@ -1,0 +1,12 @@
+In order to run mpi executables use mpirun command as follows:
+
+mpirun -np N FILENAME
+
+where FILENAME is the executable name and N is number of processes
+to launch simultaneously.
+COMMANDS SHOULD BE RUN FROM FIRE5/ DIRECTORY
+
+Current executables list:
+1) mpi_run_box_prime - program, that does same thing as run_box_prime script
+in FIRE5/examples. If one runs it with N instances (-np N), 1 instance will
+give others tasks, thus resulting in N-1 workers.
