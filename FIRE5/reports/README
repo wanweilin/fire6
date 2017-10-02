@@ -1,10 +1,2 @@
-These files are stdout and stderr results of running
-mpirun -np 3 mpi_run_box_prime
-
-Due to specifics of FIRE5p there cannot be run 2 instances of
-this program at the same time.
-/////
-
-Following command works correctly and gives the same result
-as run_box_prime script.
-mpirun -np 2 mpi_run_box_prime
+If you need to store logs somewhere, store them here.
+This folder is ignored by git.
