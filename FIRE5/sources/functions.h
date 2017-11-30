@@ -52,7 +52,7 @@ vector<t_index>  apply_find_highest (const vector<vector<t_index> >& m,SECTOR se
 #ifdef PRIME
     void add_to(list<pair<point,COEFF>,FSBAllocator2<pair<point,COEFF> > >& terms1,const vector<pair<point,COEFF> >& terms2,const COEFF& coeff,bool skip_last=false);
 #else
-    void add_to(vector<pair<point,COEFF> >& terms1,const vector<pair<point,COEFF> >& terms2,vector<pair<point,COEFF> >& rterms,const COEFF& coeff,bool skip_last=false);
+    void add(const vector<pair<point,COEFF> >& terms1,const vector<pair<point,COEFF> >& terms2,vector<pair<point,COEFF> >& rterms,const COEFF& coeff,bool skip_last=false);
 #endif
 
 void apply(const vector<vector<COEFF> >& cc,const vector<point_fast>& m,point_fast,const SECTOR ssector,const unsigned int n,equation** equation);

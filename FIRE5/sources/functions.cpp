@@ -1942,45 +1942,81 @@ void* reduce_in_level(void* par) {
             }
 
             for (k=0;k!=write;++k) {  //cycle of same starting point
-                map<point,vector<pair<point,COEFF> >,indirect_more,ALLOCATOR1 > to_test;
-                for(unsigned int i = 0; i!= eqs[k]->length; ++i) {
-                    vector<pair<point,COEFF> > v;
-                    to_test.emplace(eqs[k]->terms[i]->p,v);
+
+                #ifdef PRIME
+                    list<pair<point,COEFF>,ALLOCATOR2 > current;
+                #else
+                    vector<pair<point,COEFF> > current;
+                    current.reserve(eqs[k]->length);
+                #endif
+
+                for(unsigned int i = 0; i!=eqs[k]->length; ++i) {
+                    current.push_back(make_pair(eqs[k]->terms[i]->p,eqs[k]->terms[i]->c));
                 }
 
-                bool has_high = express_and_pass_back(to_test,ssector_number,thread_number);
+                while (!current.empty()){
+                    // normally we shoul not end the cycle without break;
 
-                if (!has_high) {
-                    delete eqs[k];
-                    continue;
-                }
+                    const point &p=current.back().first;
 
-
-                if (common::hint && !hint_exists) {
-                    unsigned short i = eqs[k]->source.second;
-                    point_fast& p = eqs[k]->source.first;
-                    if (used_number) out<<","<<endl;
-                    out<<"{{";
-                    for (unsigned j=0;j!=common::dimension-1;++j) {
-                        out<<(int)p.buf[j]<<",";
+                    if ((p.s_number()!=ssector_number) || (p.virt())) {
+                        // what does it mean? it means that we make no new equation; with hint it should not happen
+                        break;
                     }
-                    out<<(int)p.buf[common::dimension-1]<<"}"<<","<<i<<"}";
-                }
-
-                ++used_number;
-
-                vector<pair<point,COEFF> > terms;
-                terms.reserve(eqs[k]->length);
-                for(unsigned int i = 0; i!= eqs[k]->length; ++i) {
-                    terms.push_back(make_pair(eqs[k]->terms[i]->p,eqs[k]->terms[i]->c));
-                }
 
 
-                apply_table(terms,true,false,ssector_number,sector_level,thread_number);
+                    vector<pair<point,COEFF> > second;
+                    p_get(p,second,ssector_number);
 
+                    if (!second.empty()) {
+
+                        // advanced: compare lengths and replace with the new one if needed
+
+                        COEFF c;
+                        #ifdef PRIME
+                            uint128_t num,denum;
+                            num = current.back().second.n;
+                            denum = second.back().second.n;
+                            num = common::prime - num;
+                            denum = mul_inv(denum,common::prime);
+                            num = (num*denum)%common::prime;
+                            c.n = num;
+                            add_to(current,second,c,true);
+                        #else
+                            c.s = "-("+current.back().second.s+")/("+second.back().second.s+")";
+                            vector<pair<point,COEFF> > rterms;
+                            add(current,second,rterms,c,false); // last one of current is not dropped
+                            current = rterms; // temporary; should be switching
+                            normalize(current,thread_number);
+                        #endif
+
+                    } else {
+                        // there is no table for this integral or it is empty
+                        // we are writing a new table to the database
+                        ++used_number;
+
+                        split(current,ssector_number); // list in case of prime, vector in poly
+
+                        // store to hint
+                        if (common::hint && !hint_exists) {
+                            unsigned short i = eqs[k]->source.second;
+                            point_fast& p = eqs[k]->source.first;
+                            if (used_number) out<<","<<endl;
+                            out<<"{{";
+                            for (unsigned j=0;j!=common::dimension-1;++j) {
+                                out<<(int)p.buf[j]<<",";
+                            }
+                            out<<(int)p.buf[common::dimension-1]<<"}"<<","<<i<<"}";
+                        }
+
+                        break;
+                    }
+                } // while (!current.empty())
 
                 delete eqs[k];
+
             }
+
             if (!hint_exists) {
                 free(eqs);
 	            ibps_itr = itr2;
