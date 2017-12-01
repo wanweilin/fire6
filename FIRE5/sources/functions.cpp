@@ -1970,8 +1970,6 @@ void* reduce_in_level(void* par) {
 
                     if (!second.empty()) {
 
-                        // advanced: compare lengths and replace with the new one if needed
-
                         COEFF c;
                         #ifdef PRIME
                             uint128_t num,denum;
@@ -1985,17 +1983,25 @@ void* reduce_in_level(void* par) {
                         #else
                             c.s = "-("+current.back().second.s+")/("+second.back().second.s+")";
                             vector<pair<point,COEFF> > rterms;
-                            add(current,second,rterms,c,false); // last one of current is not dropped
+                            current.pop_back();
+                            add(current,second,rterms,c,true); // last one of current is not dropped
+
+                            // advanced: compare lengths and replace with the new one if needed
+                            //if (second.size() < current.size()) {
+                            //    split(second,ssector_number);  // won't work properly with prime ?
+                            //}
+
                             current = rterms; // temporary; should be switching
                             normalize(current,thread_number);
                         #endif
+
 
                     } else {
                         // there is no table for this integral or it is empty
                         // we are writing a new table to the database
                         ++used_number;
 
-                        split(current,ssector_number); // list in case of prime, vector in poly
+                        split(current,ssector_number);
 
                         // store to hint
                         if (common::hint && !hint_exists) {
