@@ -1943,9 +1943,13 @@ void* reduce_in_level(void* par) {
 
             for (k=0;k!=write;++k) {  //cycle of same starting point
 
+                bool first = true;
+
                 #ifdef PRIME
                     list<pair<point,COEFF>,ALLOCATOR2 > current;
+                    list<pair<point,COEFF>,ALLOCATOR2 > current2;
                 #else
+                    vector<pair<point,COEFF> > current2;
                     vector<pair<point,COEFF> > current;
                     current.reserve(eqs[k]->length);
                 #endif
@@ -1954,10 +1958,14 @@ void* reduce_in_level(void* par) {
                     current.push_back(make_pair(eqs[k]->terms[i]->p,eqs[k]->terms[i]->c));
                 }
 
-                while (!current.empty()){
+                while ((first && !current.empty()) || ((!first) && !current2.empty())){
                     // normally we shoul not end the cycle without break;
 
-                    const point &p=current.back().first;
+                    point p;
+                    if (first)
+                        p=current.back().first;
+                    else
+                        p=current2.back().first;
 
                     if ((p.s_number()!=ssector_number) || (p.virt())) {
                         // what does it mean? it means that we make no new equation; with hint it should not happen
@@ -1981,18 +1989,26 @@ void* reduce_in_level(void* par) {
                             c.n = num;
                             add_to(current,second,c,true);
                         #else
-                            c.s = "-("+current.back().second.s+")/("+second.back().second.s+")";
-                            vector<pair<point,COEFF> > rterms;
-                            current.pop_back();
-                            add(current,second,rterms,c,true); // last one of current is not dropped
+                            if (first) {
+                                c.s = "-("+current.back().second.s+")/("+second.back().second.s+")";
+                                current.pop_back();
+                                add(current,second,current2,c,true);
+                                first = false;
+                                normalize(current2,thread_number);
+                            } else {
+                                c.s = "-("+current2.back().second.s+")/("+second.back().second.s+")";
+                                current2.pop_back();
+                                add(current2,second,current,c,true);
+                                first = true;
+                                normalize(current,thread_number);
+                            }
 
                             // advanced: compare lengths and replace with the new one if needed
                             //if (second.size() < current.size()) {
                             //    split(second,ssector_number);  // won't work properly with prime ?
                             //}
 
-                            current = rterms; // temporary; should be switching
-                            normalize(current,thread_number);
+
                         #endif
 
 
@@ -2001,7 +2017,10 @@ void* reduce_in_level(void* par) {
                         // we are writing a new table to the database
                         ++used_number;
 
-                        split(current,ssector_number);
+                        if (first)
+                            split(current,ssector_number);
+                        else
+                            split(current2,ssector_number);
 
                         // store to hint
                         if (common::hint && !hint_exists) {
