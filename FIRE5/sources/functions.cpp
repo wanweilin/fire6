@@ -1830,13 +1830,14 @@ void* reduce_in_level(void* par) {
             in.open(buf,fstream::in);
             if (in.good()) {
                 hint_exists = true;
-                //cout<<"reading from hint"<<endl;
+                cout<<"Reading from hint "<<buf<<endl;
                 in.getline(readbuf,64);
                 //cout<<(string)readbuf<<endl;
                 if (strcmp(readbuf,"{")) {cout<<"incorrect hint"<<endl; throw 1;}//}
             } else {
                 in.close();
                 out.open(buf,fstream::out);
+                cout<<"Writing to hint "<<buf<<endl;
                 out<<"{"<<endl;//}
             }
             //cout<<(string)buf<<endl;
@@ -2029,7 +2030,7 @@ void* reduce_in_level(void* par) {
                     } else {
                         // there is no table for this integral or it is empty
                         // we are writing a new table to the database
-                        ++used_number;
+
 
                         if (first)
                             split(current,ssector_number);
@@ -2048,6 +2049,7 @@ void* reduce_in_level(void* par) {
                             out<<(int)p.buf[common::dimension-1]<<"}"<<","<<i<<"}";
                         }
 
+                        ++used_number;
                         break;
                     }
                 } // while (!current.empty())
