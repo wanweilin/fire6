@@ -1973,19 +1973,19 @@ void* reduce_in_level(void* par) {
                         c=current2.back().second;
                     }
 
-                    #ifndef PRIME
-                        calc_wrapper(c.s,0);
-                        if (c.s=="0") {
-                            if (first) current.pop_back(); else current2.pop_back();
-                            continue;
-                        }
-                    #endif
+                    calc_wrapper(c.s,0);
+                    if (c.s=="0") {
+                        if (first) current.pop_back(); else current2.pop_back();
+                        continue;
+                    }
 
 
                     if ((p.s_number()!=ssector_number) || (p.virt())) {
                         // what does it mean? it means that we make no new equation; with hint it should not happen
                         break;
                     }
+
+
 
                     vector<pair<point,COEFF> > second;
                     p_get(p,second,ssector_number);
