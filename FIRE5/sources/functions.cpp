@@ -2008,24 +2008,20 @@ void* reduce_in_level(void* par) {
                                 c.s = "-("+c.s+")/("+second.back().second.s+")";
                                 current.pop_back();
                                 add(current,second,current2,c,true);
-                                //advanced: compare lengths and replace with the new one if needed
-                                //if (second.size() < current.size()) {
-                                //    split(second,ssector_number);
-                                //}
                                 first = false;
                                 //normalize(current2,thread_number);
                             } else {
                                 c.s = "-("+c.s+")/("+second.back().second.s+")";
                                 current2.pop_back();
                                 add(current2,second,current,c,true);
-                                //advanced: compare lengths and replace with the new one if needed
-                                //if (second.size() < current2.size()) {
-                                //    split(second,ssector_number);
-                                //}
                                 first = true;
                                 //normalize(current,thread_number);
                             }
 
+                            // advanced: compare lengths and replace with the new one if needed
+                            //if (second.size() < current.size()) {
+                            //    split(second,ssector_number);  // won't work properly with prime ?
+                            //}
 
 
                         #endif
