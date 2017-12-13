@@ -1190,7 +1190,7 @@ bool add_problem(const unsigned short i,const char* cc,unsigned short sector) {
 
             substr = ("SBasisO");
             if (strncmp(str.c_str(), substr.c_str(), substr.size()) == 0) {
-                if (sector>0) {
+                //if (sector>0) {
                     found=str.find(",");
                     str=str.substr(found+2);
                     vector<t_index> sec;
@@ -1217,7 +1217,7 @@ bool add_problem(const unsigned short i,const char* cc,unsigned short sector) {
                         }
                     }
 
-                }
+                //}
                 str="";
                 continue;
             }
