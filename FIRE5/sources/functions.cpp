@@ -1962,22 +1962,10 @@ void* reduce_in_level(void* par) {
                     // normally we shoul not end the cycle without break;
 
                     point p;
-                    COEFF c;
-                    if (first) {
+                    if (first)
                         p=current.back().first;
-                        c=current.back().second;
-                    }
-                    else {
+                    else
                         p=current2.back().first;
-                        c=current2.back().second;
-                    }
-
-                    calc_wrapper(c.s,0);
-                    if (c.s=="0") {
-                        if (first) current.pop_back(); else current2.pop_back();
-                        continue;
-                    }
-
 
                     if ((p.s_number()!=ssector_number) || (p.virt())) {
                         // what does it mean? it means that we make no new equation; with hint it should not happen
@@ -1985,15 +1973,13 @@ void* reduce_in_level(void* par) {
                     }
 
 
-
                     vector<pair<point,COEFF> > second;
                     p_get(p,second,ssector_number);
 
                     if (!second.empty()) {
 
-
+                        COEFF c;
                         #ifdef PRIME
-                            COEFF c;
                             uint128_t num,denum;
                             num = current.back().second.n;
                             denum = second.back().second.n;
@@ -2004,17 +1990,17 @@ void* reduce_in_level(void* par) {
                             add_to(current,second,c,true);
                         #else
                             if (first) {
-                                c.s = "-("+c.s+")/("+second.back().second.s+")";
+                                c.s = "-("+current.back().second.s+")/("+second.back().second.s+")";
                                 current.pop_back();
                                 add(current,second,current2,c,true);
                                 first = false;
-                                //normalize(current2,thread_number);
+                                normalize(current2,thread_number);
                             } else {
-                                c.s = "-("+c.s+")/("+second.back().second.s+")";
+                                c.s = "-("+current2.back().second.s+")/("+second.back().second.s+")";
                                 current2.pop_back();
                                 add(current2,second,current,c,true);
                                 first = true;
-                                //normalize(current,thread_number);
+                                normalize(current,thread_number);
                             }
 
                             // advanced: compare lengths and replace with the new one if needed
