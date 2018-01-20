@@ -782,6 +782,13 @@ bool add_lbases(const char* c,unsigned short ssector) {
 }
 
 
+void add_single_preferred(vector<t_index>& v) {
+    SECTOR s = sector_fast(v);
+    unsigned short sn= common::sector_numbers_fast[s];
+    point::preferred[sn].insert(v);
+    point::preferred_fast[sn].insert(point_fast(v));
+}
+
 
 
 
@@ -833,8 +840,8 @@ bool add_rules(const char* c, unsigned short sector) {
 
 
             // left-hand side of the rule
-            point::preferred.insert(v);
-            point::preferred_fast.insert(point_fast(v));
+            add_single_preferred(v);
+
 
             point p=point_reference(v);
             if ((p==point()) && (sector == 0)) {
@@ -898,8 +905,8 @@ bool add_rules(const char* c, unsigned short sector) {
                 str=str.substr(move+2);
 
                 // right-hand side
-                point::preferred.insert(v2);
-                point::preferred_fast.insert(point_fast(v2));
+                add_single_preferred(v2);
+
 
                 // reading is done, preferred is set, that's all we need for other sectors
 
@@ -913,8 +920,8 @@ bool add_rules(const char* c, unsigned short sector) {
                     //v2.push_back(1);
 
                     // special point in sector 1
-                    point::preferred.insert(v2);
-                    point::preferred_fast.insert(point_fast(v2));
+                    add_single_preferred(v2);
+
                     point p3=point_reference(v2);
                     COEFF one;
                     COEFF minus_one;
@@ -1097,7 +1104,15 @@ bool add_problem(const unsigned short i,const char* cc,unsigned short sector) {
                     //make_ordering(common::orderings_fast + sector_fast(*ii)*MAX_IND*MAX_IND,*ii);
                 //};
 
-                common::sector_numbers_fast = (unsigned short*) malloc(sizeof(unsigned short) * (1<<(n+1)));
+                int max_sectors = (1<<(n+1));
+                common::sector_numbers_fast = (unsigned short*) malloc(sizeof(unsigned short) * max_sectors);
+                point::preferred.reserve(max_sectors);
+                point::preferred_fast.reserve(max_sectors);
+                for (int i = 0;i!=max_sectors;++i) {
+                    point::preferred.push_back(set<vector<t_index> >());
+                    point::preferred_fast.push_back(set<point_fast>());
+                }
+
 
                 // for fast getting sector numbers
                 // we fill it with zeros now, and the high part with 1 (sector 1 everywhere for longer points)
@@ -2060,8 +2075,7 @@ int parse_config(const char* filename,set<point,indirect_more>&points,string& ou
                         move+=s2v(all+move,v);
 
                         // the set of manually set preferred
-                        point::preferred.insert(v);
-                        point::preferred_fast.insert(point_fast(v));
+                        add_single_preferred(v);
                         point p=point_reference(v);
 
 
