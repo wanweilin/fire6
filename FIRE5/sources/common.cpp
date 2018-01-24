@@ -15,7 +15,7 @@ unsigned short common::dimension;
 unsigned short* common::sector_numbers_fast;
 t_index** common::orderings_fast;
 
-int common::pos_pref = 2;
+int common::pos_pref = 1;
 
 bool common::reverse = false;
 bool common::ftool = false;

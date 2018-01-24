@@ -1533,6 +1533,14 @@ int parse_config(const char* filename,set<point,indirect_more>&points,string& ou
             s2i(str.data(),port);
             common::port = port;
         } else
+        if (str.substr(0,9)=="#pos_pref") {
+            int pos=10;
+            while(str[pos]==' ') pos++;
+            str=str.substr(pos);
+            int pos_pref;
+            s2i(str.data(),pos_pref);
+            common::pos_pref = pos_pref;
+        } else
         if (str.substr(0,9)=="#fthreads") {
             int pos=9;
             while(str[pos]==' ') pos++;
