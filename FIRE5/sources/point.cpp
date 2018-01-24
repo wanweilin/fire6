@@ -374,3 +374,43 @@ vector<t_index> point::get_vector() const {
     }
     return result;
 }
+
+
+
+set<point_fast> level_points_fast(unsigned short dimension,point_fast s,const unsigned int pos,const unsigned int neg) {
+    if ((pos==0) && (neg==0)) {
+        set<point_fast> r;
+        r.insert(s);
+        return(r);
+    }
+    if (neg>0) {
+        set<point_fast> old=level_points_fast(dimension,s,pos,neg-1);
+        set<point_fast> r;
+        for (set<point_fast>::const_iterator itr=old.begin();itr!=old.end();++itr) {
+            point_fast p=*itr;
+
+            for (unsigned int i=0;i<dimension;++i) {
+                if(p.buf[i]<=0) {
+                    point_fast p2 = p;
+                    p2.buf[i]--;
+                    r.insert(p2);
+                }
+            }
+        }
+        return r;
+    }
+    set<point_fast> old=level_points_fast(dimension,s,pos-1,neg);
+    set<point_fast> r;
+    for (set<point_fast>::const_iterator itr=old.begin();itr!=old.end();++itr) {
+        point_fast p=*itr;
+        for (unsigned int i=0;i<dimension;++i) {
+            if(p.buf[i]>0) {
+                point_fast p2 = p;
+                p2.buf[i]++;
+                r.insert(p2);
+            }
+        }
+    }
+    return r;
+
+}

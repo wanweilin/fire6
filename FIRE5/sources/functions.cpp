@@ -616,43 +616,7 @@ int write_symmetries(point& p_start,const unsigned int pos,const unsigned int ne
 }
 
 
-set<point_fast> level_points_fast(unsigned short dimension,point_fast s,const unsigned int pos,const unsigned int neg) {
-    if ((pos==0) && (neg==0)) {
-        set<point_fast> r;
-        r.insert(s);
-        return(r);
-    }
-    if (neg>0) {
-        set<point_fast> old=level_points_fast(dimension,s,pos,neg-1);
-        set<point_fast> r;
-        for (set<point_fast>::const_iterator itr=old.begin();itr!=old.end();++itr) {
-            point_fast p=*itr;
 
-            for (unsigned int i=0;i<dimension;++i) {
-                if(p.buf[i]<=0) {
-                    point_fast p2 = p;
-                    p2.buf[i]--;
-                    r.insert(p2);
-                }
-            }
-        }
-        return r;
-    }
-    set<point_fast> old=level_points_fast(dimension,s,pos-1,neg);
-    set<point_fast> r;
-    for (set<point_fast>::const_iterator itr=old.begin();itr!=old.end();++itr) {
-        point_fast p=*itr;
-        for (unsigned int i=0;i<dimension;++i) {
-            if(p.buf[i]>0) {
-                point_fast p2 = p;
-                p2.buf[i]++;
-                r.insert(p2);
-            }
-        }
-    }
-    return r;
-
-}
 
 
 
@@ -1594,7 +1558,7 @@ void Laporta(unsigned short thread_number,unsigned short ssector_number) {
         int symmetries = 0;
         for (set<vector<unsigned int> >::const_iterator litr=current_levels.begin();litr!=current_levels.end();++litr)  {
             vector<unsigned int> current_level=*litr;
-            if ((current_level[0]==1) && (current_level[1]==1)) {
+            if ((current_level[0]<=common::pos_pref) && (current_level[1]==1)) {
                 symmetries+=write_symmetries(Corner,current_level[0],current_level[1],sector_level);
             }
         }
@@ -1655,6 +1619,7 @@ void Laporta(unsigned short thread_number,unsigned short ssector_number) {
             if (!monoms.empty()) {
                 for (vector<point>::iterator mitr=monoms.begin();mitr!=monoms.end();++mitr) if((*mitr).s_number()==ssector_number) ivpl.insert(ivpl_counter,(*mitr));
             } else {
+                //cout<<"NOT DONE: "<<p<<endl;
                 done=false;
                 break;
             }

@@ -2091,6 +2091,28 @@ int parse_config(const char* filename,set<point,indirect_more>&points,string& ou
             }
             // parse integrals right here
             if (str.substr(0,10)=="#integrals") {
+                for (int i = 2;i!=common::abs_max_sector;++i) {
+                    //if ((i==sector) || (sector==0)) {
+                        if (point::preferred[i].empty()) {
+                            // no preferred, have to add them
+                            vector<t_index> v = common::ssectors[i];
+                            vector<t_index> c=corner(v);
+                            point Corner=point_reference(c);
+                            for (int j = 0; j!=common::pos_pref+1; ++j) {
+                                set<point_fast> new_pref = level_points_fast(common::dimension,Corner,j,0);
+                                for (set<point_fast>::iterator itr = new_pref.begin();itr!=new_pref.end();++itr) {
+                                    point p = point(*itr,common::dimension);
+                                    vector<t_index> vec = p.get_vector();
+                                    add_single_preferred(vec);
+                                }
+                            }
+                        }
+                    //}
+
+                }
+
+
+
                 if ((sector==0) && (!common::remote_worker))  {
                     common::max_level=common::abs_min_level;
                     common::max_sector=common::abs_max_sector;

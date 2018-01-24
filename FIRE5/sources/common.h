@@ -220,6 +220,8 @@ private:
   class common{
   public:
 
+    static int pos_pref;
+
 
     static unsigned short* sector_numbers_fast;
     static t_index** orderings_fast; // now it will be an array of pointers to matrices, NULL initially
@@ -262,7 +264,7 @@ private:
     // database bucket settings and sizes
     static int buckets[MAX_SECTORS+1];
     static int64_t buckets_full[MAX_SECTORS+1];
-    
+
 
     // whether it is a RAM database
     static bool memory_db;

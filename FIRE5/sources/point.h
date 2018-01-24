@@ -143,5 +143,6 @@ struct MONOM {
     COEFF c;
 };
 
+set<point_fast> level_points_fast(unsigned short dimension,point_fast s,const unsigned int pos,const unsigned int neg);
 
 #endif
