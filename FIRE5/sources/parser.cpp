@@ -2111,7 +2111,17 @@ int parse_config(const char* filename,set<point,indirect_more>&points,string& ou
                                 for (set<point_fast>::iterator itr = new_pref.begin();itr!=new_pref.end();++itr) {
                                     point p = point(*itr,common::dimension);
                                     vector<t_index> vec = p.get_vector();
-                                    add_single_preferred(vec);
+                                    bool to_add = true;
+                                    for (vector<t_index>::iterator itr = vec.begin();itr!=vec.end();++itr) {
+                                        if (*itr > common::pos_pref) {
+                                            to_add = false;
+                                            break;
+                                        }
+                                    }
+                                    if (to_add) {
+                                        //cout<<p<<endl;
+                                        add_single_preferred(vec);
+                                    }
                                 }
                             }
                         }
