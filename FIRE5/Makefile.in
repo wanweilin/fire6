@@ -38,6 +38,7 @@ clean:
 
 .PHONY: cleanbin
 cleanbin:
+	cd mpi && $(MAKE) clean
 	rm -f poly/FIRE5 poly/FLAME5 poly/Ftool5
 	rm -f prime/FIRE5 prime/FLAME5 prime/Ftool5
 	rm -f ./KLink/KLink

@@ -1,13 +1,15 @@
 vpath %.c ../sources
 
-mcc= mpicc
-CFLAGS = -O3 -I../usr/include -DPRIME 
+TARGETS=mpi_run_box_prime
+MCC=mpicc
+CFLAGS=-O3 -I../usr/include -DPRIME 
 
-mpi_run_box_prime: mpi_run_box_prime.o
-	${mcc} mpi_run_box_prime.o -o mpi_run_box_prime   
+$(TARGETS): %: %.o
+	${MCC} -o $@ $<   
 
 .c.o:
-	${mcc} ${CFLAGS} ${INCDIR} -c $<
+	${MCC} ${CFLAGS} ${INCDIR} -c $<
 
+.PHONY: clean
 clean:
-	rm -f ./*.o 
+	rm -f ./*.o $(TARGETS)
