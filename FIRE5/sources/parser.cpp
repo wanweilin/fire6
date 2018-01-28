@@ -1065,7 +1065,7 @@ bool add_problem(const unsigned short i,const char* cc,unsigned short sector) {
     vector<string> is;
     vector<vector<vector<t_index> > > im;
     vector<vector<vector<t_index> > > local_symmetries;
-    map<vector<t_index>,vector<vector<t_index> > > iih;
+
 
 
 
@@ -1190,7 +1190,7 @@ bool add_problem(const unsigned short i,const char* cc,unsigned short sector) {
 
             substr = ("SBasisO");
             if (strncmp(str.c_str(), substr.c_str(), substr.size()) == 0) {
-                if (sector>0) {
+                //if (sector>0) {
                     found=str.find(",");
                     str=str.substr(found+2);
                     vector<t_index> sec;
@@ -1203,22 +1203,21 @@ bool add_problem(const unsigned short i,const char* cc,unsigned short sector) {
                     vector<vector<t_index> > ord;
                     s2vv(str.data(),ord);
 
-                    map<vector<t_index>,vector<vector<t_index> > >::iterator itr2=iih.find(sec);
-                    if (itr2!=iih.end()) {
-                        common::orderings_fast[sector_fast(sec)] = (t_index *) malloc(common::dimension*common::dimension);
-                        //t_index* mat = common::orderings_fast + sector_fast(sec)*MAX_IND*MAX_IND;
-                        t_index *mat = common::orderings_fast[sector_fast(sec)];
-                        int row = 0;
-                        for (vector<vector<t_index> >::iterator itr_row = ord.begin();itr_row != ord.end(); ++itr_row,++row) {
-                            // now we stopped using vectors, moving to arrays, it's much faster
-                            // and array of vectors leads to crashes
-                            int column = 0;
-                            for (vector<t_index>::iterator itr_column = itr_row->begin();itr_column != itr_row->end(); ++itr_column,++column) {
-                                mat[row*common::dimension+column] = *itr_column;
-                            }
+
+                    common::orderings_fast[sector_fast(sec)] = (t_index *) malloc(common::dimension*common::dimension);
+                    //t_index* mat = common::orderings_fast + sector_fast(sec)*MAX_IND*MAX_IND;
+                    t_index *mat = common::orderings_fast[sector_fast(sec)];
+                    int row = 0;
+                    for (vector<vector<t_index> >::iterator itr_row = ord.begin();itr_row != ord.end(); ++itr_row,++row) {
+                        // now we stopped using vectors, moving to arrays, it's much faster
+                        // and array of vectors leads to crashes
+                        int column = 0;
+                        for (vector<t_index>::iterator itr_column = itr_row->begin();itr_column != itr_row->end(); ++itr_column,++column) {
+                            mat[row*common::dimension+column] = *itr_column;
                         }
                     }
-                }
+
+                //}
                 str="";
                 continue;
             }
@@ -1328,8 +1327,8 @@ bool add_problem(const unsigned short i,const char* cc,unsigned short sector) {
 
                 if (common::orderings_fast[sector_fast(itr->first.second)] == NULL) {
                     common::orderings_fast[sector_fast(itr->first.second)] = (t_index*) malloc(common::dimension * common::dimension);
+                    make_ordering(common::orderings_fast[sector_fast(itr->first.second)],itr->first.second);
                 }
-                make_ordering(common::orderings_fast[sector_fast(itr->first.second)],itr->first.second);
 
                 double matrix[MAX_IND][MAX_IND];
                 for (int ii=0;ii!=dimension;++ii) for (int jj=0;jj!=dimension;++jj) matrix[ii][jj]= (common::orderings_fast[sector_fast(itr->first.second)][ii*common::dimension + jj  ]);
