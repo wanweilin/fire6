@@ -1906,9 +1906,9 @@ void* reduce_in_level(void* par) {
                     #ifndef PRIME
                         normalize_eq(result,thread_number);
                         sort(result->terms,result->terms + result->length,MONOM_smaller);
-                        if (result->length>100000) {
+                        /*if (result->length>100000) {
                             throw 1;
-                        }
+                        }*/
                     #endif
 
                     if ((result->length)==0) {
@@ -1918,7 +1918,50 @@ void* reduce_in_level(void* par) {
                         // got reduced out of the sector
                         delete result;
                         result = NULL;
+                    } else {
+
+                        // here we need to try to split an equation !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+                        int pos = 0;
+                        while ((result->terms[pos]->p.s_number()!=ssector_number) || (result->terms[pos]->p.virt())) ++pos;
+
+                        if ((pos!=0) &&  (pos!=result->length-1)) {
+                            // starting the split
+                            #ifdef PRIME
+
+                            #else
+
+                                // virts_temp gets the old value, then virts_number gets increased
+                                uint64_t virts_temp = __sync_fetch_and_add_8(&virts_number,1);
+                                point p(common::ssectors[ssector_number],virts_temp); // virtual
+
+                                vector<pair<point,COEFF> > terms;
+                                terms.reserve(pos+1);
+                                for(unsigned int i = 0; i!= pos; ++i) {
+                                    terms.push_back(make_pair(result->terms[i]->p,result->terms[i]->c));
+                                }
+
+                                COEFF c;
+                                c.s = "-1";
+                                terms.push_back(make_pair(p,c));
+                                p_set<vector<pair<point,COEFF> >::const_iterator >(p,pos+1,terms.begin(),terms.end(),2*positive_index(common::ssectors[ssector_number]),0);
+                                // wrote to database a virtual expression, now have to replace the start in eq
+
+                                result->terms[0]->p = p;
+                                c.s = "1";
+                                result->terms[0]->c = c;
+
+                                if (pos!=1) {
+                                    for(unsigned int i = pos; i!= result->length; ++i) {
+                                        result->terms[i-pos+1] = result->terms[i];
+                                    }
+                                    result->length -= (pos-1);
+                                }
+
+                            #endif
+                        }
+
                     }
+
 
                     //if (result==NULL) cout<<"!"<<endl;
                     delete eqs[run2];
