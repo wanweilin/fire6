@@ -1730,6 +1730,8 @@ void Laporta(unsigned short thread_number,unsigned short ssector_number) {
 
 bool Smaller2(const equation* lhs, const equation* rhs)
 {
+    //if (lhs == NULL) return false;
+    //if (rhs == NULL) return true;
     int i = lhs->length;
     int j = rhs->length;
     while ((i!=0) && (j!=0)) {
@@ -1737,6 +1739,12 @@ bool Smaller2(const equation* lhs, const equation* rhs)
         const point &p2=rhs->terms[j-1]->p;
         if ((p1)<(p2)) return true;
         if ((p2)<(p1)) return false;
+
+        if (i==lhs->length) {
+            if (lhs->length < rhs->length) return true;
+            if (lhs->length > rhs->length) return false;
+        }
+
         --i;
         --j;
     }
@@ -1858,10 +1866,149 @@ void* reduce_in_level(void* par) {
         int print_counter = 0;
         equation** eqs;
 
-        if (hint_exists) {
-            eqs = (equation**)malloc(sizeof(equation*)); // no need to all this sorting if we already have a hint
+        //if (hint_exists) {
+        //    eqs = (equation**)malloc(sizeof(equation*)); // no need to all this sorting if we already have a hint
+        //}
+
+        eqs = (equation**)malloc(sizeof(equation*)*ibps_vector.size());
+        int write = 0;
+        for(vector<pair<point,pair<point_fast,unsigned short> > >::const_iterator ibps_itr = ibps_vector.begin();ibps_itr != ibps_vector.end();++ibps_itr) {
+            // generate all now in memory
+            unsigned short i = (ibps_itr)->second.second;
+            const point_fast& p = (ibps_itr)->second.first;
+            eqs[write] = NULL;
+            // apply will call new
+            apply(sscc[i],mm[i],p,sector_fast,n,eqs+write,thread_number);
+            // generating
+            if (eqs[write]) {
+                eqs[write]->source = (ibps_itr)->second;
+                ++write;
+            }
+        }
+        sort(eqs,eqs+write,Smaller2); // sorting them all
+
+
+        while (true) {
+            bool changed = false;
+            // will be repeating untill no change
+            for (int run=0;run!=write;++run) {
+                int run2 = run+1; // going for internal cycle to kill same highest power
+                while ((run2!=write) && (eqs[run]->terms[eqs[run]->length-1]->p == eqs[run2]->terms[eqs[run2]->length-1]->p)) {
+                    COEFF c;
+                    #ifdef PRIME
+
+                    #else
+                        c.s = "-(" + eqs[run2]->terms[eqs[run2]->length-1]->c.s + ")/(" + eqs[run]->terms[eqs[run]->length-1]->c.s + ")";
+                    #endif
+                    equation* result = add_eq(eqs[run2],eqs[run],c);
+
+                    // what if it got cancelled?
+                    #ifndef PRIME
+                        normalize_eq(result,thread_number);
+                        sort(result->terms,result->terms + result->length,MONOM_smaller);
+                        if (result->length>100000) {
+                            throw 1;
+                        }
+                    #endif
+
+                    if ((result->length)==0) {
+                        delete result;
+                        result = NULL;
+                    } else if ((result->terms[result->length-1]->p.s_number()!=ssector_number) || (result->terms[result->length-1]->p.virt())) {
+                        // got reduced out of the sector
+                        delete result;
+                        result = NULL;
+                    }
+
+                    //if (result==NULL) cout<<"!"<<endl;
+                    delete eqs[run2];
+                    eqs[run2] = result;
+                    changed = true;
+                    ++run2;
+                }
+                // here run2 stands at first non-equal
+                run = run2 - 1;
+            }
+            int bad = -1;
+            /*
+            for (int run=0;run!=write;++run) {
+                if (eqs[run]!=NULL) {
+                            cout<<run<<" | "<<eqs[run]->length<<" ! ";
+                            if (eqs[run]->length > 10000) cout<<"!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!";
+                } else {
+                    cout<<"@"<<run<<endl;
+                    bad = run;
+                }
+
+            }*/
+            //cout<<endl;
+            //cout<<write<<endl;
+            if (changed) {
+                int dif = 0;
+                for (int run=0;run!=write;++run) {
+                    if (eqs[run]!=NULL) {
+                        if (dif) eqs[run-dif] = eqs[run];
+                    } else {
+                        ++dif;
+                    }
+                }
+
+                write -= dif;
+
+                //if (bad == 49) {
+                //    cout<<"here"<<endl;
+                //    sort(eqs,eqs+write,Smaller2);
+                //} else
+                    sort(eqs,eqs+write,Smaller2); // sorting them all again to use Kira strategy
+
+                //cout<<"!!!!!!!"<<endl;
+
+                //while ((write!=0) && (eqs[write-1] == NULL)) --write;
+                // they got cancelled out and sorted to top, decreasing the number
+            } else {
+                break;
+            }
         }
 
+        // now we are supposed to have all different, are we? the catch is that we switched off masking
+        // let's write all to database
+
+        for (int run=0;run!=write;++run) {
+
+            const point& p =  eqs[run]->terms[eqs[run]->length-1]->p;
+            if ((p.s_number()!=ssector_number) || (p.virt())) {
+                delete eqs[run];
+                continue;
+            }
+
+            //vector<point> monoms=p_get_monoms(p,ssector_number);
+            if (!p_is_empty(p,ssector_number)) {
+                // it got reduced to something lower than current with a table
+                delete eqs[run];
+                continue;
+            }
+
+            #ifdef PRIME
+
+            #else
+
+                vector<pair<point,COEFF> > terms;
+                terms.reserve(eqs[run]->length);
+                for(unsigned int i = 0; i!= eqs[run]->length; ++i) {
+                    terms.push_back(make_pair(eqs[run]->terms[i]->p,eqs[run]->terms[i]->c));
+                    //cout<<eqs[run]->terms[i]->p<<endl;
+                }
+                split(terms,ssector_number);
+                ++used_number;
+
+            #endif
+
+
+            delete eqs[run];
+        }
+
+        free(eqs);
+/*
         for(vector<pair<point,pair<point_fast,unsigned short> > >::const_iterator ibps_itr = ibps_vector.begin();ibps_itr != ibps_vector.end();++ibps_itr) {
 
             if (common::print_step!=0) {
@@ -1873,6 +2020,9 @@ void* reduce_in_level(void* par) {
             auto itr2 = ibps_itr;
             int k;
             int write;
+
+
+
 
             if (hint_exists) {
                 // just generating the first equation from hint
@@ -1956,7 +2106,7 @@ void* reduce_in_level(void* par) {
         if (hint_exists) {
             free(eqs);
         }
-
+*/
         if (common::hint) {
             if (hint_exists) {
                 in.close();

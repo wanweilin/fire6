@@ -589,6 +589,68 @@ point point_reference(const vector<t_index>& v) {
 
 }
 
+// calculate first + c*second and return as result
+equation* add_eq(equation* first,equation* second,COEFF c) {
+    equation* result = new equation(first->length + second->length); // maximum, but new length is not set
+    unsigned int first_c = 0;
+    unsigned int second_c = 0;
+    unsigned int length = 0;
+    // we are accessing data in result, since they are consequent initially
+    while ((first_c!=first->length) || (second_c!=second->length)) {
+        if (first_c==first->length) {
+            result->data[length].p = second->terms[second_c]->p;
+            #ifdef PRIME
+
+            #else
+                result->data[length].c.s = "(" + c.s + ")*(" + second->terms[second_c]->c.s + ")";
+            #endif
+            ++length;
+            ++second_c;
+        } else if (second_c==second->length) {
+            result->data[length].p = first->terms[first_c]->p;
+            #ifdef PRIME
+
+            #else
+                result->data[length].c.s = first->terms[first_c]->c.s;
+            #endif
+            ++length;
+            ++first_c;
+        } else if (first->terms[first_c]->p < second->terms[second_c]->p) {
+            result->data[length].p = first->terms[first_c]->p;
+            #ifdef PRIME
+
+            #else
+                result->data[length].c.s = first->terms[first_c]->c.s;
+            #endif
+            ++length;
+            ++first_c;
+        } else if (second->terms[second_c]->p < first->terms[first_c]->p) {
+            result->data[length].p = second->terms[second_c]->p;
+            #ifdef PRIME
+
+            #else
+                result->data[length].c.s = "(" + c.s + ")*(" + second->terms[second_c]->c.s + ")";
+            #endif
+            ++length;
+            ++second_c;
+        } else {// points are equal
+            result->data[length].p = second->terms[second_c]->p; // does not matter, first or second
+            #ifdef PRIME
+
+            #else
+                result->data[length].c.s = "(" + first->terms[first_c]->c.s + ") + ((" + c.s + ")*(" + second->terms[second_c]->c.s + "))";
+            #endif
+            ++length;
+            ++first_c;
+            ++second_c;
+        }
+    }
+    result -> length = length;
+    return result;
+}
+
+
+
 /* time to normalize an equation - to use the GCD everywhere and throw away zero members
 * calls to fermat come from here
 */

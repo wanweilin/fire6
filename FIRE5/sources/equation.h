@@ -87,7 +87,7 @@ template<class I>
 void p_set(const point&,unsigned int n,I termsB,I termsE,
             unsigned char level,unsigned short fixed_database_sector);
 vector<point> p_get_monoms(const point&,unsigned short fixed_database_sector = 0);
-
+equation* add_eq(equation* first,equation* second,COEFF c);
 
 bool Sort6(const pair<point,string>& lhs, const pair<point,string>& rhs);
 
