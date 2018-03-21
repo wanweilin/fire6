@@ -1436,7 +1436,8 @@ int parse_config(const char* filename,set<point,indirect_more>&points,string& ou
     file = fopen(filename,"r");
     string fermat;
     string variables;
-    string database="temp/db";
+    string database="temp/db"; 
+    ///// DBNAME CREATION IN CONFIG
 
     string cdatabase = "";
     common::threads_number=0;
@@ -1588,6 +1589,7 @@ int parse_config(const char* filename,set<point,indirect_more>&points,string& ou
                 else now++;
             }
         } else
+        ///// DBNAME CHANGE
         if (str.substr(0,9)=="#database") {
             int pos=9;
             while(str[pos]==' ') pos++;
@@ -1784,6 +1786,7 @@ int parse_config(const char* filename,set<point,indirect_more>&points,string& ou
 
 
 
+        ///// DB creation 
             if (database[database.size()-1]=='/') database=database.substr(0,database.size()-1);
             if (cdatabase[cdatabase.size()-1]=='/') cdatabase=cdatabase.substr(0,cdatabase.size()-1);
             common::path=database+"/";
