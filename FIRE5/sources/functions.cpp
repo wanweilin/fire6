@@ -2193,6 +2193,14 @@ void perform_substitution(unsigned short thread_number,unsigned short ssector_nu
 
     start_timeP = stop_timeP;
 
+    process_mem_usage(true);
+    cout<<"Memory by thread "<<thread_number<<" on substitutions: ";
+    print_memory(max_vsize,0);
+    cout<<" | ";
+    print_memory(max_rss,1);
+    cout<<endl;
+
+
     class ClearingVisitorImpl : public kyotocabinet::DB::Visitor {
         // call back function for an existing record
         const char* visit_full(const char* kbuf, size_t ksiz, const char* vbuf, size_t vsiz, size_t *sp) {
@@ -3089,7 +3097,7 @@ void Evaluate() {
                 cout<<" | ";
                 print_memory(max_rss,1);
                 cout<<endl;
-                cout<<"Thread memory usage estimation by top "<<common::threads_number<<" sectors (virtual|resident): ";
+                cout<<"Thread memory usage estimation (forward) by top "<<common::threads_number<<" sectors (virtual|resident): ";
                 print_memory(vsi_tot,0);
                 cout<<" | ";
                 print_memory(rss_tot,1);
