@@ -934,6 +934,10 @@ void finish_sector(set<point> needed_lower_temp,set<unsigned short> set_needed_l
     // INT64_MAX means override anyway
     kcdbincrint(common::points[test_sector],"lower_size",10,needed_lower_temp.size(),INT64_MAX);
 
+    process_mem_usage(true);
+    kcdbincrint(common::points[test_sector],"mem_vsi",7,max_vsize,INT64_MAX);
+    kcdbincrint(common::points[test_sector],"mem_rss",7,max_rss,INT64_MAX);
+
     close_database(common::points+test_sector,test_sector);
 
     double c_time_here=((double)round(common::c_time/1000))/1000;
@@ -945,7 +949,7 @@ void finish_sector(set<point> needed_lower_temp,set<unsigned short> set_needed_l
     double thread_time_here=((double)round(thread_time/1000))/1000;
 
     cout<<"Fermat/total reduction time in sector "<<test_sector<<": "<<c_time_here<<"/"<<thread_time_here<<endl;
-    process_mem_usage(true);
+
     cout<<"Memory usage by sector "<<test_sector<<" (virtual|resident): ";
     print_memory(max_vsize,0);
     cout<<" | ";
@@ -2983,10 +2987,16 @@ void Evaluate() {
 
             map<unsigned short,set<point> > needed_lower;
 
+            // let's estimate memory usage during level
+            uint64_t vsi[1024];
+            uint64_t rss[1024];
+            int count = 0;
+
             for (sector_set_this_level_itr = sector_set_this_level.rbegin();sector_set_this_level_itr != sector_set_this_level.rend();++sector_set_this_level_itr) {
                 unsigned short test_sector=(*sector_set_this_level_itr);
 
                 // first we need the needed list from each higher level database and add it to the map
+
 
                 open_database(common::points+test_sector,common::msiz,test_sector);
 
@@ -3007,6 +3017,11 @@ void Evaluate() {
 
                 common::eqs_max += kcdbincrint(common::points[test_sector],"eqs_max",7,0,INT64_MIN);
                 common::eqs_total += kcdbincrint(common::points[test_sector],"eqs_tot",7,0,INT64_MIN);
+                vsi[count]=0;
+                rss[count]=0;
+                vsi[count] += kcdbincrint(common::points[test_sector],"mem_vsi",7,0,INT64_MIN);
+                rss[count] += kcdbincrint(common::points[test_sector],"mem_rss",7,0,INT64_MIN);
+                ++count;
 
 
 
@@ -3014,6 +3029,31 @@ void Evaluate() {
 
 
             }
+
+            qsort(vsi,count,sizeof(uint64_t),[](const void* p1,const void* p2)->int {return *((uint64_t*)p1) - *((uint64_t*)p2);});
+            qsort(rss,count,sizeof(uint64_t),[](const void* p1,const void* p2)->int {return *((uint64_t*)p1) - *((uint64_t*)p2);});
+
+            uint64_t vsi_tot = 0;
+            uint64_t rss_tot = 0;
+
+            for (int i = count - common::threads_number; i!=count;++i) {
+                if (i>=0) {
+                    vsi_tot += vsi[i];
+                    rss_tot += rss[i];
+                }
+            }
+
+            /*
+            for (int i = 0;i!=count;++i) {
+                print_memory(vsi[i],0);
+                cout<<endl;
+            }
+
+            for (int i = 0;i!=count;++i) {
+                print_memory(rss[i],1);
+                cout<<endl;
+            }
+            */
 
 
             for (map<unsigned short,set<point> >::iterator itr=needed_lower.begin();itr!=needed_lower.end();++itr) {
@@ -3030,14 +3070,31 @@ void Evaluate() {
                 close_database(common::points+(itr->first),(itr->first));
 
                 if (common::cpath!="") copy_database(itr->first,false);
+
             }
 
+            if (count) {
+
+                process_mem_usage(true);
+                cout<<"Memory by main thread (virtual|resident): ";
+                print_memory(max_vsize,0);
+                cout<<" | ";
+                print_memory(max_rss,1);
+                cout<<endl;
+                cout<<"Thread memory usage estimation by top "<<common::threads_number<<" sectors (virtual|resident): ";
+                print_memory(vsi_tot,0);
+                cout<<" | ";
+                print_memory(rss_tot,1);
+                cout<<endl;
+            }
+
+            cout<<"FINISHED LEVEL "<<last_level<<"."<<inlsectors+1<<endl;
 
         }//while (inlsectors!=-1)
 
 
-        cout<<"FINISHED LEVEL "<<last_level<<endl;
-        process_mem_usage();
+        //cout<<"FINISHED LEVEL "<<last_level<<endl;
+
 
 
         last_level--;
