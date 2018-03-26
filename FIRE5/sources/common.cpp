@@ -17,7 +17,7 @@ t_index** common::orderings_fast;
 
 int common::pos_pref = 1;
 
-bool common::reverse = false;
+
 bool common::ftool = false;
 
 bool common::hint;

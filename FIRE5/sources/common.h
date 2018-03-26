@@ -227,7 +227,7 @@ private:
     static t_index** orderings_fast; // now it will be an array of pointers to matrices, NULL initially
     static unsigned short dimension;
 
-    static bool reverse;
+    
     static bool ftool;
 
     // compressor for entries

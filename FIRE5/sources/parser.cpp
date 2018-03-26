@@ -1671,10 +1671,6 @@ int parse_config(const char* filename,set<point,indirect_more>&points,string& ou
             common::save_external=true;
             if (sector==0) cout<<"Saving external relations"<<endl;
         } else
-        if (str.substr(0,8)=="#reverse") {
-            common::reverse=true;
-            if (sector==0) cout<<"Using reverse reduction mode"<<endl;
-        } else
         if (str.substr(0,8)=="#keepall") {
             common::keep_all=true;
             if (sector==0) cout<<"Keeping all entries"<<endl;

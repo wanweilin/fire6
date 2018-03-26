@@ -61,11 +61,11 @@ void apply(const vector<vector<COEFF> >& cc,const vector<point_fast>& m,point_fa
 point_fast lowest_in_sector_orbit_fast(point_fast p,unsigned int n,SECTOR s, vector<vector<vector<t_index> > >& sym);
 
 void Laporta(unsigned short thread_number,unsigned short ssector_number);
-void Laporta_reverse(unsigned short thread_number,unsigned short ssector_number);
+
 void perform_substitution(unsigned short thread_number,unsigned short ssector_number);
 
 void Evaluate();
-void Evaluate_reverse(map<unsigned short,set<vector<unsigned int> > > global_levels);
+
 void work_with_master();
 
 int s2i(const char* digit, int& result);
