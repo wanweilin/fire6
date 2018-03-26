@@ -42,6 +42,14 @@ __uint64_t max_vsize=0;
 __uint64_t max_rss=0;
 
 
+__uint64_t max_vsi_main=0;
+__uint64_t max_rss_main=0;
+__uint64_t max_vsi_est=0;
+__uint64_t max_rss_est=0;
+
+
+
+
 map<point_fast,point> point_reference_fast_cache;
 
 // counts substitution points
@@ -3086,6 +3094,11 @@ void Evaluate() {
                 cout<<" | ";
                 print_memory(rss_tot,1);
                 cout<<endl;
+
+                if (max_vsize > max_vsi_main) max_vsi_main = max_vsize;
+                if (max_rss > max_rss_main) max_rss_main = max_rss;
+                if (vsi_tot > max_vsi_est) max_vsi_est = vsi_tot;
+                if (rss_tot > max_rss_est) max_rss_est = rss_tot;
             }
 
             cout<<"FINISHED LEVEL "<<last_level<<"."<<inlsectors+1<<endl;
@@ -3269,10 +3282,16 @@ void Evaluate() {
 
     //process_mem_usage();
     cout<<"Maximal memory by the main process (virtual|resident): ";
-    print_memory(max_vsize,0);
+    print_memory(max_vsi_main,0);
     cout<<" | ";
-    print_memory(max_rss,1);
+    print_memory(max_rss_main,1);
     cout<<endl;
+    cout<<"Thread memory usage estimation by top "<<common::threads_number<<" sectors (virtual|resident): ";
+    print_memory(max_vsi_est,0);
+    cout<<" | ";
+    print_memory(max_rss_est,1);
+    cout<<endl;
+
 
     if (!common::memory_db) {
         cout<<"Maximum total size of databases: "<<GBsize(total_size)<<endl;
