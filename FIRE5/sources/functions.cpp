@@ -2191,7 +2191,7 @@ void perform_substitution(unsigned short thread_number,unsigned short ssector_nu
     gettimeofday(&stop_timeP,NULL);
     cout<<"THREAD "<<thread_number<<" ("<<needed.size()<<" integrals): substituted ("<<((stop_timeP.tv_sec-start_timeP.tv_sec)+(double)(stop_timeP.tv_usec-start_timeP.tv_usec)/1000000.0)<<" seconds)."<<endl;
 
-
+    start_timeP = stop_timeP;
 
     class ClearingVisitorImpl : public kyotocabinet::DB::Visitor {
         // call back function for an existing record
@@ -2259,7 +2259,7 @@ void perform_substitution(unsigned short thread_number,unsigned short ssector_nu
     gettimeofday(&stop_timeP,NULL);
 
 
-    cout<<"THREAD "<<thread_number<<" ("<<needed.size()<<" integrals): removed "<<clearing_visitor.removed<<", totally ("<<((stop_timeP.tv_sec-start_timeP.tv_sec)+(double)(stop_timeP.tv_usec-start_timeP.tv_usec)/1000000.0)<<" seconds)."<<endl;
+    cout<<"THREAD "<<thread_number<<" ("<<needed.size()<<" integrals): removed "<<clearing_visitor.removed<<" ("<<((stop_timeP.tv_sec-start_timeP.tv_sec)+(double)(stop_timeP.tv_usec-start_timeP.tv_usec)/1000000.0)<<" seconds)."<<endl;
 
 
 }
