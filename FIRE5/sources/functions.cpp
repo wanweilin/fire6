@@ -47,6 +47,12 @@ map<point_fast,point> point_reference_fast_cache;
 // counts substitution points
 int64_t total_substituted=0;
 
+uint64_t virts_number=1;
+uint64_t eqs_number_global = 0;
+uint64_t used_number_global = 0;
+
+uint64_t eqs_number_global_total = 0;
+uint64_t used_number_global_total = 0;
 
 
 // formatting size for output
@@ -921,6 +927,10 @@ void finish_sector(set<point> needed_lower_temp,set<unsigned short> set_needed_l
         free(points);
     }
 
+    kcdbincrint(common::points[test_sector],"eqs_max",7,used_number_global_total,INT64_MAX);
+    kcdbincrint(common::points[test_sector],"eqs_tot",7,eqs_number_global_total,INT64_MAX);
+
+
     // INT64_MAX means override anyway
     kcdbincrint(common::points[test_sector],"lower_size",10,needed_lower_temp.size(),INT64_MAX);
 
@@ -950,9 +960,7 @@ void finish_sector(set<point> needed_lower_temp,set<unsigned short> set_needed_l
 }
 
 
-uint64_t virts_number=1;
-uint64_t eqs_number_global = 0;
-uint64_t used_number_global = 0;
+
 
 /* main worker in a sector
 * tries different methods
@@ -1596,6 +1604,8 @@ void Laporta(unsigned short thread_number,unsigned short ssector_number) {
         //eqs.clear();
 
 
+        eqs_number_global_total += eqs_number_global;
+        used_number_global_total += used_number_global;
 
         for (set<vector<unsigned int> >::const_iterator litr=current_levels.begin();litr!=current_levels.end();++litr)  {
             vector<unsigned int> current_level=*litr;
@@ -3197,9 +3207,7 @@ void Evaluate() {
     cout<<"Total time: "<<((stop_time.tv_sec-start_time.tv_sec)+(double)(stop_time.tv_usec-start_time.tv_usec)/1000000.0)<<endl;
     cout<<"Substitution time: "<<((stop_time.tv_sec-subst_time.tv_sec)+(double)(stop_time.tv_usec-subst_time.tv_usec)/1000000.0)<<endl;
     cout<<"Thread time: "<< thread_time_here<<endl;
-    //cout<<"Points with eqs (max|total): "<<common::eqs_max<<" | "<<common::eqs_total<<endl;
-    // they seem to be the same
-    cout<<"Points with eqs: "<<common::eqs_max<<endl;
+    cout<<"Eqs (total/used): "<<common::eqs_total<<" | "<<common::eqs_max<<endl;
 
 
     //process_mem_usage();
