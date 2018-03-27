@@ -54,9 +54,9 @@ if [ $enable_snappy = 1 ]; then echo "Enabling snappy compressor"; else
     stext=${stext//"-lsnappy "/""};
     ptext=${ptext/"-DWITH_SNAPPY "/""};
     ptext=${ptext//"-lsnappy "/""};
-    text=${text/"cd extra/snappy-1.1.1/ && ./configure --prefix=\`pwd\`/../../usr/ "/""}; 
-    text=${text/"\$(MAKE) -C ./extra/snappy-1.1.1 install"/""};
-    text=${text/"\$(MAKE) -C ./extra/snappy-1.1.1"/""};
+    text=${text/"cd extra/snappy-1.1.7/ && mkdir -p build && cd build && cmake ../"/""}; 
+    text=${text/"\$(MAKE) -C ./extra/snappy-1.1.7/build DESTDIR=../../../ install"/""};
+    text=${text/"\$(MAKE) -C ./extra/snappy-1.1.7/build"/""};
 fi
 if [ $enable_tcmalloc = 1 ]; then echo "Enabling tcmalloc"; else
     stext=${stext/"-fno-builtin-malloc -fno-builtin-calloc -fno-builtin-realloc -fno-builtin-free"/""};
