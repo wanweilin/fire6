@@ -1112,7 +1112,7 @@ void Laporta(unsigned short thread_number,unsigned short ssector_number) {
 
 
     set<vector<unsigned int> > input_levels;
-
+    set<vector<unsigned int> > real_input_levels;
 
 
 
@@ -1122,6 +1122,10 @@ void Laporta(unsigned short thread_number,unsigned short ssector_number) {
     for (set<point>::iterator read=needed->begin();read!=needed->end();++read) {
         const vector<t_index> v=(*read).get_vector();
         vector<unsigned int> l=level(v);
+        if (l[0]==0) l[0]=1;
+        if (l[1]==0) l[1]=1;
+        real_input_levels.insert(l);
+        l = level(v);
         l=needed_level(l[0],l[1]);
         input_levels.insert(l);
         ivpl.insert(*read);
@@ -1421,8 +1425,8 @@ void Laporta(unsigned short thread_number,unsigned short ssector_number) {
 
     // ok, back to Laporta
 
-    cout<<"Thread "<<thread_number<<" requested: ";
-    for (set<vector<unsigned int> >::const_iterator litr=input_levels.begin();litr!=input_levels.end();++litr) {
+    cout<<"Thread "<<thread_number<<" really requested: ";
+    for (set<vector<unsigned int> >::const_iterator litr=real_input_levels.begin();litr!=real_input_levels.end();++litr) {
         vector<unsigned int> current_level=*litr;
         cout<<"("<<current_level[0]<<","<<current_level[1]<<") ";
     }
