@@ -1042,7 +1042,7 @@ void Laporta(unsigned short thread_number,unsigned short ssector_number) {
     point Corner=point_reference(c);
     int n=ssector.size();
 
-
+    bool first_pass = true;
 
     start:
 
@@ -1126,7 +1126,16 @@ void Laporta(unsigned short thread_number,unsigned short ssector_number) {
         if (l[1]==0) l[1]=1;
         real_input_levels.insert(l);
         l = level(v);
-        l=needed_level(l[0],l[1]);
+        // using needed_level right here
+        if (first_pass) {
+            l[0] = l[0] + 1;
+            if (l[1]==0) l[1] = 1;
+        } else {
+            l[0] = l[0] + 1;
+            l[1] = l[1] + 1;
+        }
+
+        //l=needed_level(l[0],l[1]);
         input_levels.insert(l);
         ivpl.insert(*read);
     }
@@ -1746,6 +1755,9 @@ void Laporta(unsigned short thread_number,unsigned short ssector_number) {
 
     sem_unlink(level_sem_name);
     sem_unlink(level_done_sem_name);
+
+
+    first_pass = false;
 
     goto start;
 
