@@ -89,7 +89,7 @@ int main(int argc, char *argv[])
 
     if ((argc!=3) && (argc!=4) && (argc!=9)) {
         cerr<<"Incorrect arguments ("<<argc<<")"<<endl;
-        cerr<<"Syntax is "<<endl<<"-c CONFIGNAME sector"<<endl<<"or"<<endl<<"-c CONFIGNAME sector thread_number pipe_out pipe_in"<<endl;
+        cerr<<"Syntax is "<<endl<<"-c CONFIGNAME sector"<<endl<<"or"<<endl<<"-c CONFIGNAME sector thread_number pipe_out pipe_in database cdatabase"<<endl;
         throw 1;
     }
 

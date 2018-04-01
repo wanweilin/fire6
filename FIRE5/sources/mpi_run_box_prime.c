@@ -1,5 +1,6 @@
 #include "mpi.h"
 #include <stdio.h>
+#include <time.h>
 #include <stdlib.h>
 
 #define COMMAND 0
@@ -12,13 +13,13 @@ char * EXEC_PATH = "bin/FIRE5p";
 char * ARG_PATH = "examples/box";
 
 int update_args(int * args){
+	if (args[0] > 125){
+		return 1;
+	}
 	args[1]++;
 	if (args[1] > 4){
 		args[0]++;
 		args[1] = 1;
-	}
-	if (args[0] > 125){
-		return 1;
 	}
 	return 0;
 }
@@ -34,12 +35,13 @@ int main(int argc, char * argv[]){
 	MPI_Comm_size(MPI_COMM_WORLD, &NET_SIZE);
 	MPI_Get_processor_name(proc_name, &tmp);
 	if (RANK == 0){
+        time_t start, end;
 		if (NET_SIZE < 2){
 			printf("At least 2 processes are needed!\n");
 			MPI_Finalize();
 			return 0;
 		}
-		printf("Total %d processes!\n\n\n", NET_SIZE);
+		printf("Total %d processes!\n\n", NET_SIZE);
 		int i, arg_status;
 		int * answers = malloc(NET_SIZE * sizeof(int));
 		int args[2] = {100, 1};
@@ -69,6 +71,9 @@ int main(int argc, char * argv[]){
 			MPI_Waitany(NET_SIZE, reqs, &res_i, MPI_STATUS_IGNORE);
 		}
 		printf("Finished all jobs\n");
+        time(&end);
+        double dif = difftime(end, start);
+        printf("Your calculations took %.8lf seconds to run.\n", dif);
 	} else {
 		enum command_type command;
 		int status;
@@ -78,7 +83,7 @@ int main(int argc, char * argv[]){
 		while (command != FINISH){
 			MPI_Recv(&args, 2, MPI_INT, 0, DATA, MPI_COMM_WORLD, MPI_STATUS_IGNORE);
 			sprintf(sys_command, "%s %d-%d %s %s", EXEC_PATH, args[0], args[1], ARG_PATH, "-mpi");
-			printf("\n\nStarted a task! %d-th process\n\n\n", RANK);
+			printf("\nStarted a task! %d-th process\n\n", RANK);
 			status = system(sys_command);
 			MPI_Send(&status, 1, MPI_INT, 0, RESULT, MPI_COMM_WORLD);
 			MPI_Recv(&command, 1, MPI_INT, 0, COMMAND, MPI_COMM_WORLD, MPI_STATUS_IGNORE);
