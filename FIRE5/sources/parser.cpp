@@ -1438,7 +1438,6 @@ int parse_config(const char* filename,set<point,indirect_more>&points,string& ou
     string variables;
     string database="temp/db/";
     string pid_folder="/" + to_string(getpid());
-    ///// DBNAME CREATION IN CONFIG
 
     string cdatabase = "";
     common::threads_number=0;
@@ -1513,12 +1512,18 @@ int parse_config(const char* filename,set<point,indirect_more>&points,string& ou
         } else
 #endif
         if (str.substr(0,5)=="#port") {
-            int pos=9;
-            while(str[pos]==' ') pos++;
-            str=str.substr(pos);
-            int port;
-            s2i(str.data(),port);
-            common::port = port;
+            if (common::instance_name == "FIRE") {
+                int pos=9;
+                while(str[pos]==' ') pos++;
+                str=str.substr(pos);
+                int port;
+                s2i(str.data(),port);
+                common::port = port;
+                if (common::mpi_series) {
+                    cout << "Running MPI, can't use ports!" << endl;
+                    common::port = 0;
+                }
+            }
         } else
         if (str.substr(0,9)=="#fthreads") {
             int pos=9;
@@ -1590,7 +1595,6 @@ int parse_config(const char* filename,set<point,indirect_more>&points,string& ou
                 else now++;
             }
         } else
-        ///// DBNAME CHANGE
         if (str.substr(0,9)=="#database") {
             int pos=9;
             while(str[pos]==' ') pos++;
@@ -1786,8 +1790,6 @@ int parse_config(const char* filename,set<point,indirect_more>&points,string& ou
             }
 
 
-
-        ///// DB creation
             if (common::instance_name == "FIRE") {
                 if (database[database.size()-1]=='/') database=database.substr(0,database.size()-1);
                 if (cdatabase[cdatabase.size()-1]=='/') cdatabase=cdatabase.substr(0,cdatabase.size()-1);

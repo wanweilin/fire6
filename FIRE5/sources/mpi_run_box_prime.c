@@ -35,12 +35,13 @@ int main(int argc, char * argv[]){
 	MPI_Comm_size(MPI_COMM_WORLD, &NET_SIZE);
 	MPI_Get_processor_name(proc_name, &tmp);
 	if (RANK == 0){
-        time_t start, end;
 		if (NET_SIZE < 2){
 			printf("At least 2 processes are needed!\n");
 			MPI_Finalize();
 			return 0;
 		}
+        struct timespec start, end;
+        clock_gettime(CLOCK_MONOTONIC, &start);
 		printf("Total %d processes!\n\n", NET_SIZE);
 		int i, arg_status;
 		int * answers = malloc(NET_SIZE * sizeof(int));
@@ -71,9 +72,8 @@ int main(int argc, char * argv[]){
 			MPI_Waitany(NET_SIZE, reqs, &res_i, MPI_STATUS_IGNORE);
 		}
 		printf("Finished all jobs\n");
-        time(&end);
-        double dif = difftime(end, start);
-        printf("Your calculations took %.8lf seconds to run.\n", dif);
+        clock_gettime(CLOCK_MONOTONIC, &end);
+        printf("Your calculations took %ld.%09ld seconds to run.\n", end.tv_sec - start.tv_sec, end.tv_nsec - start.tv_nsec);
 	} else {
 		enum command_type command;
 		int status;
