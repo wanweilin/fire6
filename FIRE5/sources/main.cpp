@@ -40,7 +40,7 @@ extern unsigned long long primes[128];
 //main
 int main(int argc, char *argv[]) {
     cout<<"FIRE 5.7"<<endl;
-
+    common::instance_name = "FIRE";  
     if ((argc==2) && !strcmp(argv[1],"-test")) {
         printf("Ok\n");
         return 0;
@@ -102,7 +102,9 @@ int main(int argc, char *argv[]) {
         in=(string)argv[2];
         common::config_file=in;
     }
-
+    if (argc >= 4) {
+        common::mpi_series = !(strcmp(argv[3], "-mpi"));
+    }
 
     set<point,indirect_more> points;
 

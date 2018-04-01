@@ -77,7 +77,7 @@ int main(int argc, char * argv[]){
 		MPI_Recv(&command, 1, MPI_INT, 0, COMMAND, MPI_COMM_WORLD, MPI_STATUS_IGNORE);
 		while (command != FINISH){
 			MPI_Recv(&args, 2, MPI_INT, 0, DATA, MPI_COMM_WORLD, MPI_STATUS_IGNORE);
-			sprintf(sys_command, "%s %d-%d %s", EXEC_PATH, args[0], args[1], ARG_PATH);
+			sprintf(sys_command, "%s %d-%d %s %s", EXEC_PATH, args[0], args[1], ARG_PATH, "-mpi");
 			printf("\n\nStarted a task! %d-th process\n\n\n", RANK);
 			status = system(sys_command);
 			MPI_Send(&status, 1, MPI_INT, 0, RESULT, MPI_COMM_WORLD);

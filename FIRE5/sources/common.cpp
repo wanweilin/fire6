@@ -40,8 +40,12 @@ int common::print_step = 0;
 char common::username[128];
 
 int common::virtual_sector=0;
+
+bool common::mpi_series = false;
+string common::instance_name;
 string common::path;
 string common::cpath;
+
 bool common::cpath_on_substitutions=false;
 int common::buckets[MAX_SECTORS+1];
 int64_t common::buckets_full[MAX_SECTORS+1];
