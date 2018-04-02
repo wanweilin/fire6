@@ -18,8 +18,8 @@ class point_fast;
 class point{
  public:
     // preferred points - masters and those in rules
-    static set<vector<t_index> > preferred;
-    static set<point_fast> preferred_fast;
+    static vector<set<vector<t_index> > > preferred;
+    static vector<set<point_fast> > preferred_fast;
     static bool print_g;
 
 
@@ -143,5 +143,6 @@ struct MONOM {
     COEFF c;
 };
 
+set<point_fast> level_points_fast(unsigned short dimension,point_fast s,const unsigned int pos,const unsigned int neg);
 
 #endif

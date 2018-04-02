@@ -246,3 +246,5 @@ extra/gperftools-2.5/tcmalloc_unittest.sh
 extra/gperftools-2.5/thread_dealloc_unittest
 extra/gperftools-2.5/libtool
 extra/kyotocabinet-1.2.76/kccachedb.h
+extra/snappy-1.1.7/build
+previous_options

@@ -7,8 +7,10 @@
  */
 
 
-set<vector<t_index> > point::preferred;
-set<point_fast > point::preferred_fast;
+vector<set<vector<t_index> > > point::preferred;
+vector<set<point_fast > > point::preferred_fast;
+// numbered with sector numbers
+
 bool point::print_g = false;
 
 
@@ -176,7 +178,7 @@ point::point(const vector<t_index>& v,virt_t virt,SECTOR ssector) {
             }
             ww[MAX_IND-i-1]=pr;
         }
-        if (preferred.find(v) == preferred.end()) h1=h1 | ((unsigned short) 1);
+        if (preferred[sn].find(v) == preferred[sn].end()) h1=h1 | ((unsigned short) 1);
 
         //if (size!=MAX_IND) ww[MAX_IND-size-1]=255;
     }
@@ -244,7 +246,7 @@ point::point(const point_fast& pf,unsigned short n,virt_t virt,SECTOR ssector) {
             }
         }
 
-        if (preferred_fast.find(pf) == preferred_fast.end()) h1=h1 | ((unsigned short) 1);
+        if (preferred_fast[sn].find(pf) == preferred_fast[sn].end()) h1=h1 | ((unsigned short) 1);
         //h1=h1 | ((unsigned short) 1);
 
         // if (size!=MAX_IND) ww[MAX_IND-size-1]=255;
@@ -371,4 +373,44 @@ vector<t_index> point::get_vector() const {
         }
     }
     return result;
+}
+
+
+
+set<point_fast> level_points_fast(unsigned short dimension,point_fast s,const unsigned int pos,const unsigned int neg) {
+    if ((pos==0) && (neg==0)) {
+        set<point_fast> r;
+        r.insert(s);
+        return(r);
+    }
+    if (neg>0) {
+        set<point_fast> old=level_points_fast(dimension,s,pos,neg-1);
+        set<point_fast> r;
+        for (set<point_fast>::const_iterator itr=old.begin();itr!=old.end();++itr) {
+            point_fast p=*itr;
+
+            for (unsigned int i=0;i<dimension;++i) {
+                if(p.buf[i]<=0) {
+                    point_fast p2 = p;
+                    p2.buf[i]--;
+                    r.insert(p2);
+                }
+            }
+        }
+        return r;
+    }
+    set<point_fast> old=level_points_fast(dimension,s,pos-1,neg);
+    set<point_fast> r;
+    for (set<point_fast>::const_iterator itr=old.begin();itr!=old.end();++itr) {
+        point_fast p=*itr;
+        for (unsigned int i=0;i<dimension;++i) {
+            if(p.buf[i]>0) {
+                point_fast p2 = p;
+                p2.buf[i]++;
+                r.insert(p2);
+            }
+        }
+    }
+    return r;
+
 }

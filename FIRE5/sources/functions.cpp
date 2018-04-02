@@ -42,11 +42,25 @@ __uint64_t max_vsize=0;
 __uint64_t max_rss=0;
 
 
+__uint64_t max_vsi_main=0;
+__uint64_t max_rss_main=0;
+__uint64_t max_vsi_est=0;
+__uint64_t max_rss_est=0;
+
+
+
+
 map<point_fast,point> point_reference_fast_cache;
 
 // counts substitution points
 int64_t total_substituted=0;
 
+uint64_t virts_number=1;
+uint64_t eqs_number_global = 0;
+uint64_t used_number_global = 0;
+
+uint64_t eqs_number_global_total = 0;
+uint64_t used_number_global_total = 0;
 
 
 // formatting size for output
@@ -616,43 +630,7 @@ int write_symmetries(point& p_start,const unsigned int pos,const unsigned int ne
 }
 
 
-set<point_fast> level_points_fast(unsigned short dimension,point_fast s,const unsigned int pos,const unsigned int neg) {
-    if ((pos==0) && (neg==0)) {
-        set<point_fast> r;
-        r.insert(s);
-        return(r);
-    }
-    if (neg>0) {
-        set<point_fast> old=level_points_fast(dimension,s,pos,neg-1);
-        set<point_fast> r;
-        for (set<point_fast>::const_iterator itr=old.begin();itr!=old.end();++itr) {
-            point_fast p=*itr;
 
-            for (unsigned int i=0;i<dimension;++i) {
-                if(p.buf[i]<=0) {
-                    point_fast p2 = p;
-                    p2.buf[i]--;
-                    r.insert(p2);
-                }
-            }
-        }
-        return r;
-    }
-    set<point_fast> old=level_points_fast(dimension,s,pos-1,neg);
-    set<point_fast> r;
-    for (set<point_fast>::const_iterator itr=old.begin();itr!=old.end();++itr) {
-        point_fast p=*itr;
-        for (unsigned int i=0;i<dimension;++i) {
-            if(p.buf[i]>0) {
-                point_fast p2 = p;
-                p2.buf[i]++;
-                r.insert(p2);
-            }
-        }
-    }
-    return r;
-
-}
 
 
 
@@ -957,8 +935,16 @@ void finish_sector(set<point> needed_lower_temp,set<unsigned short> set_needed_l
         free(points);
     }
 
+    kcdbincrint(common::points[test_sector],"eqs_max",7,used_number_global_total,INT64_MAX);
+    kcdbincrint(common::points[test_sector],"eqs_tot",7,eqs_number_global_total,INT64_MAX);
+
+
     // INT64_MAX means override anyway
     kcdbincrint(common::points[test_sector],"lower_size",10,needed_lower_temp.size(),INT64_MAX);
+
+    process_mem_usage(true);
+    kcdbincrint(common::points[test_sector],"mem_vsi",7,max_vsize,INT64_MAX);
+    kcdbincrint(common::points[test_sector],"mem_rss",7,max_rss,INT64_MAX);
 
     close_database(common::points+test_sector,test_sector);
 
@@ -971,7 +957,7 @@ void finish_sector(set<point> needed_lower_temp,set<unsigned short> set_needed_l
     double thread_time_here=((double)round(thread_time/1000))/1000;
 
     cout<<"Fermat/total reduction time in sector "<<test_sector<<": "<<c_time_here<<"/"<<thread_time_here<<endl;
-    process_mem_usage(true);
+
     cout<<"Memory usage by sector "<<test_sector<<" (virtual|resident): ";
     print_memory(max_vsize,0);
     cout<<" | ";
@@ -986,9 +972,7 @@ void finish_sector(set<point> needed_lower_temp,set<unsigned short> set_needed_l
 }
 
 
-uint64_t virts_number=1;
-uint64_t eqs_number_global = 0;
-uint64_t used_number_global = 0;
+
 
 /* main worker in a sector
 * tries different methods
@@ -1058,7 +1042,7 @@ void Laporta(unsigned short thread_number,unsigned short ssector_number) {
     point Corner=point_reference(c);
     int n=ssector.size();
 
-
+    bool first_pass = true;
 
     start:
 
@@ -1128,7 +1112,7 @@ void Laporta(unsigned short thread_number,unsigned short ssector_number) {
 
 
     set<vector<unsigned int> > input_levels;
-
+    set<vector<unsigned int> > real_input_levels;
 
 
 
@@ -1138,7 +1122,20 @@ void Laporta(unsigned short thread_number,unsigned short ssector_number) {
     for (set<point>::iterator read=needed->begin();read!=needed->end();++read) {
         const vector<t_index> v=(*read).get_vector();
         vector<unsigned int> l=level(v);
-        l=needed_level(l[0],l[1]);
+        if (l[0]==0) l[0]=1;
+        if (l[1]==0) l[1]=1;
+        real_input_levels.insert(l);
+        l = level(v);
+        // using needed_level right here
+        if (first_pass) {
+            l[0] = l[0] + 1;
+            if (l[1]==0) l[1] = 1;
+        } else {
+            l[0] = l[0] + 1;
+            l[1] = l[1] + 1;
+        }
+
+        //l=needed_level(l[0],l[1]);
         input_levels.insert(l);
         ivpl.insert(*read);
     }
@@ -1437,8 +1434,8 @@ void Laporta(unsigned short thread_number,unsigned short ssector_number) {
 
     // ok, back to Laporta
 
-    cout<<"Thread "<<thread_number<<" requested: ";
-    for (set<vector<unsigned int> >::const_iterator litr=input_levels.begin();litr!=input_levels.end();++litr) {
+    cout<<"Thread "<<thread_number<<" really requested: ";
+    for (set<vector<unsigned int> >::const_iterator litr=real_input_levels.begin();litr!=real_input_levels.end();++litr) {
         vector<unsigned int> current_level=*litr;
         cout<<"("<<current_level[0]<<","<<current_level[1]<<") ";
     }
@@ -1594,7 +1591,7 @@ void Laporta(unsigned short thread_number,unsigned short ssector_number) {
         int symmetries = 0;
         for (set<vector<unsigned int> >::const_iterator litr=current_levels.begin();litr!=current_levels.end();++litr)  {
             vector<unsigned int> current_level=*litr;
-            if ((current_level[0]==1) && (current_level[1]==1)) {
+            if ((current_level[0]<=common::pos_pref) && (current_level[1]==1)) {
                 symmetries+=write_symmetries(Corner,current_level[0],current_level[1],sector_level);
             }
         }
@@ -1632,6 +1629,8 @@ void Laporta(unsigned short thread_number,unsigned short ssector_number) {
         //eqs.clear();
 
 
+        eqs_number_global_total += eqs_number_global;
+        used_number_global_total += used_number_global;
 
         for (set<vector<unsigned int> >::const_iterator litr=current_levels.begin();litr!=current_levels.end();++litr)  {
             vector<unsigned int> current_level=*litr;
@@ -1655,6 +1654,7 @@ void Laporta(unsigned short thread_number,unsigned short ssector_number) {
             if (!monoms.empty()) {
                 for (vector<point>::iterator mitr=monoms.begin();mitr!=monoms.end();++mitr) if((*mitr).s_number()==ssector_number) ivpl.insert(ivpl_counter,(*mitr));
             } else {
+                //cout<<"NOT DONE: "<<p<<endl;
                 done=false;
                 break;
             }
@@ -1755,6 +1755,9 @@ void Laporta(unsigned short thread_number,unsigned short ssector_number) {
 
     sem_unlink(level_sem_name);
     sem_unlink(level_done_sem_name);
+
+
+    first_pass = false;
 
     goto start;
 
@@ -2204,6 +2207,14 @@ void perform_substitution(unsigned short thread_number,unsigned short ssector_nu
     gettimeofday(&stop_timeP,NULL);
     cout<<"THREAD "<<thread_number<<" ("<<needed.size()<<" integrals): substituted ("<<((stop_timeP.tv_sec-start_timeP.tv_sec)+(double)(stop_timeP.tv_usec-start_timeP.tv_usec)/1000000.0)<<" seconds)."<<endl;
 
+    start_timeP = stop_timeP;
+
+    process_mem_usage(true);
+    cout<<"Memory by thread "<<thread_number<<" on substitutions: ";
+    print_memory(max_vsize,0);
+    cout<<" | ";
+    print_memory(max_rss,1);
+    cout<<endl;
 
 
     class ClearingVisitorImpl : public kyotocabinet::DB::Visitor {
@@ -2272,7 +2283,7 @@ void perform_substitution(unsigned short thread_number,unsigned short ssector_nu
     gettimeofday(&stop_timeP,NULL);
 
 
-    cout<<"THREAD "<<thread_number<<" ("<<needed.size()<<" integrals): removed "<<clearing_visitor.removed<<", totally ("<<((stop_timeP.tv_sec-start_timeP.tv_sec)+(double)(stop_timeP.tv_usec-start_timeP.tv_usec)/1000000.0)<<" seconds)."<<endl;
+    cout<<"THREAD "<<thread_number<<" ("<<needed.size()<<" integrals): removed "<<clearing_visitor.removed<<" ("<<((stop_timeP.tv_sec-start_timeP.tv_sec)+(double)(stop_timeP.tv_usec-start_timeP.tv_usec)/1000000.0)<<" seconds)."<<endl;
 
 
 }
@@ -2908,338 +2919,6 @@ void work_with_master() {
 
 
 
-void Evaluate_reverse(map<unsigned short,set<vector<unsigned int> > > global_levels) {
-    // the one-pass version
-    // global_levels is a map from the set of sectors to the set of levels in this sector
-
-    // dp we need them?
-    common::eqs_max = 0;
-    common::eqs_cur = 0;
-
-    pthread_t socket_listen;
-
-    // that's the thread that accepts connections from children
-    if (common::port!=0) {
-        pthread_create(&socket_listen, NULL, socket_listen_thread, (void*) NULL);
-    }
-
-    // semaphores, we need them in the reverse version too
-    int pid = (int) getpid();
-    char sname[128];
-    char rname[128];
-    sprintf(sname,"%s:FIRE_w%d",common::username,pid);
-    worker_sem = sem_open(sname, O_CREAT|O_EXCL, 0666, 0);
-    sprintf(rname,"%s:FIRE_d%d",common::username,pid);
-    worker_done_sem = sem_open(rname, O_CREAT|O_EXCL, 0666, 0);
-
-
-
-    int just_i[MAX_THREADS];
-
-    for (int i=0;i!=common::threads_number;++i) just_i[i] = i;
-    // now we start the reverse worker thread
-    for (int i=0;i!=common::threads_number;++i) pthread_create(worker+i, NULL, worker_thread, (void*) (just_i+i));
-
-
-    int last_level=1;  // or should it be some other number ???
-
-    // measure time anyway
-    timeval start_time,subst_time,stop_time;
-    gettimeofday(&start_time,NULL);
-
-    while (last_level<=common::max_level) {
-        int inlsectors=0;
-        while (inlsectors!=2) {
-            bool inlsectorsbool=(inlsectors==0);
-
-            // list of sectors of this level
-            set<unsigned short> sector_set_this_level;
-            set<unsigned short>::iterator sector_set_this_level_itr;
-
-
-
-
-            for (int i=common::abs_min_sector;i!=common::max_sector+1;i++) {
-                // the new check version - we work in the sectors needed according to global_levels of the current level
-                if ((global_levels.find(i)!=global_levels.end()) && (positive_index(common::ssectors[i])==last_level) && (in_lsectors(i)==inlsectorsbool)) {
-                    sector_set_this_level.insert(i);
-                }
-            }
-
-            inlsectors++;
-            if (sector_set_this_level.empty()) continue;
-
-
-
-            fflush(stdout);
-
-
-
-
-
-
-
-
-            timeval start_timeP,stop_timeP;
-            gettimeofday(&start_timeP,NULL);
-
-
-            for (sector_set_this_level_itr=sector_set_this_level.begin();sector_set_this_level_itr!=sector_set_this_level.end();++sector_set_this_level_itr) {
-
-                unsigned short test_sector=*sector_set_this_level_itr;
-
-                open_database(common::points+test_sector,common::msiz,test_sector);
-
-                map<unsigned short,set<vector<unsigned int> > >::iterator gitr = global_levels.find(test_sector);
-                set<vector<unsigned int> > levels = gitr->second;
-
-
-                map<unsigned short,pair<set<vector<unsigned int> >,unsigned short> > needed_lower;
-                // set of levels and coordinate
-
-                vector<t_index> svector = common::ssectors[test_sector];
-                for (int i =0;i!=svector.size();++i) {
-                    vector<t_index> nvector = svector;
-                    if (svector[i]==1) {
-                        nvector[i]=-1;
-                        unsigned short new_sector = sector_number(nvector);
-                        if (new_sector!=0) {
-                            // moving down there
-                            set<vector<unsigned int> > levels_lower;
-                            for (set<vector<unsigned int> >::iterator litr = levels.begin(); litr != levels.end(); ++litr) {
-                                vector<unsigned int> llevel = *litr;
-                                levels_lower.insert(llevel);
-                                llevel[0]++;
-                                levels_lower.insert(llevel);
-                                //I think those are not needed here
-                                //llevel[0]--;
-                                //llevel[1]++;
-                                //levels_lower.insert(llevel);
-                            }
-
-                            needed_lower.emplace(new_sector,pair<set<vector<unsigned int> >,unsigned short>(levels_lower,i));
-
-                        }
-                    }
-                }
-
-
-                // we are moving entries from lower database to higher
-                for (map<unsigned short,pair<set<vector<unsigned int> >,unsigned short> >::iterator itr=needed_lower.begin();itr!=needed_lower.end();++itr) {
-                    open_database(common::points+itr->first,common::msiz,itr->first);
-
-                    kyotocabinet::PolyDB* pdb = (kyotocabinet::PolyDB*)common::points[itr->first];
-
-                    class VisitorImpl : public kyotocabinet::DB::Visitor {
-                        // call back function for an existing record
-                        const char* visit_full(const char* kbuf, size_t ksiz, const char* vbuf, size_t vsiz, size_t *sp) {
-                            if (ksiz<24) return NOP;
-                            point test= *((point *) kbuf);
-                            unsigned short l = ((unsigned char *)vbuf)[0]; // length
-                            bool to_copy = false;
-                            if (l==0) {
-                                to_copy = true; // we copy all masters for consistency
-                            } else if (test.s_number() == sector_from) {
-                                vector<t_index> v=test.get_vector();
-                                if (v[coordinate]==0) { // only those should go up
-                                    vector<unsigned int> lev=level(v);
-                                    if (lev[0]==0) lev[0]=1;
-                                    if (lev[1]==0) lev[1]=1;
-                                    if (levels.find(lev)!=levels.end()) {
-                                        to_copy = true;
-                                    }
-                                }
-                            }
-
-
-                            if (to_copy) {
-                                if (!kcdbset(common::points[sector],kbuf,ksiz,vbuf,vsiz)) {
-                                    cerr<<"Can't write on point transfer"<<endl;
-                                    throw 1;
-                                }
-                                //cout<<test<<" | "<<l<<endl;
-                            }
-
-                            return NOP;
-                        }
-                        // call back function for an empty record space
-                        const char* visit_empty(const char* kbuf, size_t ksiz, size_t *sp) {
-                            return NOP;
-                        }
-                    public:
-                        set<vector<unsigned int> > levels;
-                        unsigned short coordinate;
-                        unsigned short sector;
-                        unsigned short sector_from;
-
-                    } visitor;  //class
-
-                    visitor.levels = itr->second.first;
-                    visitor.coordinate = itr->second.second;
-                    visitor.sector = test_sector;
-                    visitor.sector_from = itr->first;
-
-                    //cout<<visitor.sector_from<<endl;
-
-                    if (!pdb->iterate(&visitor, false)) {
-                        cerr << "Iterate error on point move: " << itr->first << endl;
-                        throw 1;
-                    }
-
-                    close_database(common::points+itr->first,itr->first);
-
-                } // we are moving entries from lower database to higher
-
-                char* vbuf = (char*) malloc(2*sizeof(unsigned int)*levels.size());
-                unsigned int* write = (unsigned int*) vbuf;
-                for (set<vector<unsigned int> >::iterator litr = levels.begin(); litr!=levels.end(); ++litr) {
-                    *write = (*litr)[0];
-                    write++;
-                    *write = (*litr)[1];
-                    write++;
-                }
-
-                if (!kcdbset(common::points[test_sector],"needed_levels",13,vbuf,2*sizeof(unsigned int)*levels.size())) {
-                    cout<< "Cannot set levels list"<<endl;
-                    throw 1;
-                }
-
-
-                close_database(common::points+test_sector,test_sector);
-                if (common::cpath!="") copy_database(test_sector,false);
-            }// for (sector_set_this_level_itr=sector_set_this_level.begin();sector_set_this_level_itr!=sector_set_this_level.end();++sector_set_this_level)
-
-
-            gettimeofday(&stop_timeP,NULL);
-
-            cout<<"Copying results from lower sectors";
-            cout<<": "<<((stop_timeP.tv_sec-start_timeP.tv_sec)+(double)(stop_timeP.tv_usec-start_timeP.tv_usec)/1000000.0)<<" seconds."<<endl;
-
-
-
-
-
-
-
-
-
-
-
-            pthread_mutex_lock(&worker_mutex);
-            for (sector_set_this_level_itr = sector_set_this_level.begin();sector_set_this_level_itr!=sector_set_this_level.end();++sector_set_this_level_itr) {
-                worker_tasks.push_back((*sector_set_this_level_itr));  // we created the list of jobs
-            }
-            pthread_mutex_unlock(&worker_mutex);
-
-            for (sector_set_this_level_itr = sector_set_this_level.begin();sector_set_this_level_itr!=sector_set_this_level.end();++sector_set_this_level_itr) {
-                sem_post(worker_sem); // we told the workers they can start
-            }
-
-            for (sector_set_this_level_itr = sector_set_this_level.begin();sector_set_this_level_itr!=sector_set_this_level.end();++sector_set_this_level_itr) {
-                sem_wait(worker_done_sem); // we need to wait untill all are ready
-            }
-
-
-            if (inlsectorsbool) cout<<"STARTING HIGHER SECTORS OF SAME LEVEL"<<endl;
-
-        }  //while (inlsectors!=2)
-
-
-        cout<<"FINISHED LEVEL "<<last_level<<endl;
-        process_mem_usage();
-
-
-        last_level++;
-    } //while (level<=common::max_level)
-
-
-    double thread_time_here=((double)round(common::thread_time/1000))/1000;
-
-
-    gettimeofday(&stop_time,NULL);
-
-    cout<<"STATISTICS"<<endl;
-
-    cout<<"Total time: "<<((stop_time.tv_sec-start_time.tv_sec)+(double)(stop_time.tv_usec-start_time.tv_usec)/1000000.0)<<endl;
-
-    cout<<"Thread time: "<< thread_time_here<<endl;
-    //cout<<"Points with eqs: "<<common::eqs_max<<endl;
-    // not counting now
-
-    cout<<"Maximal memory by the main process (virtual|resident): ";
-    print_memory(max_vsize,0);
-    cout<<" | ";
-    print_memory(max_rss,1);
-    cout<<endl;
-
-    if (!common::memory_db) {
-        //  cout<<"Maximum total size of databases: "<<GBsize(total_size)<<endl;
-    }
-
-
-
-    worker_stop = true;
-    for (int i=0;i!=common::threads_number;++i) sem_post(worker_sem);
-
-
-    if (common::port!=0) {
-
-        // we connect to ourself to make the socket_listen_thread stop
-
-        int sockfd, portno, n;
-        struct sockaddr_in serv_addr;
-        struct hostent *server;
-
-
-        sockfd = socket(AF_INET, SOCK_STREAM, 0);
-
-        if (sockfd < 0) {
-            cout<<"ERROR opening socket"<<endl;
-            throw 1;
-        }
-
-        server = gethostbyname("localhost");
-        if (server == NULL) {
-            fprintf(stderr,"ERROR, no such host\n");
-            throw 1;
-        }
-        bzero((char *) &serv_addr, sizeof(serv_addr));
-        serv_addr.sin_family = AF_INET;
-        bcopy((char *)server->h_addr,
-        (char *)&serv_addr.sin_addr.s_addr,
-        server->h_length);
-        serv_addr.sin_port = htons(common::port);
-        if (connect(sockfd,(struct sockaddr *) &serv_addr,sizeof(serv_addr)) < 0) {
-            cout<<"Error connecting"<<endl;
-            throw 1;
-        }
-        char buffer[] = "Stop";
-        //bzero(buffer,256);
-        n = write(sockfd,buffer,5);
-
-
-        //close(sockfd);
-
-    }
-
-    for (int i=0;i!=common::threads_number;++i) pthread_join( worker[i], NULL);
-
-    if (common::port!=0) {
-        pthread_join(socket_listen, NULL);
-    }
-
-    sem_unlink(sname);
-    sem_unlink(rname);
-
-
-
-
-} // Evaluate_reverse
-
-
-
-
-
 // main evaluation routine
 
 void Evaluate() {
@@ -3349,10 +3028,16 @@ void Evaluate() {
 
             map<unsigned short,set<point> > needed_lower;
 
+            // let's estimate memory usage during level
+            uint64_t vsi[1024];
+            uint64_t rss[1024];
+            int count = 0;
+
             for (sector_set_this_level_itr = sector_set_this_level.rbegin();sector_set_this_level_itr != sector_set_this_level.rend();++sector_set_this_level_itr) {
                 unsigned short test_sector=(*sector_set_this_level_itr);
 
                 // first we need the needed list from each higher level database and add it to the map
+
 
                 open_database(common::points+test_sector,common::msiz,test_sector);
 
@@ -3373,6 +3058,11 @@ void Evaluate() {
 
                 common::eqs_max += kcdbincrint(common::points[test_sector],"eqs_max",7,0,INT64_MIN);
                 common::eqs_total += kcdbincrint(common::points[test_sector],"eqs_tot",7,0,INT64_MIN);
+                vsi[count]=0;
+                rss[count]=0;
+                vsi[count] += kcdbincrint(common::points[test_sector],"mem_vsi",7,0,INT64_MIN);
+                rss[count] += kcdbincrint(common::points[test_sector],"mem_rss",7,0,INT64_MIN);
+                ++count;
 
 
 
@@ -3380,6 +3070,31 @@ void Evaluate() {
 
 
             }
+
+            qsort(vsi,count,sizeof(uint64_t),[](const void* p1,const void* p2)->int {return *((uint64_t*)p1) - *((uint64_t*)p2);});
+            qsort(rss,count,sizeof(uint64_t),[](const void* p1,const void* p2)->int {return *((uint64_t*)p1) - *((uint64_t*)p2);});
+
+            uint64_t vsi_tot = 0;
+            uint64_t rss_tot = 0;
+
+            for (int i = count - common::threads_number; i!=count;++i) {
+                if (i>=0) {
+                    vsi_tot += vsi[i];
+                    rss_tot += rss[i];
+                }
+            }
+
+            /*
+            for (int i = 0;i!=count;++i) {
+                print_memory(vsi[i],0);
+                cout<<endl;
+            }
+
+            for (int i = 0;i!=count;++i) {
+                print_memory(rss[i],1);
+                cout<<endl;
+            }
+            */
 
 
             for (map<unsigned short,set<point> >::iterator itr=needed_lower.begin();itr!=needed_lower.end();++itr) {
@@ -3396,14 +3111,36 @@ void Evaluate() {
                 close_database(common::points+(itr->first),(itr->first));
 
                 if (common::cpath!="") copy_database(itr->first,false);
+
             }
 
+            if (count) {
+
+                process_mem_usage(true);
+                cout<<"Memory by main thread (virtual|resident): ";
+                print_memory(max_vsize,0);
+                cout<<" | ";
+                print_memory(max_rss,1);
+                cout<<endl;
+                cout<<"Thread memory usage estimation (forward) by top "<<common::threads_number<<" sectors (virtual|resident): ";
+                print_memory(vsi_tot,0);
+                cout<<" | ";
+                print_memory(rss_tot,1);
+                cout<<endl;
+
+                if (max_vsize > max_vsi_main) max_vsi_main = max_vsize;
+                if (max_rss > max_rss_main) max_rss_main = max_rss;
+                if (vsi_tot > max_vsi_est) max_vsi_est = vsi_tot;
+                if (rss_tot > max_rss_est) max_rss_est = rss_tot;
+            }
+
+            cout<<"FINISHED LEVEL "<<last_level<<"."<<inlsectors+1<<endl;
 
         }//while (inlsectors!=-1)
 
 
-        cout<<"FINISHED LEVEL "<<last_level<<endl;
-        process_mem_usage();
+        //cout<<"FINISHED LEVEL "<<last_level<<endl;
+
 
 
         last_level--;
@@ -3573,17 +3310,21 @@ void Evaluate() {
     cout<<"Total time: "<<((stop_time.tv_sec-start_time.tv_sec)+(double)(stop_time.tv_usec-start_time.tv_usec)/1000000.0)<<endl;
     cout<<"Substitution time: "<<((stop_time.tv_sec-subst_time.tv_sec)+(double)(stop_time.tv_usec-subst_time.tv_usec)/1000000.0)<<endl;
     cout<<"Thread time: "<< thread_time_here<<endl;
-    //cout<<"Points with eqs (max|total): "<<common::eqs_max<<" | "<<common::eqs_total<<endl;
-    // they seem to be the same
-    cout<<"Points with eqs: "<<common::eqs_max<<endl;
+    cout<<"Eqs (total/used): "<<common::eqs_total<<" | "<<common::eqs_max<<endl;
 
 
     //process_mem_usage();
     cout<<"Maximal memory by the main process (virtual|resident): ";
-    print_memory(max_vsize,0);
+    print_memory(max_vsi_main,0);
     cout<<" | ";
-    print_memory(max_rss,1);
+    print_memory(max_rss_main,1);
     cout<<endl;
+    cout<<"Thread memory usage estimation by top "<<common::threads_number<<" sectors (virtual|resident): ";
+    print_memory(max_vsi_est,0);
+    cout<<" | ";
+    print_memory(max_rss_est,1);
+    cout<<endl;
+
 
     if (!common::memory_db) {
         cout<<"Maximum total size of databases: "<<GBsize(total_size)<<endl;

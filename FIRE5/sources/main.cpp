@@ -39,7 +39,7 @@ extern unsigned long long primes[128];
 
 //main
 int main(int argc, char *argv[]) {
-    cout<<"FIRE 5.7"<<endl;
+    cout<<"FIRE 5.8.dev"<<endl;
     common::instance_name = "FIRE";  
     if ((argc==2) && !strcmp(argv[1],"-test")) {
         printf("Ok\n");
@@ -186,76 +186,12 @@ int main(int argc, char *argv[]) {
     }
 
 
-    map<unsigned short,set<vector<unsigned int> > > global_levels;
-    if (common::reverse) {
-
-        for (map<unsigned short,set<point> >::reverse_iterator itr=needed.rbegin();itr!=needed.rend();++itr) {
-            set<vector<unsigned int> > levels;
-            for (set<point>::iterator pitr = itr->second.begin(); pitr != itr->second.end(); ++pitr) {
-                vector<t_index> v = pitr->get_vector();
-                vector<unsigned int> llevel = level(v);
-                llevel=needed_level(llevel[0],llevel[1]);
-                levels.insert(llevel);
-            }
-            set<vector<unsigned int> > sector_levels;
-            for (set<vector<unsigned int> >::iterator litr = levels.begin(); litr != levels.end(); ++litr) {
-                vector<vector<unsigned int> > here_levels=under_levels((*litr)[0],(*litr)[1]);
-                for (vector<vector<unsigned int> >::iterator hitr = here_levels.begin(); hitr != here_levels.end(); ++hitr) {
-                    sector_levels.insert(*hitr);
-                }
-            }
-            global_levels.emplace(itr->first,sector_levels);
-        }
-        for (map<unsigned short,set<vector<unsigned int> > >::reverse_iterator itr=global_levels.rbegin();itr!=global_levels.rend();++itr) {
-            vector<t_index> svector = common::ssectors[itr->first];
-            for (int i =0;i!=svector.size();++i) {
-                //we are estimated needed levels in lower sectors, but currently do not care for any type of symmetries !!!!
-                vector<t_index> nvector = svector;
-                if (svector[i]==1) {
-                    nvector[i]=-1;
-                    unsigned short new_sector = sector_number(nvector);
-                    if (new_sector!=0) {
-                        // moving down there
-                        set<vector<unsigned int> > levels_lower;
-                        for (set<vector<unsigned int> >::iterator litr = itr->second.begin(); litr != itr->second.end(); ++litr) {
-                            vector<unsigned int> llevel = *litr;
-                            levels_lower.insert(llevel);
-                            llevel[0]++;
-                            levels_lower.insert(llevel);
-                            llevel[0]--;
-                            llevel[1]++;
-                            levels_lower.insert(llevel);
-                        }
-                        map<unsigned short,set<vector<unsigned int> > >::iterator nitr = global_levels.find(new_sector);
-                        if (nitr==global_levels.end()) {
-                            // not met that sector yet
-                            global_levels.emplace(new_sector,levels_lower);
-                        } else
-                        for (set<vector<unsigned int> >::iterator litr = levels_lower.begin(); litr != levels_lower.end(); ++litr) {
-                            nitr->second.insert(*litr);
-                        }
-                    }
-                }
-            }
-
-            for (set<vector<unsigned int> >::iterator litr = itr->second.begin(); litr != itr->second.end(); ++litr) {
-
-
-                const vector<unsigned int> llevel = *litr;
-                //cout<<"Needed level "<<llevel[0]<<", "<<llevel[1]<<" in sector "<<itr->first<<endl;
-            }
-        }
-    }
-
-
-
-    //return 0;
 
 
     // the main call t reduction in functions.cpp
     // the data to be evaluated is already in tables
     if (!points.empty()) {
-        if (common::reverse) Evaluate_reverse(global_levels); else Evaluate();
+        Evaluate();
     }
 
     if (common::receive_from_child) {
