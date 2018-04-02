@@ -8,8 +8,12 @@ poly/Ftool5
 prime/FIRE5
 prime/FLAME5
 prime/Ftool5
+mpi/mpi_run_box_prime
 temp/*
 !temp/.*
+reports/*
+!reports/.*
+!reports/README
 usr/include/*
 usr/lib/*
 usr/share/*
