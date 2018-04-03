@@ -1,6 +1,6 @@
 vpath %.c ../sources
 
-TARGETS=mpi_run_box_prime
+TARGETS=mpi_run_single
 MCC=mpicc
 CFLAGS=-O3 -I../usr/include -DPRIME 
 

@@ -8,7 +8,7 @@ poly/Ftool5
 prime/FIRE5
 prime/FLAME5
 prime/Ftool5
-mpi/mpi_run_box_prime
+mpi/mpi_run_single
 temp/*
 !temp/.*
 reports/*
@@ -76,6 +76,7 @@ extra/lz4-r131/lib/liblz4.so.1.7.1
 extra/lz4-r131/programs/lz4c
 poly/Makefile
 prime/Makefile
+mpi/Makefile
 /Makefile
 extra/gperftools-2.5/.libs/
 extra/gperftools-2.5/Makefile
