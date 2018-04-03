@@ -435,6 +435,11 @@ int main(int argc, char *argv[]) {
         if (common::orderings_fast!=NULL) free(common::orderings_fast[i]);
     }
     free(common::orderings_fast);
+    if (common::mpi_series) {
+        char sys_command[100];
+        sprintf(sys_command, "rm -r %s", common::path.c_str());
+        system(sys_command);
+    }
 
     return 0;
 
