@@ -65,7 +65,7 @@ int main(int argc, char * argv[]){
             d_start = tmp;
         }
         printf("Current vals:\n\targument = %s\n\tp_index = %d\n\td_start = %d\n\td_end = %d\n", 
-                p_index, d_start, d_end, ARG_PATH);
+                ARG_PATH, p_index, d_start, d_end);
 		int i, tables_off = 0;
         const int D_RANGE = d_end - d_start + 1;
 		int *answers[NET_SIZE];
