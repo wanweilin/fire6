@@ -1,10 +1,12 @@
 default:
 	$(MAKE) -C ./poly
 	$(MAKE) -C ./prime
+	$(MAKE) -C ./mpi
 
 all:
 	$(MAKE) -C ./poly
 	$(MAKE) -C ./prime
+	$(MAKE) -C ./mpi
 	$(MAKE) -C ./KLink
 	$(MAKE) -C ./FLink
 
@@ -22,10 +24,11 @@ cleanall: clean cleanbin cleanbak cleandep cleantemp cleanmake
 
 .PHONY: cleanmake
 cleanmake:
-	rm -f Makefile poly/Makefile prime/Makefile
+	rm -f Makefile mpi/Makefile poly/Makefile prime/Makefile
 
 .PHONY: clean
 clean:
+	rm -f mpi/*.o
 	rm -f poly/*.o
 	rm -f prime/*.o
 	rm -f ./KLink/*.o
@@ -35,6 +38,7 @@ clean:
 
 .PHONY: cleanbin
 cleanbin:
+	cd mpi && $(MAKE) clean
 	rm -f poly/FIRE5 poly/FLAME5 poly/Ftool5
 	rm -f prime/FIRE5 prime/FLAME5 prime/Ftool5
 	rm -f ./KLink/KLink

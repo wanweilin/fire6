@@ -1,0 +1,15 @@
+vpath %.c ../sources
+
+TARGETS=mpi_run_single
+MCC=mpicc
+CFLAGS=-O3 -I../usr/include -DPRIME -Wall
+
+$(TARGETS): %: %.o
+	${MCC} -o $@ $<   
+
+.c.o:
+	${MCC} ${CFLAGS} ${INCDIR} -c $<
+
+.PHONY: clean
+clean:
+	rm -f ./*.o $(TARGETS)

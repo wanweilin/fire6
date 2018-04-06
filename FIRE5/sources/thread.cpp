@@ -15,9 +15,8 @@ extern unsigned long long primes[128];
 
 //main
 int main(int argc, char *argv[])
-
-
 {
+    common::instance_name = "FLAME";
     common::remote_worker = true;
     int sector;
     int thread_number;
@@ -88,9 +87,9 @@ int main(int argc, char *argv[])
 
     //cout<<common::d_value<<"|"<<common::prime_number<<endl;
 
-    if ((argc!=3) && (argc!=4) && (argc!=7)) {
+    if ((argc!=3) && (argc!=4) && (argc!=10)) {
         cerr<<"Incorrect arguments ("<<argc<<")"<<endl;
-        cerr<<"Syntax is "<<endl<<"-c CONFIGNAME sector"<<endl<<"or"<<endl<<"-c CONFIGNAME sector thread_number pipe_out pipe_in"<<endl;
+        cerr<<"Syntax is "<<endl<<"-c CONFIGNAME sector"<<endl<<"or"<<endl<<"-c CONFIGNAME sector thread_number pipe_out pipe_in database cdatabase port"<<endl;
         throw 1;
     }
 
@@ -109,6 +108,11 @@ int main(int argc, char *argv[])
         common::child_stream_from_child = fdopen(fd,"w");
         s2i(argv[6],fd);
         common::child_stream_to_child = fdopen(fd,"r");
+        common::path = argv[7];
+        common::cpath = argv[8];
+        int port;
+        s2i(argv[9], port);
+        common::port = port;
 
         if (parse_config((in+".config").c_str(),points,output,sector,false)) return -1;
 

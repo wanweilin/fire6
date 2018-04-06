@@ -40,7 +40,7 @@ extern unsigned long long primes[128];
 //main
 int main(int argc, char *argv[]) {
     cout<<"FIRE 5.8.dev"<<endl;
-
+    common::instance_name = "FIRE";  
     if ((argc==2) && !strcmp(argv[1],"-test")) {
         printf("Ok\n");
         return 0;
@@ -102,7 +102,13 @@ int main(int argc, char *argv[]) {
         in=(string)argv[2];
         common::config_file=in;
     }
-
+    if (argc >= 4) {
+        common::mpi_series = !(strcmp(argv[3], "-mpi"));
+    }
+    if (common::mpi_series) {
+        cout << "Running MPI, can't use ports!" << endl;
+        common::port = 0;
+    }
 
     set<point,indirect_more> points;
 
@@ -429,6 +435,11 @@ int main(int argc, char *argv[]) {
         if (common::orderings_fast!=NULL) free(common::orderings_fast[i]);
     }
     free(common::orderings_fast);
+    if (common::mpi_series) {
+        char sys_command[100];
+        sprintf(sys_command, "rm -r %s", common::path.c_str());
+        system(sys_command);
+    }
 
     return 0;
 

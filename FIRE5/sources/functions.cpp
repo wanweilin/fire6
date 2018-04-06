@@ -2298,7 +2298,7 @@ void run_child(int* pipe_from_child,int* pipe_to_child,int test_sector,int threa
     close(pipe_to_child[1]);
 
 
-    char *nargv[8];
+    char *nargv[11];
     char par0[200];
     #ifdef PRIME
         strcpy(par0,(common::FIRE_folder + "FLAME5p").c_str());
@@ -2325,7 +2325,13 @@ void run_child(int* pipe_from_child,int* pipe_to_child,int test_sector,int threa
     sprintf(par5,"%d",pipe_from_child[1]);
     char par6[10];
     sprintf(par6,"%d",pipe_to_child[0]);
-    char *par7 = (char*) 0;
+    char par7[200];
+    sprintf(par7,"%s",common::path.c_str());
+    char par8[200];
+    sprintf(par8,"%s",common::cpath.c_str());
+    char par9[10];
+    sprintf(par9,"%hu",common::port);
+    char *par10 = (char*) 0;
 
     nargv[0] = par0;
     nargv[1] = par1;
@@ -2335,6 +2341,9 @@ void run_child(int* pipe_from_child,int* pipe_to_child,int test_sector,int threa
     nargv[5] = par5;
     nargv[6] = par6;
     nargv[7] = par7;
+    nargv[8] = par8;
+    nargv[9] = par9;
+    nargv[10] = par10;
     int rc = execv(par0, nargv);
     printf ("CHILD LAUNCH ERROR: rc = %d, errno = %d\n", rc, errno);
     perror("execve");
@@ -2449,7 +2458,7 @@ void* worker_thread(void * par) {
     int test_sector;
 
     unsigned short thread_ready=((unsigned short*) par)[0];
-
+    string pid_folder = "/" + to_string(getpid());
 
     while (true) {
         sem_wait(worker_sem); // we wait untill there is some job
@@ -2458,8 +2467,7 @@ void* worker_thread(void * par) {
         test_sector = *(worker_tasks.begin()); // take the sector to work with
         worker_tasks.pop_front(); // remove it from the queue
         pthread_mutex_unlock(&worker_mutex); // we unlock it. other threads can pick up jobs
-
-        if ((common::cpath!="") && (common::remote_worker)) {   // we need the file here locally
+        if ((common::cpath!="" && common::cpath != pid_folder) && (common::remote_worker)) {   // we need the file here locally
             copy_database(abs(test_sector),true);
         }
 
@@ -2488,6 +2496,7 @@ void* worker_thread(void * par) {
             run_child(pipe_from_child,pipe_to_child,test_sector,thread_ready);
             // we do not get out here
         }
+        
 
         if (common::remote_worker) {
             pthread_mutex_lock(&worker_mutex); // we lock the mutex to work with the list
@@ -2819,7 +2828,6 @@ void work_with_master() {
 
     string fbuffer;
 
-
     while(true) {
         FILE *file;
         if (file = fopen(filename.c_str(), "r"))
@@ -2875,6 +2883,7 @@ void work_with_master() {
 
     while (true) {
 
+        cout << "Waiting..." << endl;
         sem_wait(worker_done_sem);  // we wait while the worker says it's done
 
         pthread_mutex_lock(&worker_mutex); // we lock the mutex to work with the list

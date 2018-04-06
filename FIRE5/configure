@@ -42,6 +42,7 @@ done
 text=`cat Makefile.in`
 stext=`cat poly/Makefile.in`
 ptext=`cat prime/Makefile.in`
+mtext=`cat mpi/Makefile.in`
 if [ $enable_zlib = 1 ]; then echo "Enabling zlib compressor"; 
     text=${text/"--disable-zlib "/""}; else 
     stext=${stext/"-DWITH_ZLIB "/""}; 
@@ -81,6 +82,7 @@ fi
 echo "$text" > Makefile
 echo "$stext" > poly/Makefile
 echo "$ptext" > prime/Makefile
+echo "$mtext" > mpi/Makefile
 
 echo "";
 echo "Done";
