@@ -2,7 +2,7 @@ vpath %.c ../sources
 
 TARGETS=mpi_run_single
 MCC=mpicc
-CFLAGS=-O3 -I../usr/include -DPRIME 
+CFLAGS=-O3 -I../usr/include -DPRIME -Wall
 
 $(TARGETS): %: %.o
 	${MCC} -o $@ $<   
