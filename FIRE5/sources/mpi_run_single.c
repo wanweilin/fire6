@@ -83,7 +83,7 @@ int main(int argc, char * argv[]){
 		for (i = 1; i < NET_SIZE && tables_off != NO_TABLE; i++, tables_off = get_arg(tables_state, D_RANGE)){
             args[0] = d_start + tables_off;
 			MPI_Send(&command, 1, MPI_INT, i, COMMAND, MPI_COMM_WORLD);
-			MPI_Send(&args, 1, MPI_INT, i, DATA, MPI_COMM_WORLD);
+			MPI_Send(args, 1, MPI_INT, i, DATA, MPI_COMM_WORLD);
 			MPI_Irecv(answers[i], 2, MPI_INT, i, RESULT, MPI_COMM_WORLD, &reqs[i]);
             tables_state[tables_off] = PROCESSING;
 		}
@@ -99,16 +99,16 @@ int main(int argc, char * argv[]){
 		MPI_Waitany(NET_SIZE, reqs, &res_i, status);
 		while (res_i != MPI_UNDEFINED){
             if (!answers[res_i][1]) {
-                tables_state[answers[res_i][0] - d_start] = CREATED; // the table was created!
+                tables_state[answers[res_i][0] - d_start] = CREATED;
             } else {
-                tables_state[answers[res_i][0] - d_start] = NONEXISTENT; // the process failed
+                tables_state[answers[res_i][0] - d_start] = NONEXISTENT;
             }
 			if (tables_off != NO_TABLE){
 				command = EVAL;
                 args[0] = d_start + tables_off;
 				MPI_Send(&command, 1, MPI_INT, res_i, COMMAND, MPI_COMM_WORLD);
-				MPI_Send(&args, 1, MPI_INT, res_i, DATA, MPI_COMM_WORLD);
-				MPI_Irecv(&answers[res_i], 2, MPI_INT, res_i, RESULT, MPI_COMM_WORLD, &reqs[res_i]);
+				MPI_Send(args, 1, MPI_INT, res_i, DATA, MPI_COMM_WORLD);
+				MPI_Irecv(answers[res_i], 2, MPI_INT, res_i, RESULT, MPI_COMM_WORLD, &reqs[res_i]);
                 tables_state[tables_off] = PROCESSING;
 			} else {
 				command = FINISH;
@@ -140,12 +140,12 @@ int main(int argc, char * argv[]){
 		MPI_Recv(&p_index, 1, MPI_INT, MASTER, DATA, MPI_COMM_WORLD, MPI_STATUS_IGNORE);
 		MPI_Recv(&command, 1, MPI_INT, MASTER, COMMAND, MPI_COMM_WORLD, MPI_STATUS_IGNORE);
 		while (command != FINISH){
-			MPI_Recv(&args, 1, MPI_INT, MASTER, DATA, MPI_COMM_WORLD, MPI_STATUS_IGNORE);
+			MPI_Recv(args, 1, MPI_INT, MASTER, DATA, MPI_COMM_WORLD, MPI_STATUS_IGNORE);
 			result[0] = args[0];
             sprintf(sys_command, "%s %d-%d %s %s", EXEC_PATH, args[0], p_index, ARG_PATH, "-mpi");
 			printf("\nStarted a task! %d-th process\n\n", RANK);
 			result[1] = system(sys_command);
-			MPI_Send(&result, 2, MPI_INT, MASTER, RESULT, MPI_COMM_WORLD);
+			MPI_Send(result, 2, MPI_INT, MASTER, RESULT, MPI_COMM_WORLD);
 			MPI_Recv(&command, 1, MPI_INT, MASTER, COMMAND, MPI_COMM_WORLD, MPI_STATUS_IGNORE);
 		}
 	}
