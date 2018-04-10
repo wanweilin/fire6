@@ -119,15 +119,24 @@ int main(int argc, char * argv[]){
                 if (str.data()[0]=='/') output=str; else output=folder+str;
             }
         }
+        fclose(file);
+
         printf("Requested tables output: %s\n",output.c_str());
+        output.erase(output.find(".tables"));
 
         // let's check for existing tables from the previous run
-        for (i = 1; i!= P_INDEX; ++i) {
+        for (i = 1; i!= P_INDEX+1; ++i) {
             for (int j = d_start; j != d_start + D_RANGE; ++j) {
-
+                char buf[128];
+                sprintf(buf,"%s-%d-%d.tables",output.c_str(),j,i);
+                file = fopen(buf,"r");
+                if (file) {
+                    printf("Tables already exist: %s\n",buf);
+                    tables_state[(j - d_start) * P_INDEX + (i -1)] = CREATED;
+                    fclose(file);
+                }
             }
         }
-
 		int args[2];
         //'' = {d_start};
 		enum command_type command = EVAL;
@@ -135,6 +144,8 @@ int main(int argc, char * argv[]){
 		MPI_Status * status = (MPI_Status *) malloc(NET_SIZE * sizeof(MPI_Status));
         for (i = 1; i < NET_SIZE; ++i) {
             get_arg(tables_state, &tables_off, &tables_off_min, D_RANGE * P_INDEX);
+            if (tables_off == -1) break; // nothing more to submit
+
             args[0] = d_start + (tables_off/P_INDEX);
             args[1] = 1 + tables_off % P_INDEX;
 			MPI_Send(&command, 1, MPI_INT, i, COMMAND, MPI_COMM_WORLD);
