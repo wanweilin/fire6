@@ -87,7 +87,7 @@ int main(int argc, char * argv[]){
         for (i = 1; i < NET_SIZE; ++i, ++tables_off) {
             // && tables_off != NO_TABLE; i++, tables_off = get_arg(tables_state, D_RANGE))
             args[0] = d_start + (tables_off/P_INDEX);
-            args[1] = tables_off % P_INDEX;
+            args[1] = 1 + tables_off % P_INDEX;
 			MPI_Send(&command, 1, MPI_INT, i, COMMAND, MPI_COMM_WORLD);
 			MPI_Send(args, 2, MPI_INT, i, DATA, MPI_COMM_WORLD);
 			MPI_Irecv(answers[i], 3, MPI_INT, i, RESULT, MPI_COMM_WORLD, &reqs[i]);
@@ -107,9 +107,9 @@ int main(int argc, char * argv[]){
 		MPI_Waitany(NET_SIZE, reqs, &res_i, status);
 		while (res_i != MPI_UNDEFINED){
             if (!answers[res_i][2]) {
-            //    tables_state[answers[res_i][0] - d_start] = CREATED;
+                tables_state[answers[res_i][0] - d_start] = CREATED;
             } else {
-            //    tables_state[answers[res_i][0] - d_start] = NONEXISTENT;
+                tables_state[answers[res_i][0] - d_start] = NONEXISTENT;
             }
 
 		    if (tables_off != D_RANGE * P_INDEX){ // our limit of tasks
