@@ -2325,11 +2325,6 @@ void run_child(int* pipe_from_child,int* pipe_to_child,int test_sector,int threa
     sprintf(par5,"%d",pipe_from_child[1]);
     char par6[10];
     sprintf(par6,"%d",pipe_to_child[0]);
-    char par7[200];
-    sprintf(par7,"%s",common::path.c_str());
-    char par8[200];
-    sprintf(par8,"%s",common::cpath.c_str());
-    char *par9 = (char*) 0;
 
     nargv[0] = par0;
     nargv[1] = par1;
@@ -2338,11 +2333,21 @@ void run_child(int* pipe_from_child,int* pipe_to_child,int test_sector,int threa
     nargv[4] = par4;
     nargv[5] = par5;
     nargv[6] = par6;
-    nargv[7] = par7;
-    nargv[8] = par8;
-    nargv[9] = par9;
 
-    int rc = execv(par0, nargv);
+    int rc;
+    if (common::mpi_series) {
+        char par7[10] = "-mpi";
+        char *par8 = (char*) 0;
+        nargv[7] = par7;
+        nargv[8] = par8;
+        rc = execv(par0, nargv);
+    } else {
+        char *par7 = (char*) 0;
+        nargv[7] = par7;
+        rc = execv(par0, nargv);
+    }
+
+
     printf ("CHILD LAUNCH ERROR: rc = %d, errno = %d\n", rc, errno);
     perror("execve");
     throw 1;

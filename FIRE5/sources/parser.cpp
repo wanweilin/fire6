@@ -1452,7 +1452,12 @@ int parse_config(const char* filename,set<point,indirect_more>&points,string& ou
     string fermat;
     string variables;
     string database="temp/db/";
-    string pid_folder="/" + to_string(getpid());
+    string pid_folder;
+
+    if (sector == 0)
+        pid_folder = "/" + to_string(getpid()); // master job in mpi_mode appends pid to database folder
+    else
+        pid_folder = "/" + to_string(getppid()); // end the sector job appends parent pid folder
 
     string cdatabase = "";
     common::threads_number=0;
@@ -1808,18 +1813,19 @@ int parse_config(const char* filename,set<point,indirect_more>&points,string& ou
                 throw 1;
             }
 
+            // pid folder is this process pid in case of FIRE and parent pid in case of FLAME
 
-            if (sector == 0) {  // FIRE or FLAME slave job (no sector)
-                if (database[database.size()-1]=='/') database=database.substr(0,database.size()-1);
-                if (cdatabase[cdatabase.size()-1]=='/') cdatabase=cdatabase.substr(0,cdatabase.size()-1);
-                if (common::mpi_series) {
-                    database += pid_folder;
-                    cdatabase += pid_folder;
-                }
-                common::path=database+"/";
-                common::cpath=cdatabase+"/";
-                if (cdatabase == "" || cdatabase == pid_folder) common::cpath = "";
-            } // FLAME sector jobs currently receive those paths as arguments
+            if (database[database.size()-1]=='/') database=database.substr(0,database.size()-1);
+            if (cdatabase[cdatabase.size()-1]=='/') cdatabase=cdatabase.substr(0,cdatabase.size()-1);
+            if (common::mpi_series) {
+                database += pid_folder;
+                cdatabase += pid_folder;
+            }
+            common::path=database+"/";
+            common::cpath=cdatabase+"/";
+            if (cdatabase == "" || cdatabase == pid_folder) common::cpath = "";
+
+
             if (sector==0) {
                 umask(0);
                 cout<<"Database path: "<<database<<endl;
@@ -1869,7 +1875,7 @@ int parse_config(const char* filename,set<point,indirect_more>&points,string& ou
 
                 if ((!common::remote_worker) || (cdatabase!="" && cdatabase != pid_folder)) {
                     dp = opendir (common::path.c_str());
-                    cout << common::path << endl;
+                    //cout << common::path << endl;
                     if (dp != NULL) {
                         while (ep = readdir (dp)) {
                             stat((common::path+ep->d_name).c_str(), &st);

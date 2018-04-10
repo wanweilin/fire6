@@ -16,7 +16,7 @@ extern unsigned long long primes[128];
 //main
 int main(int argc, char *argv[])
 {
-    
+
     common::remote_worker = true;
     int sector;
     int thread_number;
@@ -87,9 +87,9 @@ int main(int argc, char *argv[])
 
     //cout<<common::d_value<<"|"<<common::prime_number<<endl;
 
-    if ((argc!=3) && (argc!=4) && (argc!=9)) {
+    if ((argc!=3) && (argc!=4) && (argc!=7) && (argc!=8)) {
         cerr<<"Incorrect arguments ("<<argc<<")"<<endl;
-        cerr<<"Syntax is "<<endl<<"-c CONFIGNAME sector"<<endl<<"or"<<endl<<"-c CONFIGNAME sector thread_number pipe_out pipe_in database cdatabase"<<endl;
+        cerr<<"Syntax is "<<endl<<"-c CONFIGNAME sector"<<endl<<"or"<<endl<<"-c CONFIGNAME sector thread_number pipe_out pipe_in -mpi(optional)"<<endl;
         throw 1;
     }
 
@@ -108,8 +108,10 @@ int main(int argc, char *argv[])
         common::child_stream_from_child = fdopen(fd,"w");
         s2i(argv[6],fd);
         common::child_stream_to_child = fdopen(fd,"r");
-        common::path = argv[7];
-        common::cpath = argv[8];
+        if (argc >= 8) {
+            common::mpi_series = !(strcmp(argv[7], "-mpi"));
+        }
+
         // thread uses port only called with sector 0, but it does not happen with mpi
 
         if (parse_config((in+".config").c_str(),points,output,sector,false)) return -1;

@@ -167,9 +167,9 @@ int main(int argc, char * argv[]){
 		MPI_Waitany(NET_SIZE, reqs, &res_i, status);
 		while (res_i != MPI_UNDEFINED){
             if (!answers[res_i][2]) {
-                tables_state[(answers[res_i][0] - d_start) * P_INDEX + (answers[res_i][0] -1)] = CREATED;
+                tables_state[(answers[res_i][0] - d_start) * P_INDEX + (answers[res_i][1] -1)] = CREATED;
             } else {
-                tables_state[(answers[res_i][0] - d_start) * P_INDEX + (answers[res_i][0] -1)] = NONEXISTENT;
+                tables_state[(answers[res_i][0] - d_start) * P_INDEX + (answers[res_i][1] -1)] = NONEXISTENT;
             }
 
             get_arg(tables_state, &tables_off, &tables_off_min, D_RANGE * P_INDEX);
