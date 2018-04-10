@@ -22,14 +22,21 @@ enum table_state {
 char * EXEC_PATH = "bin/FIRE5p";
 char ARG_PATH[STR_SIZE] = "examples/box";
 
-int get_arg(int * tables_state, int tables_am) {
-    int i;
-    for (i = 0; i < tables_am; i++) {
+void get_arg(int * tables_state, int* tables_off, int* tables_off_min, int tables_am) {
+    while (*tables_off_min != tables_am) {
+        if (tables_state[*tables_off_min] == CREATED) {
+            // going through created tables
+            ++ *tables_off_min;
+        } else break; // it might be non-existent or processing, need to recheck later in case of processing
+    }
+
+    for (int i = *tables_off_min; i != tables_am; i++) {
         if (tables_state[i] == NONEXISTENT) {
-            return i;
+            *tables_off = i;
+            return;
         }
     }
-    return NO_TABLE;
+    *tables_off = NO_TABLE;
 }
 
 int main(int argc, char * argv[]){
@@ -73,6 +80,7 @@ int main(int argc, char * argv[]){
         printf("Current vals:\n\targument = %s\n\tp_index = %d\n\td_start = %d\n\td_end = %d\n",
                 ARG_PATH, p_index, d_start, d_end);
 		int i, tables_off = 0;
+        int tables_off_min = 0; // all the lower tables are done
         const int D_RANGE = d_end - d_start + 1;
 		int *answers[NET_SIZE];
         for (i = 0; i < NET_SIZE; i++) {
@@ -84,8 +92,8 @@ int main(int argc, char * argv[]){
 		enum command_type command = EVAL;
 		MPI_Request * reqs = malloc(NET_SIZE * sizeof(MPI_Request));
 		MPI_Status * status = malloc(NET_SIZE * sizeof(MPI_Status));
-        for (i = 1; i < NET_SIZE; ++i, ++tables_off) {
-            // && tables_off != NO_TABLE; i++, tables_off = get_arg(tables_state, D_RANGE))
+        for (i = 1; i < NET_SIZE; ++i) {
+            get_arg(tables_state, &tables_off, &tables_off_min, D_RANGE * P_INDEX);
             args[0] = d_start + (tables_off/P_INDEX);
             args[1] = 1 + tables_off % P_INDEX;
 			MPI_Send(&command, 1, MPI_INT, i, COMMAND, MPI_COMM_WORLD);
@@ -107,12 +115,14 @@ int main(int argc, char * argv[]){
 		MPI_Waitany(NET_SIZE, reqs, &res_i, status);
 		while (res_i != MPI_UNDEFINED){
             if (!answers[res_i][2]) {
-                tables_state[answers[res_i][0] - d_start] = CREATED;
+                tables_state[(answers[res_i][0] - d_start) * P_INDEX + (answers[res_i][0] -1)] = CREATED;
             } else {
-                tables_state[answers[res_i][0] - d_start] = NONEXISTENT;
+                tables_state[(answers[res_i][0] - d_start) * P_INDEX + (answers[res_i][0] -1)] = NONEXISTENT;
             }
 
-		    if (tables_off != D_RANGE * P_INDEX){ // our limit of tasks
+            get_arg(tables_state, &tables_off, &tables_off_min, D_RANGE * P_INDEX);
+
+		    if (tables_off != NO_TABLE) { // our limit of tasks
 				command = EVAL;
                 args[0] = d_start + (tables_off/P_INDEX);
                 args[1] = 1 + (tables_off % P_INDEX);
@@ -120,22 +130,25 @@ int main(int argc, char * argv[]){
 				MPI_Send(args, 2, MPI_INT, res_i, DATA, MPI_COMM_WORLD);
 				MPI_Irecv(answers[res_i], 3, MPI_INT, res_i, RESULT, MPI_COMM_WORLD, &reqs[res_i]);
                 tables_state[tables_off] = PROCESSING;
-                ++tables_off;
 			} else {
 				command = FINISH;
 				MPI_Send(&command, 1, MPI_INT, res_i, COMMAND, MPI_COMM_WORLD);
 			}
-			//tables_off = get_arg(tables_state, D_RANGE);
 			MPI_Waitany(NET_SIZE, reqs, &res_i, MPI_STATUS_IGNORE);
 		}
 		printf("Finished all jobs\n");
         clock_gettime(CLOCK_MONOTONIC, &end);
         printf("Your calculations took %.6lf seconds to run.\n",
                 (end.tv_sec - start.tv_sec) + (end.tv_nsec - start.tv_nsec) / 1E9);
-        if (get_arg(tables_state, D_RANGE) != NO_TABLE) {
+
+        get_arg(tables_state, &tables_off, &tables_off_min, D_RANGE * P_INDEX);
+
+        if (tables_off != NO_TABLE) {
             printf("Some tables where not created:\n");
-            while (NO_TABLE != (tables_off = get_arg(tables_state, D_RANGE))) {
-                printf("\t%s: d_value = %d, p_index = %d\n", ARG_PATH, d_start + tables_off, p_index);
+            while (tables_off != NO_TABLE) {
+                printf("\t%s: d_value = %d, p_index = %d\n", ARG_PATH, d_start + (tables_off/P_INDEX),  1 + (tables_off % P_INDEX));
+                tables_state[tables_off] = CREATED; // just to list all, they are not created actually
+                get_arg(tables_state, &tables_off, &tables_off_min, D_RANGE * P_INDEX);
             }
         }
 
