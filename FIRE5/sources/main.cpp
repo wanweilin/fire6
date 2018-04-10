@@ -40,7 +40,7 @@ extern unsigned long long primes[128];
 //main
 int main(int argc, char *argv[]) {
     cout<<"FIRE 5.8.dev"<<endl;
-    common::instance_name = "FIRE";  
+    
     if ((argc==2) && !strcmp(argv[1],"-test")) {
         printf("Ok\n");
         return 0;

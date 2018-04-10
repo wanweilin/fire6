@@ -225,7 +225,7 @@ private:
     static t_index** orderings_fast; // now it will be an array of pointers to matrices, NULL initially
     static unsigned short dimension;
 
-    
+
     static bool ftool;
 
     // compressor for entries
@@ -280,11 +280,10 @@ private:
 
     // it's the FLAME binary called with 0
     static bool remote_worker;
-   
-    // if run from mpi executable 
+
+    // if run from mpi executable
     static bool mpi_series;
-    // global name of program, to differ between FLAME5 and FIRE5
-    static string instance_name; 
+    
 
     // folder with input and output
     static string FIRE_folder;

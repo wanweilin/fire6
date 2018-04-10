@@ -1527,7 +1527,7 @@ int parse_config(const char* filename,set<point,indirect_more>&points,string& ou
         } else
 #endif
         if (str.substr(0,5)=="#port") {
-            if (common::instance_name == "FIRE") {
+            if (sector == 0) {  // it's either FIRE or slave FLAME job, but it ignores it anyway
                 int pos=9;
                 while(str[pos]==' ') pos++;
                 str=str.substr(pos);
@@ -1809,7 +1809,7 @@ int parse_config(const char* filename,set<point,indirect_more>&points,string& ou
             }
 
 
-            if (common::instance_name == "FIRE") {
+            if (sector == 0) {  // FIRE or FLAME slave job (no sector)
                 if (database[database.size()-1]=='/') database=database.substr(0,database.size()-1);
                 if (cdatabase[cdatabase.size()-1]=='/') cdatabase=cdatabase.substr(0,cdatabase.size()-1);
                 if (common::mpi_series) {
@@ -1819,7 +1819,7 @@ int parse_config(const char* filename,set<point,indirect_more>&points,string& ou
                 common::path=database+"/";
                 common::cpath=cdatabase+"/";
                 if (cdatabase == "" || cdatabase == pid_folder) common::cpath = "";
-            }
+            } // FLAME sector jobs currently receive those paths as arguments
             if (sector==0) {
                 umask(0);
                 cout<<"Database path: "<<database<<endl;

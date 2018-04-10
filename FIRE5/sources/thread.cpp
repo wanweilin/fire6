@@ -16,7 +16,7 @@ extern unsigned long long primes[128];
 //main
 int main(int argc, char *argv[])
 {
-    common::instance_name = "FLAME";
+    
     common::remote_worker = true;
     int sector;
     int thread_number;

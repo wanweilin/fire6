@@ -44,7 +44,7 @@ char common::username[128];
 int common::virtual_sector=0;
 
 bool common::mpi_series = false;
-string common::instance_name;
+
 string common::path;
 string common::cpath;
 
