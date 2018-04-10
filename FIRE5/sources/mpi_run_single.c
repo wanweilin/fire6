@@ -19,7 +19,10 @@ enum table_state {
     CREATED = 2
 };
 
-char * EXEC_PATH = "bin/FIRE5p";
+
+using namespace std;
+
+char EXEC_PATH[32] = "bin/FIRE5p";
 char ARG_PATH[STR_SIZE] = "examples/box";
 
 void get_arg(int * tables_state, int* tables_off, int* tables_off_min, int tables_am) {
@@ -84,14 +87,52 @@ int main(int argc, char * argv[]){
         const int D_RANGE = d_end - d_start + 1;
 		int *answers[NET_SIZE];
         for (i = 0; i < NET_SIZE; i++) {
-            answers[i] = malloc(3 * sizeof(int)); // [0] - d_value; [1] - p_index, [2] - status
+            answers[i] = (int*) malloc(3 * sizeof(int)); // [0] - d_value; [1] - p_index, [2] - status
         }
-		int *tables_state = calloc(D_RANGE * P_INDEX, sizeof(int));
+		int *tables_state = (int*) calloc(D_RANGE * P_INDEX, sizeof(int));
+
+        FILE* file;
+        char filename[128];
+        sprintf(filename,"%s.config",ARG_PATH);
+        file = fopen(filename,"r");
+        if (file == 0) {
+            printf("No %s, exiting!\n",filename);
+            return 1;
+        }
+        char load_string[1000] = "none";
+        string output, folder="";
+        while (fgets( load_string, 1000 , file )) {
+            string str=load_string;
+            if (str.substr(0,7)=="#folder") {
+                int pos=7;
+                while(str[pos]==' ') pos++;
+                str=str.substr(pos);
+
+                str.erase(str.find('\n'));
+                folder = str;
+            }
+            if (str.substr(0,7)=="#output") {
+                int pos=7;
+                while(str[pos]==' ') pos++;
+                str=str.substr(pos);
+                if (str.find('\n')!=string::npos) str.erase(str.find('\n'));
+                if (str.data()[0]=='/') output=str; else output=folder+str;
+            }
+        }
+        printf("Requested tables output: %s\n",output.c_str());
+
+        // let's check for existing tables from the previous run
+        for (i = 1; i!= P_INDEX; ++i) {
+            for (int j = d_start; j != d_start + D_RANGE; ++j) {
+
+            }
+        }
+
 		int args[2];
         //'' = {d_start};
 		enum command_type command = EVAL;
-		MPI_Request * reqs = malloc(NET_SIZE * sizeof(MPI_Request));
-		MPI_Status * status = malloc(NET_SIZE * sizeof(MPI_Status));
+		MPI_Request * reqs = (MPI_Request*) malloc(NET_SIZE * sizeof(MPI_Request));
+		MPI_Status * status = (MPI_Status *) malloc(NET_SIZE * sizeof(MPI_Status));
         for (i = 1; i < NET_SIZE; ++i) {
             get_arg(tables_state, &tables_off, &tables_off_min, D_RANGE * P_INDEX);
             args[0] = d_start + (tables_off/P_INDEX);
