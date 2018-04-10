@@ -92,13 +92,16 @@ int main(int argc, char * argv[]){
 			MPI_Irecv(answers[i], 2, MPI_INT, i, RESULT, MPI_COMM_WORLD, &reqs[i]);
             tables_state[tables_off] = PROCESSING;
 		}
+        int new_NET_SIZE = i;
         if (i < NET_SIZE) {
             printf("Too many workers - shutting them down...\n");
             command = FINISH;
             for (;i < NET_SIZE; i++) {
+                MPI_Send(&p_index, 1, MPI_INT, i, DATA, MPI_COMM_WORLD); // whatever, but first index before command
 			    MPI_Send(&command, 1, MPI_INT, i, COMMAND, MPI_COMM_WORLD);
             }
         }
+        NET_SIZE = new_NET_SIZE;
 		reqs[0] = MPI_REQUEST_NULL;
 		int res_i;
 		MPI_Waitany(NET_SIZE, reqs, &res_i, status);
@@ -142,8 +145,9 @@ int main(int argc, char * argv[]){
 		int args[1]; // as we possibly will receive more than one argument, this is left for extensibility
 		int p_index;
         char sys_command[STR_SIZE];
+
 		MPI_Recv(&p_index, 1, MPI_INT, MASTER, DATA, MPI_COMM_WORLD, MPI_STATUS_IGNORE);
-		MPI_Recv(&command, 1, MPI_INT, MASTER, COMMAND, MPI_COMM_WORLD, MPI_STATUS_IGNORE);
+        MPI_Recv(&command, 1, MPI_INT, MASTER, COMMAND, MPI_COMM_WORLD, MPI_STATUS_IGNORE);
 		while (command != FINISH){
 			MPI_Recv(args, 1, MPI_INT, MASTER, DATA, MPI_COMM_WORLD, MPI_STATUS_IGNORE);
 			result[0] = args[0];
