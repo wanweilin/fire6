@@ -1,14 +1,17 @@
 vpath %.c ../sources
 
-TARGETS=mpi_run_single
+TARGETS=FIRE_MPI
 MCC=mpicxx
 CFLAGS=-O3 -I../usr/include -DPRIME -Wall
 
-$(TARGETS): %: %.o
+$(TARGETS): mpi_run_single.o
 	${MCC} -o $@ $<   
 
 .c.o:
 	${MCC} ${CFLAGS} ${INCDIR} -c $<
+
+mpi_run_single.o: mpi_run_single.c
+
 
 .PHONY: clean
 clean:

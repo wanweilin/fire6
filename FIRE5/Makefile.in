@@ -13,6 +13,7 @@ math:
 	$(MAKE) -C ./KLink
 	$(MAKE) -C ./FLink
 
+.PHONY: mpi
 mpi:
 	$(MAKE) -C ./mpi
 

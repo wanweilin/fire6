@@ -7,7 +7,7 @@ to launch simultaneously.
 COMMANDS SHOULD BE RUN FROM FIRE5/ DIRECTORY
 
 Current executables list:
-1) mpi_run_single
+1) FIRE_MPI
 Program, that runs FIRE5p with given script for given d values
 and for given prime number index.
 Arguments are given as follows:
