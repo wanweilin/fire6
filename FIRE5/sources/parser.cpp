@@ -1534,7 +1534,7 @@ int parse_config(const char* filename,set<point,indirect_more>&points,string& ou
                 int port;
                 s2i(str.data(),port);
                 common::port = port;
-                if (common::mpi_series) {
+                if (common::mpi_series && common::port) {
                     cout << "Running MPI, can't use ports!" << endl;
                     common::port = 0;
                 }
@@ -1813,7 +1813,7 @@ int parse_config(const char* filename,set<point,indirect_more>&points,string& ou
                 if (database[database.size()-1]=='/') database=database.substr(0,database.size()-1);
                 if (cdatabase[cdatabase.size()-1]=='/') cdatabase=cdatabase.substr(0,cdatabase.size()-1);
                 if (common::mpi_series) {
-                    database += pid_folder; 
+                    database += pid_folder;
                     cdatabase += pid_folder;
                 }
                 common::path=database+"/";

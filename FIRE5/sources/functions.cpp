@@ -2329,9 +2329,7 @@ void run_child(int* pipe_from_child,int* pipe_to_child,int test_sector,int threa
     sprintf(par7,"%s",common::path.c_str());
     char par8[200];
     sprintf(par8,"%s",common::cpath.c_str());
-    char par9[10];
-    sprintf(par9,"%hu",common::port);
-    char *par10 = (char*) 0;
+    char *par9 = (char*) 0;
 
     nargv[0] = par0;
     nargv[1] = par1;
@@ -2343,7 +2341,7 @@ void run_child(int* pipe_from_child,int* pipe_to_child,int test_sector,int threa
     nargv[7] = par7;
     nargv[8] = par8;
     nargv[9] = par9;
-    nargv[10] = par10;
+
     int rc = execv(par0, nargv);
     printf ("CHILD LAUNCH ERROR: rc = %d, errno = %d\n", rc, errno);
     perror("execve");
@@ -2496,7 +2494,7 @@ void* worker_thread(void * par) {
             run_child(pipe_from_child,pipe_to_child,test_sector,thread_ready);
             // we do not get out here
         }
-        
+
 
         if (common::remote_worker) {
             pthread_mutex_lock(&worker_mutex); // we lock the mutex to work with the list

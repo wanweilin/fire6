@@ -87,9 +87,9 @@ int main(int argc, char *argv[])
 
     //cout<<common::d_value<<"|"<<common::prime_number<<endl;
 
-    if ((argc!=3) && (argc!=4) && (argc!=10)) {
+    if ((argc!=3) && (argc!=4) && (argc!=9)) {
         cerr<<"Incorrect arguments ("<<argc<<")"<<endl;
-        cerr<<"Syntax is "<<endl<<"-c CONFIGNAME sector"<<endl<<"or"<<endl<<"-c CONFIGNAME sector thread_number pipe_out pipe_in database cdatabase port"<<endl;
+        cerr<<"Syntax is "<<endl<<"-c CONFIGNAME sector"<<endl<<"or"<<endl<<"-c CONFIGNAME sector thread_number pipe_out pipe_in database cdatabase"<<endl;
         throw 1;
     }
 
@@ -110,9 +110,7 @@ int main(int argc, char *argv[])
         common::child_stream_to_child = fdopen(fd,"r");
         common::path = argv[7];
         common::cpath = argv[8];
-        int port;
-        s2i(argv[9], port);
-        common::port = port;
+        // thread uses port only called with sector 0, but it does not happen with mpi
 
         if (parse_config((in+".config").c_str(),points,output,sector,false)) return -1;
 
