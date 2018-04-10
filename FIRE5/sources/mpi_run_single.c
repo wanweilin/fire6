@@ -96,8 +96,7 @@ int main(int argc, char * argv[]){
         if (i < NET_SIZE) {
             printf("Too many workers - shutting them down...\n");
             command = FINISH;
-            for (;i < NET_SIZE; i++) {
-                MPI_Send(&p_index, 1, MPI_INT, i, DATA, MPI_COMM_WORLD); // whatever, but first index before command
+            for (;i < NET_SIZE; i++) {                
 			    MPI_Send(&command, 1, MPI_INT, i, COMMAND, MPI_COMM_WORLD);
             }
         }
