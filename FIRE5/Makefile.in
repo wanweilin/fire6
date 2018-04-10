@@ -1,7 +1,6 @@
 default:
 	$(MAKE) -C ./poly
 	$(MAKE) -C ./prime
-	$(MAKE) -C ./mpi
 
 all:
 	$(MAKE) -C ./poly
@@ -76,7 +75,7 @@ depend:
 	$(MAKE) -C ./extra/kyotocabinet-1.2.76 install
 	$(MAKE) -C ./extra/lz4-r131
 	$(MAKE) -C ./extra/lz4-r131 PREFIX=`pwd`/usr/ install
-	cd extra/gperftools-2.5/ && ./configure --prefix=`pwd`/../../usr/ 
+	cd extra/gperftools-2.5/ && ./configure --prefix=`pwd`/../../usr/
 	$(MAKE) -C ./extra/gperftools-2.5
 	$(MAKE) -C ./extra/gperftools-2.5 install
 	cp extra/FSBAllocator.hh usr/include/
@@ -91,4 +90,3 @@ cleandep:
 	if [ -f extra/kyotocabinet-1.2.76/Makefile ]; then $(MAKE) -C ./extra/kyotocabinet-1.2.76 distclean; fi;
 	rm -rf extra/snappy-1.1.7/build
 	$(MAKE) -C ./extra/lz4-r131 PREFIX=`pwd`/usr/ clean
-
