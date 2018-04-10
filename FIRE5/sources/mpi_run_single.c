@@ -8,7 +8,7 @@
 #define DATA 1
 #define RESULT 2
 #define STR_SIZE 80
-#define MAX_P_INDEX 127 
+#define MAX_P_INDEX 127
 
 enum command_type {FINISH, EVAL};
 
@@ -39,6 +39,11 @@ int main(int argc, char * argv[]){
 	MPI_Comm_rank(MPI_COMM_WORLD, &RANK);
 	MPI_Comm_size(MPI_COMM_WORLD, &NET_SIZE);
 	MPI_Get_processor_name(proc_name, &tmp);
+    if (argc<5) {
+        printf("Incorrect syntax!\n");
+        MPI_Finalize();
+        return 0;
+    }
     strncpy(ARG_PATH, argv[1], STR_SIZE);
 	if (RANK == 0){
 		if (NET_SIZE < 2){
@@ -64,14 +69,14 @@ int main(int argc, char * argv[]){
             d_end = d_start;
             d_start = tmp;
         }
-        printf("Current vals:\n\targument = %s\n\tp_index = %d\n\td_start = %d\n\td_end = %d\n", 
+        printf("Current vals:\n\targument = %s\n\tp_index = %d\n\td_start = %d\n\td_end = %d\n",
                 ARG_PATH, p_index, d_start, d_end);
 		int i, tables_off = 0;
         const int D_RANGE = d_end - d_start + 1;
 		int *answers[NET_SIZE];
         for (i = 0; i < NET_SIZE; i++) {
-            answers[i] = malloc(2 * sizeof(int)); // [0] - d_value; [1] - status 
-        } 
+            answers[i] = malloc(2 * sizeof(int)); // [0] - d_value; [1] - status
+        }
 		int *tables_state = calloc(D_RANGE, sizeof(int));
 		int args[1] = {d_start};
 		enum command_type command = EVAL;
@@ -92,7 +97,7 @@ int main(int argc, char * argv[]){
             command = FINISH;
             for (;i < NET_SIZE; i++) {
 			    MPI_Send(&command, 1, MPI_INT, i, COMMAND, MPI_COMM_WORLD);
-            } 
+            }
         }
 		reqs[0] = MPI_REQUEST_NULL;
 		int res_i;
@@ -127,7 +132,7 @@ int main(int argc, char * argv[]){
                 printf("\t%s: d_value = %d, p_index = %d\n", ARG_PATH, d_start + tables_off, p_index);
             }
         }
- 
+
 
     /*Worker part below*/
 	} else {
