@@ -60,6 +60,7 @@ int main(int argc, char * argv[]){
             printf("Invalid prime number index - resetting it to 1...\n");
             p_index = 1;
         }
+        int P_INDEX = p_index;
         int d_start, d_end;
         d_start = strtol(argv[3], NULL, 10);
         d_end = strtol(argv[4], NULL, 10);
@@ -75,28 +76,28 @@ int main(int argc, char * argv[]){
         const int D_RANGE = d_end - d_start + 1;
 		int *answers[NET_SIZE];
         for (i = 0; i < NET_SIZE; i++) {
-            answers[i] = malloc(2 * sizeof(int)); // [0] - d_value; [1] - status
+            answers[i] = malloc(3 * sizeof(int)); // [0] - d_value; [1] - p_index, [2] - status
         }
-		int *tables_state = calloc(D_RANGE, sizeof(int));
-		int args[1] = {d_start};
+		int *tables_state = calloc(D_RANGE * P_INDEX, sizeof(int));
+		int args[2];
+        //'' = {d_start};
 		enum command_type command = EVAL;
 		MPI_Request * reqs = malloc(NET_SIZE * sizeof(MPI_Request));
 		MPI_Status * status = malloc(NET_SIZE * sizeof(MPI_Status));
-        for (i = 1; i < NET_SIZE; i++) {
-			MPI_Send(&p_index, 1, MPI_INT, i, DATA, MPI_COMM_WORLD);
-        }
-		for (i = 1; i < NET_SIZE && tables_off != NO_TABLE; i++, tables_off = get_arg(tables_state, D_RANGE)){
-            args[0] = d_start + tables_off;
+        for (i = 1; i < NET_SIZE; ++i, ++tables_off) {
+            // && tables_off != NO_TABLE; i++, tables_off = get_arg(tables_state, D_RANGE))
+            args[0] = d_start + (tables_off/P_INDEX);
+            args[1] = tables_off % P_INDEX;
 			MPI_Send(&command, 1, MPI_INT, i, COMMAND, MPI_COMM_WORLD);
-			MPI_Send(args, 1, MPI_INT, i, DATA, MPI_COMM_WORLD);
-			MPI_Irecv(answers[i], 2, MPI_INT, i, RESULT, MPI_COMM_WORLD, &reqs[i]);
+			MPI_Send(args, 2, MPI_INT, i, DATA, MPI_COMM_WORLD);
+			MPI_Irecv(answers[i], 3, MPI_INT, i, RESULT, MPI_COMM_WORLD, &reqs[i]);
             tables_state[tables_off] = PROCESSING;
 		}
         int new_NET_SIZE = i;
         if (i < NET_SIZE) {
             printf("Too many workers - shutting them down...\n");
             command = FINISH;
-            for (;i < NET_SIZE; i++) {                
+            for (;i < NET_SIZE; i++) {
 			    MPI_Send(&command, 1, MPI_INT, i, COMMAND, MPI_COMM_WORLD);
             }
         }
@@ -105,23 +106,26 @@ int main(int argc, char * argv[]){
 		int res_i;
 		MPI_Waitany(NET_SIZE, reqs, &res_i, status);
 		while (res_i != MPI_UNDEFINED){
-            if (!answers[res_i][1]) {
-                tables_state[answers[res_i][0] - d_start] = CREATED;
+            if (!answers[res_i][2]) {
+            //    tables_state[answers[res_i][0] - d_start] = CREATED;
             } else {
-                tables_state[answers[res_i][0] - d_start] = NONEXISTENT;
+            //    tables_state[answers[res_i][0] - d_start] = NONEXISTENT;
             }
-			if (tables_off != NO_TABLE){
+
+		    if (tables_off != D_RANGE * P_INDEX){ // our limit of tasks
 				command = EVAL;
-                args[0] = d_start + tables_off;
+                args[0] = d_start + (tables_off/P_INDEX);
+                args[1] = 1 + (tables_off % P_INDEX);
 				MPI_Send(&command, 1, MPI_INT, res_i, COMMAND, MPI_COMM_WORLD);
-				MPI_Send(args, 1, MPI_INT, res_i, DATA, MPI_COMM_WORLD);
-				MPI_Irecv(answers[res_i], 2, MPI_INT, res_i, RESULT, MPI_COMM_WORLD, &reqs[res_i]);
+				MPI_Send(args, 2, MPI_INT, res_i, DATA, MPI_COMM_WORLD);
+				MPI_Irecv(answers[res_i], 3, MPI_INT, res_i, RESULT, MPI_COMM_WORLD, &reqs[res_i]);
                 tables_state[tables_off] = PROCESSING;
+                ++tables_off;
 			} else {
 				command = FINISH;
 				MPI_Send(&command, 1, MPI_INT, res_i, COMMAND, MPI_COMM_WORLD);
 			}
-			tables_off = get_arg(tables_state, D_RANGE);
+			//tables_off = get_arg(tables_state, D_RANGE);
 			MPI_Waitany(NET_SIZE, reqs, &res_i, MPI_STATUS_IGNORE);
 		}
 		printf("Finished all jobs\n");
@@ -140,20 +144,20 @@ int main(int argc, char * argv[]){
 	} else {
 		enum command_type command;
         const int MASTER = 0;
-		int result[2];
-		int args[1]; // as we possibly will receive more than one argument, this is left for extensibility
-		int p_index;
+		int result[3];
+		int args[2];
         char sys_command[STR_SIZE];
 
-		MPI_Recv(&p_index, 1, MPI_INT, MASTER, DATA, MPI_COMM_WORLD, MPI_STATUS_IGNORE);
+		//MPI_Recv(&p_index, 1, MPI_INT, MASTER, DATA, MPI_COMM_WORLD, MPI_STATUS_IGNORE);
         MPI_Recv(&command, 1, MPI_INT, MASTER, COMMAND, MPI_COMM_WORLD, MPI_STATUS_IGNORE);
 		while (command != FINISH){
-			MPI_Recv(args, 1, MPI_INT, MASTER, DATA, MPI_COMM_WORLD, MPI_STATUS_IGNORE);
-			result[0] = args[0];
-            sprintf(sys_command, "%s %d-%d %s %s", EXEC_PATH, args[0], p_index, ARG_PATH, "-mpi");
+			MPI_Recv(args, 2, MPI_INT, MASTER, DATA, MPI_COMM_WORLD, MPI_STATUS_IGNORE);
+			result[0] = args[0]; // d value
+            result[1] = args[1]; // p_index
+            sprintf(sys_command, "%s %d-%d %s %s", EXEC_PATH, args[0], args[1], ARG_PATH, "-mpi");
 			printf("\nStarted a task! %d-th process\n\n", RANK);
-			result[1] = system(sys_command);
-			MPI_Send(result, 2, MPI_INT, MASTER, RESULT, MPI_COMM_WORLD);
+			result[2] = system(sys_command);
+			MPI_Send(result, 3, MPI_INT, MASTER, RESULT, MPI_COMM_WORLD);
 			MPI_Recv(&command, 1, MPI_INT, MASTER, COMMAND, MPI_COMM_WORLD, MPI_STATUS_IGNORE);
 		}
 	}
