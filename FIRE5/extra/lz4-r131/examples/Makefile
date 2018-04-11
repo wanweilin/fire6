@@ -30,6 +30,7 @@
 CFLAGS ?= -O3
 CFLAGS += -std=c99 -Wall -Wextra -Wundef -Wshadow -Wcast-align -Wstrict-prototypes
 FLAGS  := -I../lib $(CPPFLAGS) $(CFLAGS) $(LDFLAGS)
+CC     := gcc
 
 TESTFILE= Makefile
 LZ4DIR := ../lib
