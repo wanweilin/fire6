@@ -20,7 +20,6 @@ enum table_state {
 };
 
 
-using namespace std;
 
 char EXEC_PATH[32] = "bin/FIRE5p";
 char ARG_PATH[STR_SIZE] = "examples/box";
@@ -100,35 +99,55 @@ int main(int argc, char * argv[]){
             return 1;
         }
         char load_string[1000] = "none";
-        string output, folder="";
-        while (fgets( load_string, 1000 , file )) {
-            string str=load_string;
-            if (str.substr(0,7)=="#folder") {
-                int pos=7;
-                while(str[pos]==' ') pos++;
-                str=str.substr(pos);
 
-                str.erase(str.find('\n'));
-                folder = str;
-            }
-            if (str.substr(0,7)=="#output") {
+        char output_buf[128];
+        output_buf[0] = '\0';
+        while (fgets( load_string, 1000 , file )) {
+
+            if (!strncmp(load_string,"#folder",7)) {
                 int pos=7;
-                while(str[pos]==' ') pos++;
-                str=str.substr(pos);
-                if (str.find('\n')!=string::npos) str.erase(str.find('\n'));
-                if (str.data()[0]=='/') output=str; else output=folder+str;
+                while(load_string[pos]==' ') pos++;
+                strcpy(output_buf,load_string+pos);
+                char* temp = output_buf;
+                while (*temp) {
+                    if (*temp == '\n') {
+                        *temp = '\0';
+                        break;
+                    }
+                    ++temp;
+                }
+
+            }
+            if (!strncmp(load_string,"#output",7)) {
+                int pos=7;
+                while(load_string[pos]==' ') pos++;
+                if (load_string[pos] == '/') output_buf[0] = '\0'; // ignoring folder settings for absolute paths
+                strcpy(output_buf + strlen(output_buf),load_string +pos);
+
+                char* temp = output_buf;
+                while (*temp) {
+                    if (*temp == '\n') {
+                        *temp = '\0';
+                        break;
+                    }
+                    ++temp;
+                }
+
             }
         }
         fclose(file);
 
-        printf("Requested tables output: %s\n",output.c_str());
-        output.erase(output.find(".tables"));
+        printf("Requested tables output: %s\n",output_buf);
+
+        if (!strncmp(output_buf + strlen(output_buf) - 7,".tables",7)) {
+            output_buf[strlen(output_buf)-7] = '\0';
+        }
 
         // let's check for existing tables from the previous run
         for (i = 1; i!= P_INDEX+1; ++i) {
             for (int j = d_start; j != d_start + D_RANGE; ++j) {
                 char buf[128];
-                sprintf(buf,"%s-%d-%d.tables",output.c_str(),j,i);
+                sprintf(buf,"%s-%d-%d.tables",output_buf,j,i);
                 file = fopen(buf,"r");
                 if (file) {
                     printf("Tables already exist: %s\n",buf);
