@@ -4154,6 +4154,53 @@ Thiele[keys_, values_, d_] := Module[{n = Length[keys], result, coeffs, i, temp,
     result // Together
 ]
 
+Thiele[keysX_, keysY_, values_, {x_, y_}] := Module[{n = Length[keysX] - 1, m = Length[keysY] - 1, i, j, k, p, l, temp, result, f, t, b, T, X, Y},
+    f[i_, j_] := values[[i + 1, j + 1]];
+    X[i_] := keysX[[i + 1]];
+    Y[i_] := keysY[[i + 1]];
+    (*building t[0,*,*]; *)
+    For[j = 0, j != m + 1, ++j,
+        t[0, 0, j] = f[0, j];
+        For[p = 1, p != n + 1, ++p,
+            T[0, p, j] = f[p, j];
+            For[i = 1, i != p + 1, ++i,
+                T[i, p, j] = (X[p] - X[i - 1])/(T[i - 1, p, j] - t[0, i - 1, j]);
+            ];(*i*)
+            t[0, p, j] = T[p, p, j];
+            Clear[T];
+        ];(*p*)
+    ]; (*j*)
+    (*building b*)
+
+    For[k = 0, k != n + 1, ++k,
+        b[0, k] = t[0, k, 0];
+        For[j = 1, j != m + 1, ++j,
+            For[l = 0, l != j, ++l,
+                t[l + 1, k, j] = (Y[j] - Y[l])/(t[l, k, j] - t[l, k, l]);
+            ];
+            b[j, k] = t[j, k, j];
+        ];
+    ];
+    Clear[t];
+    (*building function*)
+    result = 0;
+    For[i = n - 1, i >= -1, --i,
+        temp = 0;
+        For[j = m - 1, j >= 0, --j,
+            temp = (y - Y[j])/(b[j + 1, i + 1] + temp);
+        ];
+        temp = b[0, i + 1] + temp;
+        If[i >= 0,
+            result = (x - X[i])/(temp + result);
+        ,
+            result = temp + result;
+        ]
+    ];
+    result
+]
+
+
+
 RationalReconstruct[a_Integer, p_Integer] := Module[{g = a, s = 1, t = 0, g1 = p, s1 = 0, t1 = 1},
     While[Abs[g]^2 > p,
         {g, s, t, g1, s1, t1} = {g1, s1, t1, g - Quotient[g, g1] g1, s - Quotient[g, g1] s1, t - Quotient[g, g1] t1}
