@@ -4154,26 +4154,39 @@ Thiele[keys_, values_, d_] := Module[{n = Length[keys], result, coeffs, i, temp,
     result // Together
 ]
 
-Thiele[keysX_, keysY_, values_, {x_, y_}] := Module[{n = Length[keysX] - 1, m = Length[keysY] - 1, M, i, j, k, p, l, temp, result, f, t, b, T, X, Y},
+Thiele[keysX_, keysY_, values_, {x_, y_}] := Module[{n = Length[keysX] - 1, m = Length[keysY] - 1, newn, M, i, j, k, p, l, temp, result, f, t, b, T, X, Y},
     f[i_, j_] := values[[i + 1, j + 1]];
     X[i_] := keysX[[i + 1]];
     Y[i_] := keysY[[i + 1]];
     (*building t[0,*,*]; *)
+    newn = n;
     For[j = 0, j != m + 1, ++j,
         t[0, 0, j] = f[0, j];
         For[p = 1, p != n + 1, ++p,
             T[0, p, j] = f[p, j];
             For[i = 1, i != p + 1, ++i,
                 If[T[i - 1, p, j] == t[0, i - 1, j],
-                    Print["!"];
+                    (*Print["t[0,",p,",",j,"] is impossible"];*)
+                    Break[];
                 ];
                 T[i, p, j] = (X[p] - X[i - 1])/(T[i - 1, p, j] - t[0, i - 1, j]);
             ];(*i*)
-            t[0, p, j] = T[p, p, j];
-            Clear[T];
+            If[i == p + 1,
+                t[0, p, j] = T[p, p, j];
+                Clear[T];
+            ,
+                Clear[T];
+                Break[];
+            ];
         ];(*p*)
+        If[p-1 < newn, newn = p-1;];
+        If[p-1 > newn, Print["Warning: different n valued required"];];
     ]; (*j*)
     (*building b*)
+    If[newn<n,
+        Print["Decreasing n to ", newn];
+        n = newn;
+    ];
 
     For[k = 0, k != n + 1, ++k,
         b[0, k] = t[0, k, 0];
@@ -4181,7 +4194,7 @@ Thiele[keysX_, keysY_, values_, {x_, y_}] := Module[{n = Length[keysX] - 1, m = 
             For[l = 0, l != j, ++l,
                 If[t[l, k, j] == t[l, k, l],
                     (* we cannot go deeper with m and calculate b[j,k] *)
-                    Print["b[",j,",",k,"] is impossible"];
+                    (*Print["b[",j,",",k,"] is impossible"];*)
                     Break[];
                 ];
                 t[l + 1, k, j] = (Y[j] - Y[l])/(t[l, k, j] - t[l, k, l]);
@@ -4195,7 +4208,10 @@ Thiele[keysX_, keysY_, values_, {x_, y_}] := Module[{n = Length[keysX] - 1, m = 
         M[k] = j - 1; (* could not create for j, or it's m+1 *)
     ];
     Clear[t];
-    Information[b];
+    If[Union[Array[M,n,{0,n-1}]] =!= {m},
+        Print["Decreasing m variants to ",Union[Array[M,n,{0,n-1}]]];
+    ];
+    (*Information[b];*)
     (*building function*)
     result = 0;
     For[i = n - 1, i >= -1, --i,
