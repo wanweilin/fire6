@@ -4247,7 +4247,7 @@ NewtonThiele[keysX_, keysY_, values_, {x_, y_}] := Module[{n = Length[keysX] - 1
         For[i = 0, i != n + 1, ++i,
             a[i, 0, j] = f[i, j];
             For[k = 1, k != i + 1, ++k,
-                a[i, k, j] = (a[i, k - 1, j] - a[k - 1, k - 1, j])/(X[i] - X[k - 1]);
+                a[i, k, j] = (a[i, k - 1, j] - A[k - 1, j](* = a[k - 1, k - 1, j]*))/(X[i] - X[k - 1]);
                 If[a[i, k, j] == 0,
                     Break[];
                 ];
@@ -4258,6 +4258,7 @@ NewtonThiele[keysX_, keysY_, values_, {x_, y_}] := Module[{n = Length[keysX] - 1
                 Break[]; (* not building further *)
             ];
         ];
+        Clear[a];
         If[i - 1 < newn, newn = i - 1];
         If[i - 1 > newn, Print["Warning: different n values"];];
     ];
@@ -4265,7 +4266,6 @@ NewtonThiele[keysX_, keysY_, values_, {x_, y_}] := Module[{n = Length[keysX] - 1
         n = newn;
         Print["Decreasing n to ", newn];
     ];
-    Clear[a];
 
     (* part 2, building B[i,j] = coefficient of Newton-Thiele x-y decomposition*)
 
@@ -4273,10 +4273,10 @@ NewtonThiele[keysX_, keysY_, values_, {x_, y_}] := Module[{n = Length[keysX] - 1
         For[j = 0, j != m + 1, ++j,
             b[i, j, 0] = A[i, j];
             For[k = 1, k != j + 1, ++k,
-                If[b[i, j, k - 1] == b[i, k - 1, k - 1],
+                If[b[i, j, k - 1] == B[i, k - 1] (* = b[i, k - 1, k - 1] *),
                     Break[]; (*cannot build deeper*)
                 ];
-                b[i, j, k] = (Y[j] - Y[k - 1])/(b[i, j, k - 1] - b[i, k - 1, k - 1]);
+                b[i, j, k] = (Y[j] - Y[k - 1])/(b[i, j, k - 1] - B[i, k - 1] (* = b[i, k - 1, k - 1] *));
             ];
             If[k == j + 1,
                 B[i, j] = b[i, j, j];
@@ -4284,9 +4284,9 @@ NewtonThiele[keysX_, keysY_, values_, {x_, y_}] := Module[{n = Length[keysX] - 1
                 Break[]; (*cannot build deeper*)
             ];
         ];
+        Clear[b];
         M[i] = j - 1; (* if it is m if went through or smaller otherwise *)
     ];
-    Clear[b];
     Clear[A];
 
     If[Union[Array[M,n+1,{0,n}]] =!= {m},
