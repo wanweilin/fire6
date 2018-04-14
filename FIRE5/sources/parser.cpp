@@ -1177,9 +1177,46 @@ bool add_problem(const unsigned short i,const char* cc,unsigned short sector) {
                     }
 
                     str = ReplaceAllVariables(str);
+                    //cout<<str<<endl;
                     // now it should be just the whole coefficient, that should be better parsed here
-                    is[m-1]+=(str+"|");
-                    im[m-1].push_back(v);
+                    #ifndef PRIME
+                        // due to substitutions some of the coeeficients might become 0. we have to get them away
+                        found = str.find("{");
+                        string str_res = str.substr(0,found+1);
+                        str = str.substr(found+1); // to the global opening bracket
+                        bool good_term = false;
+                        while (true) {
+                            found = str.find("{");
+                            if (found==string::npos) break;
+                            str_res = str_res + str.substr(0,found+1);
+                            str = str.substr(found+1);
+                            found = str.find(",");
+                            string string_temp = str.substr(0,found);
+                            //cout<<string_temp<<endl;
+                            calc_wrapper(string_temp,0);
+                            if (string_temp!="0") str_res = str_res + string_temp;
+                            str = str.substr(found);
+                            found = str.find("}");
+                            if (string_temp!="0") {
+                                str_res = str_res + str.substr(0,found+1);
+                                good_term = true;
+                            }
+                            else {
+                                str_res = str_res.substr(str_res.length()-1);
+                                if (str[found+1] == ',') ++found; // this term completely ignored
+                            }
+                            str = str.substr(found+1);
+                        }
+                        str_res = str_res + str;
+                        str = str_res;
+                        //cout<<str<<endl;
+                        if (good_term) {
+                    #endif
+                            is[m-1]+=(str+"|");
+                            im[m-1].push_back(v);
+                    #ifndef PRIME
+                        }
+                    #endif
                 }
                 str="";
                 continue;
