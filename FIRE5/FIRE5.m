@@ -4210,6 +4210,7 @@ Thiele[keysX_, keysY_, values_, {x_, y_}] := Module[{n = Length[keysX] - 1, m = 
     Clear[t];
     If[Union[Array[M,n,{0,n-1}]] =!= {m},
         Print["Decreasing m variants to ",Union[Array[M,n,{0,n-1}]]];
+        Print[Array[M,n,{0,n-1}]];
     ];
     (*Information[b];*)
     (*building function*)
@@ -4218,18 +4219,73 @@ Thiele[keysX_, keysY_, values_, {x_, y_}] := Module[{n = Length[keysX] - 1, m = 
         temp = 0;
         For[j = M[i + 1] - 1, j >= 0, --j,
             temp = (y - Y[j])/(b[j + 1, i + 1] + temp);
+            (*temp = Together[temp];*)
         ];
         temp = b[0, i + 1] + temp;
+        (*temp = Together[temp];*)
         If[i >= 0,
             result = (x - X[i])/(temp + result);
         ,
             result = temp + result;
         ]
     ];
+    (*Print[Timing[result = result // Together;]];*)
     result
 ]
 
+NewtonThiele[keysX_, keysY_, values_, {x_, y_}] := Module[{n = Length[keysX] - 1, m = Length[keysY] - 1, f, X, Y, a, A, b, B, result},
+    (*because we count from 0 *)
+    f[i_, j_] := values[[i + 1, j + 1]];
+    X[i_] := keysX[[i + 1]];
+    Y[i_] := keysY[[i + 1]];
 
+    (* part 1, building A[i,j] =
+    coefficient of Newton x decomposition with y = Y[j]*)
+
+    For[j = 0, j != m + 1, ++j, (* separately for each j*)
+        For[i = 0, i != n + 1, ++i,
+            a[i, 0, j] = f[i, j];
+            For[k = 1, k != i + 1, ++k,
+                a[i, k, j] = (a[i, k - 1, j] - a[k - 1, k - 1, j])/(X[i] - X[k - 1]);
+            ];
+            A[i, j] = a[i, i, j];
+        ];
+    ];
+    Clear[a];
+
+    (* part 2, building B[i,j] = coefficient of Newton-Thiele x-y decomposition*)
+
+    For[i = 0, i != n + 1, ++i, (* separately for each j*)
+        For[j = 0, j != m + 1, ++j,
+            b[i, j, 0] = A[i, j];
+            For[k = 1, k != j + 1, ++k,
+                b[i, j, k] = (Y[j] - Y[k - 1])/(b[i, j, k - 1] - b[i, k - 1, k - 1]);
+            ];
+            B[i, j] = b[i, j, j];
+        ];
+    ];
+    Clear[b];
+    Clear[A];
+
+    (*part 3, building A[i] = coefficient of Newton x decomposition *)
+
+    For[i = 0, i != n + 1, ++i,(* separately for each j*)
+        A[i] = B[i, m];
+        For[j = m - 1, j != -1, --j, (*recursively*)
+            A[i] = B[i, j] + (y - Y[j])/A[i];
+        ];
+    ];
+    Clear[B];
+
+    (* part 4, building result *)
+
+    result = A[n];
+    For[i = n - 1, i != -1, --i,
+        result = A[i] + (x - X[i])*result;
+    ];
+    Clear[A];
+    result
+]
 
 RationalReconstruct[a_Integer, p_Integer] := Module[{g = a, s = 1, t = 0, g1 = p, s1 = 0, t1 = 1},
     While[Abs[g]^2 > p,
