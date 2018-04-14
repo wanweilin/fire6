@@ -4233,11 +4233,12 @@ Thiele[keysX_, keysY_, values_, {x_, y_}] := Module[{n = Length[keysX] - 1, m = 
     result
 ]
 
-NewtonThiele[keysX_, keysY_, values_, {x_, y_}] := Module[{n = Length[keysX] - 1, m = Length[keysY] - 1, f, X, Y, a, A, b, B, result},
+NewtonThiele[keysX_, keysY_, values_, {x_, y_}] := Module[{n = Length[keysX] - 1, m = Length[keysY] - 1, f, X, Y, a, A, b, B, result,M,newn},
     (*because we count from 0 *)
     f[i_, j_] := values[[i + 1, j + 1]];
     X[i_] := keysX[[i + 1]];
     Y[i_] := keysY[[i + 1]];
+    newn = n;
 
     (* part 1, building A[i,j] =
     coefficient of Newton x decomposition with y = Y[j]*)
@@ -4247,31 +4248,57 @@ NewtonThiele[keysX_, keysY_, values_, {x_, y_}] := Module[{n = Length[keysX] - 1
             a[i, 0, j] = f[i, j];
             For[k = 1, k != i + 1, ++k,
                 a[i, k, j] = (a[i, k - 1, j] - a[k - 1, k - 1, j])/(X[i] - X[k - 1]);
+                If[a[i, k, j] == 0,
+                    Break[];
+                ];
             ];
-            A[i, j] = a[i, i, j];
+            If[k == i + 1,
+                A[i, j] = a[i, i, j];
+            ,
+                Break[]; (* not building further *)
+            ];
         ];
+        If[i - 1 < newn, newn = i - 1];
+        If[i - 1 > newn, Print["Warning: different n values"];];
+    ];
+    If[newn < n,
+        n = newn;
+        Print["Decreasing n to ", newn];
     ];
     Clear[a];
 
     (* part 2, building B[i,j] = coefficient of Newton-Thiele x-y decomposition*)
 
-    For[i = 0, i != n + 1, ++i, (* separately for each j*)
+    For[i = 0, i != n + 1, ++i, (* separately for each i*)
         For[j = 0, j != m + 1, ++j,
             b[i, j, 0] = A[i, j];
             For[k = 1, k != j + 1, ++k,
+                If[b[i, j, k - 1] == b[i, k - 1, k - 1],
+                    Break[]; (*cannot build deeper*)
+                ];
                 b[i, j, k] = (Y[j] - Y[k - 1])/(b[i, j, k - 1] - b[i, k - 1, k - 1]);
             ];
-            B[i, j] = b[i, j, j];
+            If[k == j + 1,
+                B[i, j] = b[i, j, j];
+            ,
+                Break[]; (*cannot build deeper*)
+            ];
         ];
+        M[i] = j - 1; (* if it is m if went through or smaller otherwise *)
     ];
     Clear[b];
     Clear[A];
 
+    If[Union[Array[M,n+1,{0,n}]] =!= {m},
+        Print["Decreasing m variants to ",Union[Array[M,n+1,{0,n}]]];
+        Print[Array[M,n+1,{0,n}]];
+    ];
+
     (*part 3, building A[i] = coefficient of Newton x decomposition *)
 
     For[i = 0, i != n + 1, ++i,(* separately for each j*)
-        A[i] = B[i, m];
-        For[j = m - 1, j != -1, --j, (*recursively*)
+        A[i] = B[i, M[i]];
+        For[j = M[i] - 1, j != -1, --j, (*recursively*)
             A[i] = B[i, j] + (y - Y[j])/A[i];
         ];
     ];
