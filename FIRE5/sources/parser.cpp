@@ -877,6 +877,7 @@ bool add_rules(const char* c, unsigned short sector) {
                 if (current_coeff.find(',')!=string::npos) current_coeff=current_coeff.substr(0,current_coeff.find(','));
                 current_coeff = ReplaceAllVariables(current_coeff);
                 if ((sector==0) && (!common::receive_from_child)) {
+                    current_coeff.erase(std::remove(current_coeff.begin(), current_coeff.end(), ' '), current_coeff.end());
                     current_coeff = calc(current_coeff.c_str(),0);
                 }
                 else calc_wrapper(current_coeff,0);
