@@ -2064,7 +2064,13 @@ int parse_config(const char* filename,set<point,indirect_more>&points,string& ou
                         tmp = folder+str;
                         r = tmp.data();
                     }
+                    if ((sector == 0) && (!common::receive_from_child)) { // only if the fermat is distributed among children but parent has to use it once
+                        if (iniCalc(fermat.c_str(),variables.c_str(),1)!=0) {cerr<<"Error starting fermat, exiting"<<endl;return 1;}
+                    }
                     if (!add_lbases(r,sector)) return 1;
+                    if ((sector == 0) && (!common::receive_from_child)) {
+                        closeCalc();
+                    }
                 }
             }
             if (str.substr(0,7)=="#output") {
