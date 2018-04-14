@@ -4311,7 +4311,7 @@ NewtonThiele[keysX_, keysY_, values_, {x_, y_}] := Module[{n = Length[keysX] - 1
         result = A[i] + (x - X[i])*result;
     ];
     Clear[A];
-    result
+    result//Together
 ]
 
 RationalReconstruct[a_Integer, p_Integer] := Module[{g = a, s = 1, t = 0, g1 = p, s1 = 0, t1 = 1},
