@@ -2101,8 +2101,8 @@ int parse_config(const char* filename,set<point,indirect_more>&points,string& ou
                     str=str.substr(pos);
                     if (str.find('\n')!=string::npos) str.erase(str.find('\n'));
                     if (str.data()[0]=='/') output=str; else output=folder+str;
-                    common::only_masters=true;
                 }
+                common::only_masters=true;
             }
             // parse preferred right here
             if ((str.substr(0,9)=="#prefered") || (str.substr(0,10)=="#preferred")) {

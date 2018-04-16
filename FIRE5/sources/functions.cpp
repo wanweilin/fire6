@@ -2043,7 +2043,8 @@ void clear_sector(unsigned short sn,set<point,indirect_more>* ivpl) {
                 if (ksiz<24) return NOP;
 
                 point test= *((point *) kbuf);
-                if (ivpl->find(test)==ivpl->end()) {
+                if ((ivpl->find(test)==ivpl->end()) &&
+                    (!common::only_masters || (((unsigned char *)vbuf)[2]!=254)) ) {
                     return REMOVE;
                 } else return NOP;
             }
