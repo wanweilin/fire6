@@ -441,7 +441,7 @@ int main(int argc, char *argv[]) {
     if (common::mpi_series) {
         char sys_command[100];
         sprintf(sys_command, "rm -r %s", common::path.c_str());
-        system(sys_command);
+        if (system(sys_command)) printf("Could not clean up database after MPI");
     }
 
     return 0;
