@@ -269,21 +269,9 @@ int main(int argc, char *argv[]) {
                 const char* visit_full(const char* kbuf, size_t ksiz, const char* vbuf, size_t vsiz, size_t *sp) {
                     if (ksiz<24) return NOP;
                     point test= *((point *) kbuf);
-                    
-                    if (((unsigned char *)vbuf)[2]==254) { // marked as very needed
-                        if (((unsigned short *)vbuf)[0]==2) { // length is 2 (point and virtual equal point in sector 1)
-                            // won't work with common::small !!!
 
-                            point test2= *((point *) (vbuf+3));
-                            vector<t_index> v = test.get_vector();
-                            vector<t_index> v2 = test2.get_vector();
-                            //cout<<test<<endl;
-
-                            if (v2 == v) { // sending directly to sector 1 same vector
-                                masters->insert(test);
-                            }
-
-                        }
+                    if (((unsigned char *)vbuf)[2]==255) { // marked as master
+                        masters->insert(test);
                     }
                     return NOP;
                 }

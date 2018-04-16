@@ -191,7 +191,7 @@ common::ftool = true;
             //  if (((unsigned char *)vbuf)[2]>2*sector_level) needed.insert(test);
             // if ii is a lower sector that is needed for a symmetry sector, it surely happens
             // if it is a higher symetry sector it is also ok, because they are never needed for their level, only for higher
-            // if (((unsigned char *)vbuf)[2]==255) masters.insert(test);
+
             //cout<<test<<"| "<<(int)(((unsigned char *)vbuf)[2])<<endl;
             return NOP;
         }

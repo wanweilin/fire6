@@ -817,7 +817,7 @@ void make_master(point& p) {
     vector <pair<point,COEFF> > t;
     t.push_back(make_pair(p2,one));
     t.push_back(make_pair(p,minus_one));
-    p_set(p,t,254,p.s_number());
+    p_set(p,t,255,p.s_number());
 }
 
 
@@ -2044,7 +2044,7 @@ void clear_sector(unsigned short sn,set<point,indirect_more>* ivpl) {
 
                 point test= *((point *) kbuf);
                 if ((ivpl->find(test)==ivpl->end()) &&
-                    (!common::only_masters || (((unsigned char *)vbuf)[2]!=254)) ) {
+                    (!common::only_masters || (((unsigned char *)vbuf)[2]!=255)) ) {
                     return REMOVE;
                 } else return NOP;
             }

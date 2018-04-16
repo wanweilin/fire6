@@ -941,7 +941,7 @@ bool add_rules(const char* c, unsigned short sector) {
                     t.push_back(make_pair(p3,one));
                     t.push_back(make_pair(p2,minus_one));
                     open_database(common::points+p2.s_number(),common::msiz,p2.s_number(),false);
-                    p_set(p2,t,254);  // the rule right-hand sides are absolutely needed
+                    p_set(p2,t,255);  // the rule right-hand sides are masters
                     close_database(common::points+p2.s_number(),p2.s_number());
 
                     mon.push_back(make_pair(p3,current_COEFF));
