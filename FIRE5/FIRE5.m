@@ -4154,7 +4154,7 @@ Thiele[keys_, values_, d_] := Module[{n = Length[keys], result, coeffs, i, temp,
     result // Together
 ]
 
-Thiele[keysX_, keysY_, values_, {x_, y_}] := Module[{n = Length[keysX] - 1, m = Length[keysY] - 1, newn, M, i, j, k, p, l, temp, result, f, t, b, T, X, Y},
+Thiele[keysX_, keysY_, values_, {x_, y_}] := Module[{n = Length[keysX] - 1, m = Length[keysY] - 1, newn, newm, M, i, j, k, p, l, temp, result, f, t, b, T, X, Y},
     f[i_, j_] := values[[i + 1, j + 1]];
     X[i_] := keysX[[i + 1]];
     Y[i_] := keysY[[i + 1]];
@@ -4233,11 +4233,12 @@ Thiele[keysX_, keysY_, values_, {x_, y_}] := Module[{n = Length[keysX] - 1, m = 
     result
 ]
 
-NewtonThiele[keysX_, keysY_, values_, {x_, y_}] := Module[{n = Length[keysX] - 1, m = Length[keysY] - 1, f, X, Y, a, A, b, B, result,M,newn},
+NewtonThiele[keysX_, keysY_, values_, {x_, y_}] := NewtonThiele[keysX, keysY, values, {x, y}, 1];
+NewtonThiele[keysX_, keysY_, values_, {x_, y_}, factor_] := Module[{n = Length[keysX] - 1, m = Length[keysY] - 1, f, X, Y, a, A, b, B, result,M,newn},
     (*because we count from 0 *)
-    f[i_, j_] := values[[i + 1, j + 1]];
     X[i_] := keysX[[i + 1]];
     Y[i_] := keysY[[i + 1]];
+    f[i_, j_] := values[[i + 1, j + 1]] * (factor /. {x->X[i], y->Y[i]});
     newn = n;
 
     (* part 1, building A[i,j] =
@@ -4264,7 +4265,7 @@ NewtonThiele[keysX_, keysY_, values_, {x_, y_}] := Module[{n = Length[keysX] - 1
     ];
     If[newn < n,
         n = newn;
-        Print["Decreasing n to ", newn];
+        (*Print["Decreasing n to ", newn];*)
     ];
 
     (* part 2, building B[i,j] = coefficient of Newton-Thiele x-y decomposition*)
@@ -4289,10 +4290,13 @@ NewtonThiele[keysX_, keysY_, values_, {x_, y_}] := Module[{n = Length[keysX] - 1
     ];
     Clear[A];
 
+    (*
     If[Union[Array[M,n+1,{0,n}]] =!= {m},
         Print["Decreasing m variants to ",Union[Array[M,n+1,{0,n}]]];
         Print[Array[M,n+1,{0,n}]];
     ];
+    *)
+    newm = Max@@Array[M,n+1,{0,n}];
 
     (*part 3, building A[i] = coefficient of Newton x decomposition *)
 
@@ -4311,7 +4315,23 @@ NewtonThiele[keysX_, keysY_, values_, {x_, y_}] := Module[{n = Length[keysX] - 1
         result = A[i] + (x - X[i])*result;
     ];
     Clear[A];
-    result//Together
+
+    n = Length[keysX] - 1;
+    If[newn < n,
+        If[newm < m,
+            Print["NT reconstruction stable after ",{newn,newm}," steps"]
+        ,
+            Print["NT reconstruction is Thiele-unstable after ",{newn,newm}," steps"]
+        ];
+    ,
+        If[newm < m,
+            Print["NT reconstruction is Newton-unstable after ",{newn,newm}," steps"]
+            ,
+            Print["NT reconstruction is NT-unstable after ",{newn,newm}," steps"]
+        ];
+    ];
+
+    Together[result/factor]
 ]
 
 RationalReconstruct[a_Integer, p_Integer] := Module[{g = a, s = 1, t = 0, g1 = p, s1 = 0, t1 = 1},
