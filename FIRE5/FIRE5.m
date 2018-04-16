@@ -4438,24 +4438,24 @@ RationalReconstructTables[filename_, pp_List] := Module[{temp, temp2, files, tab
     Put[{tables, convs}, filename];
 ]
 
-ThieleReconstructTables[filename_, pp_List] := Module[{temp, temp2, files, tables, min, pos, primes, convs},
-    (* those are not primes here, but I did not change the name to avoid edit errors *)
+ThieleReconstructTables[filename_, dd_List] := Module[{temp, temp2, files, tables, min, pos, dvalues, convs},
+
     temp = StringReplace[filename, ".tables" -> ""];
-    temp = Table[temp, {Length[pp]}];
-    temp = Transpose[{temp, pp}];
+    temp = Table[temp, {Length[dd]}];
+    temp = Transpose[{temp, dd}];
     files = (##[[1]] <> "-" <> ToString[##[[2]]] <> ".tables") & /@ temp;
     tables = Get /@ files;
     temp = Length[##[[2]]] & /@ tables; (*searching for longer second parts and removing*)
 
     min = Min @@ temp;
     pos = Position[temp, min];
-    temp2 = Transpose[{temp, pp}];
+    temp2 = Transpose[{temp, dd}];
     temp2 = Delete[temp2, pos];
     If[Length[temp2] > 0,
         Print["Dropping results for " <> ToString[Last /@ temp2]];
     ];
     tables = Extract[tables, pos];
-    primes = Extract[pp, pos];
+    dvalues = Extract[dd, pos];
     convs = tables[[1]][[2]];  (*second part is equal*)
 
     tables = First /@ tables;
@@ -4467,10 +4467,52 @@ ThieleReconstructTables[filename_, pp_List] := Module[{temp, temp2, files, table
     (*in case of same table structure they are combined like standart tables, but on each place there is a list of coefficients; this will fail if something is wrong*)
     (If[Max @@ First[##] =!= Min @@ First[##], Print["ERROR2"]] & /@ Last[##]) & /@ tables;
     tables = {First[##], {Max @@ First[##], Last[##]} & /@ Last[##]} & /@ tables;
-    tables = {First[##], {First[##], Thiele[primes, ToExpression[Last[##]], d]} & /@ Last[##]} & /@ tables;
+    tables = {First[##], {First[##], Thiele[dvalues, ToExpression[Last[##]], d]} & /@ Last[##]} & /@ tables;
     tables = {First[##], {First[##], ToString[Last[##], InputForm]} & /@ Last[##]} & /@ tables;
     Put[{tables, convs}, filename];
 ]
+
+NewtonThieleReconstructTables[filename_, dd_List, xx_List, x_, factor_] := Module[{temp, temp2, files, tables, min, pos, dxvalues, convs},
+    (* Newton by x *)
+    temp = StringReplace[filename, ".tables" -> ""];
+    temp = Table[temp, {Length[dd]*Length[xx]}];
+    temp = Transpose[{temp, Tuples[{dd,xx}]}];
+    files = (##[[1]] <> "-" <> ToString[##[[2,1]]] <> "-" <> ToString[##[[2,2]]] <> ".tables") & /@ temp;
+    tables = Get /@ files;
+    temp = Length[##[[2]]] & /@ tables; (*searching for longer second parts and removing*)
+
+    min = Min @@ temp;
+    pos = Position[temp, min];
+    temp2 = Transpose[{temp, Tuples[{dd,xx}]}];
+    temp2 = Delete[temp2, pos];
+    If[Length[temp2] > 0,
+        Print["Dropping results for " <> ToString[Last /@ temp2]];
+        Return[0];
+    ];
+    tables = Extract[tables, pos];
+    dxvalues = Extract[Tuples[{dd,xx}], pos];
+
+    convs = tables[[1]][[2]];  (*second part is equal*)
+
+    tables = First /@ tables;
+    tables = {First[##], Transpose /@ Transpose[Last[##]]} & /@ Transpose /@ Transpose[tables];
+    (*in case of same table structure they are combined like standart tables, but on each place there is a list of coefficients; this will fail if something is wrong*)
+
+    If[Max @@ First[##] =!= Min @@ First[##], Print["ERROR"]] & /@ tables;
+    tables = {Max @@ First[##], Last[##]} & /@ tables;
+    (*in case of same table structure they are combined like standart tables, but on each place there is a list of coefficients; this will fail if something is wrong*)
+    (If[Max @@ First[##] =!= Min @@ First[##], Print["ERROR2"]] & /@ Last[##]) & /@ tables;
+    tables = {First[##], {Max @@ First[##], Last[##]} & /@ Last[##]} & /@ tables;
+
+    tables = {First[##], {First[##], Transpose[Partition[Last[##],Length[xx]]]} & /@ Last[##]} & /@ tables;
+    (* partition into a matrix of values *)
+    tables = {First[##], {First[##], NewtonThiele[xx, dd, ToExpression[Last[##]], {x, d}, factor]} & /@ Last[##]} & /@ tables;
+
+    tables = {First[##], {First[##], ToString[Last[##], InputForm]} & /@ Last[##]} & /@ tables;
+
+    Put[{tables, convs}, filename];
+]
+
 
 ReconstructTables[filename_, dd_List, pnum_Integer] := Module[{temp},
     (
