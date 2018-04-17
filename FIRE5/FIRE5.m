@@ -213,16 +213,6 @@ StartFermat[]:=Module[{temp}, (*starts the fermat program*)
 
 CodeInfo[]:=Module[{temp}, (*just some usefull output*)
     Print["FIRE, version 5.8.dev"];
-    Print["DatabaseUsage: ",DatabaseUsage];
-    If[DatabaseUsage>0,
-        Print["Path to QLink: ",QLinkPath];
-        Print["Path to data: ",DataPath];
-    ];
-    Print["UsingFermat: ",UsingFermat];
-    If[UsingFermat,
-        Print["Path to FLink: ",FLinkPath];
-        Print["Path to Fermat: ",FermatPath];
-    ];
 ]
 
 CodeInfo[] (*and we run it when loading the code*)
