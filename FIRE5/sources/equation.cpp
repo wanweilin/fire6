@@ -285,7 +285,7 @@ const char* visitfullset(const char* kbuf, size_t ksiz, const char* vbuf, size_t
     }
 
 
-    if ((old_level == 255) && (n)) {
+    if ((old_level == 255) && (n) && (level!=255)) {
         // the point was marked as a master, but now we have a table
         cout<<"SOMEHOW "<<p<<" IS NO LONGER A MASTER!!!"<<endl;
         old_level = 254;
