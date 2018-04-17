@@ -4333,20 +4333,28 @@ RationalReconstruct[a_Integer, p_Integer] := Module[{g = a, s = 1, t = 0, g1 = p
 
 RationalMod[a_, p_] := Mod[Numerator[a]*PowerMod[Denominator[a], -1, p], p];
 
-RationalReconstruct[aa_List, pp_List] := Module[{prod = 1, res = 0, resQ = 1, i, temp, steps = 0, resQprev = 0},
+RationalReconstruct[aa_List, pp_List, silent_:False] := Module[{prod = 1, res = 0, resQ = 1, i, temp, steps = 0, resQprev = 0},
     For[i = 1, i <= Length[aa], ++i,
         res = ChineseRemainder[{res, aa[[i]]}, {prod, pp[[i]]}];
         prod = prod*pp[[i]];
         resQ = RationalReconstruct[res, prod];
         If[resQ == resQprev,
-            Print["Rational reconstruction stable after " <> ToString[steps] <> " steps"];
-            Return[resQ];
+            If[silent,
+                Return[{resQ,steps}];
+            ,
+                Print["Rational reconstruction stable after " <> ToString[steps] <> " steps"];
+                Return[resQ];
+            ];
         ];
         resQprev = resQ;
         steps++;
     ];
-    Print["Rational reconstruction unstable"];
-    resQ
+    If[silent,
+        {resQ,-1}
+    ,
+        Print["Rational reconstruction unstable"];
+        resQ
+    ]
 ];
 
 HardCodedPrimes := {2017, 18446744073709551557, 18446744073709551533, \
@@ -4393,9 +4401,9 @@ HardCodedPrimes := {2017, 18446744073709551557, 18446744073709551533, \
 18446744073709546363, 18446744073709546337, 18446744073709546333, \
 18446744073709546289, 18446744073709546271}
 
-RationalReconstructTables[filename_, pnum_Integer] := RationalReconstructTables[filename, HardCodedPrimes[[##]] &/@ Range[2, pnum+1]];
+RationalReconstructTables[filename_, pnum_Integer, silent_:False] := RationalReconstructTables[filename, HardCodedPrimes[[##]] &/@ Range[2, pnum+1], silent];
 
-RationalReconstructTables[filename_, pp_List] := Module[{temp, temp2, files, tables, min, pos, primes, convs},
+RationalReconstructTables[filename_, pp_List, silent_:False] := Module[{temp, temp2, files, tables, min, pos, primes, convs},
     temp = StringReplace[filename, ".tables" -> ""];
     temp = Table[temp, {Length[pp]}];
     temp = Transpose[{temp, Range[1,Length[pp]]}];
@@ -4423,7 +4431,22 @@ RationalReconstructTables[filename_, pp_List] := Module[{temp, temp2, files, tab
     (*in case of same table structure they are combined like standart tables, but on each place there is a list of coefficients; this will fail if something is wrong*)
     (If[Max @@ First[##] =!= Min @@ First[##], Print["ERROR2"]] & /@ Last[##]) & /@ tables;
     tables = {First[##], {Max @@ First[##], Last[##]} & /@ Last[##]} & /@ tables;
-    tables = {First[##], {First[##], RationalReconstruct[ToExpression[Last[##]], primes]} & /@ Last[##]} & /@ tables;
+    If[silent,
+        temp = Reap[
+            tables = {First[##], {First[##],
+                temp = RationalReconstruct[ToExpression[Last[##]], primes, True];
+                Sow[temp[[2]]];
+                temp[[1]]
+            } & /@ Last[##]} & /@ tables;
+        ][[2]];
+        If[Min@@temp == -1,
+            Print["Rational reconstruction of one of the coefficients is unstable"];
+        ,
+            Print["Rational reconstruction stable after ",Max@@temp," steps"];
+        ];
+    ,
+        tables = {First[##], {First[##], RationalReconstruct[ToExpression[Last[##]], primes, False]} & /@ Last[##]} & /@ tables;
+    ];
     tables = {First[##], {First[##], ToString[Last[##], InputForm]} & /@ Last[##]} & /@ tables;
     Put[{tables, convs}, filename];
 ]
@@ -4504,19 +4527,19 @@ NewtonThieleReconstructTables[filename_, dd_List, xx_List, x_, factor_] := Modul
 ]
 
 
-ReconstructTables[filename_, dd_List, pnum_Integer] := Module[{temp},
+ReconstructTables[filename_, dd_List, pnum_Integer, silent_:False] := Module[{temp},
     (
         Print["Rational reconstructing tables at d = " <> ToString[##]];
-        RationalReconstructTables[StringReplace[filename,".tables"->"-"] <> ToString[##] <> ".tables",pnum];
+        RationalReconstructTables[StringReplace[filename,".tables"->"-"] <> ToString[##] <> ".tables",pnum,silent];
     ) & /@ dd;
     Print["Thiele reconstructing tables"];
     ThieleReconstructTables[filename, dd];
 ]
 
-ReconstructTables[filename_, dd_List, xx_List, x_, factor_, pnum_Integer] := Module[{temp},
+ReconstructTables[filename_, dd_List, xx_List, x_, factor_, pnum_Integer,silent_:False] := Module[{temp},
     (
         Print["Rational reconstructing tables at {d,",x,"} = " <> ToString[##]];
-        RationalReconstructTables[StringReplace[filename,".tables"->"-"] <> ToString[##[[1]]] <>"-"<>ToString[##[[2]]] <> ".tables",pnum];
+        RationalReconstructTables[StringReplace[filename,".tables"->"-"] <> ToString[##[[1]]] <>"-"<>ToString[##[[2]]] <> ".tables",pnum,silent];
     ) & /@ Tuples[{dd,xx}];
     Print["Newton-Thiele reconstructing tables"];
     NewtonThieleReconstructTables[filename, dd, xx, x, factor];
