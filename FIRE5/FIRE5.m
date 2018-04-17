@@ -4522,3 +4522,12 @@ ReconstructTables[filename_, dd_List, pnum_Integer] := Module[{temp},
     Print["Thiele reconstructing tables"];
     ThieleReconstructTables[filename, dd];
 ]
+
+ReconstructTables[filename_, dd_List, xx_List, x_, factor_, pnum_Integer] := Module[{temp},
+    (
+        Print["Rational reconstructing tables at {d,",x,"} = " <> ToString[##]];
+        RationalReconstructTables[StringReplace[filename,".tables"->"-"] <> ToString[##[[1]]] <>"-"<>ToString[##[[2]]] <> ".tables",pnum];
+    ) & /@ Tuples[{dd,xx}];
+    Print["Newton-Thiele reconstructing tables"];
+    NewtonThieleReconstructTables[filename, dd, xx, x, factor];
+]
