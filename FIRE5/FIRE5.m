@@ -4228,7 +4228,7 @@ NewtonThiele[keysX_, keysY_, values_, {x_, y_}, factor_] := Module[{n = Length[k
     (*because we count from 0 *)
     X[i_] := keysX[[i + 1]];
     Y[i_] := keysY[[i + 1]];
-    f[i_, j_] := values[[i + 1, j + 1]] * (factor /. {x->X[i], y->Y[i]});
+    f[i_, j_] := values[[i + 1, j + 1]] * (factor /. {x->X[i], y->Y[j]});
     newn = n;
 
     (* part 1, building A[i,j] =
