@@ -1,0 +1,63 @@
+Rational reconstruction approach with 2 variables (d and x):
+
+0) Run a simpler original task so that you end in a proper basis of master-integrals. 
+All the denomimators are factored out into factors of d and separate factors of x. 
+The factors of x have a specific type you know, for example x^a * (1-x)^b
+
+1) Run your task with mpi to have multiple tables named TASK-d-x-p.tables
+This is achieved with the bin/FIRE5_MPI binary (see details in mpi/README)
+d here stands for the value of d (for example 100...)
+x here stands for the value of x (for example 100...)
+p here stands for the big prime number (for example 1...)
+
+2) Run integer reconstruction in Mathematica, for example with
+
+For[d0 = 100, d0 <= ???, ++d0,
+ For[x0 = 100, x0 <= ???, ++x0,
+  RationalReconstructTables[
+    "TASK-" <> ToString[d0] <> "-" <> ToString[x0] <> ".tables", p0, True]
+  ]
+]
+
+p0 stands for the number of different big primes in tables (1 <= pnum <= p0)
+True stands for silent, gives only summary for each table reconstruction.
+If you encounter "Rational reconstruction unstable" return to step 1 and create tables for bigger prime values
+
+3) Try to guess a proper coefficient that you need to make resulting functions polynomial in x
+Run Newton-Thiele reconstruction not really aiming at Thiele and taking only one value of d
+
+NewtonThieleReconstructTables["TASK.tables", Range[100, 100], Range[100, x0], x, factor, False]
+x0 stands for the maximum x you have tables for
+factor is the multiplication coefficient
+
+If the result is NT-unstable (both) for some of the coefficients, increase the factor power 
+or return to step 1 and build tables for more values of x
+If the resulting message sais only Thiele-unstable, you can proceed
+
+4) To be safe, recheck that the Newton reconstruction is stable for other values of d
+You can do it with
+
+For[dd=100,dd!=d0,++dd,
+    Print[Timing[NewtonThieleReconstructTables["TASK.tables", Range[dd, dd], Range[100, x0], x, factor, True]]];
+];
+x0 stands for the maximum x you have tables for
+factor is the multiplication coefficient
+True stands for silent mode (only summary for each run)
+
+If everything is ok, you can proceed, if no, return to step 1 and build tables for more values of d
+
+5) Run the final NT reconstruction with
+
+NewtonThieleReconstructTables["TASK.tables", Range[100, d0], Range[100, x0], x, factor, False]
+
+d0 and x0 are the maximal numbers where you have tables, factor is the multiplication coefficient
+False stands for not having silent mode so that you do not wait forever and start seing as the coefficients proceed
+
+If you see "Thiele-unstable" messages, again go to step 1 and construct tables for more values of d
+
+If it stable, you are done!
+
+
+
+
+
