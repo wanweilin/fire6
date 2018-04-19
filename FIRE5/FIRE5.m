@@ -4223,8 +4223,8 @@ Thiele[keysX_, keysY_, values_, {x_, y_}] := Module[{n = Length[keysX] - 1, m = 
     result
 ]
 
-NewtonThiele[keysX_, keysY_, values_, {x_, y_}] := NewtonThiele[keysX, keysY, values, {x, y}, 1];
-NewtonThiele[keysX_, keysY_, values_, {x_, y_}, factor_] := Module[{n = Length[keysX] - 1, m = Length[keysY] - 1, f, X, Y, a, A, b, B, result,M,newn},
+
+NewtonThiele[keysX_, keysY_, values_, {x_, y_}, factor_:1, silent_:false] := Module[{n = Length[keysX] - 1, m = Length[keysY] - 1, f, X, Y, a, A, b, B, result,M,newn},
     (*because we count from 0 *)
     X[i_] := keysX[[i + 1]];
     Y[i_] := keysY[[i + 1]];
@@ -4307,21 +4307,25 @@ NewtonThiele[keysX_, keysY_, values_, {x_, y_}, factor_] := Module[{n = Length[k
     Clear[A];
 
     n = Length[keysX] - 1;
-    If[newn < n,
-        If[newm < m,
-            Print["NT reconstruction stable after ",{newn,newm}," steps"]
-        ,
-            Print["NT reconstruction is Thiele-unstable after ",{newn,newm}," steps"]
-        ];
-    ,
-        If[newm < m,
-            Print["NT reconstruction is Newton-unstable after ",{newn,newm}," steps"]
-            ,
-            Print["NT reconstruction is NT-unstable after ",{newn,newm}," steps"]
-        ];
-    ];
 
-    Together[result/factor]
+    If[silent,
+        {result/factor,{If[newn<n,newn,-1],If[newm<m,newm,-1]}}
+    ,
+        If[newn < n,
+            If[newm < m,
+                Print["NT reconstruction stable after ",{newn,newm}," steps"]
+                ,
+                Print["NT reconstruction is Thiele-unstable after ",{newn,newm}," steps"]
+            ];
+        ,
+            If[newm < m,
+                Print["NT reconstruction is Newton-unstable after ",{newn,newm}," steps"]
+                ,
+                Print["NT reconstruction is NT-unstable after ",{newn,newm}," steps"]
+            ];
+        ];
+        Together[result/factor]
+    ]
 ]
 
 RationalReconstruct[a_Integer, p_Integer] := Module[{g = a, s = 1, t = 0, g1 = p, s1 = 0, t1 = 1},
@@ -4485,7 +4489,7 @@ ThieleReconstructTables[filename_, dd_List] := Module[{temp, temp2, files, table
     Put[{tables, convs}, filename];
 ]
 
-NewtonThieleReconstructTables[filename_, dd_List, xx_List, x_, factor_] := Module[{temp, temp2, files, tables, min, pos, dxvalues, convs},
+NewtonThieleReconstructTables[filename_, dd_List, xx_List, x_, factor_:1, silent_:False] := Module[{temp, temp2, files, tables, min, pos, dxvalues, convs},
     (* Newton by x *)
     temp = StringReplace[filename, ".tables" -> ""];
     temp = Table[temp, {Length[dd]*Length[xx]}];
@@ -4519,7 +4523,32 @@ NewtonThieleReconstructTables[filename_, dd_List, xx_List, x_, factor_] := Modul
 
     tables = {First[##], {First[##], Transpose[Partition[Last[##],Length[xx]]]} & /@ Last[##]} & /@ tables;
     (* partition into a matrix of values *)
-    tables = {First[##], {First[##], NewtonThiele[xx, dd, ToExpression[Last[##]], {x, d}, factor]} & /@ Last[##]} & /@ tables;
+    If[silent,
+        temp = Reap[
+            tables = {First[##], {First[##],
+                temp = NewtonThiele[xx, dd, ToExpression[Last[##]], {x, d}, factor, True];
+                Sow[temp[[2]]];
+                temp[[1]]
+            } & /@ Last[##]} & /@ tables;
+        ][[2,1]];
+        temp = Transpose[temp];
+
+        If[Min@@(temp[[1]])>=0,
+            If[Min@@(temp[[2]])>=0,
+                Print["NT reconstruction stable after ",{Max@@(temp[[1]]),Max@@(temp[[2]])}," steps"]
+                ,
+                Print["NT reconstruction of some coefficients is Thiele-unstable after ",{Max@@(temp[[1]]),Length[dd]}," steps"]
+            ];
+        ,
+            If[Min@@(temp[[2]])>=0,
+                Print["NT reconstruction of some coefficients is Newton-unstable after ",{Length[xx],Max@@(temp[[2]])}," steps"]
+                ,
+                Print["NT reconstruction of some coefficients is NT-unstable after ",{Length[dd],Length[xx]}," steps"]
+            ];
+        ];
+    ,
+        tables = {First[##], {First[##], NewtonThiele[xx, dd, ToExpression[Last[##]], {x, d}, factor, False]} & /@ Last[##]} & /@ tables;
+    ];
 
     tables = {First[##], {First[##], ToString[Last[##], InputForm]} & /@ Last[##]} & /@ tables;
 
