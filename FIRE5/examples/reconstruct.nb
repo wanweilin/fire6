@@ -10,10 +10,10 @@
 NotebookFileLineBreakTest
 NotebookFileLineBreakTest
 NotebookDataPosition[       158,          7]
-NotebookDataLength[     45782,       1094]
-NotebookOptionsPosition[     37508,        868]
-NotebookOutlinePosition[     37849,        883]
-CellTagsIndexPosition[     37806,        880]
+NotebookDataLength[     47058,       1129]
+NotebookOptionsPosition[     38666,        900]
+NotebookOutlinePosition[     39007,        915]
+CellTagsIndexPosition[     38964,        912]
 WindowFrame->Normal*)
 
 (* Beginning of Notebook Content *)
@@ -864,10 +864,42 @@ Cell[BoxData[
     "]"}]}]}]], "Output",
  CellChangeTimes->{{3.702277659040101*^9, 3.70227767914036*^9}, 
    3.702277722638364*^9, 3.7022782395243893`*^9}]
-}, Open  ]]
+}, Open  ]],
+
+Cell[BoxData[
+ RowBox[{"(*", 
+  RowBox[{
+  "same", " ", "goes", " ", "for", " ", "the", " ", "doublebox", " ", 
+   "reconstruction", " ", "with", " ", "two", " ", "variables", " ", 
+   RowBox[{"(", 
+    RowBox[{"d", " ", "and", " ", "s"}], ")"}]}], "*)"}]], "Input",
+ CellChangeTimes->{{3.733221345069075*^9, 3.733221370523382*^9}}],
+
+Cell[BoxData[
+ RowBox[{"(*", 
+  RowBox[{
+   RowBox[{"to", " ", "prepare", " ", "tables", " ", "run", " ", 
+    RowBox[{"examples", "/", "run"}]}], "-", "doublebox", "-", 
+   RowBox[{"prime", " ", 
+    RowBox[{"(", 
+     RowBox[{"takes", " ", "long"}], ")"}]}]}], " ", "*)"}]], "Input",
+ CellChangeTimes->{{3.733221373334309*^9, 3.733221397264164*^9}}],
+
+Cell[BoxData[
+ RowBox[{
+  RowBox[{"ReconstructTables", "[", 
+   RowBox[{
+    RowBox[{"FIREPath", "<>", "\"\<temp/doublebox.tables\>\""}], ",", 
+    RowBox[{"Range", "[", 
+     RowBox[{"100", ",", "120"}], "]"}], ",", 
+    RowBox[{"Range", "[", 
+     RowBox[{"100", ",", "110"}], "]"}], ",", "s", ",", 
+    RowBox[{"s", "^", "2"}], ",", "3", ",", "True"}], "]"}], 
+  "\[IndentingNewLine]"}]], "Input",
+ CellChangeTimes->{{3.733221315054014*^9, 3.733221343142128*^9}}]
 },
 WindowSize->{1598, 823},
-WindowMargins->{{127, Automatic}, {40, Automatic}},
+WindowMargins->{{Automatic, 153}, {95, Automatic}},
 FrontEndVersion->"11.0 for Linux x86 (64-bit) (September 21, 2016)",
 StyleDefinitions->"Default.nb"
 ]
@@ -1094,8 +1126,11 @@ Cell[32630, 706, 142, 1, 24, "Print"]
 Cell[CellGroupData[{
 Cell[32821, 713, 610, 17, 125, "Input"],
 Cell[33434, 732, 168, 2, 24, "Print"],
-Cell[33605, 736, 3887, 129, 184, "Output"]
-}, Open  ]]
+Cell[33605, 736, 3887, 129, 151, "Output"]
+}, Open  ]],
+Cell[37507, 868, 332, 7, 32, "Input"],
+Cell[37842, 877, 351, 8, 32, "Input"],
+Cell[38196, 887, 466, 11, 56, "Input"]
 }
 ]
 *)

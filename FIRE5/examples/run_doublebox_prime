@@ -6,7 +6,8 @@ do
     do
         for p in {1..3}
         do
-	    bin/FIRE5p $d-$s-$p examples/doublebox2
+            echo temp/doublebox-$d-$s-$p.tables
+            if [ ! -f temp/doublebox-$d-$s-$p.tables ]; then bin/FIRE5p $d-$s-$p examples/doublebox2; fi;
         done
     done
 done
