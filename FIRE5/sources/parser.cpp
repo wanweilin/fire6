@@ -1644,6 +1644,12 @@ int parse_config(const char* filename,set<point,indirect_more>&points,string& ou
                             sprintf(buf,"%hu",common::d_value);
                             common::variable_replacements.emplace(begin,(string)buf);
                             if (sector==0) cout<<"Using value "<<buf<<" for d"<<endl;
+                        } else if ((strcmp(begin,"d")) && common::change_tables_name_x) {
+                            // there is a second variable set in command line. We do not support more, so we replace any
+                            char buf[16];
+                            sprintf(buf,"%hu",common::x_value);
+                            common::variable_replacements.emplace(begin,(string)buf);
+                            if (sector==0) cout<<"Using value "<<buf<<" for "<<begin<<endl;
                         } else  {
                             variables += begin;
                             variables += '\n';
@@ -2084,6 +2090,11 @@ int parse_config(const char* filename,set<point,indirect_more>&points,string& ou
                     if (common::change_tables_name_d) { // this one comes first,
                         char buf[32];
                         sprintf(buf,"-%hu.tables",common::d_value);
+                        output = ReplaceAll(output,".tables",(string)buf);
+                    }
+                    if (common::change_tables_name_x) { // second variable
+                        char buf[32];
+                        sprintf(buf,"-%hu.tables",common::x_value);
                         output = ReplaceAll(output,".tables",(string)buf);
                     }
                     if (common::change_tables_name) {

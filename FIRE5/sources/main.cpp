@@ -88,10 +88,21 @@ int main(int argc, char *argv[]) {
                     ++pos;
                 }
                 if (*pos=='-') {
-                    //cout<<"!!!!!!!!!"<<endl;
                     sscanf(argv[1],"%hu",&common::d_value);
                     common::change_tables_name_d = true;
-                    ++pos; // position to start reading prime number
+                    ++pos; // position to start reading prime number or second variable value
+                    const char* pos2 = pos;
+                    while ((*pos2!='\0') && (*pos2!=' ')) {  // searching for a separator
+                        //cout<<*pos<<endl;
+                        if (*pos2=='-') break;
+                        ++pos2;
+                    }
+                    if (*pos2=='-') {
+                        sscanf(pos,"%hu",&common::x_value); // read out value for second variable
+                        common::change_tables_name_x = true;
+                        pos = pos2;
+                        ++pos; // let's start reading prime number after the last -
+                    }
                 }
                 else pos = argv[1]; // moving to start to read prime number
                 sscanf(pos,"%hu",&common::prime_number);

@@ -283,7 +283,7 @@ private:
 
     // if run from mpi executable
     static bool mpi_series;
-    
+
 
     // folder with input and output
     static string FIRE_folder;
@@ -382,6 +382,8 @@ private:
     static uint64_t prime;
     static unsigned short prime_number;
     static unsigned short d_value;
+    static unsigned short x_value;
+    static bool change_tables_name_x;
     static bool change_tables_name_d;
     static bool change_tables_name;
     static map<string,string> variable_replacements;
