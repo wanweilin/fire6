@@ -2309,7 +2309,10 @@ void run_child(int* pipe_from_child,int* pipe_to_child,int test_sector,int threa
     char par1[16];
     if (common::change_tables_name) {
         if (common::change_tables_name_d)
-            sprintf(par1,"%hu-%hu",common::d_value,common::prime_number);
+            if (common::change_tables_name_x)
+                sprintf(par1,"%hu-%hu-%hu",common::d_value,common::x_value,common::prime_number);
+            else
+                sprintf(par1,"%hu-%hu",common::d_value,common::prime_number);
         else
             sprintf(par1,"%hu",common::prime_number);
     } else {

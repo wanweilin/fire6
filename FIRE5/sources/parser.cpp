@@ -1669,6 +1669,8 @@ int parse_config(const char* filename,set<point,indirect_more>&points,string& ou
                 }
                 else now++;
             }
+            //cout<<variables<<endl;
+            //cout<<common::variable_replacements.size()<<endl;
         } else
         if (str.substr(0,9)=="#database") {
             int pos=9;
