@@ -4630,3 +4630,20 @@ CompareTables[filename1_,filename2_] := Module[{tables},
     tables = Together[First[##] - Last[##]] & /@ tables;
     Union[tables]
 ]
+
+(*gets out the smallest factor that is needed to make all coefficients polynomial *)
+DenominatorFactor[filename_] := Module[{tables},
+    tables = Get[filename];
+    tables = First[tables];
+    tables = Transpose[tables];
+    tables = Last[tables];
+    tables = Flatten[tables, 1];
+    tables = Transpose[tables];
+    tables = Last[tables];
+    tables = ToExpression /@ tables;
+    tables = Denominator /@ tables;
+    tables = Select[FactorList[##], MemberQ[Variables[##[[1]]], d] &] & /@ tables;
+    tables = Apply[Power, tables, {2}];
+    tables = Apply[Times, tables, {1}];
+    PolynomialLCM @@ tables
+]
