@@ -4122,29 +4122,43 @@ CreateNewBasis[name_, path_] := Module[{temp, SetTemporary},
 ]
 
 
-Thiele[keys_, values_, d_] := Module[{n = Length[keys], result, coeffs, i, temp, j, out}, coeffs = Table[0, {n}];
+Thiele[keys_, values_, d_, silent_:False] := Module[{n = Length[keys], result, coeffs, i, temp, j, out, steps}, coeffs = Table[0, {n}];
     For[i = 1, i <= n, i++,
         temp = values[[i]];
         For[j = 1, j < i, j++,
             If[temp == coeffs[[j]],
-                Print["Thiele reconstruction stable after " <> ToString[i-1] <> " steps"];
-                Goto[out];
+                If[silent,
+                    steps = i - 1;
+                ,
+                    Print["Thiele reconstruction stable after " <> ToString[i-1] <> " steps"];
                 ];
-                temp = (keys[[i]] - keys[[j]])/(temp - coeffs[[j]]);
+                Goto[out];
+            ];
+            temp = (keys[[i]] - keys[[j]])/(temp - coeffs[[j]]);
         ];
         coeffs[[i]] = temp;
     ];
-    Print["Thiele reconstruction unstable"];
+    If[silent,
+        Return[{1,-1}];
+    ,
+        Print["Thiele reconstruction unstable"];
+        Return[1];
+    ];
     Label[out];
     n = i - 1;
     result = coeffs[[n]];
     For[i = n - 1, i >= 1, i--,
         result = coeffs[[i]] + (d - keys[[i]])/result;
     ];
-    result // Together
+    result = result // Together;
+    If[silent,
+        {result,steps}
+    ,
+        result
+    ]
 ]
 
-Thiele[keysX_, keysY_, values_, {x_, y_}] := Module[{n = Length[keysX] - 1, m = Length[keysY] - 1, newn, newm, M, i, j, k, p, l, temp, result, f, t, b, T, X, Y},
+ThieleThiele[keysX_, keysY_, values_, {x_, y_}] := Module[{n = Length[keysX] - 1, m = Length[keysY] - 1, newn, newm, M, i, j, k, p, l, temp, result, f, t, b, T, X, Y},
     f[i_, j_] := values[[i + 1, j + 1]];
     X[i_] := keysX[[i + 1]];
     Y[i_] := keysY[[i + 1]];
@@ -4465,7 +4479,7 @@ RationalReconstructTables[filename_, pp_List, silent_:False] := Module[{temp, te
     Put[{tables, convs}, filename];
 ]
 
-ThieleReconstructTables[filename_, dd_List] := Module[{temp, temp2, files, tables, min, pos, dvalues, convs},
+ThieleReconstructTables[filename_, dd_List, silent_:False] := Module[{temp, temp2, files, tables, min, pos, dvalues, convs},
 
     temp = StringReplace[filename, ".tables" -> ""];
     temp = Table[temp, {Length[dd]}];
@@ -4494,7 +4508,21 @@ ThieleReconstructTables[filename_, dd_List] := Module[{temp, temp2, files, table
     (*in case of same table structure they are combined like standart tables, but on each place there is a list of coefficients; this will fail if something is wrong*)
     (If[Max @@ First[##] =!= Min @@ First[##], Print["ERROR2"]] & /@ Last[##]) & /@ tables;
     tables = {First[##], {Max @@ First[##], Last[##]} & /@ Last[##]} & /@ tables;
-    tables = {First[##], {First[##], Thiele[dvalues, ToExpression[Last[##]], d]} & /@ Last[##]} & /@ tables;
+    If[silent,
+        temp = Reap[{First[##], {First[##],
+            temp = Thiele[dvalues, ToExpression[Last[##]], d, True];
+            Sow[temp[[2]]];
+            temp[[1]]
+            } & /@ Last[##]} & /@ tables;
+        ][[2]];
+        If[Min@@temp == -1,
+            Print["Thiele reconstruction of one of the coefficients is unstable"];
+        ,
+            Print["Thiele reconstruction stable after ",Max@@temp," steps"];
+        ];
+    ,
+        tables = {First[##], {First[##], Thiele[dvalues, ToExpression[Last[##]], d, False]} & /@ Last[##]} & /@ tables;
+    ];
     tables = {First[##], {First[##], ToString[Last[##], InputForm]} & /@ Last[##]} & /@ tables;
     Put[{tables, convs}, filename];
 ]
