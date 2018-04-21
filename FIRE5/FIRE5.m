@@ -4239,14 +4239,11 @@ NewtonThiele[keysX_, keysY_, values_, {x_, y_}, factor_:1, silent_:False] := Mod
             a[i, 0, j] = f[i, j];
             For[k = 1, k != i + 1, ++k,
                 a[i, k, j] = (a[i, k - 1, j] - A[k - 1, j](* = a[k - 1, k - 1, j]*))/(X[i] - X[k - 1]);
-                If[a[i, k, j] == 0,
-                    Break[];
-                ];
+                (* we should not break in case of a[i,k,j] = 0; the final A can still be non-zero *)
             ];
-            If[k == i + 1,
-                A[i, j] = a[i, i, j];
-            ,
-                Break[]; (* not building further *)
+            A[i, j] = a[i, i, j];
+            If[A[i, j] == 0,
+                Break[];
             ];
         ];
         Clear[a];
