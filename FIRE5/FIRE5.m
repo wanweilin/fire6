@@ -4570,3 +4570,21 @@ ReconstructTables[filename_, dd_List, xx_List, x_, factor_, pnum_Integer,silent_
     Print["Newton-Thiele reconstructing tables"];
     NewtonThieleReconstructTables[filename, dd, xx, x, factor];
 ]
+
+(* Compares table coefficients. Equal structure is supposed, errors otherwise.
+The result is the list of differences between coefficients
+{0} means equal*)
+CompareTables[filename1_,filename2_] := Module[{tables},
+    tables = {Get[filename1], Get[filename2]};
+    tables = First /@ tables;
+    tables = Transpose[tables];
+    tables = Transpose /@ tables;
+    tables = Last /@ tables;
+    tables = Transpose /@ tables;
+    tables = Flatten[tables, 1];
+    tables = Transpose /@ tables;
+    tables = Last /@ tables;
+    tables = Map[ToExpression, tables, {2}];
+    tables = Together[First[##] - Last[##]] & /@ tables;
+    Union[tables]
+]
