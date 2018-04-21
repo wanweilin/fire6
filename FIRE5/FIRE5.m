@@ -4224,17 +4224,18 @@ Thiele[keysX_, keysY_, values_, {x_, y_}] := Module[{n = Length[keysX] - 1, m = 
 ]
 
 
-NewtonThiele[keysX_, keysY_, values_, {x_, y_}, factor_:1, silent_:False] := Module[{n = Length[keysX] - 1, m = Length[keysY] - 1, f, X, Y, a, A, b, B, result,M,newn,minimalnewn=-1,restart},
+NewtonThiele[keysX_, keysY_, values_, {x_, y_}, factor_:1, silent_:False] := Module[{n = Length[keysX] - 1, m = Length[keysY] - 1, f, X, Y, a, A, b, B, result,M,newn,restart},
     (*because we count from 0 *)
     X[i_] := keysX[[i + 1]];
     Y[i_] := keysY[[i + 1]];
     f[i_, j_] := values[[i + 1, j + 1]] * (factor /. {x->X[i], y->Y[j]});
-    newn = n;
+
+    newn = -2;
 
     (* part 1, building A[i,j] =
     coefficient of Newton x decomposition with y = Y[j]*)
 
-    Label[restart]; (* for rare cases when  different n values are needed depending of different j *)
+    Label[restart];
 
     For[j = 0, j != m + 1, ++j, (* separately for each j*)
         For[i = 0, i != n + 1, ++i,
@@ -4244,16 +4245,21 @@ NewtonThiele[keysX_, keysY_, values_, {x_, y_}, factor_:1, silent_:False] := Mod
                 (* we should not break in case of a[i,k,j] = 0; the final A can still be non-zero *)
             ];
             A[i, j] = a[i, i, j];
-            If[And[A[i, j] == 0, i - 1 >= minimalnewn],
+            If[And[A[i, j] == 0, i - 1 >= newn],
                 Break[];
             ];
         ];
         Clear[a];
-        If[i - 1 < newn, newn = i - 1];
-        If[i - 1 > newn,
-            minimalnewn = i - 1;
-            newn = n;
+        If[newn == -2,
+            (* first pass *)
+            newn = i - 1;
+        ];
+        (*Print[{j,newn}];*)
+        If[newn < i - 1,
+            newn = i - 1;
             Clear[A];
+            (*Print["!"];*)
+            (* for some j we need a longer sequence, let's rebuild all *)
             Goto[restart];
         ];
     ];
