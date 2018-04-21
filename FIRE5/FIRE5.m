@@ -4509,10 +4509,11 @@ ThieleReconstructTables[filename_, dd_List, silent_:False] := Module[{temp, temp
     (If[Max @@ First[##] =!= Min @@ First[##], Print["ERROR2"]] & /@ Last[##]) & /@ tables;
     tables = {First[##], {Max @@ First[##], Last[##]} & /@ Last[##]} & /@ tables;
     If[silent,
-        temp = Reap[{First[##], {First[##],
-            temp = Thiele[dvalues, ToExpression[Last[##]], d, True];
-            Sow[temp[[2]]];
-            temp[[1]]
+        temp = Reap[
+            tables = {First[##], {First[##],
+                temp = Thiele[dvalues, ToExpression[Last[##]], d, True];
+                Sow[temp[[2]]];
+                temp[[1]]
             } & /@ Last[##]} & /@ tables;
         ][[2]];
         If[Min@@temp == -1,
