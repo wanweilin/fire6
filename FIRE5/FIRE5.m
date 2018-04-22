@@ -4238,7 +4238,7 @@ ThieleThiele[keysX_, keysY_, values_, {x_, y_}] := Module[{n = Length[keysX] - 1
 ]
 
 
-NewtonThiele[keysX_, keysY_, values_, {x_, y_}, factor_:1, silent_:False] := Module[{n = Length[keysX] - 1, m = Length[keysY] - 1, f, X, Y, a, A, b, B, result,M,newn,restart},
+NewtonThiele[keysX_, keysY_, values_, {x_, y_}, factor_:1, silent_:False] := Module[{n = Length[keysX] - 1, m = Length[keysY] - 1, f, X, Y, a, A, b, B, temp,result,M,newn,restart},
     (*because we count from 0 *)
     X[i_] := keysX[[i + 1]];
     Y[i_] := keysY[[i + 1]];
@@ -4293,13 +4293,35 @@ NewtonThiele[keysX_, keysY_, values_, {x_, y_}, factor_:1, silent_:False] := Mod
                 ];
                 b[i, j, k] = (Y[j] - Y[k - 1])/(b[i, j, k - 1] - B[i, k - 1] (* = b[i, k - 1, k - 1] *));
             ];
-            If[k == j + 1,
-                B[i, j] = b[i, j, j];
-            ,
-                Break[]; (*cannot build deeper*)
+            If[k != j + 1,
+                (*cannot build deeper, we need a check *)
+                Clear[b];
+                temp = B[i, j - 1];
+                For[k = j - 2, k != -1, --k,
+                    (* to avoid warnings or incorrect checks;  infinities may appear in the middle *)
+                    If[temp === 0,
+                        temp = Infinity
+                    ,
+                        If[temp === Infinity,
+                            temp = B[i, k];
+                        ,
+                            temp = B[i, k] + (Y[j] - Y[k])/temp;
+                        ]
+                    ];
+                ];
+                If[temp === A[i, j],
+                    (* this check is ok *)
+                    Break[];
+                ,
+                    (* we failed to reconstruct. Ideally we should try another j-point, but it's not ready yet*)
+                    (* starting j=0 and k = 1, not breaking; j goes to 1, and so M[i]!=-1*)
+                    j = 0;
+                ];
+                Break[];
             ];
+            B[i, j] = b[i, j, j];
+            Clear[b];
         ];
-        Clear[b];
         M[i] = j - 1; (* if it is m if went through or smaller otherwise *)
     ];
     Clear[A];
@@ -4312,9 +4334,17 @@ NewtonThiele[keysX_, keysY_, values_, {x_, y_}, factor_:1, silent_:False] := Mod
     *)
     newm = Max@@Array[M,n+1,{0,n}];
 
+    If[Min@@Array[M,n+1,{0,n}] == -1,
+        newm = m + 1;
+    ];
+
     (*part 3, building A[i] = coefficient of Newton x decomposition *)
 
     For[i = 0, i != n + 1, ++i,(* separately for each j*)
+        If[M[i] == -1,
+            A[i] = 0;
+            Continue[];
+        ];
         A[i] = B[i, M[i]];
         For[j = M[i] - 1, j != -1, --j, (*recursively*)
             A[i] = B[i, j] + (y - Y[j])/A[i];
@@ -4339,13 +4369,21 @@ NewtonThiele[keysX_, keysY_, values_, {x_, y_}, factor_:1, silent_:False] := Mod
             If[newm < m,
                 Print["NT reconstruction stable after ",{newn,newm}," steps"]
                 ,
-                Print["NT reconstruction is Thiele-unstable after ",{newn,newm}," steps"]
+                If[newm == m,
+                    Print["NT reconstruction is Thiele-unstable after ",{newn,newm}," steps"]
+                ,
+                    Print["NT reconstruction is Thiele-unstable after ",{newn,newm}," steps, possibly due to a choice of points. Debugging needed!"]
+                ];
             ];
         ,
             If[newm < m,
                 Print["NT reconstruction is Newton-unstable after ",{newn,newm}," steps"]
                 ,
-                Print["NT reconstruction is NT-unstable after ",{newn,newm}," steps"]
+                If[newm == m,
+                    Print["NT reconstruction is NT-unstable after ",{newn,newm}," steps"]
+                ,
+                    Print["NT reconstruction is NT-unstable after ",{newn,newm}," steps, possibly due to a choice of points. Debugging needed!"]
+                ];
             ];
         ];
         Together[result/factor]
