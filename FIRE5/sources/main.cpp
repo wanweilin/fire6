@@ -106,6 +106,7 @@ int main(int argc, char *argv[]) {
                 }
                 else pos = argv[1]; // moving to start to read prime number
                 sscanf(pos,"%hu",&common::prime_number);
+                printf("Using prime number %d\n",common::prime_number);
                 common::prime = primes[common::prime_number];
                 common::change_tables_name = true;
             }

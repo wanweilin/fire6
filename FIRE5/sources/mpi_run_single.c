@@ -71,24 +71,40 @@ int main(int argc, char * argv[]){
         }
         int P_INDEX = p_index;
         int d_start, d_end;
+        int x_start, x_end;
         d_start = strtol(argv[3], NULL, 10);
         d_end = strtol(argv[4], NULL, 10);
+
+        if (argc <= 5) {
+            x_start = 1;
+            x_end = 1;
+        } else {
+            x_start = strtol(argv[5], NULL, 10);
+            x_end = strtol(argv[6], NULL, 10);
+        }
         if (d_end < d_start) {
             printf("Upper bound d value is lower than lower bound - swapping them...\n");
             tmp = d_end;
             d_end = d_start;
             d_start = tmp;
         }
-        printf("Current vals:\n\targument = %s\n\tp_index = %d\n\td_start = %d\n\td_end = %d\n",
-                ARG_PATH, p_index, d_start, d_end);
+        if (x_end < x_start) {
+            printf("Upper bound x value is lower than lower bound - swapping them...\n");
+            tmp = x_end;
+            x_end = x_start;
+            x_start = tmp;
+        }
+        printf("Current vals:\n\targument = %s\n\tp_index = %d\n\td_start = %d\n\td_end = %d\n\tx_start = %d\n\tx_end = %d\n",
+                ARG_PATH, p_index, d_start, d_end, x_start, x_end);
 		int i, tables_off = 0;
         int tables_off_min = 0; // all the lower tables are done
         const int D_RANGE = d_end - d_start + 1;
+        const int X_RANGE = x_end - x_start + 1;
 		int *answers[NET_SIZE];
         for (i = 0; i < NET_SIZE; i++) {
-            answers[i] = (int*) malloc(3 * sizeof(int)); // [0] - d_value; [1] - p_index, [2] - status
+            answers[i] = (int*) malloc(4 * sizeof(int)); // [0] - d_value, [1] - p_index, [2] - p_index, [3] - status
         }
-		int *tables_state = (int*) calloc(D_RANGE * P_INDEX, sizeof(int));
+		int *tables_state = (int*) calloc(X_RANGE * D_RANGE * P_INDEX, sizeof(int));
 
         FILE* file;
         char filename[128];
@@ -145,31 +161,38 @@ int main(int argc, char * argv[]){
 
         // let's check for existing tables from the previous run
         for (i = 1; i!= P_INDEX+1; ++i) {
-            for (int j = d_start; j != d_start + D_RANGE; ++j) {
-                char buf[128];
-                sprintf(buf,"%s-%d-%d.tables",output_buf,j,i);
-                file = fopen(buf,"r");
-                if (file) {
-                    printf("Tables already exist: %s\n",buf);
-                    tables_state[(j - d_start) * P_INDEX + (i -1)] = CREATED;
-                    fclose(file);
+            for (int k = x_start; k != x_start + X_RANGE; ++k) {
+                for (int j = d_start; j != d_start + D_RANGE; ++j) {
+                    char buf[128];
+                    if (argc <= 5) // no x-variable
+                        sprintf(buf,"%s-%d-%d.tables",output_buf,j,i);
+                    else
+                        sprintf(buf,"%s-%d-%d-%d.tables",output_buf,j,k,i);
+                    //printf("%s\n",buf);
+                    file = fopen(buf,"r");
+                    if (file!=NULL) {
+                        printf("Tables already exist: %s\n",buf);
+                        tables_state[((k - x_start) * D_RANGE + (j - d_start)) * P_INDEX + (i -1)] = CREATED;
+                        fclose(file);
+                    }
                 }
             }
         }
-		int args[2];
+		int args[3];
         //'' = {d_start};
 		enum command_type command = EVAL;
 		MPI_Request * reqs = (MPI_Request*) malloc(NET_SIZE * sizeof(MPI_Request));
 		MPI_Status * status = (MPI_Status *) malloc(NET_SIZE * sizeof(MPI_Status));
         for (i = 1; i < NET_SIZE; ++i) {
-            get_arg(tables_state, &tables_off, &tables_off_min, D_RANGE * P_INDEX);
+            get_arg(tables_state, &tables_off, &tables_off_min, X_RANGE * D_RANGE * P_INDEX);
             if (tables_off == -1) break; // nothing more to submit
 
-            args[0] = d_start + (tables_off/P_INDEX);
-            args[1] = 1 + tables_off % P_INDEX;
+            args[0] = x_start + (tables_off/(P_INDEX*D_RANGE));
+            args[1] = d_start + ((tables_off/P_INDEX) % D_RANGE);
+            args[2] = 1 + tables_off % P_INDEX;
 			MPI_Send(&command, 1, MPI_INT, i, COMMAND, MPI_COMM_WORLD);
-			MPI_Send(args, 2, MPI_INT, i, DATA, MPI_COMM_WORLD);
-			MPI_Irecv(answers[i], 3, MPI_INT, i, RESULT, MPI_COMM_WORLD, &reqs[i]);
+			MPI_Send(args, 3, MPI_INT, i, DATA, MPI_COMM_WORLD);
+			MPI_Irecv(answers[i], 4, MPI_INT, i, RESULT, MPI_COMM_WORLD, &reqs[i]);
             tables_state[tables_off] = PROCESSING;
 		}
         int new_NET_SIZE = i;
@@ -185,21 +208,23 @@ int main(int argc, char * argv[]){
 		int res_i;
 		MPI_Waitany(NET_SIZE, reqs, &res_i, status);
 		while (res_i != MPI_UNDEFINED){
-            if (!answers[res_i][2]) {
-                tables_state[(answers[res_i][0] - d_start) * P_INDEX + (answers[res_i][1] -1)] = CREATED;
+            //printf("%d\n",((answers[res_i][0] - x_start) * D_RANGE + (answers[res_i][1] - d_start)) * P_INDEX + (answers[res_i][2] -1));
+            if (!answers[res_i][3]) {
+                tables_state[((answers[res_i][0] - x_start) * D_RANGE + (answers[res_i][1] - d_start)) * P_INDEX + (answers[res_i][2] -1)] = CREATED;
             } else {
-                tables_state[(answers[res_i][0] - d_start) * P_INDEX + (answers[res_i][1] -1)] = NONEXISTENT;
+                tables_state[((answers[res_i][0] - x_start) * D_RANGE + (answers[res_i][1] - d_start)) * P_INDEX + (answers[res_i][2] -1)] = NONEXISTENT;
             }
 
-            get_arg(tables_state, &tables_off, &tables_off_min, D_RANGE * P_INDEX);
+            get_arg(tables_state, &tables_off, &tables_off_min, X_RANGE * D_RANGE * P_INDEX);
 
 		    if (tables_off != NO_TABLE) { // our limit of tasks
 				command = EVAL;
-                args[0] = d_start + (tables_off/P_INDEX);
-                args[1] = 1 + (tables_off % P_INDEX);
+                args[0] = x_start + (tables_off/(P_INDEX*D_RANGE));
+                args[1] = d_start + ((tables_off/P_INDEX) % D_RANGE);
+                args[2] = 1 + tables_off % P_INDEX;
 				MPI_Send(&command, 1, MPI_INT, res_i, COMMAND, MPI_COMM_WORLD);
-				MPI_Send(args, 2, MPI_INT, res_i, DATA, MPI_COMM_WORLD);
-				MPI_Irecv(answers[res_i], 3, MPI_INT, res_i, RESULT, MPI_COMM_WORLD, &reqs[res_i]);
+				MPI_Send(args, 3, MPI_INT, res_i, DATA, MPI_COMM_WORLD);
+				MPI_Irecv(answers[res_i], 4, MPI_INT, res_i, RESULT, MPI_COMM_WORLD, &reqs[res_i]);
                 tables_state[tables_off] = PROCESSING;
 			} else {
 				command = FINISH;
@@ -212,14 +237,15 @@ int main(int argc, char * argv[]){
         printf("Your calculations took %.6lf seconds to run.\n",
                 (end.tv_sec - start.tv_sec) + (end.tv_nsec - start.tv_nsec) / 1E9);
 
-        get_arg(tables_state, &tables_off, &tables_off_min, D_RANGE * P_INDEX);
+        get_arg(tables_state, &tables_off, &tables_off_min, X_RANGE * D_RANGE * P_INDEX);
 
         if (tables_off != NO_TABLE) {
             printf("Some tables where not created:\n");
             while (tables_off != NO_TABLE) {
-                printf("\t%s: d_value = %d, p_index = %d\n", ARG_PATH, d_start + (tables_off/P_INDEX),  1 + (tables_off % P_INDEX));
+                printf("\t%s: x_value = %d, d_value = %d, p_index = %d\n", ARG_PATH,
+                    x_start + (tables_off/(P_INDEX * D_RANGE)), d_start + ((tables_off/P_INDEX) % D_RANGE),  1 + (tables_off % P_INDEX));
                 tables_state[tables_off] = CREATED; // just to list all, they are not created actually
-                get_arg(tables_state, &tables_off, &tables_off_min, D_RANGE * P_INDEX);
+                get_arg(tables_state, &tables_off, &tables_off_min, X_RANGE * D_RANGE * P_INDEX);
             }
         }
 
@@ -228,20 +254,24 @@ int main(int argc, char * argv[]){
 	} else {
 		enum command_type command;
         const int MASTER = 0;
-		int result[3];
-		int args[2];
+		int result[4];
+		int args[3];
         char sys_command[STR_SIZE];
 
 		//MPI_Recv(&p_index, 1, MPI_INT, MASTER, DATA, MPI_COMM_WORLD, MPI_STATUS_IGNORE);
         MPI_Recv(&command, 1, MPI_INT, MASTER, COMMAND, MPI_COMM_WORLD, MPI_STATUS_IGNORE);
 		while (command != FINISH){
-			MPI_Recv(args, 2, MPI_INT, MASTER, DATA, MPI_COMM_WORLD, MPI_STATUS_IGNORE);
-			result[0] = args[0]; // d value
-            result[1] = args[1]; // p_index
-            sprintf(sys_command, "%s %d-%d %s %s", EXEC_PATH, args[0], args[1], ARG_PATH, "-mpi");
+			MPI_Recv(args, 3, MPI_INT, MASTER, DATA, MPI_COMM_WORLD, MPI_STATUS_IGNORE);
+            result[0] = args[0]; // x value
+			result[1] = args[1]; // d value
+            result[2] = args[2]; // p_index
+            if (argc <=5)
+                sprintf(sys_command, "%s %d-%d %s %s", EXEC_PATH, args[1], args[2], ARG_PATH, "-mpi");
+            else
+                sprintf(sys_command, "%s %d-%d-%d %s %s", EXEC_PATH, args[1], args[0], args[2], ARG_PATH, "-mpi");
 			printf("\nStarted a task! %d-th process\n\n", RANK);
-			result[2] = system(sys_command);
-			MPI_Send(result, 3, MPI_INT, MASTER, RESULT, MPI_COMM_WORLD);
+			result[3] = system(sys_command);
+			MPI_Send(result, 4, MPI_INT, MASTER, RESULT, MPI_COMM_WORLD);
 			MPI_Recv(&command, 1, MPI_INT, MASTER, COMMAND, MPI_COMM_WORLD, MPI_STATUS_IGNORE);
 		}
 	}
