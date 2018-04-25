@@ -918,7 +918,7 @@ bool add_rules(const char* c, unsigned short sector) {
                     point p2=point_reference(v2);
                     if (masters.find(p2)==masters.end()) {
                         masters.insert(p2);
-                        cout<<"New master integral: "<<(p2)<<endl;
+                        if (!common::silent) cout<<"New master integral: "<<(p2)<<endl;
                     }
                     v2.insert(v2.begin(),1); // moving to front for sector_fast to work properly. sector1 will always one bit higher
                     //v2.push_back(1);
