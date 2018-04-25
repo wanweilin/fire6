@@ -251,6 +251,9 @@ private:
     //whether not to lock the database
     static bool nolock;
 
+
+    static bool silent;
+
     static char username[128];
 
     //database handlers

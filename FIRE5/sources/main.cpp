@@ -117,8 +117,11 @@ int main(int argc, char *argv[]) {
     if (argc >= 4) {
         common::mpi_series = !(strcmp(argv[3], "-mpi"));
     }
+
+    common::silent = common::mpi_series;
+
     if (common::mpi_series) {
-        cout << "Running MPI, can't use ports!" << endl;
+        //cout << "Running MPI, can't use ports!" << endl;
         common::port = 0;
     }
 
@@ -166,7 +169,7 @@ int main(int argc, char *argv[]) {
 
 
     if (address!="") {
-        cout<<"Current IP: "<<address<<endl;
+        if (!common::silent) cout<<"Current IP: "<<address<<endl;
     }
 
     ofstream write;

@@ -799,7 +799,7 @@ vector<vector<unsigned int> > under_levels(const unsigned int p0,const unsigned 
 
 void make_master(point& p) {
     //cout<<"Thread "<<thread_number<<": ";
-    cout<<"New master integral: "<<p<<endl;
+    if (!common::silent) cout<<"New master integral: "<<p<<endl;
 
     vector<t_index> v2 = p.get_vector();
     v2.insert(v2.begin(),1); // sector 1
@@ -956,13 +956,13 @@ void finish_sector(set<point> needed_lower_temp,set<unsigned short> set_needed_l
     int64_t thread_time = 1000000*(thread_stop_time.tv_sec-thread_start_time.tv_sec)+(thread_stop_time.tv_usec-thread_start_time.tv_usec);
     double thread_time_here=((double)round(thread_time/1000))/1000;
 
-    cout<<"Fermat/total reduction time in sector "<<test_sector<<": "<<c_time_here<<"/"<<thread_time_here<<endl;
+    if (!common::silent) cout<<"Fermat/total reduction time in sector "<<test_sector<<": "<<c_time_here<<"/"<<thread_time_here<<endl;
 
-    cout<<"Memory usage by sector "<<test_sector<<" (virtual|resident): ";
+    if (!common::silent) cout<<"Memory usage by sector "<<test_sector<<" (virtual|resident): ";
     print_memory(max_vsize,0);
-    cout<<" | ";
+    if (!common::silent) cout<<" | ";
     print_memory(max_rss,1);
-    cout<<endl;
+    if (!common::silent) cout<<endl;
     //set_needed_lower_sector is not currently used, but it could be another entry
 
     if (common::cpath!="") {
@@ -982,9 +982,9 @@ void finish_sector(set<point> needed_lower_temp,set<unsigned short> set_needed_l
 
 void Laporta(unsigned short thread_number,unsigned short ssector_number) {
 
-    cout<<"STARTING THREAD "<<thread_number<<" for {"<<common::global_pn<<",";
+    if (!common::silent) cout<<"STARTING THREAD "<<thread_number<<" for {"<<common::global_pn<<",";
     print_vector(common::ssectors[ssector_number]);
-    cout<<"} "<<ssector_number<<endl;
+    if (!common::silent) cout<<"} "<<ssector_number<<endl;
 
 
     //  thread number is now purely for printing information
@@ -1074,7 +1074,7 @@ void Laporta(unsigned short thread_number,unsigned short ssector_number) {
             }
         }
         if (done) {
-            cout<<"Thread "<<thread_number<<": nothing to do."<<endl;
+            if (!common::silent) cout<<"Thread "<<thread_number<<": nothing to do."<<endl;
             ivpl.clear();
             for (set<point>::iterator read=needed->begin();read!=needed->end();++read) ivpl.insert(*read);
             bool done=true;
@@ -1152,7 +1152,7 @@ void Laporta(unsigned short thread_number,unsigned short ssector_number) {
     map<pair<unsigned short,unsigned short>,vector<pair<vector<pair<vector<t_index>,pair<short,bool> > >,vector<pair<string,vector<pair<vector<t_index>, short> > > > > > >::iterator litr=common::lbases.find(pair<unsigned short,unsigned short>(common::global_pn,ssector_number));
 
     if(litr!=common::lbases.end()) {
-        cout<<"L-basis found."<<endl;
+        if (!common::silent) cout<<"L-basis found."<<endl;
         vector<pair<vector<pair<vector<t_index>,pair<short,bool> > >,vector<pair<string,vector<pair<vector<t_index>, short> > > > > > lbasis=litr->second;
         for (ivpl_counter=ivpl.begin();ivpl_counter!=ivpl.end();++ivpl_counter) {
             point p=*ivpl_counter;
@@ -1302,7 +1302,7 @@ void Laporta(unsigned short thread_number,unsigned short ssector_number) {
     map<pair<unsigned short,unsigned short>,pair<vector<t_index>,vector<pair<vector<pair<COEFF,point_fast > >,t_index> > > >::iterator ditr=point::dbases.find(pair<unsigned short,unsigned short>(common::global_pn,ssector_number));
     if (ditr!=point::dbases.end()) {
         pair<vector<t_index>,vector<pair<vector<pair<COEFF,point_fast > >,t_index> > > dbasis=ditr->second;
-        cout<<"L-symmetry found."<<endl;
+        if (!common::silent) cout<<"L-symmetry found."<<endl;
         for (ivpl_counter=ivpl.begin();ivpl_counter!=ivpl.end();++ivpl_counter) {
             point p=*ivpl_counter;
             if (!p_is_empty(p)) continue;
@@ -1434,12 +1434,12 @@ void Laporta(unsigned short thread_number,unsigned short ssector_number) {
 
     // ok, back to Laporta
 
-    cout<<"Thread "<<thread_number<<" really requested: ";
+    if (!common::silent) cout<<"Thread "<<thread_number<<" really requested: ";
     for (set<vector<unsigned int> >::const_iterator litr=real_input_levels.begin();litr!=real_input_levels.end();++litr) {
         vector<unsigned int> current_level=*litr;
-        cout<<"("<<current_level[0]<<","<<current_level[1]<<") ";
+        if (!common::silent) cout<<"("<<current_level[0]<<","<<current_level[1]<<") ";
     }
-    cout<<endl;
+    if (!common::silent) cout<<endl;
 
 
     set<vector<unsigned int>,level_smaller> levels;
@@ -1468,7 +1468,7 @@ void Laporta(unsigned short thread_number,unsigned short ssector_number) {
 
 
     if (levels.size()==0) {
-        cout<<"No levels"<<endl;
+        if (!common::silent) cout<<"No levels"<<endl;
         //throw 1;
         finish_sector(set_needed_lower,set_needed_lower_sector,ssector_number);
         return;
@@ -1576,12 +1576,12 @@ void Laporta(unsigned short thread_number,unsigned short ssector_number) {
         }
 
 
-        cout<<"Thread "<<thread_number<<": ";
+        if (!common::silent) cout<<"Thread "<<thread_number<<": ";
         for (set<vector<unsigned int> >::const_iterator litr=current_levels.begin();litr!=current_levels.end();++litr) {
             vector<unsigned int> current_level=*litr;
-            cout<<"("<<current_level[0]<<","<<current_level[1]<<") ";
+            if (!common::silent) cout<<"("<<current_level[0]<<","<<current_level[1]<<") ";
         }
-        cout<<endl;
+        if (!common::silent) cout<<endl;
 
         // current_levels is a list of different levels
         // (1,1) is minimal and unique at level 1
@@ -1597,7 +1597,7 @@ void Laporta(unsigned short thread_number,unsigned short ssector_number) {
         }
 
         if (symmetries!=0) {
-            cout<<"Thread "<<thread_number<<", sector "<<ssector_number<<": wrote "<<symmetries<<" symmetries."<<endl;
+            if (!common::silent) cout<<"Thread "<<thread_number<<", sector "<<ssector_number<<": wrote "<<symmetries<<" symmetries."<<endl;
         }
 
         // finished writing symmetries --- directly to database
@@ -1622,10 +1622,10 @@ void Laporta(unsigned short thread_number,unsigned short ssector_number) {
         gettimeofday(&stop_time,NULL);
         timeval diff_time;
         timeval_subtract(&diff_time,&stop_time,&start_time);
-        cout<<"Thread "<<thread_number<<": ";
-        cout<<"Equations: "<<eqs_number_global<<", ";
-        cout<<"used: "<<used_number_global<<", ";
-        cout<<"reduction time: "<<(double)diff_time.tv_sec+((double)diff_time.tv_usec/1000000.0)<<endl;
+        if (!common::silent) cout<<"Thread "<<thread_number<<": ";
+        if (!common::silent) cout<<"Equations: "<<eqs_number_global<<", ";
+        if (!common::silent) cout<<"used: "<<used_number_global<<", ";
+        if (!common::silent) cout<<"reduction time: "<<(double)diff_time.tv_sec+((double)diff_time.tv_usec/1000000.0)<<endl;
         //eqs.clear();
 
 
@@ -1715,8 +1715,8 @@ void Laporta(unsigned short thread_number,unsigned short ssector_number) {
 
 
 
-    cout<<"Thread "<<thread_number<<": ";
-    cout<<"FAILED TO RESOLVE ALL INTEGRALS, STARTING NEW PASS."<<endl;
+    if (!common::silent) cout<<"Thread "<<thread_number<<": ";
+    if (!common::silent) cout<<"FAILED TO RESOLVE ALL INTEGRALS, STARTING NEW PASS."<<endl;
 
     ivpl.clear();
     for (set<point>::iterator read=needed->begin();read!=needed->end();++read)
@@ -1905,7 +1905,7 @@ void* reduce_in_level(void* par) {
             if (common::print_step!=0) {
                 ++print_counter;
                 if (print_counter%common::print_step == 0) {
-                    cout<<"Sector "<<ssector_number<<": "<<print_counter<<"/"<<eqs_number<<endl;
+                    if (!common::silent) cout<<"Sector "<<ssector_number<<": "<<print_counter<<"/"<<eqs_number<<endl;
                 }
             }
             auto itr2 = ibps_itr;
@@ -2029,9 +2029,9 @@ void clear_sector(unsigned short sn,set<point,indirect_more>* ivpl) {
     double records2log;
     records2log=log2(records2);
     if (common::memory_db)
-    cout<<"Database "<<sn<<" has size "<<GBsize(kcdbsize(common::points[sn]))<<" and "<<records2<<" entries (log = "<<records2log<<")"<<endl;
+    if (!common::silent) cout<<"Database "<<sn<<" has size "<<GBsize(kcdbsize(common::points[sn]))<<" and "<<records2<<" entries (log = "<<records2log<<")"<<endl;
     else
-    cout<<"Database "<<sn<<" has size "<<GBsize(realsize(common::points[sn]))<<" and "<<records2<<" entries (log = "<<records2log<<")"<<endl;
+    if (!common::silent) cout<<"Database "<<sn<<" has size "<<GBsize(realsize(common::points[sn]))<<" and "<<records2<<" entries (log = "<<records2log<<")"<<endl;
     if (common::keep_all) return;
 
     if (ivpl!=NULL) {
@@ -2131,10 +2131,10 @@ void perform_substitution(unsigned short thread_number,unsigned short ssector_nu
     gettimeofday(&start_timeP,NULL);
 
 
-    cout<<"THREAD "<<thread_number<<": ";
-    cout<<"Substituting in {"<<common::global_pn<<",";
+    if (!common::silent) cout<<"THREAD "<<thread_number<<": ";
+    if (!common::silent) cout<<"Substituting in {"<<common::global_pn<<",";
     print_vector(common::ssectors[ssector_number]);
-    cout<<"} "<<ssector_number<<endl;
+    if (!common::silent) cout<<"} "<<ssector_number<<endl;
 
 
 
@@ -2149,7 +2149,7 @@ void perform_substitution(unsigned short thread_number,unsigned short ssector_nu
             if (print_step!=0) {
                 ++print_counter;
                 if (print_counter%print_step == 0) {
-                    cout<<"Thread "<<thread_number<<", sector "<<ssector_number<<": "<<print_counter<<"/"<<total<<endl;
+                    if (!common::silent) cout<<"Thread "<<thread_number<<", sector "<<ssector_number<<": "<<print_counter<<"/"<<total<<endl;
                 }
             }
             if (ksiz<24) return NOP;
@@ -2206,16 +2206,16 @@ void perform_substitution(unsigned short thread_number,unsigned short ssector_nu
 
     // clearing here
     gettimeofday(&stop_timeP,NULL);
-    cout<<"THREAD "<<thread_number<<" ("<<needed.size()<<" integrals): substituted ("<<((stop_timeP.tv_sec-start_timeP.tv_sec)+(double)(stop_timeP.tv_usec-start_timeP.tv_usec)/1000000.0)<<" seconds)."<<endl;
+    if (!common::silent) cout<<"THREAD "<<thread_number<<" ("<<needed.size()<<" integrals): substituted ("<<((stop_timeP.tv_sec-start_timeP.tv_sec)+(double)(stop_timeP.tv_usec-start_timeP.tv_usec)/1000000.0)<<" seconds)."<<endl;
 
     start_timeP = stop_timeP;
 
     process_mem_usage(true);
-    cout<<"Memory by thread "<<thread_number<<" on substitutions: ";
+    if (!common::silent) cout<<"Memory by thread "<<thread_number<<" on substitutions: ";
     print_memory(max_vsize,0);
-    cout<<" | ";
+    if (!common::silent) cout<<" | ";
     print_memory(max_rss,1);
-    cout<<endl;
+    if (!common::silent) cout<<endl;
 
 
     class ClearingVisitorImpl : public kyotocabinet::DB::Visitor {
@@ -2224,7 +2224,7 @@ void perform_substitution(unsigned short thread_number,unsigned short ssector_nu
             if (print_step!=0) {
                 ++print_counter;
                 if (print_counter%print_step == 0) {
-                    cout<<"Thread "<<thread_number<<", sector "<<ssector_number<<": "<<print_counter<<"/"<<total<<endl;
+                    if (!common::silent) cout<<"Thread "<<thread_number<<", sector "<<ssector_number<<": "<<print_counter<<"/"<<total<<endl;
                 }
             }
             if (ksiz<24) return NOP;
@@ -2284,7 +2284,7 @@ void perform_substitution(unsigned short thread_number,unsigned short ssector_nu
     gettimeofday(&stop_timeP,NULL);
 
 
-    cout<<"THREAD "<<thread_number<<" ("<<needed.size()<<" integrals): removed "<<clearing_visitor.removed<<" ("<<((stop_timeP.tv_sec-start_timeP.tv_sec)+(double)(stop_timeP.tv_usec-start_timeP.tv_usec)/1000000.0)<<" seconds)."<<endl;
+    if (!common::silent) cout<<"THREAD "<<thread_number<<" ("<<needed.size()<<" integrals): removed "<<clearing_visitor.removed<<" ("<<((stop_timeP.tv_sec-start_timeP.tv_sec)+(double)(stop_timeP.tv_usec-start_timeP.tv_usec)/1000000.0)<<" seconds)."<<endl;
 
 
 }
@@ -2713,7 +2713,7 @@ void* socket_listen_thread(void * par) {
 
     }
 
-    cout<<"Closing socket "<<current_node<<endl;
+    //cout<<"Closing socket "<<current_node<<endl;
     close(newsockfd[current_node]);
 
 
@@ -2722,9 +2722,9 @@ void* socket_listen_thread(void * par) {
     }
 
     for (int i=0;i!=current_node;++i) {
-        cout<<"Closing socket "<<i<<endl;
+    //    cout<<"Closing socket "<<i<<endl;
         close(newsockfd[i]);
-        cerr<<"Closed socket "<<i<<endl;
+    //    cerr<<"Closed socket "<<i<<endl;
         sleep(1);
         pthread_join(socket_writer[i], NULL);
         pthread_join(socket_reader[i], NULL);
@@ -2736,7 +2736,7 @@ void* socket_listen_thread(void * par) {
 
     close(sockfd);
 
-    cout<<"Return in socket_listen_thread"<<endl;
+    //cout<<"Return in socket_listen_thread"<<endl;
     return 0;
 }
 
@@ -3010,7 +3010,7 @@ void Evaluate() {
 
 
 
-            cout<<"STARTING LEVEL "<<last_level<<"."<<inlsectors+1<<endl;
+            if (!common::silent) cout<<"STARTING LEVEL "<<last_level<<"."<<inlsectors+1<<endl;
 
 
             pthread_mutex_lock(&worker_mutex);
@@ -3124,16 +3124,16 @@ void Evaluate() {
             if (count) {
 
                 process_mem_usage(true);
-                cout<<"Memory by main thread (virtual|resident): ";
+                if (!common::silent) cout<<"Memory by main thread (virtual|resident): ";
                 print_memory(max_vsize,0);
-                cout<<" | ";
+                if (!common::silent) cout<<" | ";
                 print_memory(max_rss,1);
-                cout<<endl;
-                cout<<"Thread memory usage estimation (forward) by top "<<common::threads_number<<" sectors (virtual|resident): ";
+                if (!common::silent) cout<<endl;
+                if (!common::silent) cout<<"Thread memory usage estimation (forward) by top "<<common::threads_number<<" sectors (virtual|resident): ";
                 print_memory(vsi_tot,0);
-                cout<<" | ";
+                if (!common::silent) cout<<" | ";
                 print_memory(rss_tot,1);
-                cout<<endl;
+                if (!common::silent) cout<<endl;
 
                 if (max_vsize > max_vsi_main) max_vsi_main = max_vsize;
                 if (max_rss > max_rss_main) max_rss_main = max_rss;
@@ -3141,7 +3141,7 @@ void Evaluate() {
                 if (rss_tot > max_rss_est) max_rss_est = rss_tot;
             }
 
-            cout<<"FINISHED LEVEL "<<last_level<<"."<<inlsectors+1<<endl;
+            if (!common::silent) cout<<"FINISHED LEVEL "<<last_level<<"."<<inlsectors+1<<endl;
 
         }//while (inlsectors!=-1)
 
@@ -3264,8 +3264,8 @@ void Evaluate() {
 
                 gettimeofday(&stop_timeP,NULL);
 
-                cout<<"Copying results from lower sectors";
-                cout<<": "<<((stop_timeP.tv_sec-start_timeP.tv_sec)+(double)(stop_timeP.tv_usec-start_timeP.tv_usec)/1000000.0)<<" seconds."<<endl;
+                if (!common::silent) cout<<"Copying results from lower sectors";
+                if (!common::silent) cout<<": "<<((stop_timeP.tv_sec-start_timeP.tv_sec)+(double)(stop_timeP.tv_usec-start_timeP.tv_usec)/1000000.0)<<" seconds."<<endl;
 
 
 
@@ -3284,19 +3284,19 @@ void Evaluate() {
                 }
 
 
-                if (inlsectorsbool) cout<<"STARTING HIGHER SECTORS OF SAME LEVEL"<<endl;
+                if (inlsectorsbool) if (!common::silent) cout<<"STARTING HIGHER SECTORS OF SAME LEVEL"<<endl;
 
             }  //while (inlsectors!=2)
 
 
-            cout<<"FINISHED LEVEL "<<last_level<<endl;
+            if (!common::silent) cout<<"FINISHED LEVEL "<<last_level<<endl;
             process_mem_usage();
 
 
             last_level++;
         } //while (level<=common::max_level)
 
-        cout<<"Totally substituted "<<total_substituted<<" points"<<endl;
+        if (!common::silent) cout<<"Totally substituted "<<total_substituted<<" points"<<endl;
 
     }  // if making substitutions
 
@@ -3322,14 +3322,14 @@ void Evaluate() {
 
     //process_mem_usage();
     cout<<"Maximal memory by the main process (virtual|resident): ";
-    print_memory(max_vsi_main,0);
+    print_memory(max_vsi_main,0,-1);
     cout<<" | ";
-    print_memory(max_rss_main,1);
+    print_memory(max_rss_main,1,-1);
     cout<<endl;
     cout<<"Thread memory usage estimation by top "<<common::threads_number<<" sectors (virtual|resident): ";
-    print_memory(max_vsi_est,0);
+    print_memory(max_vsi_est,0,-1);
     cout<<" | ";
-    print_memory(max_rss_est,1);
+    print_memory(max_rss_est,1,-1);
     cout<<endl;
 
 
@@ -3872,13 +3872,19 @@ string mem_symbol(int power_level) {
     }
 }
 
-void print_memory(__uint64_t mem,int power_level=0) {
+void print_memory(__uint64_t mem,int power_level,int silent) {
+    // silent = 0 means default: use common::silent
+    // silent = 1 means force silent
+    // silent = -1 meand force non-silent
+    if (silent == 1) return;
+    if ((silent == 0) && common::silent) return;
+
     if ((mem < 64) || (power_level==3)) {
         cout << mem << mem_symbol(power_level);
     } else if (mem < 64*1024) {
         cout << setprecision(4) << (mem / 1024.) << setprecision(6) << mem_symbol(power_level+1);
     }  else
-    print_memory(mem/1024,power_level+1);
+    print_memory(mem/1024,power_level+1,silent);
     return;
 }
 
@@ -3917,7 +3923,7 @@ void process_mem_usage(bool silent)
     __int32_t page_size_kb = sysconf(_SC_PAGE_SIZE) / 1024; // in case x86-64 is configured to use 2MB pages
     rss*=page_size_kb;
 
-    if (!silent) {
+    if ((!silent) && (!common::silent)) {
         cout<<"Memory (virtual|resident): ";
         print_memory(vsize,0);
         cout<<" | ";

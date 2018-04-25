@@ -123,6 +123,8 @@ int main(int argc, char *argv[])
             common::mpi_series = !(strcmp(argv[7], "-mpi"));
         }
 
+        common::silent = common::mpi_series;
+
         // thread uses port only called with sector 0, but it does not happen with mpi
 
         if (parse_config((in+".config").c_str(),points,output,sector,false)) return -1;

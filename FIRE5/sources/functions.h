@@ -29,7 +29,7 @@ void* pass_back_wrapper(void* par);
 string GBsize(int64_t size);
 int64_t realsize(KCDB* db);
 void process_mem_usage(bool silent=false);
-void print_memory(__uint64_t mem,int power_level);
+void print_memory(__uint64_t mem,int power_level,int silent=0);
 string mem_symbol(int power_level);
 
 bool add_problem(const unsigned short,const char*);

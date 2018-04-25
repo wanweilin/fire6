@@ -1555,7 +1555,7 @@ int parse_config(const char* filename,set<point,indirect_more>&points,string& ou
             s2i(str.data(),common::threads_number);
             if (common::sthreads_number==0) common::sthreads_number=common::threads_number;
             if (common::f_number==0) common::f_number=common::threads_number;
-            if (sector == 0) cout<<"Threads: "<<common::threads_number<<endl;
+            if (sector == 0) if (!common::silent) cout<<"Threads: "<<common::threads_number<<endl;
         } else
         if (str.substr(0,9)=="#sthreads") {
             int pos=9;
@@ -1569,7 +1569,7 @@ int parse_config(const char* filename,set<point,indirect_more>&points,string& ou
             while(str[pos]==' ') pos++;
             str=str.substr(pos);
             s2i(str.data(),common::lthreads_number);
-            if (sector == 0) cout<<"Level threads: "<<common::lthreads_number<<endl;
+            if (sector == 0) if (!common::silent) cout<<"Level threads: "<<common::lthreads_number<<endl;
         } else
 #endif
         if (str.substr(0,5)=="#port") {
@@ -1581,7 +1581,7 @@ int parse_config(const char* filename,set<point,indirect_more>&points,string& ou
                 s2i(str.data(),port);
                 common::port = port;
                 if (common::mpi_series && common::port) {
-                    cout << "Running MPI, can't use ports!" << endl;
+                    if (!common::silent) cout << "Running MPI, can't use ports!" << endl;
                     common::port = 0;
                 }
             }
@@ -1604,13 +1604,13 @@ int parse_config(const char* filename,set<point,indirect_more>&points,string& ou
             }
             str=str.substr(pos);
             s2i(str.data(),common::f_number);
-            if (sector == 0) cout<<"Fermat: "<<common::f_number;
+            if (sector == 0) if (!common::silent) cout<<"Fermat: "<<common::f_number;
             if (fermat_separate) {
                 common::receive_from_child = false;
                 common::send_to_parent = false;
-                if (sector==0) cout<<" separate";
+                if (sector==0) if (!common::silent) cout<<" separate";
             }
-            if (sector==0) cout<<endl;
+            if (sector==0) if (!common::silent) cout<<endl;
         } else
         if (str.substr(0,10)=="#variables") {
             int pos=10;
@@ -1693,7 +1693,7 @@ int parse_config(const char* filename,set<point,indirect_more>&points,string& ou
             while(str[pos]==' ') pos++;
             str=str.substr(pos);
             s2i(str.data(),bucket_value);
-            if (sector==0) cout<<"Bucket: "<<bucket_value-4<<" for sector databases"<<endl;
+            if (sector==0) if (!common::silent) cout<<"Bucket: "<<bucket_value-4<<" for sector databases"<<endl;
         } else
         if (str.substr(0,6)=="#print") {
             int pos=7;
@@ -1715,11 +1715,11 @@ int parse_config(const char* filename,set<point,indirect_more>&points,string& ou
         #endif
         if (str.substr(0,7)=="#memory") {
             common::memory_db=true;
-            if (sector==0) cout<<"Active databases will be stored in RAM"<<endl;
+            if (sector==0) if (!common::silent) cout<<"Active databases will be stored in RAM"<<endl;
         } else
         if (str.substr(0,6)=="#clean") {
             if (sector==0) {
-                cout<<"Trying to clean all FIRE semaphores"<<endl;
+                if (!common::silent) cout<<"Trying to clean all FIRE semaphores"<<endl;
                 char path[1035];
                 sprintf(path,"/bin/rm -rf /dev/shm/sem.%s:FIRE_*",common::username);
                 if (system(path)==-1) {
@@ -1730,23 +1730,23 @@ int parse_config(const char* filename,set<point,indirect_more>&points,string& ou
         } else
         if (str.substr(0,9)=="#external") {
             common::save_external=true;
-            if (sector==0) cout<<"Saving external relations"<<endl;
+            if (sector==0) if (!common::silent) cout<<"Saving external relations"<<endl;
         } else
         if (str.substr(0,8)=="#keepall") {
             common::keep_all=true;
-            if (sector==0) cout<<"Keeping all entries"<<endl;
+            if (sector==0) if (!common::silent) cout<<"Keeping all entries"<<endl;
         } else
         if (str.substr(0,6)=="#small") {
             common::small=true;
-            if (sector==0) cout<<"Using small point size in database"<<endl;
+            if (sector==0) if (!common::silent) cout<<"Using small point size in database"<<endl;
         } else
         if (str.substr(0,7)=="#allIBP") {
             common::all_ibps=true;
-            if (sector==0) cout<<"Using all IBPs"<<endl;
+            if (sector==0) if (!common::silent) cout<<"Using all IBPs"<<endl;
         } else
         if (str.substr(0,7)=="#nolock") {
             common::nolock=true;
-            if (sector==0) cout<<"The database will not be locked"<<endl;
+            if (sector==0) if (!common::silent) cout<<"The database will not be locked"<<endl;
         } else
         if (str.substr(0,6)=="#start") {
             //cout<<"Reading #start in sector "<<sector<<endl;
@@ -1845,17 +1845,17 @@ int parse_config(const char* filename,set<point,indirect_more>&points,string& ou
             // cout<<"Started fqueues in sector "<<sector<<endl;
 
             switch (common::compressor) {
-                case C_SNAPPY: if (sector==0) cout<<"Compressor: snappy"<<endl;
+                case C_SNAPPY: if (sector==0) if (!common::silent) cout<<"Compressor: snappy"<<endl;
                 break;
-                case C_ZLIB: if (sector==0) cout<<"Compressor: zlib"<<endl;
+                case C_ZLIB: if (sector==0) if (!common::silent) cout<<"Compressor: zlib"<<endl;
                 break;
-                case C_LZO: if (sector==0) cout<<"Compressor: lzo"<<endl;
+                case C_LZO: if (sector==0) if (!common::silent) cout<<"Compressor: lzo"<<endl;
                 break;
-                case C_NONE: if (sector==0) cout<<"Compressor: none"<<endl;
+                case C_NONE: if (sector==0) if (!common::silent) cout<<"Compressor: none"<<endl;
                 break;
-                case C_LZ4: if (sector==0) cout<<"Compressor: lz4"<<endl;
+                case C_LZ4: if (sector==0) if (!common::silent) cout<<"Compressor: lz4"<<endl;
                 break;
-                case C_LZ4HC: if (sector==0) cout<<"Compressor: lz4hc"<<endl;
+                case C_LZ4HC: if (sector==0) if (!common::silent) cout<<"Compressor: lz4hc"<<endl;
                 break;
                 default:
                 cerr<<"Incorrect compressor"<<endl;
@@ -1877,33 +1877,33 @@ int parse_config(const char* filename,set<point,indirect_more>&points,string& ou
 
             if (sector==0) {
                 umask(0);
-                cout<<"Database path: "<<database<<endl;
+                if (!common::silent) cout<<"Database path: "<<database<<endl;
                 if ( access(database.c_str(), 0 ) == 0 ) {
                     struct stat status;
 
                     stat( database.c_str(), &status );
                     if ( status.st_mode & S_IFDIR ) {
-                        cout << "Temporary directory exists"<< endl;
+                        if (!common::silent) cout << "Temporary directory exists"<< endl;
                     } else {
-                        cout << "The specified path is a file, trying to remove." << endl;
+                        if (!common::silent) cout << "The specified path is a file, trying to remove." << endl;
                         if (remove(database.c_str())!=0) {
                             cerr<<"Error removing"<<endl;
                             throw 1;
                         }
-                        cout<<"Removed, creating a directory"<<endl;
+                        if (!common::silent) cout<<"Removed, creating a directory"<<endl;
                         if (mkpath(database,0777)!=0) {
                             cerr<<"Error creating directory"<<endl;
                             throw 1;
                         }
-                        cout<<"Created"<<endl;
+                        if (!common::silent) cout<<"Created"<<endl;
                     }
                 } else {
-                    cout<<"Creating temporary directory"<<endl;
+                    if (!common::silent) cout<<"Creating temporary directory"<<endl;
                     if (mkpath(database,0777)!=0) {
                         cerr<<"Error creating directory"<<endl;
                         throw 1;
                     }
-                    cout<<"Created"<<endl;
+                    if (!common::silent) cout<<"Created"<<endl;
                 }
                 if (!common::remote_worker) {
                     FILE* f=fopen((database+"/test").c_str(),"w");
@@ -1929,7 +1929,7 @@ int parse_config(const char* filename,set<point,indirect_more>&points,string& ou
                         while (ep = readdir (dp)) {
                             stat((common::path+ep->d_name).c_str(), &st);
                             if (S_ISDIR(st.st_mode) == 0) {
-                                cout << "Deleting file \"" << ep->d_name << "\"" << endl;
+                                if (!common::silent) cout << "Deleting file \"" << ep->d_name << "\"" << endl;
                                 remove((common::path+ep->d_name).c_str());
                             }
                         }
@@ -1942,24 +1942,24 @@ int parse_config(const char* filename,set<point,indirect_more>&points,string& ou
                 }
 
                 if (cdatabase!="" && cdatabase!=pid_folder) {
-                    cout<<"Storage path: "<<cdatabase<<endl;
+                    if (!common::silent) cout<<"Storage path: "<<cdatabase<<endl;
                     if ( access(cdatabase.c_str(), 0 ) == 0 ) {
                         struct stat status;
 
                         stat( cdatabase.c_str(), &status );
                         if ( status.st_mode & S_IFDIR ) {
-                            cout << "Storage directory located"<< endl;
+                            if (!common::silent) cout << "Storage directory located"<< endl;
                         } else {
-                            cout << "The specified storage path is a file, exiting." << endl;
+                            if (!common::silent) cout << "The specified storage path is a file, exiting." << endl;
                             throw 1;
                         }
                     } else {
-                        cout<<"Creating storage directory"<<endl;
+                        if (!common::silent) cout<<"Creating storage directory"<<endl;
                         if (mkpath(cdatabase,0777)!=0) {
                             cerr<<"Error creating directory"<<endl;
                             throw 1;
                         }
-                        cout<<"Created"<<endl;
+                        if (!common::silent) cout<<"Created"<<endl;
                     }
 
                     dp = opendir (common::cpath.c_str());
@@ -1967,7 +1967,7 @@ int parse_config(const char* filename,set<point,indirect_more>&points,string& ou
                         while (ep = readdir (dp)) {
                             stat((common::cpath+ep->d_name).c_str(), &st);
                             if (S_ISDIR(st.st_mode) == 0) {
-                                cout << "Copying file \"" << ep->d_name << "\"" << endl;
+                                if (!common::silent) cout << "Copying file \"" << ep->d_name << "\"" << endl;
                                 //remove((common::cpath+ep->d_name).c_str());
                                 ifstream  src((common::cpath+ep->d_name).c_str(), ios::binary);
                                 ofstream  dst((common::path+ep->d_name).c_str(),   ios::binary);
@@ -2035,7 +2035,7 @@ int parse_config(const char* filename,set<point,indirect_more>&points,string& ou
                 if (common::hint_path.data()[0]!='/') {
                     common::hint_path = folder + common::hint_path;
                 }
-                if (!sector) cout<<"Using hint files "<<common::hint_path<<endl;
+                if (!sector) if (!common::silent) cout<<"Using hint files "<<common::hint_path<<endl;
             }
             if (str.substr(0,6)=="#rules") {
                 if ((sector!=0) || (!common::remote_worker)) {

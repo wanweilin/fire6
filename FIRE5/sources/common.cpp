@@ -17,6 +17,7 @@ t_index** common::orderings_fast;
 
 int common::pos_pref = 1;
 
+bool common::silent = false;
 
 bool common::ftool = false;
 
@@ -163,6 +164,7 @@ vector<unsigned int> level(const vector<t_index>& v){
 
 // output routines for vectors and double vectors
 void print_vector(const vector<unsigned int>& v) {
+    if (common::silent) return;
     vector<unsigned int>::const_iterator it = v.begin();
     cout<<"{" <<(int)(*it);
     for (it++;it != v.end();it++) cout << "," << (int)(*it);
@@ -171,6 +173,7 @@ void print_vector(const vector<unsigned int>& v) {
 }
 
 void print_vector(const vector<t_index>& v) {
+    if (common::silent) return;
     vector<t_index>::const_iterator it = v.begin();
     cout<<"{" <<(int)(*it);
     for (it++;it != v.end();it++) cout << "," << (int)(*it);
@@ -179,6 +182,7 @@ void print_vector(const vector<t_index>& v) {
 }
 
 void print_2vector(const vector<vector<t_index> >& v) {
+    if (common::silent) return;
     vector<vector<t_index> >::const_iterator it = v.begin();
     cout<<"{";print_vector(*it);
     for (it++;it != v.end();it++) {cout << ","<<endl; print_vector(*it);};

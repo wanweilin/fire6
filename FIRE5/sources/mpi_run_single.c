@@ -269,7 +269,7 @@ int main(int argc, char * argv[]){
                 sprintf(sys_command, "%s %d-%d %s %s", EXEC_PATH, args[1], args[2], ARG_PATH, "-mpi");
             else
                 sprintf(sys_command, "%s %d-%d-%d %s %s", EXEC_PATH, args[1], args[0], args[2], ARG_PATH, "-mpi");
-			printf("\nStarted a task! %d-th process\n\n", RANK);
+			printf("STARTED A TASK! %d-TH PROCESS\n", RANK);
 			result[3] = system(sys_command);
 			MPI_Send(result, 4, MPI_INT, MASTER, RESULT, MPI_COMM_WORLD);
 			MPI_Recv(&command, 1, MPI_INT, MASTER, COMMAND, MPI_COMM_WORLD, MPI_STATUS_IGNORE);
