@@ -1016,7 +1016,7 @@ bool add_rules(const char* c, unsigned short sector) {
             if (str==string("Null\n")) str=string("");
         }
     } // while
-    if (sector == 0) cout<<"Loaded "<<rule_counter<<" rules."<<endl;
+    if ((sector == 0) && !common::silent) cout<<"Loaded "<<rule_counter<<" rules."<<endl;
     fclose(file);
 
     return true;
