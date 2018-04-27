@@ -81,15 +81,17 @@ int main(int argc, char *argv[]) {
     if ((argc>1)) {
         #ifdef PRIME
             if (((string)argv[1])!="-c") {
-                const char* pos = argv[1];
-                if ((*pos == 's') || (*pos == 'l')) ++pos;
+                const char* argvpos = argv[1];
+                if ((*argvpos == 's') || (*argvpos == 'l')) ++argvpos;
+
+                const char* pos = argvpos;
                 while ((*pos!='\0') && (*pos!=' ')) {  // searching for a separator
                     //cout<<*pos<<endl;
                     if (*pos=='-') break;
                     ++pos;
                 }
                 if (*pos=='-') {
-                    sscanf(argv[1],"%hu",&common::d_value);
+                    sscanf(argvpos,"%hu",&common::d_value);
                     common::change_tables_name_d = true;
                     ++pos; // position to start reading prime number or second variable value
                     const char* pos2 = pos;
@@ -105,7 +107,7 @@ int main(int argc, char *argv[]) {
                         ++pos; // let's start reading prime number after the last -
                     }
                 }
-                else pos = argv[1]; // moving to start to read prime number
+                else pos = argvpos; // moving to start to read prime number
                 sscanf(pos,"%hu",&common::prime_number);
                 printf("Using prime number %d\n",common::prime_number);
                 common::prime = primes[common::prime_number];
