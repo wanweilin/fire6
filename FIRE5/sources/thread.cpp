@@ -120,10 +120,9 @@ int main(int argc, char *argv[])
         s2i(argv[6],fd);
         common::child_stream_to_child = fdopen(fd,"r");
         if (argc >= 8) {
-            common::mpi_series = !(strcmp(argv[7], "-mpi"));
+            common::mpi_series = (!(strcmp(argv[7], "-mpi"))) || (!(strcmp(argv[7], "-mpi_silent")));
+            common::silent = (!(strcmp(argv[7], "-mpi_silent")));
         }
-
-        common::silent = common::mpi_series;
 
         // thread uses port only called with sector 0, but it does not happen with mpi
 

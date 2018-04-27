@@ -2340,7 +2340,8 @@ void run_child(int* pipe_from_child,int* pipe_to_child,int test_sector,int threa
 
     int rc;
     if (common::mpi_series) {
-        char par7[10] = "-mpi";
+        char par7[16] = "-mpi";
+        if (common::silent) strcpy(par7,"-mpi_silent");
         char *par8 = (char*) 0;
         nargv[7] = par7;
         nargv[8] = par8;

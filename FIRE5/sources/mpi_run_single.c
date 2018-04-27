@@ -265,10 +265,12 @@ int main(int argc, char * argv[]){
             result[0] = args[0]; // x value
 			result[1] = args[1]; // d value
             result[2] = args[2]; // p_index
+            char silent;
+            if (NET_SIZE == 2) silent = 'l'; else silent = 's';
             if (argc <=5)
-                sprintf(sys_command, "%s %d-%d %s %s", EXEC_PATH, args[1], args[2], ARG_PATH, "-mpi");
+                sprintf(sys_command, "%s %c%d-%d %s %s", EXEC_PATH, silent, args[1], args[2], ARG_PATH, "-mpi");
             else
-                sprintf(sys_command, "%s %d-%d-%d %s %s", EXEC_PATH, args[1], args[0], args[2], ARG_PATH, "-mpi");
+                sprintf(sys_command, "%s %c%d-%d-%d %s %s", EXEC_PATH, silent, args[1], args[0], args[2], ARG_PATH, "-mpi");
 			printf("STARTED A TASK! %d-TH PROCESS\n", RANK);
 			result[3] = system(sys_command);
 			MPI_Send(result, 4, MPI_INT, MASTER, RESULT, MPI_COMM_WORLD);

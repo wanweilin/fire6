@@ -82,6 +82,7 @@ int main(int argc, char *argv[]) {
         #ifdef PRIME
             if (((string)argv[1])!="-c") {
                 const char* pos = argv[1];
+                if ((*pos == 's') || (*pos == 'l')) ++pos;
                 while ((*pos!='\0') && (*pos!=' ')) {  // searching for a separator
                     //cout<<*pos<<endl;
                     if (*pos=='-') break;
@@ -118,7 +119,7 @@ int main(int argc, char *argv[]) {
         common::mpi_series = !(strcmp(argv[3], "-mpi"));
     }
 
-    common::silent = common::mpi_series;
+    if (common::mpi_series && (argv[1][0]!='l')) common::silent = true;
 
     if (common::mpi_series) {
         //cout << "Running MPI, can't use ports!" << endl;
