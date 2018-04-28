@@ -407,7 +407,7 @@ void read_from_stream(char** buf, int* buf_size, FILE* stream_from_child);
 void file_not_needed(string path);
 void copy_database(unsigned short number,bool from_storage);
 int128_t  mul_inv(int128_t  a, int128_t  b);
-string mod(string s, uint64_t b); //bring to the mod range
+unsigned long long mod(string& s); //bring to the mod range by common::prime
 string ReplaceAll(string str, const string& from, const string& to);
 string ReplaceAllVariables(string str);
 

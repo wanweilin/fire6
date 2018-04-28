@@ -248,20 +248,8 @@ COEFF generate_free_coeff_from_string(string cc,unsigned short ssector) {
             cc = calc(cc.c_str(),0);
         }
         else calc_wrapper(cc,0);
-        long long num,denum;
-        sscanf(cc.c_str(),"%lld",&num);
-        const char* pos = cc.c_str();
-        while ((*pos!='\0') && (*pos!='/')) ++pos;
-        if (num<0) num+=common::prime;
-        if (*pos == '/') {
-            ++pos;
-            sscanf(pos,"%lld",&denum);
-            denum = mul_inv(denum,common::prime);
-            num *= denum;
-            num %= common::prime;
-        }
 
-        c.n = num;
+        c.n = mod(cc);
 
     #else
         c.s = cc;
@@ -883,20 +871,7 @@ bool add_rules(const char* c, unsigned short sector) {
                 else calc_wrapper(current_coeff,0);
                 COEFF current_COEFF;
                 #ifdef PRIME
-                    long long num,denum;
-                    sscanf(current_coeff.c_str(),"%lld",&num);
-                    const char* pos = current_coeff.c_str();
-                    while ((*pos!='\0') && (*pos!='/')) ++pos;
-                    if (num<0) num+=common::prime;
-                    if (*pos == '/') {
-                        ++pos;
-                        sscanf(pos,"%lld",&denum);
-                        denum = mul_inv(denum,common::prime);
-                        num *= denum;
-                        num %= common::prime;
-                    }
-                    num%=common::prime;
-                    current_COEFF.n = num;
+                    current_COEFF.n = mod(current_coeff);
                 #else
                     current_COEFF.s = current_coeff;
                 #endif
@@ -1290,7 +1265,9 @@ bool add_problem(const unsigned short i,const char* cc,unsigned short sector) {
 
 
     vector<pair<string,vector<vector<t_index> > > >  ibps;
-    for (unsigned int ii=0;ii<is.size();++ii) ibps.push_back(pair<string,vector<vector<t_index> > >(is[ii],im[ii]));
+    for (unsigned int ii=0;ii<is.size();++ii) {        
+        ibps.push_back(pair<string,vector<vector<t_index> > >(is[ii],im[ii]));
+    }
     common::ibps.insert(pair<unsigned short,vector<pair<string,vector<vector<t_index> > > > >(i,ibps));
 
     vector<t_index> uuuu;
@@ -2324,10 +2301,7 @@ vector<COEFF> split_coeff(const string& s) {
                 coeff = ReplaceAll(coeff," ","");
                 if (*coeff.begin() == '+') coeff = "0"+coeff;
                 calc_wrapper(coeff,0);
-                long long num;
-                sscanf(coeff.data(),"%lld",&num);
-                if (num<0) num+=common::prime;
-                c.n = num;
+                c.n = mod(coeff);
             }
         #else
             c.s = coeff;

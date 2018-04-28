@@ -1210,7 +1210,10 @@ void Laporta(unsigned short thread_number,unsigned short ssector_number) {
                         string &ss=local_coeffs_itr->second;
                         calc_wrapper(ss,0);   // we are not using thread number here
                         #ifdef PRIME
-                            ss = mod(ss,common::prime);
+                            unsigned long long n = mod(ss);
+                            char res[32];
+                            sprintf(res,"%lld",n);
+                            ss = (string) res;
                         #endif
                         //cout<<ss<<endl;
                         if (ss!="0") {
@@ -2043,8 +2046,11 @@ void clear_sector(unsigned short sn,set<point,indirect_more>* ivpl) {
                 if (ksiz<24) return NOP;
 
                 point test= *((point *) kbuf);
+
                 if ((ivpl->find(test)==ivpl->end()) &&
-                    (!common::only_masters || (((unsigned char *)vbuf)[2]!=255)) ) {
+                               (!common::only_masters || (((unsigned char *)vbuf)[2]!=255)) ) {
+                //if ((ivpl->find(test)==ivpl->end()) && (((unsigned char *)vbuf)[2]<254)) {
+                    // should not clean masters and absolutely needed anyway
                     return REMOVE;
                 } else return NOP;
             }

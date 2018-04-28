@@ -593,23 +593,28 @@ int128_t mul_inv(int128_t a, int128_t b)
 	return x1;
 }
 
-string mod(string s, uint64_t b) {
-    long long num; // should be signed, but think of overflow?!
-    sscanf(s.c_str(),"%lld",&num);
-    num = num % (long long)common::prime;
-    if (num<0) num += common::prime;
+unsigned long long mod(string& s) {
+    uint128_t num, denum;
+    int128_t temp128;
+    long long int temp;
+    sscanf(s.c_str(),"%lld",&temp); // there should be no overflow here, just reading
+    temp128 = temp;
+    while (temp128<0) temp128 += ((int128_t) common::prime); // no cycle for really big primes
+    temp128 = temp128 % ((int128_t) common::prime);
+    num = temp128;
+
     int pos = s.find('/');
     if (pos!=string::npos) {
-        long long denum;
-        sscanf(s.c_str()+pos+1,"%lld",&denum);
-        denum %= common::prime; // might crash here!!!
-        denum = mul_inv(denum,common::prime);
+        sscanf(s.c_str()+pos+1,"%lld",&temp);
+        temp128 = temp;
+        while (temp128<0) temp128 += ((int128_t) common::prime); // no cycle for really big primes
+        temp128 = temp128 % ((int128_t) common::prime);
+        denum = temp128;
+        denum = mul_inv(denum,common::prime);        
         num *= denum;
         num %= common::prime;
     }
-    char res[32];
-    sprintf(res,"%lld",num);
-    return (string) res;
+    return num;
 }
 
 string ReplaceAll(string str, const string& from, const string& to) {
