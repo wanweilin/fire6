@@ -1634,8 +1634,18 @@ int parse_config(const char* filename,set<point,indirect_more>&points,string& ou
                             sprintf(buf,"%hu",common::d_value);
                             common::variable_replacements.emplace(left,(string)buf);
                             if (sector==0) cout<<"Value for d used in config file ignored, using "<<buf<<" instead"<<endl;
-                        } else
-                        common::variable_replacements.emplace(left,right);
+                        } else if ((strcmp(left.data(),"d")) && common::change_tables_name_x && (*begin=='/')) {
+                            // a special case when #variables contaings something like var->/??
+                            // and a number is passed from command line
+                            // then these parts get contatenated
+                            char buf[16];
+                            sprintf(buf,"%hu%s",common::x_value,begin);
+                            common::variable_replacements.emplace(left,(string)buf);
+                            if (sector==0) cout<<"Value for "<<left<<" joined to "<<buf<<endl;
+                        } else {// untouched replacement
+                            if (sector==0) cout<<"Using config replacement "<<left<<" to "<<right<<endl;
+                            common::variable_replacements.emplace(left,right);
+                        }
                         left = "";
                     } else { // just adding a variable
                         if ((!strcmp(begin,"d")) && common::change_tables_name_d) {
