@@ -51,7 +51,16 @@ if [ $enable_zlib = 1 ]; then echo "Enabling zlib compressor";
     ptext=${ptext/"-lz "/""};    ptext=${ptext/"-lz "/""};
 fi
 if [ $enable_lzo = 1 ]; then echo "Enabling lzo compressor"; else text=${text/"--enable-lzo"/""};  ptext=${ptext/"-DWITH_LZO "/""}; stext=${stext/"-DWITH_LZO "/""}; fi
-if [ $enable_debug = 1 ]; then echo "Enabling debug symbols"; else stext=${stext/"-g "/""}; ptext=${ptext/"-g "/""}; fi
+if [ $enable_debug = 1 ]; then echo "Enabling debug symbols"; else 
+    stext=${stext/"-g "/""};
+    ptext=${ptext/"-g "/""};
+    stext=${stext/"-rdynamic "/""};
+    ptext=${ptext/"-rdynamic "/""};
+    stext=${stext/"-rdynamic "/""};
+    ptext=${ptext/"-rdynamic "/""};
+    stext=${stext/"-DWITH_DEBUG "/""};
+    ptext=${ptext/"-DWITH_DEBUG "/""};
+fi
 if [ $enable_snappy = 1 ]; then echo "Enabling snappy compressor"; else 
     stext=${stext/"-DWITH_SNAPPY "/""};
     stext=${stext//"-lsnappy "/""};

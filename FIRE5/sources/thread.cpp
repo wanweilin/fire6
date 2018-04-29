@@ -13,9 +13,32 @@ string common::config_file;
 
 extern unsigned long long primes[128];
 
+#ifdef WITH_DEBUG
+#include <execinfo.h>
+#include <signal.h>
+
+void handler(int sig) {
+  void *array[10];
+  size_t size;
+
+  // get void*'s for all entries on the stack
+  size = backtrace(array, 10);
+
+  // print out all the frames to stderr
+  fprintf(stderr, "Error: signal %d:\n", sig);
+  backtrace_symbols_fd(array, size, STDERR_FILENO);
+  exit(2);
+}
+#endif
+
 //main
 int main(int argc, char *argv[])
 {
+
+#ifdef WITH_DEBUG
+    signal(SIGSEGV, handler);  //install handler to print errors
+#endif
+
 
     common::remote_worker = true;
     int sector;

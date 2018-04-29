@@ -985,7 +985,8 @@ void Laporta(unsigned short thread_number,unsigned short ssector_number) {
     if (!common::silent) cout<<"STARTING THREAD "<<thread_number<<" for {"<<common::global_pn<<",";
     print_vector(common::ssectors[ssector_number]);
     if (!common::silent) cout<<"} "<<ssector_number<<endl;
-
+    //const char *s = NULL;
+    //printf( "%c\n", s[0] );
 
     //  thread number is now purely for printing information
     common::c_time = 0; // track fermat
@@ -2444,12 +2445,13 @@ void watch_child(int* pipe_from_child,int* pipe_to_child,int test_sector,int thr
 
     pid_t return_value = waitpid(pid, &status, 0);
 
-    if (!WIFEXITED(status)) {
-        cerr<<"Child "<<test_sector<<" exited abnormally"<<endl<<status<<endl;
-        cout<<WIFSIGNALED(status)<<endl;
-        cout<<WTERMSIG(status)<<endl;
-        cout<<WIFEXITED(status)<<endl;
-        cout<<WIFSTOPPED(status)<<endl;
+    if ((!WIFEXITED(status)) || (WEXITSTATUS(status))) {
+        cerr<<"Child "<<test_sector<<" exited abnormally"<<endl<<"Status: "<<status<<endl;
+        cout<<"Signaled is "<<WIFSIGNALED(status)<<endl;
+        cout<<"Signal is "<<WTERMSIG(status)<<endl;
+        cout<<"Exited is "<<WIFEXITED(status)<<endl;
+        cout<<"Stopped is "<<WIFSTOPPED(status)<<endl;
+        cout<<"Exit status is "<<WEXITSTATUS(status)<<endl;
         throw 1;
     }
 
