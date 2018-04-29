@@ -18,17 +18,38 @@ extern unsigned long long primes[128];
 #include <signal.h>
 
 void handler(int sig) {
-  void *array[10];
-  size_t size;
+    void *array[32];
+    char **messages = (char **)NULL;
+    size_t size;
 
-  // get void*'s for all entries on the stack
-  size = backtrace(array, 10);
+    // get void*'s for all entries on the stack
+    size = backtrace(array, 32);
 
-  // print out all the frames to stderr
-  fprintf(stderr, "Error: signal %d:\n", sig);
-  backtrace_symbols_fd(array, size, STDERR_FILENO);
-  exit(2);
+    // print out all the frames to stderr
+    fprintf(stderr, "Error: signal %d:\n", sig);
+
+    //backtrace_symbols_fd(array, size, STDERR_FILENO); // this prints directly to stderr
+
+    messages = backtrace_symbols(array, size);
+    /* skip first stack frame (points here) */
+    printf("[bt] Execution path:\n");
+    for (int i=1; i<size; ++i)
+    {
+        printf("[bt] #%d %s\n", i, messages[i]);
+        //cout<<*((int*)array[i])<<endl;
+
+        char syscom[256];
+        char c = ' ';
+        #ifdef PRIME
+            c = 'p';
+        #endif
+        sprintf(syscom,"addr2line %p -f -p -i -e %sFLAME5%c", array[i],common::FIRE_folder.c_str(),c);
+        if (system(syscom)) printf("Install addr2line for more details next time");
+    }
+    exit(2);
 }
+
+
 #endif
 
 //main
@@ -157,21 +178,9 @@ int main(int argc, char *argv[])
         if (parse_config((in+".config").c_str(),points,output,sector,true)) return -1;
     }
 
-
-
-
-
-
-
-
-
     if (sector>0) // forward or just the one pass in case of reverse mode!
     {
-        //if (common::reverse)
-        //Laporta_reverse(thread_number,sector);
-        //else
         Laporta(thread_number,sector);
-
     }
     else if (sector<0) // backward
     perform_substitution(thread_number,-sector);
