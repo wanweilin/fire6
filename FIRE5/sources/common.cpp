@@ -599,18 +599,18 @@ unsigned long long mod(string& s) {
     long long int temp;
     sscanf(s.c_str(),"%lld",&temp); // there should be no overflow here, just reading
     temp128 = temp;
-    while (temp128<0) temp128 += ((int128_t) common::prime); // no cycle for really big primes
     temp128 = temp128 % ((int128_t) common::prime);
+    if (temp128<0) temp128 += ((int128_t) common::prime);
     num = temp128;
 
     int pos = s.find('/');
     if (pos!=string::npos) {
         sscanf(s.c_str()+pos+1,"%lld",&temp);
         temp128 = temp;
-        while (temp128<0) temp128 += ((int128_t) common::prime); // no cycle for really big primes
         temp128 = temp128 % ((int128_t) common::prime);
+        if (temp128<0) temp128 += ((int128_t) common::prime); 
         denum = temp128;
-        denum = mul_inv(denum,common::prime);        
+        denum = mul_inv(denum,common::prime);
         num *= denum;
         num %= common::prime;
     }
