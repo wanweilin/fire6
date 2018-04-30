@@ -28,8 +28,10 @@ void handler(int sig) {
     // print out all the frames to stderr
     fprintf(stderr, "Error: signal %d:\n", sig);
 
-    //backtrace_symbols_fd(array, size, STDERR_FILENO); // this prints directly to stderr
+    cerr<<"Quick backtrace summary"<<endl;
+    backtrace_symbols_fd(array, size, STDERR_FILENO);
 
+    cout<<"Detailed backtrace summary"<<endl;
     messages = backtrace_symbols(array, size);
     /* skip first stack frame (points here) */
     printf("[bt] Execution path:\n");
