@@ -1265,7 +1265,7 @@ bool add_problem(const unsigned short i,const char* cc,unsigned short sector) {
 
 
     vector<pair<string,vector<vector<t_index> > > >  ibps;
-    for (unsigned int ii=0;ii<is.size();++ii) {        
+    for (unsigned int ii=0;ii<is.size();++ii) {
         ibps.push_back(pair<string,vector<vector<t_index> > >(is[ii],im[ii]));
     }
     common::ibps.insert(pair<unsigned short,vector<pair<string,vector<vector<t_index> > > > >(i,ibps));
@@ -1706,6 +1706,7 @@ int parse_config(const char* filename,set<point,indirect_more>&points,string& ou
         } else
         if (str.substr(0,6)=="#clean") {
             if (sector==0) {
+                sem_list(0);
                 if (!common::silent) cout<<"Trying to clean all FIRE semaphores"<<endl;
                 char path[1035];
                 sprintf(path,"/bin/rm -rf /dev/shm/sem.%s:FIRE_*",common::username);
