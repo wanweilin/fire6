@@ -608,7 +608,7 @@ unsigned long long mod(string& s) {
         sscanf(s.c_str()+pos+1,"%lld",&temp);
         temp128 = temp;
         temp128 = temp128 % ((int128_t) common::prime);
-        if (temp128<0) temp128 += ((int128_t) common::prime); 
+        if (temp128<0) temp128 += ((int128_t) common::prime);
         denum = temp128;
         denum = mul_inv(denum,common::prime);
         num *= denum;
@@ -631,4 +631,15 @@ string ReplaceAllVariables(string str) {
         str = ReplaceAll(str,sitr->first,"("+sitr->second+")");
     }
     return str;
+}
+
+void getUserName(char * buf)
+{
+  uid_t uid = geteuid();
+  struct passwd *pw = getpwuid(uid);
+  if (pw)
+  {
+    strcpy(buf, pw->pw_name);
+  }
+  else strcpy (buf,"NONAME");
 }

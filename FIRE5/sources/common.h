@@ -36,6 +36,7 @@
 #include <lz4.h>
 #include <lz4hc.h>
 #include <kcutil.h>
+#include <pwd.h>
 
 #define t_index char
 #define MAX_IND 22
@@ -410,5 +411,7 @@ int128_t  mul_inv(int128_t  a, int128_t  b);
 unsigned long long mod(string& s); //bring to the mod range by common::prime
 string ReplaceAll(string str, const string& from, const string& to);
 string ReplaceAllVariables(string str);
+
+void getUserName(char* buf);
 
 #endif // COMMON_H_INCLUDED

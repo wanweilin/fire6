@@ -61,8 +61,7 @@ int main(int argc, char *argv[]) {
         srun = srun.substr(0,srun.length()-5);
     #endif
 
-    getlogin_r(common::username, 128);
-
+    getUserName(common::username);
 
     if (srun[0]=='/') {  // running with full path
         common::FIRE_folder=srun;
