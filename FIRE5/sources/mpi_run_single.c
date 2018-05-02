@@ -56,8 +56,7 @@ int main(int argc, char * argv[]){
 
     strncpy(EXEC_PATH, argv[0],128);
     EXEC_PATH[strlen(EXEC_PATH)-4]='p';
-    EXEC_PATH[strlen(EXEC_PATH)-3]='\0';
-    printf("%s\n",EXEC_PATH);
+    EXEC_PATH[strlen(EXEC_PATH)-3]='\0';    
 
     strncpy(ARG_PATH, argv[1], STR_SIZE);
 	if (RANK == 0){
