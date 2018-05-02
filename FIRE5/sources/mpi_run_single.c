@@ -7,7 +7,7 @@
 #define COMMAND 0
 #define DATA 1
 #define RESULT 2
-#define STR_SIZE 80
+#define STR_SIZE 256
 #define MAX_P_INDEX 127
 
 enum command_type {FINISH, EVAL};
@@ -21,7 +21,7 @@ enum table_state {
 
 
 
-char EXEC_PATH[32] = "bin/FIRE5p";
+char EXEC_PATH[128];
 char ARG_PATH[STR_SIZE] = "examples/box";
 
 void get_arg(int * tables_state, int* tables_off, int* tables_off_min, int tables_am) {
@@ -53,6 +53,12 @@ int main(int argc, char * argv[]){
         MPI_Finalize();
         return 0;
     }
+
+    strncpy(EXEC_PATH, argv[0],128);
+    EXEC_PATH[strlen(EXEC_PATH)-4]='p';
+    EXEC_PATH[strlen(EXEC_PATH)-3]='\0';
+    printf("%s\n",EXEC_PATH);
+
     strncpy(ARG_PATH, argv[1], STR_SIZE);
 	if (RANK == 0){
 		if (NET_SIZE < 2){
@@ -178,6 +184,7 @@ int main(int argc, char * argv[]){
                 }
             }
         }
+
 		int args[3];
         //'' = {d_start};
 		enum command_type command = EVAL;
@@ -195,6 +202,7 @@ int main(int argc, char * argv[]){
 			MPI_Irecv(answers[i], 4, MPI_INT, i, RESULT, MPI_COMM_WORLD, &reqs[i]);
             tables_state[tables_off] = PROCESSING;
 		}
+
         int new_NET_SIZE = i;
         if (i < NET_SIZE) {
             printf("Too many workers - shutting them down...\n");
@@ -206,7 +214,9 @@ int main(int argc, char * argv[]){
         NET_SIZE = new_NET_SIZE;
 		reqs[0] = MPI_REQUEST_NULL;
 		int res_i;
+
 		MPI_Waitany(NET_SIZE, reqs, &res_i, status);
+
 		while (res_i != MPI_UNDEFINED){
             //printf("%d\n",((answers[res_i][0] - x_start) * D_RANGE + (answers[res_i][1] - d_start)) * P_INDEX + (answers[res_i][2] -1));
             if (!answers[res_i][3]) {
@@ -272,6 +282,7 @@ int main(int argc, char * argv[]){
             else
                 sprintf(sys_command, "%s %c%d-%d-%d %s %s", EXEC_PATH, silent, args[1], args[0], args[2], ARG_PATH, "-mpi");
 			printf("STARTED A TASK! %d-TH PROCESS\n", RANK);
+
 			result[3] = system(sys_command);
 			MPI_Send(result, 4, MPI_INT, MASTER, RESULT, MPI_COMM_WORLD);
 			MPI_Recv(&command, 1, MPI_INT, MASTER, COMMAND, MPI_COMM_WORLD, MPI_STATUS_IGNORE);
