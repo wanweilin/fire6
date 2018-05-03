@@ -2209,7 +2209,7 @@ void perform_substitution(unsigned short thread_number,unsigned short ssector_nu
 
 
 
-    pass_back(0,needed,ritr,false,ssector_number);
+    pass_back(0,needed,ritr,ssector_number);
 
     // clearing here
     gettimeofday(&stop_timeP,NULL);
@@ -3771,7 +3771,7 @@ void apply_table(vector<pair<point,COEFF> >& terms,bool forward_mode,bool fixed_
 /* this is a backward reduction stage, either for a single integral, or after the whole reduction
 * only substitutions are made but they have to be done from lowest integrals upwards
 */
-void pass_back(int thread_number,const set<point,indirect_more>& cur_set,set<point,indirect_more>::const_reverse_iterator ritr, bool forward_mode,unsigned short fixed_database_sector) {
+void pass_back(int thread_number,const set<point,indirect_more>& cur_set,set<point,indirect_more>::const_reverse_iterator ritr, unsigned short fixed_database_sector) {
 
     for (set<point,indirect_more>::reverse_iterator itr=ritr;itr!=cur_set.rend();++itr) {
         point p=*itr;
@@ -3781,7 +3781,7 @@ void pass_back(int thread_number,const set<point,indirect_more>& cur_set,set<poi
         p_get(p,terms,fixed_database_sector);
 
         if (!terms.empty()) {
-            apply_table(terms,forward_mode,true,fixed_database_sector,0,0);  // backward reduction with 0 as sector and 0 as thread_number
+            apply_table(terms,false,true,fixed_database_sector,0,0);  // backward reduction with 0 as sector and 0 as thread_number
         }
     }
 

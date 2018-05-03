@@ -38,7 +38,7 @@ void apply_table(vector<pair<point,COEFF> >& terms,bool forward_mode,bool fixed_
 
 set<point,indirect_more>::reverse_iterator expressed_by(set<point,indirect_more> &, const set<point> & no, unsigned short sector_number,bool* has_high);
 bool express_and_pass_back(map<point,vector<pair<point,COEFF> >,indirect_more,ALLOCATOR1 >& to_test, unsigned short sector,unsigned int thread_number);
-void pass_back(int thread_number,const set<point,indirect_more> &,set<point,indirect_more>::const_reverse_iterator ritr,bool forward_mode,unsigned short fixed_database_sector = 0);
+void pass_back(int thread_number,const set<point,indirect_more> &,set<point,indirect_more>::const_reverse_iterator ritr,unsigned short fixed_database_sector = 0);
 
 #ifdef PRIME
     void split(list<pair<point,COEFF>,ALLOCATOR2 >&,unsigned short sector_number);
