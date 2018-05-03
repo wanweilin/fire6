@@ -316,6 +316,9 @@ private:
     // use all ibps
     static bool all_ibps;
 
+
+    static bool ksub;
+
     // integration by part relations (without substituting indices)
     static map<unsigned short,vector<pair<string,vector<vector<t_index> > > > > ibps;
 

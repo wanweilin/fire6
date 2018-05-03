@@ -1732,6 +1732,10 @@ int parse_config(const char* filename,set<point,indirect_more>&points,string& ou
             common::small=true;
             if (sector==0) if (!common::silent) cout<<"Using small point size in database"<<endl;
         } else
+        if (str.substr(0,5)=="#ksub") {
+            common::ksub=true;
+            if (sector==0) if (!common::silent) cout<<"Using KIRA-inspired backward substitution technique"<<endl;
+        } else
         if (str.substr(0,7)=="#allIBP") {
             common::all_ibps=true;
             if (sector==0) if (!common::silent) cout<<"Using all IBPs"<<endl;
@@ -1859,7 +1863,7 @@ int parse_config(const char* filename,set<point,indirect_more>&points,string& ou
             if (database[database.size()-1]=='/') database=database.substr(0,database.size()-1);
             if (cdatabase[cdatabase.size()-1]=='/') cdatabase=cdatabase.substr(0,cdatabase.size()-1);
             if (common::mpi_series) {
-                database += pid_folder;                
+                database += pid_folder;
                 cdatabase += pid_folder;
             }
             common::path=database+"/";

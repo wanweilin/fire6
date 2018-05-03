@@ -34,7 +34,7 @@ string mem_symbol(int power_level);
 
 bool add_problem(const unsigned short,const char*);
 
-void apply_table(vector<pair<point,COEFF> >& terms,bool forward_mode,bool fixed_last,unsigned short fixed_database_sector,unsigned short sector_level,unsigned int thread_number) ;
+void apply_table(vector<pair<point,COEFF> >& terms,bool forward_mode,bool fixed_last,unsigned short fixed_database_sector,unsigned short sector_level,unsigned int thread_number,bool kira_norm) ;
 
 set<point,indirect_more>::reverse_iterator expressed_by(set<point,indirect_more> &, const set<point> & no, unsigned short sector_number,bool* has_high);
 bool express_and_pass_back(map<point,vector<pair<point,COEFF> >,indirect_more,ALLOCATOR1 >& to_test, unsigned short sector,unsigned int thread_number);
@@ -49,9 +49,9 @@ void pass_back(int thread_number,const set<point,indirect_more> &,set<point,indi
 vector<t_index>  apply_find_highest (const vector<vector<t_index> >& m,SECTOR sector);
 
 #ifdef PRIME
-    void add_to(list<pair<point,COEFF>,FSBAllocator2<pair<point,COEFF> > >& terms1,const vector<pair<point,COEFF> >& terms2,const COEFF& coeff,bool skip_last=false);
+    void add_to(list<pair<point,COEFF>,FSBAllocator2<pair<point,COEFF> > >& terms1,const vector<pair<point,COEFF> >& terms2,const COEFF& coeff,bool skip_last,bool kira_norm);
 #else
-    void add_to(vector<pair<point,COEFF> >& terms1,const vector<pair<point,COEFF> >& terms2,vector<pair<point,COEFF> >& rterms,const COEFF& coeff,bool skip_last=false);
+    void add_to(vector<pair<point,COEFF> >& terms1,const vector<pair<point,COEFF> >& terms2,vector<pair<point,COEFF> >& rterms,const COEFF& coeff,bool skip_last,bool kira_norm);
 #endif
 
 void apply(const vector<vector<COEFF> >& cc,const vector<point_fast>& m,point_fast,const SECTOR ssector,const unsigned int n,equation** equation);

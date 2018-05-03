@@ -21,6 +21,8 @@ bool common::silent = false;
 
 bool common::ftool = false;
 
+bool common::ksub = false;
+
 bool common::hint;
 string common::hint_path;
 

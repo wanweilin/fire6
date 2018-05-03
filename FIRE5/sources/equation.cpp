@@ -606,12 +606,12 @@ struct cmpStringByLength {
 // can work as a slower replacement to normalize but
 // should become really efficient if coeffitients come as sequences of '|' separated coeffs
 void normalize_k(vector<pair<point,COEFF> >& terms,unsigned short thread_number) {
-    map<point,set<string,cmpStringByLength> > mterms;
+    map<point,multiset<string,cmpStringByLength> > mterms;
     vector<pair<point,COEFF> > mon;
     mon.reserve(terms.size());
 
     for (auto itr = terms.begin(); itr!=terms.end(); ++itr) {
-        set<string,cmpStringByLength> coeffs;
+        multiset<string,cmpStringByLength> coeffs;
         string& s = itr->second.s;
         size_t pos = 0;
         size_t prev_pos = 0;
@@ -628,25 +628,31 @@ void normalize_k(vector<pair<point,COEFF> >& terms,unsigned short thread_number)
     // mterms is filled with split coeffs, now we can start normalizing;
 
     if (common::send_to_parent) {
-        char lbuf[10];
-        sprintf(lbuf,"%d\n",(int)terms.size());
-        fputs(lbuf,common::child_stream_from_child);
-        fflush(common::child_stream_from_child);
-        char buf[49];
-        buf[48]='\0';
-        int submitted=0;
 
         while(!mterms.empty()) {
             // we start a big cycle and will be returning here
             // elements are removed from mterms when split coeff is too short
+
+            char lbuf[10];
+            sprintf(lbuf,"%d\n",(int)mterms.size());
+            fputs(lbuf,common::child_stream_from_child);
+            fflush(common::child_stream_from_child);
+            char buf[49];
+            buf[48]='\0';
+            int submitted=0;
+            // we've informed the master that we will send mterms.size elements
+            // so we need to send them, and empties from mterms are strange
+
 
             auto itr = mterms.begin();
             while (itr != mterms.end()) {
 
                 // here we need to check if this terms has only one element
                 if (itr->second.empty()) {
-                    mterms.erase(itr++); // no terms at all, remove and shift iterator
-                    continue;
+                    // this should not happen, that coeff is empty
+                    throw 1;
+                    //mterms.erase(itr++); // no terms at all, remove and shift iterator
+                    //continue;
                 }
                 auto mitr = itr->second.begin();
                 string s1 = *mitr;
@@ -678,6 +684,7 @@ void normalize_k(vector<pair<point,COEFF> >& terms,unsigned short thread_number)
                 fputs("\n",common::child_stream_from_child);
                 fflush(common::child_stream_from_child);
                 submitted++;
+
                 if (itr->second.empty()) {
                     // we took out the remaining two, goes to fermat and result
                     mterms.erase(itr++);

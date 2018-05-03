@@ -1983,7 +1983,7 @@ void* reduce_in_level(void* par) {
                 }
 
 
-                apply_table(terms,true,false,ssector_number,sector_level,thread_number);
+                apply_table(terms,true,false,ssector_number,sector_level,thread_number,false);
 
 
                 delete eqs[k];
@@ -3448,7 +3448,7 @@ bool express_and_pass_back(map<point,vector<pair<point,COEFF> >,indirect_more,AL
         vector<pair<point,COEFF> >& terms = itr->second;
 
         if (!terms.empty()) {
-            apply_table(terms,true,true,sector,0,thread_number);
+            apply_table(terms,true,true,sector,0,thread_number,false);
         }
     }
 
@@ -3560,7 +3560,7 @@ void add_to(list<pair<point,COEFF>,ALLOCATOR2 >& terms1,const vector<pair<point,
 
 #else
 // adds an equation to another one
-void add(const vector<pair<point,COEFF> >& terms1,const vector<pair<point,COEFF> >& terms2,vector<pair<point,COEFF> >& rterms,const COEFF& coeff,bool skip_last) {
+void add(const vector<pair<point,COEFF> >& terms1,const vector<pair<point,COEFF> >& terms2,vector<pair<point,COEFF> >& rterms,const COEFF& coeff,bool skip_last,bool kira_norm) {
     //cout<<coeff.s<<endl;
 
 //    vector<pair<point,COEFF> > rterms;
@@ -3593,7 +3593,10 @@ void add(const vector<pair<point,COEFF> >& terms1,const vector<pair<point,COEFF>
         } else { // both equations. have to multiply and add
             string s;
             s += itr1->second.s;
-            s += "+";
+            if (kira_norm)
+                s += "|"; // separator instead of addition
+            else
+                s += "+";
             s += coeff.s;
             s += "*(";
             s += itr2->second.s;
@@ -3616,7 +3619,7 @@ void add(const vector<pair<point,COEFF> >& terms1,const vector<pair<point,COEFF>
 #endif
 
 // this is a substitution of lower table values into a given table expression
-void apply_table(vector<pair<point,COEFF> >& terms,bool forward_mode,bool fixed_last,unsigned short fixed_database_sector,unsigned short sector_level,unsigned int thread_number) {
+void apply_table(vector<pair<point,COEFF> >& terms,bool forward_mode,bool fixed_last,unsigned short fixed_database_sector,unsigned short sector_level,unsigned int thread_number,bool kira_norm) {
 
 
     bool changed=false;
@@ -3707,10 +3710,10 @@ void apply_table(vector<pair<point,COEFF> >& terms,bool forward_mode,bool fixed_
                     COEFF c;
                     c.s = "-("+itr->second.s+")/("+terms2.back().second.s+")";
                     if (first) {
-                        add(rterms1,terms2,rterms2,c,true);
+                        add(rterms1,terms2,rterms2,c,true,kira_norm);
                         first = false;
                     } else {
-                        add(rterms2,terms2,rterms1,c,true);
+                        add(rterms2,terms2,rterms1,c,true,kira_norm);
                         first = true;
                     }
                 }
@@ -3747,7 +3750,10 @@ void apply_table(vector<pair<point,COEFF> >& terms,bool forward_mode,bool fixed_
             return;
         }
 
-        normalize(rterms,thread_number);
+        if (kira_norm)
+            normalize_k(rterms,thread_number);
+        else
+            normalize(rterms,thread_number);
 
         if (rterms.empty()) return;
 
@@ -3781,7 +3787,7 @@ void pass_back(int thread_number,const set<point,indirect_more>& cur_set,set<poi
         p_get(p,terms,fixed_database_sector);
 
         if (!terms.empty()) {
-            apply_table(terms,false,true,fixed_database_sector,0,0);  // backward reduction with 0 as sector and 0 as thread_number
+            apply_table(terms,false,true,fixed_database_sector,0,0,common::ksub);  // backward reduction with 0 as sector and 0 as thread_number
         }
     }
 
