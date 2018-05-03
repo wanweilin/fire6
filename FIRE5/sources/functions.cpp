@@ -3405,7 +3405,7 @@ void Evaluate() {
 
 bool express_and_pass_back(map<point,vector<pair<point,COEFF> >,indirect_more,ALLOCATOR1 >& to_test, unsigned short sector, unsigned int thread_number) {
 
-    bool forward_mode = true;
+
     bool has_high = false;
 
     map<point,vector<pair<point,COEFF> >,indirect_more,ALLOCATOR1 >::reverse_iterator ritr = to_test.rbegin();
@@ -3414,7 +3414,7 @@ bool express_and_pass_back(map<point,vector<pair<point,COEFF> >,indirect_more,AL
 
         const point &p=itr->first;
 
-        if ((p.s_number()!=sector) || (p.virt() && forward_mode)) {
+        if ((p.s_number()!=sector) || (p.virt())) {
             ritr = map<point,vector<pair<point,COEFF> >,indirect_more,ALLOCATOR1 >::reverse_iterator(itr);
             break;
         }
@@ -3426,7 +3426,7 @@ bool express_and_pass_back(map<point,vector<pair<point,COEFF> >,indirect_more,AL
             vector<pair<point,COEFF> >::const_reverse_iterator mitr=itr->second.rbegin(); // the highest, that will be skipped
             for (++mitr;mitr!=itr->second.rend();++mitr) {
                 // last is equal to p. not to check it all the time
-                if ((mitr->first.s_number()==sector) && ((!mitr->first.virt()) || (!forward_mode))) {
+                if ((mitr->first.s_number()==sector) && (!mitr->first.virt())) {
                     vector<pair<point,COEFF> > v;
                     insert_itr = to_test.insert(insert_itr,make_pair(mitr->first,v)); // we keep moving to lower entries, they will come later
                 } else break; // as soon as we see something out of the sector, there is no need to search more
@@ -3448,7 +3448,7 @@ bool express_and_pass_back(map<point,vector<pair<point,COEFF> >,indirect_more,AL
         vector<pair<point,COEFF> >& terms = itr->second;
 
         if (!terms.empty()) {
-            apply_table(terms,forward_mode,true,sector,0,thread_number);
+            apply_table(terms,true,true,sector,0,thread_number);
         }
     }
 
