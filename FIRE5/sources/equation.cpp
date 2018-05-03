@@ -595,6 +595,130 @@ point point_reference(const vector<t_index>& v) {
 */
 
 #ifndef PRIME
+
+struct cmpStringByLength {
+    bool operator()(const std::string& a, const std::string& b) const {
+        return a.length() < b.length();
+    }
+};
+
+// the kira-inspired way to normalize equations
+// can work as a slower replacement to normalize but
+// should become really efficient if coeffitients come as sequences of '|' separated coeffs
+void normalize_k(vector<pair<point,COEFF> >& terms,unsigned short thread_number) {
+    map<point,set<string,cmpStringByLength> > mterms;
+    vector<pair<point,COEFF> > mon;
+    mon.reserve(terms.size());
+
+    for (auto itr = terms.begin(); itr!=terms.end(); ++itr) {
+        set<string,cmpStringByLength> coeffs;
+        string& s = itr->second.s;
+        size_t pos = 0;
+        size_t prev_pos = 0;
+        size_t len = s.length();
+        while (true) {
+            while ((pos!=len) && (s[pos]!='|')) ++pos;
+            coeffs.insert(s.substr(prev_pos,pos-prev_pos));
+            if (pos==len) break;
+            ++pos;
+            prev_pos = pos;
+        }
+        mterms.insert(make_pair(itr->first,coeffs));
+    }
+    // mterms is filled with split coeffs, now we can start normalizing;
+
+    if (common::send_to_parent) {
+        char lbuf[10];
+        sprintf(lbuf,"%d\n",(int)terms.size());
+        fputs(lbuf,common::child_stream_from_child);
+        fflush(common::child_stream_from_child);
+        char buf[49];
+        buf[48]='\0';
+        int submitted=0;
+
+        while(!mterms.empty()) {
+            // we start a big cycle and will be returning here
+            // elements are removed from mterms when split coeff is too short
+
+            auto itr = mterms.begin();
+            while (itr != mterms.end()) {
+
+                // here we need to check if this terms has only one element
+                if (itr->second.empty()) {
+                    mterms.erase(itr++); // no terms at all, remove and shift iterator
+                    continue;
+                }
+                auto mitr = itr->second.begin();
+                string s1 = *mitr;
+                itr->second.erase(mitr++);
+                if (itr->second.empty()) {
+                    //only one element, send to fermat, remove and shift iterator
+                    itr->first.safe_string(buf);
+                    fputs(buf,common::child_stream_from_child);
+                    // we put the coefficient
+                    fputs(s1.c_str(),common::child_stream_from_child);
+                    fputs("\n",common::child_stream_from_child);
+                    fflush(common::child_stream_from_child);
+                    submitted++;
+                    mterms.erase(itr++);
+                    continue;
+                }
+                string s2 = *mitr;
+                itr->second.erase(mitr++);
+                // ok there, we have two strings to be added to each other
+
+                // we put the point
+                itr->first.safe_string(buf);
+                fputs(buf,common::child_stream_from_child);
+                // we put the coefficient added
+                fputs(s1.c_str(),common::child_stream_from_child);
+                fputs("+(",common::child_stream_from_child);
+                fputs(s2.c_str(),common::child_stream_from_child);
+                fputs(")",common::child_stream_from_child);
+                fputs("\n",common::child_stream_from_child);
+                fflush(common::child_stream_from_child);
+                submitted++;
+                if (itr->second.empty()) {
+                    // we took out the remaining two, goes to fermat and result
+                    mterms.erase(itr++);
+                } else
+                ++itr;
+            }
+            // everything has been sent to fermat. now we have to read back and use results
+
+            while (submitted!=0) {
+
+                int buf_size = 3;
+                char* bbuf = (char*)malloc(buf_size);
+
+                read_from_stream(&bbuf, &buf_size, common::child_stream_to_child);
+
+                bbuf[strlen(bbuf)-1]='\0';
+                string ss = (bbuf+48);
+                if (ss!="0") {
+                    // now the tricky part. we have to find the proper element in mterms
+                    auto itr = mterms.find(point(bbuf));
+                    if (itr == mterms.end()) {
+                        // took out the remaining already
+                        COEFF c;
+                        c.s = ss;
+                        mon.push_back(pair<point,COEFF>(point(bbuf),c));
+                    }
+                    else itr->second.insert(ss);
+                }
+                submitted--;
+                free(bbuf);
+            }
+        } // while (!mterms.empty())
+
+    } // if send to parent... we do not have other variant yet
+
+    sort(mon.begin(),mon.end(),pair_point_COEFF_smaller);
+    terms = mon;
+}
+
+
+
 void normalize(vector<pair<point,COEFF> >& terms,unsigned short thread_number) {
     vector<pair<point,COEFF> > mon;
     mon.reserve(terms.size());
