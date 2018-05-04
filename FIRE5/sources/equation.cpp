@@ -730,10 +730,8 @@ void normalize_k(vector<pair<point,COEFF> >& terms,unsigned short thread_number)
 
                 // here we need to check if this terms has only one element
                 if (itr->second.empty()) {
-                    // this should not happen, that coeff is empty
-                    throw 1;
-                    //mterms.erase(itr++); // no terms at all, remove and shift iterator
-                    //continue;
+                    mterms.erase(itr++); // no terms at all, remove and shift iterator
+                    continue;
                 }
 
                 auto mitr = itr->second.begin();
@@ -756,9 +754,28 @@ void normalize_k(vector<pair<point,COEFF> >& terms,unsigned short thread_number)
                 if (itr->second.empty()) {
                     // we took out the remaining two, goes to fermat and result
                     mterms.erase(itr++);
-                } else
-                ++itr;
-
+                } else {
+                    // it has more than 2 terms. Let's push them all pairwise, but we are not removing it from mterms
+                    while (mitr!=itr->second.end()) {
+                        s1 = *mitr;
+                        ++mitr;
+                        if (mitr==itr->second.end()) {
+                            // the last one sent alone
+                            break;
+                            //to_submit.push_back(pair<int,pair<point,string> >(thread_number,pair<point,string>(itr->first,s1)));
+                        } else {
+                            --mitr;
+                            itr->second.erase(mitr++);
+                            s2 = *mitr;
+                            itr->second.erase(mitr++);
+                            // sending the pair
+                            to_submit.push_back(pair<int,pair<point,string> >(thread_number,pair<point,string>(itr->first,s1+"+("+s2+")")));
+                        }
+                        submitted++;
+                    }
+                    //itr->second.clear();
+                    ++itr;
+                }
             } //while itr!=mterms.end()
 
             // submitting
