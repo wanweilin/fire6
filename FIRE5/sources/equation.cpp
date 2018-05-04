@@ -718,7 +718,87 @@ void normalize_k(vector<pair<point,COEFF> >& terms,unsigned short thread_number)
             }
         } // while (!mterms.empty())
 
-    } // if send to parent... we do not have other variant yet
+    }    // if send to parent...
+    else {
+        while(!mterms.empty()) {
+            list<pair<int,pair<point,string> > > to_submit;
+
+            int submitted=0;
+
+            auto itr = mterms.begin();
+            while (itr != mterms.end()) {
+
+                // here we need to check if this terms has only one element
+                if (itr->second.empty()) {
+                    // this should not happen, that coeff is empty
+                    throw 1;
+                    //mterms.erase(itr++); // no terms at all, remove and shift iterator
+                    //continue;
+                }
+
+                auto mitr = itr->second.begin();
+                string s1 = *mitr;
+                itr->second.erase(mitr++);
+                if (itr->second.empty()) {
+                    //only one element, prepare to fermat, remove and shift iterator
+                    to_submit.push_back(pair<int,pair<point,string> >(thread_number,pair<point,string>(itr->first,s1)));
+                    submitted++;
+                    mterms.erase(itr++);
+                    continue;
+                }
+
+                string s2 = *mitr;
+                itr->second.erase(mitr++);
+                // ok there, we have two strings to be added to each other
+                to_submit.push_back(pair<int,pair<point,string> >(thread_number,pair<point,string>(itr->first,s1+"+("+s2+")")));
+                submitted++;
+
+                if (itr->second.empty()) {
+                    // we took out the remaining two, goes to fermat and result
+                    mterms.erase(itr++);
+                } else
+                ++itr;
+
+            } //while itr!=mterms.end()
+
+            // submitting
+            pthread_mutex_lock(equation::f_submit_mutex+(thread_number%common::f_queues));
+            for (list<pair<int,pair<point,string> > >::iterator itr=to_submit.begin();itr!=to_submit.end();++itr) equation::f_jobs[(thread_number%common::f_queues)].push_back(*itr);
+            pthread_mutex_unlock(equation::f_submit_mutex+(thread_number%common::f_queues));
+
+            for (int i=0;i!=submitted;++i) sem_post(equation::f_submit_sem[(thread_number%common::f_queues)]);
+
+            to_submit.clear();
+
+            // reading out
+            while (submitted!=0) {
+                timeval start_timeA,stop_timeA;
+                gettimeofday(&start_timeA,NULL);
+                sem_wait(equation::f_receive_sem[thread_number]);
+                pthread_mutex_lock(equation::f_receive_mutex+thread_number);
+                pair<point,string> res=*(equation::f_result[thread_number].begin());
+                equation::f_result[thread_number].pop_front();
+                pthread_mutex_unlock(equation::f_receive_mutex+thread_number);
+                gettimeofday(&stop_timeA,NULL);
+                __sync_fetch_and_add_8(&common::thread_time,-1000000*(stop_timeA.tv_sec-start_timeA.tv_sec)-(stop_timeA.tv_usec-start_timeA.tv_usec));
+
+                if (res.second!="0") {
+                    // now the tricky part. we have to find the proper element in mterms
+                    auto itr = mterms.find(res.first);
+                    if (itr == mterms.end()) {
+                        // took out the remaining already
+                        COEFF c;
+                        c.s = res.second;
+                        mon.push_back(pair<point,COEFF>(res.first,c));
+                    }
+                    else itr->second.insert(res.second);
+                }
+                submitted--;
+            }
+
+
+        } // while (!mterms.empty())
+    }
 
     sort(mon.begin(),mon.end(),pair_point_COEFF_smaller);
     terms = mon;
