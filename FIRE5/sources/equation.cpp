@@ -600,33 +600,36 @@ struct cmpStringByLength {
     bool operator()(const std::string& a, const std::string& b) const {
         return a.length() < b.length();
     }
-};
+} mycomp;
 
 // the kira-inspired way to normalize equations
 // can work as a slower replacement to normalize but
 // should become really efficient if coeffitients come as sequences of '|' separated coeffs
 void normalize_k(vector<pair<point,COEFF> >& terms,unsigned short thread_number) {
-    map<point,multiset<string,cmpStringByLength> > mterms;
+    map<point,vector<string> > mterms;
     vector<pair<point,COEFF> > mon;
     mon.reserve(terms.size());
 
     for (auto itr = terms.begin(); itr!=terms.end(); ++itr) {
-        multiset<string,cmpStringByLength> coeffs;
+        vector<string> coeffs;
+        coeffs.reserve(1024);
         string& s = itr->second.s;
         size_t pos = 0;
         size_t prev_pos = 0;
         size_t len = s.length();
         while (true) {
             while ((pos!=len) && (s[pos]!='|')) ++pos;
-            coeffs.insert(s.substr(prev_pos,pos-prev_pos));
+            coeffs.push_back(s.substr(prev_pos,pos-prev_pos));
             if (pos==len) break;
             ++pos;
             prev_pos = pos;
         }
+        //sort(coeffs.begin(),coeffs.end(),mycomp);
         mterms.insert(make_pair(itr->first,coeffs));
     }
     // mterms is filled with split coeffs, now we can start normalizing;
 
+#ifdef NNNNNNN
     if (common::send_to_parent) {
 
         while(!mterms.empty()) {
@@ -642,7 +645,6 @@ void normalize_k(vector<pair<point,COEFF> >& terms,unsigned short thread_number)
             int submitted=0;
             // we've informed the master that we will send mterms.size elements
             // so we need to send them, and empties from mterms are strange
-
 
             auto itr = mterms.begin();
             while (itr != mterms.end()) {
@@ -720,10 +722,16 @@ void normalize_k(vector<pair<point,COEFF> >& terms,unsigned short thread_number)
 
     }    // if send to parent...
     else {
+#endif
         while(!mterms.empty()) {
             list<pair<int,pair<point,string> > > to_submit;
 
             int submitted=0;
+
+            for (auto itr = mterms.begin();itr!=mterms.end();++itr) {
+                //cout<<itr->second.size()<<endl;
+                sort(itr->second.begin(),itr->second.end(),mycomp);
+            }
 
             auto itr = mterms.begin();
             while (itr != mterms.end()) {
@@ -736,8 +744,9 @@ void normalize_k(vector<pair<point,COEFF> >& terms,unsigned short thread_number)
 
                 auto mitr = itr->second.begin();
                 string s1 = *mitr;
-                itr->second.erase(mitr++);
-                if (itr->second.empty()) {
+                //itr->second.erase(mitr++);
+                ++mitr;
+                if (mitr==itr->second.end()) {
                     //only one element, prepare to fermat, remove and shift iterator
                     to_submit.push_back(pair<int,pair<point,string> >(thread_number,pair<point,string>(itr->first,s1)));
                     submitted++;
@@ -746,12 +755,13 @@ void normalize_k(vector<pair<point,COEFF> >& terms,unsigned short thread_number)
                 }
 
                 string s2 = *mitr;
-                itr->second.erase(mitr++);
+                //itr->second.erase(mitr++);
+                ++mitr;
                 // ok there, we have two strings to be added to each other
                 to_submit.push_back(pair<int,pair<point,string> >(thread_number,pair<point,string>(itr->first,s1+"+("+s2+")")));
                 submitted++;
 
-                if (itr->second.empty()) {
+                if (mitr==itr->second.end()) {
                     // we took out the remaining two, goes to fermat and result
                     mterms.erase(itr++);
                 } else {
@@ -761,19 +771,20 @@ void normalize_k(vector<pair<point,COEFF> >& terms,unsigned short thread_number)
                         ++mitr;
                         if (mitr==itr->second.end()) {
                             // the last one sent alone
-                            break;
-                            //to_submit.push_back(pair<int,pair<point,string> >(thread_number,pair<point,string>(itr->first,s1)));
+                            //break;
+                            to_submit.push_back(pair<int,pair<point,string> >(thread_number,pair<point,string>(itr->first,s1)));
                         } else {
-                            --mitr;
-                            itr->second.erase(mitr++);
+                            //--mitr;
+                            //itr->second.erase(mitr++);
                             s2 = *mitr;
-                            itr->second.erase(mitr++);
+                            ++mitr;
+                            //itr->second.erase(mitr++);
                             // sending the pair
                             to_submit.push_back(pair<int,pair<point,string> >(thread_number,pair<point,string>(itr->first,s1+"+("+s2+")")));
                         }
                         submitted++;
                     }
-                    //itr->second.clear();
+                    itr->second.clear();
                     ++itr;
                 }
             } //while itr!=mterms.end()
@@ -808,14 +819,14 @@ void normalize_k(vector<pair<point,COEFF> >& terms,unsigned short thread_number)
                         c.s = res.second;
                         mon.push_back(pair<point,COEFF>(res.first,c));
                     }
-                    else itr->second.insert(res.second);
+                    else itr->second.push_back(res.second);
                 }
                 submitted--;
             }
 
 
         } // while (!mterms.empty())
-    }
+    //}//return it back later when redone with send to parent
 
     sort(mon.begin(),mon.end(),pair_point_COEFF_smaller);
     terms = mon;
