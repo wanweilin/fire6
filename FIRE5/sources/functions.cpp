@@ -111,6 +111,7 @@ char digit2char(unsigned int i) {
     if (i==7) return '7'; else
     if (i==8) return '8'; else
     if (i==9) return '9';
+    cout<<"error in digit2char"<<endl;
     throw 1;
     return '\0';
 }
@@ -127,6 +128,7 @@ unsigned int char2digit(unsigned int i) {
     if (i=='7') return 7; else
     if (i=='8') return 8; else
     if (i=='9') return 9;
+    cout<<"error in char2digit"<<endl;
     throw 1;
     return 57;
 }
@@ -2494,10 +2496,12 @@ void* worker_thread(void * par) {
         int pipe_to_child[2];
         if (pipe(pipe_from_child)<0) {
             perror("pipe");
+            cout<<"pipe"<<endl;
             throw 1;
         }
         if (pipe(pipe_to_child)<0) {
             perror("pipe");
+            cout<<"pipe"<<endl;
             throw 1;
         }
 

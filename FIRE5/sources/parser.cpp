@@ -44,7 +44,7 @@ inline static  void  invers(double m[M][M],int N)
         if(gaus_minved>vved)
         gaus_minved=vved;
         gaus_deter*=(long int)m[jved][kved];
-        if (abs(gaus_deter)!=1) {cout<<abs(gaus_deter)<<endl;throw 1;}
+        if (abs(gaus_deter)!=1) {cout<<"error in invers: "<<abs(gaus_deter)<<endl;throw 1;}
         if(vved<1e-99)
         {  for(j=N;j--;)
             {  if(~rn[j]) for(k=N;k--;)
@@ -163,7 +163,7 @@ int s2v(const char* digit, vector<t_index>& result) {
     result.clear();
     int move=0;
     while(*(digit+move)==' ') {move++;}
-    if (*(digit+move)!='{') throw 1;
+    if (*(digit+move)!='{') {cout<<"error in s2v";throw 1;}
     move++;
     while(*(digit+move)==' ') {move++;}
     while(*digit!='}') {
@@ -174,7 +174,7 @@ int s2v(const char* digit, vector<t_index>& result) {
 
         while(*(digit+move)==' ') {move++;}
         if (*(digit+move)=='}') {move++;break;}
-        if (*(digit+move)!=',') {cerr<<"!"<<(string)(digit)<<"!"<<endl;cerr<<endl;throw 1;}
+        if (*(digit+move)!=',') {cerr<<"!error in s2v"<<(string)(digit)<<"!"<<endl;cerr<<endl;throw 1;}
         {move++;}
         while(*(digit+move)==' ') {move++;}
     }
@@ -187,7 +187,7 @@ int s2vv(const char* digit, vector<vector<t_index> >& result) {
 
     int move=0;
     while(*(digit+move)==' ') {move++;}
-    if (*(digit+move)!='{') throw 1;
+    if (*(digit+move)!='{') {cout<<"error in s2vv";throw 1;}
     move++;
     if (*(digit+move)=='}') return 2;
     while(*digit!='}') {
@@ -201,7 +201,7 @@ int s2vv(const char* digit, vector<vector<t_index> >& result) {
 
         while(*(digit+move)==' ') {move++;}
         if (*(digit+move)=='}') {move++;break;}
-        if (*(digit+move)!=',') {cerr<<*(digit+move)<<endl;throw 1;}
+        if (*(digit+move)!=',') {cerr<<"error in s2vv"<<*(digit+move)<<endl;throw 1;}
         {move++;}
         while(*(digit+move)==' ') {move++;}
     }
@@ -214,7 +214,7 @@ int s2vvv(const char* digit, vector<vector<vector<t_index> > >& result) {
     result.clear();
     int move=0;
     while(*(digit+move)==' ') {move++;}
-    if (*digit!='{') throw 1;
+    if (*digit!='{') {cout<<"error in s2vvv";throw 1;}
     move++;
     while(*digit!='}') {
         vector<vector<t_index> > small;
@@ -224,7 +224,7 @@ int s2vvv(const char* digit, vector<vector<vector<t_index> > >& result) {
 
         while(*(digit+move)==' ') {move++;}
         if (*(digit+move)=='}') {move++;break;}
-        if (*(digit+move)!=',') {cerr<<*(digit+move)<<endl;throw 1;}
+        if (*(digit+move)!=',') {cerr<<"error in s2vvv"<<*(digit+move)<<endl;throw 1;}
         {move++;}
         while(*(digit+move)==' ') {move++;}
     }
@@ -2139,7 +2139,7 @@ int parse_config(const char* filename,set<point,indirect_more>&points,string& ou
                     int move=0;
                     while(all[move]!='}') {
                         while(all[move]==' ') move++;
-                        if(all[move]!='{') {cout<<all[move]<<endl;throw 1;}
+                        if(all[move]!='{') {cout<<"error in pref:"<<all[move]<<endl;throw 1;}
                         move++;
                         while(all[move]==' ') move++;
                         int i;
@@ -2147,7 +2147,7 @@ int parse_config(const char* filename,set<point,indirect_more>&points,string& ou
                         if (common::symmetries.find(i)==common::symmetries.end()) {cerr<<"Unknown problem number "<<i<<endl;return -1;}
                         //cout<<i<<endl;
                         while(all[move]==' ') move++;
-                        if(all[move]!=',') throw 1;
+                        if(all[move]!=',') {cout<<"error in pref:";throw 1;}
                         move++;
                         while(all[move]==' ') move++;
                         vector<t_index> v;
@@ -2159,11 +2159,11 @@ int parse_config(const char* filename,set<point,indirect_more>&points,string& ou
 
 
                         while(all[move]==' ') move++;
-                        if(all[move]!='}') throw 1;
+                        if(all[move]!='}') {cout<<"error in pref:";throw 1;}
                         move++;
                         while(all[move]==' ') move++;
                         if(all[move]=='}') break;
-                        if(all[move]!=',') throw 1;
+                        if(all[move]!=',') {cout<<"error in pref:";throw 1;}
                         move++;
                     }
                 }
@@ -2224,7 +2224,7 @@ int parse_config(const char* filename,set<point,indirect_more>&points,string& ou
                     int move=0;
                     while(all[move]!='}') {
                         while(all[move]==' ') move++;
-                        if(all[move]!='{') {cout<<all[move]<<endl;throw 1;}
+                        if(all[move]!='{') {cout<<"error in integrals: "<<all[move]<<endl;throw 1;}
                         move++;
                         while(all[move]==' ') move++;
                         int i;
@@ -2232,7 +2232,7 @@ int parse_config(const char* filename,set<point,indirect_more>&points,string& ou
                         if (common::symmetries.find(i)==common::symmetries.end()) {cerr<<"Unknown problem number "<<i<<endl;return -1;}
 
                         while(all[move]==' ') move++;
-                        if(all[move]!=',') throw 1;
+                        if(all[move]!=',') {cout<<"error in integrals: ";throw 1;}
                         move++;
                         while(all[move]==' ') move++;
                         vector<t_index> v;
@@ -2249,11 +2249,11 @@ int parse_config(const char* filename,set<point,indirect_more>&points,string& ou
                         equation::initial.insert(pair<vector<t_index>,point>(v,p)); //mapping from requested vectors to our points
 
                         while(all[move]==' ') move++;
-                        if(all[move]!='}') throw 1;
+                        if(all[move]!='}') {cout<<"error in integrals: ";throw 1;}
                         move++;
                         while(all[move]==' ') move++;
                         if(all[move]=='}') break;
-                        if(all[move]!=',') throw 1;
+                        if(all[move]!=',') {cout<<"error in integrals: ";throw 1;}
                         move++;
                     }
                 }

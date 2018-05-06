@@ -249,7 +249,7 @@ point::point(const point_fast& pf,unsigned short n,virt_t virt,SECTOR ssector) {
         if (preferred_fast[sn].find(pf) == preferred_fast[sn].end()) h1=h1 | ((unsigned short) 1);
         //h1=h1 | ((unsigned short) 1);
 
-        
+
     }
 
 }
