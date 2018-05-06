@@ -5,7 +5,6 @@
 
 #include "parser.h"
 
-
 #define _NaN() (double&)*"Implementation dependent";
 
 // folder other paths can use as relative
@@ -1416,7 +1415,7 @@ int mkpath(std::string s,mode_t mode)
             return mdret;
         }
     }
-    return mdret;
+    return 0;
 }
 
 
@@ -1895,8 +1894,9 @@ int parse_config(const char* filename,set<point,indirect_more>&points,string& ou
                     }
                 } else {
                     if (!common::silent) cout<<"Creating temporary directory"<<endl;
-                    if (mkpath(database,0777)!=0) {
-                        cerr<<"Error creating directory"<<endl;
+                    int res = mkpath(database,0777);
+                    if (res!=0) {
+                        cerr<<"Error creating directory "<<database<<" with code "<<res<<endl;
                         throw 1;
                     }
                     if (!common::silent) cout<<"Created"<<endl;
