@@ -355,7 +355,8 @@ void clear_database(int number) {
     }
 }
 
-bool database_exists(int number) {
+bool database_exists(int number) {    
+
     string name = common::path+int2string(number);
     if (common::memory_db) {
         name+=".tmp";

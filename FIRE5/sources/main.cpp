@@ -250,6 +250,7 @@ int main(int argc, char *argv[]) {
 
         for (map<unsigned short,set<point> >::iterator nitr=needed.begin();nitr!=needed.end();++nitr) {
 
+            if (common::wrap_databases) database_to_file_or_back(nitr->first,false);
             open_database(common::points+(nitr->first),common::msiz,(nitr->first));
 
             for (set<point>::iterator itr=nitr->second.begin();itr!=nitr->second.end();++itr) {
@@ -271,6 +272,7 @@ int main(int argc, char *argv[]) {
 
             }
             close_database(common::points+(nitr->first),(nitr->first));
+            if (common::wrap_databases) database_to_file_or_back(nitr->first,true);
         }
 
     } else { // now the only masters way
@@ -279,6 +281,7 @@ int main(int argc, char *argv[]) {
 
         for (unsigned short test_sector = 2; test_sector <= common::max_sector; ++ test_sector) {
             if (!database_exists(test_sector)) continue;
+            if (common::wrap_databases) database_to_file_or_back(test_sector,false);
             open_database(common::points+test_sector,common::msiz,test_sector);
 
 
@@ -311,6 +314,7 @@ int main(int argc, char *argv[]) {
             }
 
             close_database(common::points+test_sector,test_sector);
+            if (common::wrap_databases) database_to_file_or_back(test_sector,true);
         }
     }
 

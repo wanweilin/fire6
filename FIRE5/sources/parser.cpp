@@ -914,9 +914,11 @@ bool add_rules(const char* c, unsigned short sector) {
                     vector <pair<point,COEFF> > t;
                     t.push_back(make_pair(p3,one));
                     t.push_back(make_pair(p2,minus_one));
+                    if (common::wrap_databases) database_to_file_or_back(p2.s_number(),false);
                     open_database(common::points+p2.s_number(),common::msiz,p2.s_number(),false);
                     p_set(p2,t,255);  // the rule right-hand sides are masters
                     close_database(common::points+p2.s_number(),p2.s_number());
+                    if (common::wrap_databases) database_to_file_or_back(p2.s_number(),true);
 
                     mon.push_back(make_pair(p3,current_COEFF));
                 }
@@ -978,9 +980,11 @@ bool add_rules(const char* c, unsigned short sector) {
 
                 terms.push_back(make_pair(p,minus_one));
 
+                if (common::wrap_databases) database_to_file_or_back(p.s_number(),false);
                 open_database(common::points+p.s_number(),common::msiz,p.s_number(),false);
                 p_set(p,terms,254);  // the left rule side is not really needed... but should not hurt
                 close_database(common::points+p.s_number(),p.s_number());
+                if (common::wrap_databases) database_to_file_or_back(p.s_number(),true);
             }
 
 

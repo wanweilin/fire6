@@ -2457,6 +2457,8 @@ void watch_child(int* pipe_from_child,int* pipe_to_child,int test_sector,int thr
         throw 1;
     }
 
+    if (common::wrap_databases) database_to_file_or_back(abs(test_sector),true);
+
     fclose(stream_from_child);
     fclose(stream_to_child);
 }
@@ -2488,6 +2490,8 @@ void* worker_thread(void * par) {
         if ((common::cpath!="" && common::cpath != pid_folder) && (common::remote_worker)) {   // we need the file here locally
             copy_database(abs(test_sector),true);
         }
+
+        if (common::wrap_databases) database_to_file_or_back(abs(test_sector),false);
 
         timeval start_timeA,stop_timeA;
         gettimeofday(&start_timeA,NULL);
@@ -2954,7 +2958,7 @@ void Evaluate() {
         pthread_create(&socket_listen, NULL, socket_listen_thread, (void*) NULL);
     }
 
-    
+
 
 
 
@@ -3058,7 +3062,7 @@ void Evaluate() {
 
                 // first we need the needed list from each higher level database and add it to the map
 
-
+                if (common::wrap_databases) database_to_file_or_back(test_sector,false);
                 open_database(common::points+test_sector,common::msiz,test_sector);
 
                 // we want to read out the original entry;
@@ -3087,7 +3091,7 @@ void Evaluate() {
 
 
                 close_database(common::points+test_sector,test_sector);
-
+                if (common::wrap_databases) database_to_file_or_back(test_sector,true);
 
             }
 
@@ -3121,6 +3125,7 @@ void Evaluate() {
 
                 // now we go through all sectors and fill the lower-level databases with required input
 
+                if (common::wrap_databases) database_to_file_or_back(itr->first,false);
                 open_database(common::points+(itr->first),common::msiz,(itr->first));
 
                 vector<pair<point,COEFF> > t;
@@ -3129,6 +3134,7 @@ void Evaluate() {
                     p_set(*itr2,t,2*last_level+inlsectors+1);
                 }
                 close_database(common::points+(itr->first),(itr->first));
+                if (common::wrap_databases) database_to_file_or_back(itr->first,true);
 
                 if (common::cpath!="") copy_database(itr->first,false);
 
@@ -3222,6 +3228,7 @@ void Evaluate() {
 
                     unsigned short test_sector=*sector_set_this_level_itr;
 
+                    if (common::wrap_databases) database_to_file_or_back(test_sector,false);
                     open_database(common::points+test_sector,common::msiz,test_sector);
 
                     __sync_fetch_and_add(&total_substituted,kcdbcount(common::points[test_sector]));
@@ -3247,6 +3254,7 @@ void Evaluate() {
 
                     // we are moving entries from lower database to higher
                     for (map<unsigned short,set<point> > ::iterator itr=needed_lower.begin();itr!=needed_lower.end();++itr) {
+                        if (common::wrap_databases) database_to_file_or_back(itr->first,false);
                         open_database(common::points+itr->first,common::msiz,itr->first);
 
                         total_size += realsize(common::points[test_sector]);
@@ -3265,10 +3273,13 @@ void Evaluate() {
                             kcfree(res);
                         }
                         close_database(common::points+itr->first,itr->first);
+                        if (common::wrap_databases) database_to_file_or_back(itr->first,true);
 
                     }
 
                     close_database(common::points+test_sector,test_sector);
+                    if (common::wrap_databases) database_to_file_or_back(test_sector,true);
+
                     if (common::cpath!="") {
                         if (common::cpath_on_substitutions) copy_database(test_sector,false);
                     }
