@@ -193,6 +193,8 @@ int main(int argc, char *argv[]) {
     }
 
     for (map<unsigned short,set<point> >::iterator itr=needed.begin();itr!=needed.end();++itr) {
+
+        if (common::wrap_databases) database_to_file_or_back(itr->first,false);
         open_database(common::points+(itr->first),common::msiz,(itr->first));
 
         vector<pair<point,COEFF> > t;
@@ -200,6 +202,7 @@ int main(int argc, char *argv[]) {
             p_set(*itr2,t,254);
         }
         close_database(common::points+(itr->first),(itr->first));
+        if (common::wrap_databases) database_to_file_or_back(itr->first,true);
     }
 
 
@@ -448,6 +451,10 @@ int main(int argc, char *argv[]) {
     out<<"    }"<<endl<<"}"<<endl;
     out.close();
 
+
+    if (common::wrap_databases) {
+        database_to_file_or_back(0,true); // finish the wrapper thread
+    }
 
 
     free(common::sector_numbers_fast);

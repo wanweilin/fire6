@@ -1691,6 +1691,9 @@ int parse_config(const char* filename,set<point,indirect_more>&points,string& ou
             str=str.substr(pos);
             s2i(str.data(),common::print_step);
         } else
+        if (str.substr(0,5)=="#wrap") {
+            common::wrap_databases = true;
+        } else
         #ifdef PRIME
             if (str.substr(0,6)=="#prime") {
                 if (common::prime) {
@@ -1754,6 +1757,12 @@ int parse_config(const char* filename,set<point,indirect_more>&points,string& ou
             if(fermat=="") {cerr<<"No proper #fermat setting, exiting"<<endl;return 1;}
             //if(variables=="") {cerr<<"No proper #variables setting, exiting"<<endl;return 1;}
             if (database=="") {cerr<<"No proper #database setting, exiting"<<endl;return 1;}
+
+
+            if ((sector==0) && common::wrap_databases) {
+                if (!common::silent) cout<<"Using database wrapping to a single file"<<endl;
+                database_to_file_or_back(0,false);  // start the database wrapper thread, only by FIRE, not FLAME
+            }
 
             if(bucket_value<=0) {cerr<<"No proper #bucket setting, exiting"<<endl;return 1;}
             if(common::threads_number<=0) {cerr<<"No proper #threads setting, exiting"<<endl;return 1;}

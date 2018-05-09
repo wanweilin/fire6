@@ -243,6 +243,18 @@ private:
     static int abs_max_sector;
     static int max_sector;
 
+    // database wrapper things
+    static pthread_mutex_t wrapper_mutex;
+    static pthread_mutex_t wrapper_submitter_mutex;
+    static pthread_t wrapper_thread;
+    static pthread_cond_t wrapper_cond;
+    static int database_request;
+    static bool wrap_databases;
+
+
+
+
+
     // the current level during reduction
     static int current_level;
 
@@ -410,6 +422,10 @@ bool in_lsectors(unsigned short test_sector);
 void read_from_stream(char** buf, int* buf_size, FILE* stream_from_child);
 void file_not_needed(string path);
 void copy_database(unsigned short number,bool from_storage);
+
+void database_to_file_or_back(int number,bool back);
+
+
 int128_t  mul_inv(int128_t  a, int128_t  b);
 unsigned long long mod(string& s); //bring to the mod range by common::prime
 string ReplaceAll(string str, const string& from, const string& to);

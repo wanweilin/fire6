@@ -116,6 +116,15 @@ map<pair<unsigned short,unsigned short>,vector<pair<vector<pair<vector<t_index>,
 
 
 
+// database wrapper things
+pthread_mutex_t common::wrapper_mutex;
+pthread_mutex_t common::wrapper_submitter_mutex;
+pthread_t common::wrapper_thread;
+pthread_cond_t common::wrapper_cond;
+int common::database_request;
+bool common::wrap_databases;
+
+
 // the sector corresponding the current integral
 vector<t_index> sector(const vector<t_index>& v){
     vector<t_index> result;
@@ -415,6 +424,7 @@ void open_database(KCDB** db,int msiz,int number,bool reorganize) {
         }
         pdb->type_=kyotocabinet::BasicDB::TYPECACHE;
         pdb->db_=(kyotocabinet::BasicDB*)ldb;
+
         kcdbloadsnap(*db,(common::path+int2string(number)+".tmp").c_str());
     } else  {
         kyotocabinet::HashDB* ldb=new kyotocabinet::HashDB();
@@ -579,6 +589,61 @@ void copy_database(unsigned short number,bool from_storage) {
     file_not_needed(common::path+name);
     file_not_needed(common::cpath+name);
 }
+
+
+void* database_wrapper(void *) {
+    // open wrapper database
+
+    pthread_mutex_lock(&common::wrapper_mutex);
+    while (true) {
+        pthread_cond_wait(&common::wrapper_cond,&common::wrapper_mutex);  //  wrapper_mutex is unlocked, sleeping on condition variable
+        // received signal, mutex is locked
+        if (common::database_request == 0) {
+            break; // request to stop
+        }
+        //cout<<"Got request for database "<<common::database_request<<endl;
+        // if VAR > 0, move snapshot from database to file
+        // if VAR < 0, move snapshot from file to database
+        pthread_cond_signal(&common::wrapper_cond); // inform the calling function on result. And it will go on after we go to pthread_cond_wait
+    }
+
+    pthread_cond_signal(&common::wrapper_cond);  // inform the calling function on cycle end
+    pthread_mutex_unlock(&common::wrapper_mutex);
+
+    // close database
+}
+
+
+
+// 0 is used to start or stop the wrapper thread
+void database_to_file_or_back(int number,bool back) {
+    if ((number == 0) && !back) {
+        pthread_create(&common::wrapper_thread, NULL, database_wrapper, NULL); // start database_wrapper thread
+        return;
+    }
+
+    pthread_mutex_lock(&common::wrapper_submitter_mutex); // so only one thread gets here
+
+    pthread_mutex_lock(&common::wrapper_mutex); // we locked the muter that is related to sleeping condition
+    if (!back)
+        common::database_request = number; // database to file
+    else
+        common::database_request = -number; // file to database
+
+    pthread_cond_signal(&common::wrapper_cond); // we are waiking the database_wrapper, but it has to lock the mutex now
+
+    pthread_cond_wait(&common::wrapper_cond,&common::wrapper_mutex);  //  wrapper_mutex is unlocked, sleeping on condition variable waiting for result
+
+    pthread_mutex_unlock(&common::wrapper_mutex); // we get the mutex back, time to unlock
+
+    pthread_mutex_unlock(&common::wrapper_submitter_mutex); // let other threads request for files
+
+    if (number == 0) {
+        pthread_join(common::wrapper_thread, NULL); // finished
+    }
+
+}
+
 
 
 int128_t mul_inv(int128_t a, int128_t b)
