@@ -355,7 +355,8 @@ void clear_database(int number) {
     }
 }
 
-bool database_exists(int number) {    
+bool database_exists(int number) {
+    if (common::wrap_databases) database_to_file_or_back(number,false);
 
     string name = common::path+int2string(number);
     if (common::memory_db) {
@@ -364,7 +365,11 @@ bool database_exists(int number) {
         name+=".kch";
     }
 
-    return ( access( name.c_str(), F_OK ) != -1 );
+    bool result =  (access( name.c_str(), F_OK ) != -1 );
+
+    if (common::wrap_databases) database_to_file_or_back(number,true);
+
+    return result;
 
 }
 
@@ -593,7 +598,15 @@ void copy_database(unsigned short number,bool from_storage) {
 
 
 void* database_wrapper(void *) {
-    // open wrapper database
+    kyotocabinet::HashDB db;
+
+    db.tune_buckets(4096);
+
+    // open the wrapper database
+    if (!db.open((common::path+"wrapper"+".kch").c_str(), kyotocabinet::HashDB::OWRITER | kyotocabinet::HashDB::OCREATE | kyotocabinet::HashDB::OTRUNCATE)) {
+        cerr << "Wrapper open error: " << db.error().name() << endl;
+        throw 1;
+    }
 
     pthread_mutex_lock(&common::wrapper_mutex);
     while (true) {
@@ -602,16 +615,34 @@ void* database_wrapper(void *) {
         if (common::database_request == 0) {
             break; // request to stop
         }
-        //cout<<"Got request for database "<<common::database_request<<endl;
-        // if VAR > 0, move snapshot from database to file
-        // if VAR < 0, move snapshot from file to database
+        cout<<"Got request for database "<<common::database_request<<endl;
+
+        if (common::database_request > 0) {
+            // move snapshot from database to file
+            string key = int2string(common::database_request);
+            string value;
+            if (db.get(key,&value)) {
+                db.remove(key);
+                ofstream dst((common::path+int2string(common::database_request)+"."+"tmp").c_str(), ios::binary);
+                dst << value;
+                dst.close();
+            }
+        } else {
+            // move snapshot from file to database
+            ifstream ifs((common::path+int2string(-common::database_request)+"."+"tmp").c_str(), ios::binary);
+            string key = int2string(-common::database_request);
+            string value( (std::istreambuf_iterator<char>(ifs)), (std::istreambuf_iterator<char>()));
+            ifs.close();
+            db.set(key,value);
+            remove((common::path+int2string(-common::database_request)+"."+"tmp").c_str());
+        }
         pthread_cond_signal(&common::wrapper_cond); // inform the calling function on result. And it will go on after we go to pthread_cond_wait
     }
 
     pthread_cond_signal(&common::wrapper_cond);  // inform the calling function on cycle end
     pthread_mutex_unlock(&common::wrapper_mutex);
 
-    // close database
+    db.close();
 }
 
 
