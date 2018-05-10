@@ -123,7 +123,7 @@ pthread_t common::wrapper_thread;
 pthread_cond_t common::wrapper_cond;
 int common::database_request;
 bool common::wrap_databases;
-
+bool common::wrapper_result;
 
 // the sector corresponding the current integral
 vector<t_index> sector(const vector<t_index>& v){
@@ -356,7 +356,7 @@ void clear_database(int number) {
 }
 
 bool database_exists(int number) {
-    if (common::wrap_databases) database_to_file_or_back(number,false);
+    if (common::wrap_databases) return database_to_file_or_back(number|65536,false);
 
     string name = common::path+int2string(number);
     if (common::memory_db) {
@@ -366,8 +366,6 @@ bool database_exists(int number) {
     }
 
     bool result =  (access( name.c_str(), F_OK ) != -1 );
-
-    if (common::wrap_databases) database_to_file_or_back(number,true);
 
     return result;
 
@@ -613,19 +611,27 @@ void* database_wrapper(void *) {
         pthread_cond_wait(&common::wrapper_cond,&common::wrapper_mutex);  //  wrapper_mutex is unlocked, sleeping on condition variable
         // received signal, mutex is locked
         if (common::database_request == 0) {
+            common::wrapper_result = true;
             break; // request to stop
         }
-        cout<<"Got request for database "<<common::database_request<<endl;
+        //cout<<"Got request for database "<<common::database_request<<endl;
 
         if (common::database_request > 0) {
-            // move snapshot from database to file
-            string key = int2string(common::database_request);
-            string value;
-            if (db.get(key,&value)) {
-                db.remove(key);
-                ofstream dst((common::path+int2string(common::database_request)+"."+"tmp").c_str(), ios::binary);
-                dst << value;
-                dst.close();
+            if (common::database_request & 65536) {
+                // check database existance
+                string key = int2string(common::database_request & 65535);
+                common::wrapper_result = (db.check(key) != -1);
+            } else {
+                // move snapshot from database to file
+                string key = int2string(common::database_request);
+                string value;
+                if (db.get(key,&value)) {
+                    db.remove(key);
+                    ofstream dst((common::path+int2string(common::database_request)+"."+"tmp").c_str(), ios::binary);
+                    dst << value;
+                    dst.close();
+                }
+                common::wrapper_result = true;
             }
         } else {
             // move snapshot from file to database
@@ -635,6 +641,7 @@ void* database_wrapper(void *) {
             ifs.close();
             db.set(key,value);
             remove((common::path+int2string(-common::database_request)+"."+"tmp").c_str());
+            common::wrapper_result = true;
         }
         pthread_cond_signal(&common::wrapper_cond); // inform the calling function on result. And it will go on after we go to pthread_cond_wait
     }
@@ -648,10 +655,12 @@ void* database_wrapper(void *) {
 
 
 // 0 is used to start or stop the wrapper thread
-void database_to_file_or_back(int number,bool back) {
+// number directly to move
+// number|65536 to check
+bool database_to_file_or_back(int number,bool back) {
     if ((number == 0) && !back) {
         pthread_create(&common::wrapper_thread, NULL, database_wrapper, NULL); // start database_wrapper thread
-        return;
+        return true;
     }
 
     pthread_mutex_lock(&common::wrapper_submitter_mutex); // so only one thread gets here
@@ -666,6 +675,8 @@ void database_to_file_or_back(int number,bool back) {
 
     pthread_cond_wait(&common::wrapper_cond,&common::wrapper_mutex);  //  wrapper_mutex is unlocked, sleeping on condition variable waiting for result
 
+    bool result = common::wrapper_result;
+
     pthread_mutex_unlock(&common::wrapper_mutex); // we get the mutex back, time to unlock
 
     pthread_mutex_unlock(&common::wrapper_submitter_mutex); // let other threads request for files
@@ -674,6 +685,7 @@ void database_to_file_or_back(int number,bool back) {
         pthread_join(common::wrapper_thread, NULL); // finished
     }
 
+    return result;
 }
 
 

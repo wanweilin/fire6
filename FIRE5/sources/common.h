@@ -250,6 +250,7 @@ private:
     static pthread_cond_t wrapper_cond;
     static int database_request;
     static bool wrap_databases;
+    static bool wrapper_result;
 
 
 
@@ -423,7 +424,7 @@ void read_from_stream(char** buf, int* buf_size, FILE* stream_from_child);
 void file_not_needed(string path);
 void copy_database(unsigned short number,bool from_storage);
 
-void database_to_file_or_back(int number,bool back);
+bool database_to_file_or_back(int number,bool back);
 
 
 int128_t  mul_inv(int128_t  a, int128_t  b);
