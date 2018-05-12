@@ -56,7 +56,7 @@ int main(int argc, char * argv[]){
 
     strncpy(EXEC_PATH, argv[0],128);
     EXEC_PATH[strlen(EXEC_PATH)-4]='p';
-    EXEC_PATH[strlen(EXEC_PATH)-3]='\0';    
+    EXEC_PATH[strlen(EXEC_PATH)-3]='\0';
 
     strncpy(ARG_PATH, argv[1], STR_SIZE);
 	if (RANK == 0){
@@ -176,7 +176,11 @@ int main(int argc, char * argv[]){
                     //printf("%s\n",buf);
                     file = fopen(buf,"r");
                     if (file!=NULL) {
-                        printf("Tables already exist: %s\n",buf);
+                        fgetc(file);
+                        if (feof(file))
+                            printf("Tables already exist: %s\n",buf);
+                        else
+                            printf("Tables are reserved: %s\n",buf);
                         tables_state[((k - x_start) * D_RANGE + (j - d_start)) * P_INDEX + (i -1)] = CREATED;
                         fclose(file);
                     }
@@ -196,6 +200,18 @@ int main(int argc, char * argv[]){
             args[0] = x_start + (tables_off/(P_INDEX*D_RANGE));
             args[1] = d_start + ((tables_off/P_INDEX) % D_RANGE);
             args[2] = 1 + tables_off % P_INDEX;
+
+            char buf[256];
+            if (argc <= 5) // no x-variable
+                sprintf(buf,"touch %s-%d-%d.tables",output_buf,args[1],args[2]);
+            else
+                sprintf(buf,"touch %s-%d-%d-%d.tables",output_buf,args[1],args[0],args[2]);
+            if (system(buf)) {
+                printf("Could not reserve tables file");
+                printf("%s\n",buf);
+                throw 1;
+            }
+
 			MPI_Send(&command, 1, MPI_INT, i, COMMAND, MPI_COMM_WORLD);
 			MPI_Send(args, 3, MPI_INT, i, DATA, MPI_COMM_WORLD);
 			MPI_Irecv(answers[i], 4, MPI_INT, i, RESULT, MPI_COMM_WORLD, &reqs[i]);
@@ -231,6 +247,18 @@ int main(int argc, char * argv[]){
                 args[0] = x_start + (tables_off/(P_INDEX*D_RANGE));
                 args[1] = d_start + ((tables_off/P_INDEX) % D_RANGE);
                 args[2] = 1 + tables_off % P_INDEX;
+
+                char buf[256];
+                if (argc <= 5) // no x-variable
+                    sprintf(buf,"touch %s-%d-%d.tables",output_buf,args[1],args[2]);
+                else
+                    sprintf(buf,"touch %s-%d-%d-%d.tables",output_buf,args[1],args[0],args[2]);
+                if (system(buf)) {
+                    printf("Could not reserve tables file");
+                    printf("%s\n",buf);
+                    throw 1;
+                }
+
 				MPI_Send(&command, 1, MPI_INT, res_i, COMMAND, MPI_COMM_WORLD);
 				MPI_Send(args, 3, MPI_INT, res_i, DATA, MPI_COMM_WORLD);
 				MPI_Irecv(answers[res_i], 4, MPI_INT, res_i, RESULT, MPI_COMM_WORLD, &reqs[res_i]);
