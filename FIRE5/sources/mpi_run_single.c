@@ -177,7 +177,7 @@ int main(int argc, char * argv[]){
                     file = fopen(buf,"r");
                     if (file!=NULL) {
                         fgetc(file);
-                        if (feof(file))
+                        if (!feof(file))
                             printf("Tables already exist: %s\n",buf);
                         else
                             printf("Tables are reserved: %s\n",buf);
@@ -240,6 +240,7 @@ int main(int argc, char * argv[]){
                 tables_state[((answers[res_i][0] - x_start) * D_RANGE + (answers[res_i][1] - d_start)) * P_INDEX + (answers[res_i][2] -1)] = NONEXISTENT;
             }
 
+            new_table:
             get_arg(tables_state, &tables_off, &tables_off_min, X_RANGE * D_RANGE * P_INDEX);
 
 		    if (tables_off != NO_TABLE) { // our limit of tasks
@@ -249,6 +250,26 @@ int main(int argc, char * argv[]){
                 args[2] = 1 + tables_off % P_INDEX;
 
                 char buf[256];
+                if (argc <= 5) // no x-variable
+                    sprintf(buf,"%s-%d-%d.tables",output_buf,args[1],args[2]);
+                else
+                    sprintf(buf,"%s-%d-%d-%d.tables",output_buf,args[1],args[0],args[2]);
+
+                // checking if the file appeared
+                file = fopen(buf,"r");
+                if (file!=NULL) {
+                    fgetc(file);
+                    if (!feof(file))
+                        printf("Tables already exist: %s\n",buf);
+                    else
+                        printf("Tables are reserved: %s\n",buf);
+                    tables_state[tables_off] = CREATED;
+                    fclose(file);
+                    goto new_table; // yes, one should not use goto
+                }
+
+
+
                 if (argc <= 5) // no x-variable
                     sprintf(buf,"touch %s-%d-%d.tables",output_buf,args[1],args[2]);
                 else
