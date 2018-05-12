@@ -1476,8 +1476,8 @@ int parse_config(const char* filename,set<point,indirect_more>&points,string& ou
     string pid_folder;
 
 
-    char hostname[16];
-    gethostname(hostname, 16);
+    char hostname[64];
+    gethostname(hostname, 64);
 
     if (sector == 0)
         pid_folder = "/" + (string)hostname + "-" + to_string(getpid()); // master job in mpi_mode appends pid to database folder
