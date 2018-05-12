@@ -174,14 +174,15 @@ int main(int argc, char *argv[]) {
         if (!common::silent) cout<<"Current IP: "<<address<<endl;
     }
 
-    ofstream write;
-    if (common::cpath!="")
-    write.open((common::cpath+"IP").c_str(), ios::out | ios::binary);
-    else
-    write.open((common::path+"IP").c_str(), ios::out | ios::binary);
-    write << address<<endl;
-    write.close();
-
+    if (!common::mpi_series) {
+        ofstream write;
+        if (common::cpath!="")
+        write.open((common::cpath+"IP").c_str(), ios::out | ios::binary);
+        else
+        write.open((common::path+"IP").c_str(), ios::out | ios::binary);
+        write << address<<endl;
+        write.close();
+    }
 
 
 
