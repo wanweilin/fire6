@@ -365,7 +365,7 @@ int main(int argc, char * argv[]){
                     }
                     ++temp;
                 }
-                if (database[strlen(database)] != '/') {
+                if (database[strlen(database)-1] != '/') {
                     database[strlen(database)+1]  = '\0';
                     database[strlen(database)]  = '/';
                 }
