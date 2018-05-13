@@ -3,6 +3,10 @@
 #include <string.h>
 #include <time.h>
 #include <stdlib.h>
+#include <unistd.h>
+#include <sys/types.h>
+#include <sys/wait.h>
+
 
 #define COMMAND 0
 #define DATA 1
@@ -110,6 +114,7 @@ int main(int argc, char * argv[]){
             answers[i] = (int*) malloc(4 * sizeof(int)); // [0] - d_value, [1] - p_index, [2] - p_index, [3] - status
         }
 		int *tables_state = (int*) calloc(X_RANGE * D_RANGE * P_INDEX, sizeof(int));
+
 
         FILE* file;
         char filename[128];
@@ -233,10 +238,11 @@ int main(int argc, char * argv[]){
 		MPI_Waitany(NET_SIZE, reqs, &res_i, status);
 
 		while (res_i != MPI_UNDEFINED){
-            //printf("%d\n",((answers[res_i][0] - x_start) * D_RANGE + (answers[res_i][1] - d_start)) * P_INDEX + (answers[res_i][2] -1));
+            //printf("{%d,%d,%d,%d}\n",answers[res_i][0],answers[res_i][1],answers[res_i][2],answers[res_i][3]);
             if (!answers[res_i][3]) {
                 tables_state[((answers[res_i][0] - x_start) * D_RANGE + (answers[res_i][1] - d_start)) * P_INDEX + (answers[res_i][2] -1)] = CREATED;
             } else {
+                tables_off_min = ((answers[res_i][0] - x_start) * D_RANGE + (answers[res_i][1] - d_start)) * P_INDEX + (answers[res_i][2] -1);
                 tables_state[((answers[res_i][0] - x_start) * D_RANGE + (answers[res_i][1] - d_start)) * P_INDEX + (answers[res_i][2] -1)] = NONEXISTENT;
             }
 
@@ -310,11 +316,86 @@ int main(int argc, char * argv[]){
 
     /*Worker part below*/
 	} else {
+
+
+
+
+
+
+
+        FILE* file;
+        char filename[128];
+        sprintf(filename,"%s.config",ARG_PATH);
+        file = fopen(filename,"r");
+        if (file == 0) {
+            printf("No %s, exiting!\n",filename);
+            return 1;
+        }
+        char load_string[1000] = "none";
+
+        char output_buf[128];
+        output_buf[0] = '\0';
+        while (fgets( load_string, 1000 , file )) {
+
+            if (!strncmp(load_string,"#folder",7)) {
+                int pos=7;
+                while(load_string[pos]==' ') pos++;
+                strcpy(output_buf,load_string+pos);
+                char* temp = output_buf;
+                while (*temp) {
+                    if (*temp == '\n') {
+                        *temp = '\0';
+                        break;
+                    }
+                    ++temp;
+                }
+
+            }
+            if (!strncmp(load_string,"#output",7)) {
+                int pos=7;
+                while(load_string[pos]==' ') pos++;
+                if (load_string[pos] == '/') output_buf[0] = '\0'; // ignoring folder settings for absolute paths
+                strcpy(output_buf + strlen(output_buf),load_string +pos);
+
+                char* temp = output_buf;
+                while (*temp) {
+                    if (*temp == '\n') {
+                        *temp = '\0';
+                        break;
+                    }
+                    ++temp;
+                }
+
+            }
+        }
+        fclose(file);
+
+        //printf("Requested tables output: %s\n",output_buf);
+
+        if (!strncmp(output_buf + strlen(output_buf) - 7,".tables",7)) {
+            output_buf[strlen(output_buf)-7] = '\0';
+        }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 		enum command_type command;
         const int MASTER = 0;
 		int result[4];
 		int args[3];
-        char sys_command[STR_SIZE];
+        //char sys_command[STR_SIZE];
 
 		//MPI_Recv(&p_index, 1, MPI_INT, MASTER, DATA, MPI_COMM_WORLD, MPI_STATUS_IGNORE);
         MPI_Recv(&command, 1, MPI_INT, MASTER, COMMAND, MPI_COMM_WORLD, MPI_STATUS_IGNORE);
@@ -326,12 +407,93 @@ int main(int argc, char * argv[]){
             char silent;
             if (NET_SIZE == 2) silent = 'l'; else silent = 's';
             if (argc <=5)
-                sprintf(sys_command, "%s %c%d-%d %s %s", EXEC_PATH, silent, args[1], args[2], ARG_PATH, "-mpi");
+                printf("%s %c%d-%d %s %s\n", EXEC_PATH, silent, args[1], args[2], ARG_PATH, "-mpi");
             else
-                sprintf(sys_command, "%s %c%d-%d-%d %s %s", EXEC_PATH, silent, args[1], args[0], args[2], ARG_PATH, "-mpi");
-			printf("STARTED A TASK! %d-TH PROCESS\n", RANK);
+                printf("%s %c%d-%d-%d %s %s\n", EXEC_PATH, silent, args[1], args[0], args[2], ARG_PATH, "-mpi");
 
-			result[3] = system(sys_command);
+            char* run_args[16];
+            char par1[32];
+            if (argc <=5) {
+                sprintf(par1,"%c%d-%d",silent,args[1],args[2]);
+            } else {
+                sprintf(par1,"%c%d-%d-%d",silent,args[1],args[0],args[2]);
+            }
+            run_args[0] = EXEC_PATH;
+            run_args[1] = par1;
+            run_args[2] = ARG_PATH;
+            char par3[8] = "-mpi";
+            run_args[3] = par3;
+            run_args[4] = (char*) 0;
+
+			printf("STARTING A TASK - %d-TH PROCESS\n", RANK);
+
+            pid_t pid = fork();
+
+            if (pid == -1) {
+                printf("Error on fork\n");
+                throw 1;
+            } else if (pid > 0) {
+                // that's the parent process
+                int status;
+                //pid_t return_value =
+                waitpid(pid, &status, 0);
+
+                if (!WIFEXITED(status)) {
+                    printf("TASK %d EXITED WITH ERROR STATUS %d\n",RANK,status);
+                    result[3] = 1;
+                } else {
+                    result[3] = WEXITSTATUS(status);
+                    if (result[3]) {
+                        printf("TASK %d ENDED WITH RETURN VALUE %d\n",RANK,WEXITSTATUS(status));
+                    } else
+                        printf("TASK %d ENDED SUCCESFULLY\n",RANK);
+                }
+
+                char buf[256];
+                // check if tables are empty
+
+                if (argc <= 5) // no x-variable
+                    sprintf(buf,"%s-%d-%d.tables",output_buf,args[1],args[2]);
+                else
+                    sprintf(buf,"%s-%d-%d-%d.tables",output_buf,args[1],args[0],args[2]);
+
+                // checking if the file appeared
+                FILE* file;
+                file = fopen(buf,"r");
+                if (file!=NULL) {
+                    fgetc(file);
+                    if (feof(file)) {
+                        printf("Reserved tables not created, deleting: %s\n",buf);
+                        char buf2[256];
+                        sprintf(buf2,"rm %s",buf);
+                        if (system(buf2)) {
+                            printf("Could not delete temporary tables");
+                            throw 1;
+                        }
+                    }
+                    fclose(file);
+                }
+
+                // now we need to remove temporay database after the child
+
+        //        char hostname[64];
+        //        gethostname(hostname, 64);
+
+        //        sprintf(buf,"rm -rf %s/%s-%d","???",hostname,pid);
+        //        printf("%s\n",buf);
+                //if (system(buf)) {
+                //    printf("Could not delete temporary database");
+                //    throw 1;
+                //}
+
+            } else {
+                // that's the child process
+                execv(EXEC_PATH,run_args);
+                // if exec is succesfull, we do not get here
+                perror("execve");
+                throw 1;
+            }
+
 			MPI_Send(result, 4, MPI_INT, MASTER, RESULT, MPI_COMM_WORLD);
 			MPI_Recv(&command, 1, MPI_INT, MASTER, COMMAND, MPI_COMM_WORLD, MPI_STATUS_IGNORE);
 		}
