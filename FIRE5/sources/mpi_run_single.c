@@ -334,6 +334,7 @@ int main(int argc, char * argv[]){
         char load_string[1000] = "none";
 
         char output_buf[128];
+        char database[128]="temp/db/";
         output_buf[0] = '\0';
         while (fgets( load_string, 1000 , file )) {
 
@@ -350,6 +351,24 @@ int main(int argc, char * argv[]){
                     ++temp;
                 }
 
+            }
+            if (!strncmp(load_string,"#database",9)) {
+                int pos=9;
+                while(load_string[pos]==' ') pos++;
+                strcpy(database,load_string+pos);
+                //printf("!!!!!!!!%s\n",database);
+                char* temp = database;
+                while (*temp) {
+                    if (*temp == '\n') {
+                        *temp = '\0';
+                        break;
+                    }
+                    ++temp;
+                }
+                if (database[strlen(database)] != '/') {
+                    database[strlen(database)+1]  = '\0';
+                    database[strlen(database)]  = '/';
+                }
             }
             if (!strncmp(load_string,"#output",7)) {
                 int pos=7;
@@ -476,15 +495,15 @@ int main(int argc, char * argv[]){
 
                 // now we need to remove temporay database after the child
 
-        //        char hostname[64];
-        //        gethostname(hostname, 64);
+                char hostname[64];
+                gethostname(hostname, 64);
 
-        //        sprintf(buf,"rm -rf %s/%s-%d","???",hostname,pid);
-        //        printf("%s\n",buf);
-                //if (system(buf)) {
-                //    printf("Could not delete temporary database");
-                //    throw 1;
-                //}
+                sprintf(buf,"rm -rf %s%s-%d",database,hostname,pid);
+                printf("%s\n",buf);
+                if (system(buf)) {
+                    printf("Could not delete temporary database");
+                    throw 1;
+                }
 
             } else {
                 // that's the child process
