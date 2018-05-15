@@ -994,6 +994,9 @@ void Laporta(unsigned short thread_number,unsigned short ssector_number) {
     common::c_time = 0; // track fermat
     gettimeofday(&thread_start_time,NULL); // laporta in sector
     open_database(common::points+ssector_number,common::msiz,ssector_number);
+
+    if (common::wrap_databases) remove((common::path+int2string(ssector_number)+".tmp").c_str());
+
     set<point> set_needed_lower;
     set<unsigned short> set_needed_lower_sector;
 
@@ -2150,6 +2153,7 @@ void perform_substitution(unsigned short thread_number,unsigned short ssector_nu
 
 
     open_database(common::points+ssector_number,common::msiz,ssector_number);
+    if (common::wrap_databases) remove((common::path+int2string(ssector_number)+".tmp").c_str());
 
     kyotocabinet::PolyDB* pdb = (kyotocabinet::PolyDB*)common::points[ssector_number];
     class VisitorImpl : public kyotocabinet::DB::Visitor {
