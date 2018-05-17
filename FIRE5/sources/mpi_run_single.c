@@ -457,7 +457,7 @@ int main(int argc, char * argv[]){
                 //pid_t return_value =
                 waitpid(pid, &status, 0);
                 if (WIFSIGNALED(status)) {
-                    printf("TASK %d EXITED AFTER SIGNAL %d\n",RANK,WTERMSIG(status));
+                    printf("TASK %d EXITED AFTER SIGNAL %d: %s\n",RANK,WTERMSIG(status),strsignal(WTERMSIG(status)));
                     result[3] = 1;
                 } else if (!WIFEXITED(status)) {
                     printf("TASK %d EXITED WITH ERROR STATUS %d\n",RANK,status);
