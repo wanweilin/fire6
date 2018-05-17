@@ -504,7 +504,7 @@ int main(int argc, char * argv[]){
                 printf("%s\n",buf);
                 if (system(buf)) {
                     printf("Could not delete temporary database");
-                    throw 1;
+                    //throw 1;
                 }
 
             } else {
