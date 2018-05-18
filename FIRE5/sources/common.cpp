@@ -599,6 +599,7 @@ void* database_wrapper(void *) {
     kyotocabinet::HashDB db;
 
     db.tune_buckets(4096);
+    db.tune_defrag(1);
 
     // open the wrapper database
     if (!db.open((common::path+"wrapper"+".kch").c_str(), kyotocabinet::HashDB::OWRITER | kyotocabinet::HashDB::OCREATE | kyotocabinet::HashDB::OTRUNCATE)) {
