@@ -45,6 +45,52 @@ void get_arg(int * tables_state, int* tables_off, int* tables_off_min, int table
     *tables_off = NO_TABLE;
 }
 
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <limits.h>
+#include <sys/types.h>
+#include <unistd.h>
+#include <dirent.h>
+
+int removedirectoryrecursively(const char *dirname)
+{
+    DIR *dir;
+    struct dirent *entry;
+    char path[PATH_MAX];
+
+    if (path == NULL) {
+        fprintf(stderr, "Out of memory error\n");
+        return 0;
+    }
+    dir = opendir(dirname);
+    if (dir == NULL) {
+        perror("Error opendir()");
+        return 0;
+    }
+
+    while ((entry = readdir(dir)) != NULL) {
+        if (strcmp(entry->d_name, ".") && strcmp(entry->d_name, "..")) {
+            snprintf(path, (size_t) PATH_MAX, "%s/%s", dirname, entry->d_name);
+            if (entry->d_type == DT_DIR) {
+                removedirectoryrecursively(path);
+            }
+
+            printf("Deleting: %s\n", path);
+
+            remove(path);
+
+        }
+
+    }
+    closedir(dir);
+
+    printf("Deleting: %s\n", dirname);
+    remove(dirname);
+
+    return 1;
+}
+
 int main(int argc, char * argv[]){
 	int NET_SIZE, RANK, tmp;
 	char proc_name[STR_SIZE];
@@ -500,12 +546,14 @@ int main(int argc, char * argv[]){
                 char hostname[64];
                 gethostname(hostname, 64);
 
-                sprintf(buf,"rm -rf %s%s-%d",database,hostname,pid);
-                printf("%s\n",buf);
-                if (system(buf)) {
-                    printf("Could not delete temporary database");
+                sprintf(buf,"%s%s-%d",database,hostname,pid);
+                printf("Removing %s\n",buf);
+                removedirectoryrecursively(buf);
+                printf("Removed %s\n",buf);
+                //if (system(buf)) {
+                //    printf("Could not delete temporary database");
                     //throw 1;
-                }
+                //}
 
             } else {
                 // that's the child process
