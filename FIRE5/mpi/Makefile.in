@@ -2,10 +2,10 @@ vpath %.c ../sources
 
 TARGETS=FIRE_MPI
 MCC=mpicxx
-CFLAGS=-O3 -I../usr/include -DPRIME -Wall
+CFLAGS=-O3 -g -I../usr/include -DWITH_DEBUG -DPRIME -Wall
 
 $(TARGETS): mpi_run_single.o
-	${MCC} -o $@ $<   
+	${MCC} -rdynamic -o $@ $<
 
 .c.o:
 	${MCC} ${CFLAGS} ${INCDIR} -c $<

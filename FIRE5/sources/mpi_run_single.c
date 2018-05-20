@@ -30,6 +30,8 @@ enum table_state {
 #include <execinfo.h>
 #include <signal.h>
 
+char binary[256];
+
 void handler(int sig) {
     void *array[32];
     char **messages = (char **)NULL;
@@ -41,24 +43,21 @@ void handler(int sig) {
     // print out all the frames to stderr
     fprintf(stderr, "Error: signal %d:\n", sig);
 
-    cerr<<"Quick backtrace summary"<<endl;
+    printf("Quick backtrace summary\n");
     backtrace_symbols_fd(array, size, STDERR_FILENO);
 
-    cout<<"Detailed backtrace summary"<<endl;
+    printf("Detailed backtrace summary\n");
     messages = backtrace_symbols(array, size);
     /* skip first stack frame (points here) */
     printf("[bt] Execution path:\n");
-    for (int i=1; i<size; ++i)
+    for (unsigned int i=1; i<size; ++i)
     {
         printf("[bt] #%d %s\n", i, messages[i]);
         //cout<<*((int*)array[i])<<endl;
 
         char syscom[256];
-        char c = ' ';
-        #ifdef PRIME
-            c = 'p';
-        #endif
-        sprintf(syscom,"addr2line %p -f -p -i -e %sFIRE5%c", array[i],common::FIRE_folder.c_str(),c);
+
+        sprintf(syscom,"addr2line %p -f -p -i -e %s", array[i],binary);
         if (system(syscom)) printf("Install addr2line for more details next time");
     }
     exit(2);
@@ -134,6 +133,7 @@ int removedirectoryrecursively(const char *dirname)
 }
 
 int main(int argc, char * argv[]){
+
 	int NET_SIZE, RANK, tmp;
 	char proc_name[STR_SIZE];
 	MPI_Init(&argc, &argv);
@@ -405,7 +405,7 @@ int main(int argc, char * argv[]){
     /*Worker part below*/
 	} else {
 
-
+        strcpy(binary,argv[0]);
 
         #ifdef WITH_DEBUG
             signal(SIGSEGV, handler);  //install handler to print errors
