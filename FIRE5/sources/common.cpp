@@ -600,6 +600,30 @@ void* database_wrapper(void *) {
 
     db.tune_buckets(4096);
     db.tune_defrag(1);
+    if (common::compressor!=C_NONE) db.tune_options(kyotocabinet::HashDB::TCOMPRESS);
+    switch (common::compressor) {
+        case C_SNAPPY:
+        #ifdef WITH_SNAPPY
+        db.tune_compressor(new SnappyCompressor());
+        #endif
+        break;
+        case C_ZLIB:
+        db.tune_compressor(new kyotocabinet::ZLIBCompressor<kyotocabinet::ZLIB::RAW>);
+        break;
+        case C_LZO:
+        db.tune_compressor(new kyotocabinet::LZOCompressor<kyotocabinet::LZO::RAW>);
+        break;
+        case C_LZ4:
+        db.tune_compressor(new LZ4Compressor);
+        break;
+        case C_LZ4HC:
+        db.tune_compressor(new LZ4HCCompressor);
+        break;
+        case C_NONE:
+        ;
+    }
+
+
 
     // open the wrapper database
     if (!db.open((common::path+"wrapper"+".kch").c_str(), kyotocabinet::HashDB::OWRITER | kyotocabinet::HashDB::OCREATE | kyotocabinet::HashDB::OTRUNCATE)) {
