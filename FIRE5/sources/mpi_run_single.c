@@ -106,7 +106,7 @@ int removedirectoryrecursively(const char *dirname)
     }
     dir = opendir(dirname);
     if (dir == NULL) {
-        perror("Error opendir()");
+        //perror("Error opendir()");
         return 0;
     }
 
@@ -140,11 +140,15 @@ int main(int argc, char * argv[]){
 	MPI_Comm_rank(MPI_COMM_WORLD, &RANK);
 	MPI_Comm_size(MPI_COMM_WORLD, &NET_SIZE);
 	MPI_Get_processor_name(proc_name, &tmp);
-    if (argc<5) {
+    if (argc < 5) {
         printf("Incorrect syntax!\n");
         MPI_Finalize();
         return 0;
     }
+
+    // config, p, dmin, dmax, ?lim
+    // or
+    // config, p, dmin, dmax, xmin, xmax, ?lim
 
     strncpy(EXEC_PATH, argv[0],128);
     EXEC_PATH[strlen(EXEC_PATH)-4]='p';
@@ -171,14 +175,19 @@ int main(int argc, char * argv[]){
         int x_start, x_end;
         d_start = strtol(argv[3], NULL, 10);
         d_end = strtol(argv[4], NULL, 10);
+        int lim = 0; // maximal number of runs, 0 will lead to infinity
 
-        if (argc <= 5) {
+        if (argc <= 6) {
             x_start = 1;
             x_end = 1;
+            if (argc == 6) lim = strtol(argv[5], NULL, 10);
         } else {
             x_start = strtol(argv[5], NULL, 10);
             x_end = strtol(argv[6], NULL, 10);
+            if (argc == 8) lim = strtol(argv[7], NULL, 10);
         }
+        if (lim != 0) printf("Limit of child runs: %d\n",lim);
+
         if (d_end < d_start) {
             printf("Upper bound d value is lower than lower bound - swapping them...\n");
             tmp = d_end;
@@ -262,7 +271,7 @@ int main(int argc, char * argv[]){
             for (int k = x_start; k != x_start + X_RANGE; ++k) {
                 for (int j = d_start; j != d_start + D_RANGE; ++j) {
                     char buf[128];
-                    if (argc <= 5) // no x-variable
+                    if (argc <= 6) // no x-variable
                         sprintf(buf,"%s-%d-%d.tables",output_buf,j,i);
                     else
                         sprintf(buf,"%s-%d-%d-%d.tables",output_buf,j,k,i);
@@ -286,7 +295,9 @@ int main(int argc, char * argv[]){
 		enum command_type command = EVAL;
 		MPI_Request * reqs = (MPI_Request*) malloc(NET_SIZE * sizeof(MPI_Request));
 		MPI_Status * status = (MPI_Status *) malloc(NET_SIZE * sizeof(MPI_Status));
+        int * lims = (int*) malloc(NET_SIZE * sizeof(int));
         for (i = 1; i < NET_SIZE; ++i) {
+            lims[i] = lim;
             get_arg(tables_state, &tables_off, &tables_off_min, X_RANGE * D_RANGE * P_INDEX);
             if (tables_off == -1) break; // nothing more to submit
 
@@ -295,7 +306,7 @@ int main(int argc, char * argv[]){
             args[2] = 1 + tables_off % P_INDEX;
 
             char buf[256];
-            if (argc <= 5) // no x-variable
+            if (argc <= 6) // no x-variable
                 sprintf(buf,"touch %s-%d-%d.tables",output_buf,args[1],args[2]);
             else
                 sprintf(buf,"touch %s-%d-%d-%d.tables",output_buf,args[1],args[0],args[2]);
@@ -334,6 +345,19 @@ int main(int argc, char * argv[]){
                 tables_state[((answers[res_i][0] - x_start) * D_RANGE + (answers[res_i][1] - d_start)) * P_INDEX + (answers[res_i][2] -1)] = NONEXISTENT;
             }
 
+            --lims[res_i];
+
+            if (lims[res_i] == 0) {
+                // this worker did all it could;
+                // let's stop it and continue
+                printf("Stopping worker %d\n",res_i);
+                command = FINISH;
+				MPI_Send(&command, 1, MPI_INT, res_i, COMMAND, MPI_COMM_WORLD);
+                MPI_Waitany(NET_SIZE, reqs, &res_i, MPI_STATUS_IGNORE);
+                continue;
+            }
+
+
             new_table:
             get_arg(tables_state, &tables_off, &tables_off_min, X_RANGE * D_RANGE * P_INDEX);
 
@@ -344,7 +368,7 @@ int main(int argc, char * argv[]){
                 args[2] = 1 + tables_off % P_INDEX;
 
                 char buf[256];
-                if (argc <= 5) // no x-variable
+                if (argc <= 6) // no x-variable
                     sprintf(buf,"%s-%d-%d.tables",output_buf,args[1],args[2]);
                 else
                     sprintf(buf,"%s-%d-%d-%d.tables",output_buf,args[1],args[0],args[2]);
@@ -364,7 +388,7 @@ int main(int argc, char * argv[]){
 
 
 
-                if (argc <= 5) // no x-variable
+                if (argc <= 6) // no x-variable
                     sprintf(buf,"touch %s-%d-%d.tables",output_buf,args[1],args[2]);
                 else
                     sprintf(buf,"touch %s-%d-%d-%d.tables",output_buf,args[1],args[0],args[2]);
@@ -392,13 +416,13 @@ int main(int argc, char * argv[]){
         get_arg(tables_state, &tables_off, &tables_off_min, X_RANGE * D_RANGE * P_INDEX);
 
         if (tables_off != NO_TABLE) {
-            printf("Some tables where not created:\n");
-            while (tables_off != NO_TABLE) {
-                printf("\t%s: x_value = %d, d_value = %d, p_index = %d\n", ARG_PATH,
-                    x_start + (tables_off/(P_INDEX * D_RANGE)), d_start + ((tables_off/P_INDEX) % D_RANGE),  1 + (tables_off % P_INDEX));
-                tables_state[tables_off] = CREATED; // just to list all, they are not created actually
-                get_arg(tables_state, &tables_off, &tables_off_min, X_RANGE * D_RANGE * P_INDEX);
-            }
+            printf("Some tables where not created\n");
+            //while (tables_off != NO_TABLE) {
+            //    printf("\t%s: x_value = %d, d_value = %d, p_index = %d\n", ARG_PATH,
+            //        x_start + (tables_off/(P_INDEX * D_RANGE)), d_start + ((tables_off/P_INDEX) % D_RANGE),  1 + (tables_off % P_INDEX));
+            //    tables_state[tables_off] = CREATED; // just to list all, they are not created actually
+            //    get_arg(tables_state, &tables_off, &tables_off_min, X_RANGE * D_RANGE * P_INDEX);
+            //}
         }
 
 
@@ -517,14 +541,14 @@ int main(int argc, char * argv[]){
             result[2] = args[2]; // p_index
             char silent;
             if (NET_SIZE == 2) silent = 'l'; else silent = 's';
-            if (argc <=5)
+            if (argc <= 6)
                 printf("%s %c%d-%d %s %s\n", EXEC_PATH, silent, args[1], args[2], ARG_PATH, "-mpi");
             else
                 printf("%s %c%d-%d-%d %s %s\n", EXEC_PATH, silent, args[1], args[0], args[2], ARG_PATH, "-mpi");
 
             char* run_args[16];
             char par1[32];
-            if (argc <=5) {
+            if (argc <= 6) {
                 sprintf(par1,"%c%d-%d",silent,args[1],args[2]);
             } else {
                 sprintf(par1,"%c%d-%d-%d",silent,args[1],args[0],args[2]);
@@ -565,7 +589,7 @@ int main(int argc, char * argv[]){
                 char buf[256];
                 // check if tables are empty
 
-                if (argc <= 5) // no x-variable
+                if (argc <= 6) // no x-variable
                     sprintf(buf,"%s-%d-%d.tables",output_buf,args[1],args[2]);
                 else
                     sprintf(buf,"%s-%d-%d-%d.tables",output_buf,args[1],args[0],args[2]);
