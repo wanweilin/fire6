@@ -1211,9 +1211,9 @@ bool add_problem(const unsigned short i,const char* cc,unsigned short sector) {
 
             substr = ("SBasisN");
             if (strncmp(str.c_str(), substr.c_str(), substr.size()) == 0) {
-                const char* pos = str.c_str() + found;
-                while (*pos!=',') ++pos;
-                pos +=2;
+                found=str.find(",");
+                str=str.substr(found+1);
+                const char* pos = str.c_str();
                 vector<t_index> sec;
                 int move=s2v(pos,sec);
                 common::lsectors.insert(pair<unsigned short,vector<t_index> >(i,sec));
