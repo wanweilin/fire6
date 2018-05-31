@@ -162,7 +162,7 @@ int s2v(const char* digit, vector<t_index>& result) {
     result.clear();
     int move=0;
     while(*(digit+move)==' ') {move++;}
-    if (*(digit+move)!='{') {cout<<"error in s2v";throw 1;}
+    if (*(digit+move)!='{') {cerr<<"!error in s2v"<<(string)(digit)<<"!"<<endl;cerr<<endl;throw 1;}
     move++;
     while(*(digit+move)==' ') {move++;}
     while(*digit!='}') {
