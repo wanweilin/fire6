@@ -85,7 +85,7 @@ int main(int argc, char *argv[]) {
 
 #ifdef WITH_DEBUG
     signal(SIGSEGV, handler);  //install handler to print errors
-    signal(SIGBUS, handler);  //signal 7 that we do not understand
+    signal(SIGBUS, handler);  //bus error, significant memory problems
 #endif
 
     cout<<"FIRE 5.8.dev"<<endl;

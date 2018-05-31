@@ -46,7 +46,7 @@ void handler(int sig) {
             c = 'p';
         #endif
         sprintf(syscom,"addr2line %p -f -p -i -e %sFLAME5%c", array[i],common::FIRE_folder.c_str(),c);
-        if (system(syscom)) printf("Install addr2line for more details next time");
+        if (system(syscom)) printf("Install addr2line for more details next time\n");
     }
     exit(2);
 }
@@ -60,6 +60,8 @@ int main(int argc, char *argv[])
 
 #ifdef WITH_DEBUG
     signal(SIGSEGV, handler);  //install handler to print errors
+    signal(SIGBUS, handler);  //bus error, significant memory problems
+    signal(SIGABRT, handler);  // comes from abort()
 #endif
 
 
