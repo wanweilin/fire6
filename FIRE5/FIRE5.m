@@ -3914,16 +3914,20 @@ TransformRules[directory_String,output_String,pn_Integer] := Module[{temp,temp2,
 
   files=Select[FileNames[],And[FileType[##]===File,StringLength[##]>=6,StringTake[##,6]==="jRules"]&];
   temp=Table[{},{Length[files]}];
+
   For[i=1,i<=Length[files],i++,
     Print[i,": ",files[[i]]];
     temp[[i]]=AnalyzeRules[files[[i]],pn];
   ];
   (*temp comes as a list of pairs*)
-  If[temp=={},
+
+  If[temp==={},
     temp={{},{}};
+  ,
+    temp=Transpose[temp];
+    temp=Flatten[##,1]&/@temp;
   ];
-  temp=Transpose[temp];
-  temp=Flatten[##,1]&/@temp;
+
 
   (* now jSymmetries *)
   files=Select[FileNames[],And[FileType[##]===File,StringLength[##]>=11,StringTake[##,11]==="jSymmetries"]&];
@@ -3932,17 +3936,16 @@ TransformRules[directory_String,output_String,pn_Integer] := Module[{temp,temp2,
     Print[i,": ",files[[i]]];
     temp2[[i]]=AnalyzeRules[files[[i]],pn];
   ];
+  If[temp2=!={},
 
-  If[temp2=={},
-    temp2={{},{}};
-  ];
-  temp2=Last/@temp2;
-  temp2 = Flatten[temp2,1];
-  If[Length[temp2]>0,
-    n = Length[temp2[[1]][[2]]];
-    temp2 = DeleteCases[temp2,{_,Range[n],{}}];
-  ];
+      temp2=Last/@temp2;
+    temp2 = Flatten[temp2,1];
+    If[Length[temp2]>0,
+        n = Length[temp2[[1]][[2]]];
+        temp2 = DeleteCases[temp2,{_,Range[n],{}}];
+    ];
 
+ ];
 
   AppendTo[temp,temp2]; (*now 3 members *)
 
