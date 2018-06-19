@@ -404,6 +404,7 @@ int main(int argc, char * argv[]){
                 tables_state[tables_off] = PROCESSING;
 			} else {
 				command = FINISH;
+                printf("Stopping worker %d (no tasks left)\n",res_i);
 				MPI_Send(&command, 1, MPI_INT, res_i, COMMAND, MPI_COMM_WORLD);
 			}
 			MPI_Waitany(NET_SIZE, reqs, &res_i, MPI_STATUS_IGNORE);
