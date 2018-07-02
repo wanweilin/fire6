@@ -436,7 +436,8 @@ void p_set(const point& p,unsigned int n, I termsB,I termsE,
 
 // a special sort function choosing the lowest vector in its symmetry orbit
 bool Sort7(const vector<t_index>& lhs, const vector<t_index>& rhs)
-{   if (lhs==rhs) return false;
+{
+    if (lhs==rhs) return false;
     vector<t_index> s1=sector(lhs);
     vector<t_index> s2=sector(rhs);
     if (s1!=s2) {
@@ -458,8 +459,7 @@ bool Sort7(const vector<t_index>& lhs, const vector<t_index>& rhs)
         if (pr<0) return true;
         if (pr>0) return false;
     }
-
-
+    return false;
 }
 
 // sort pairs of points and coefficients using only points
@@ -1136,6 +1136,7 @@ void* f_worker(void * par) {
 
 
     }
+    pthread_exit(NULL);
 
 
 }
