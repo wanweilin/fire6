@@ -675,6 +675,7 @@ void* database_wrapper(void *) {
     pthread_mutex_unlock(&common::wrapper_mutex);
 
     db.close();
+    pthread_exit(NULL);
 }
 
 
