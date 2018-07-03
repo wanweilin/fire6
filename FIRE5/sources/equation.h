@@ -10,7 +10,7 @@
 #include <semaphore.h>
 
 #include "FSBAllocator.hh"
-#define ALLOCATOR1 FSBAllocator2<pair<point,vector<pair<const point,COEFF> > > >
+#define ALLOCATOR1 FSBAllocator2<pair<const point, vector<pair<point,COEFF> > > >
 #define ALLOCATOR2 FSBAllocator2<pair<point,COEFF> >
 
 /*
