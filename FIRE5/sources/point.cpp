@@ -29,6 +29,7 @@ point_fast::~point_fast() {
 }
 point_fast& point_fast::operator=(const point_fast& p) {
     memcpy(buf,p.buf,MAX_IND);
+    return *this;
 }
 point_fast::point_fast(const point& p) {
     memset(buf,0,MAX_IND);
@@ -104,6 +105,7 @@ point::point(const point& p) {
 point& point::operator=(const point& p) {
     h1 = p.h1;
     memcpy(ww,p.ww,MAX_IND);
+    return *this;
 }
 point::point() {
     h1 = 0;
