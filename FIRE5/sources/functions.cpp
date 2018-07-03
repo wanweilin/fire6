@@ -385,8 +385,7 @@ bool vector_smaller_in_sector(const vector<t_index>& lhs, const vector<t_index>&
         if (pr<0) return true;
         if (pr>0) return false;
     }
-
-
+    return false;
 }
 
 
@@ -2541,10 +2540,7 @@ void* worker_thread(void * par) {
         sem_post(worker_done_sem); // job is done
 
     }
-
-
-
-
+    pthread_exit(NULL);
 }
 
 
@@ -2607,7 +2603,7 @@ void* socket_reader_thread(void * par) {   // parent reading from child
         itr->second = temp;
         pthread_mutex_unlock(&worker_mutex);
     }
-
+    pthread_exit(NULL);
 }
 
 
@@ -2662,7 +2658,7 @@ void* socket_writer_thread(void * par) {  // parent writing to child
         pthread_mutex_unlock(&worker_mutex); // we unlock it. other threads can pick up jobs
 
     }
-
+    pthread_exit(NULL);
 
 }
 
@@ -2805,6 +2801,7 @@ void* master_receiver_thread(void * par) {   // child reads from parent
 
     worker_stop = true;
     sem_post(worker_done_sem);  // to get the master thread out of the cycle
+    pthread_exit(NULL);
 }
 
 void work_with_master() {
