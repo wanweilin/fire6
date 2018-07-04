@@ -870,6 +870,14 @@ bool add_rules(const char* c, unsigned short sector) {
                 else calc_wrapper(current_coeff,0);
                 COEFF current_COEFF;
                 #ifdef PRIME
+                    char buf[1024];
+                    sprintf(buf,"%s|%llu",current_coeff.c_str(),(unsigned long long)common::prime); // or it can become big!
+                    if ((sector==0) && (!common::receive_from_child)) {
+                        current_coeff = calc(buf,0);
+                    } else {
+                        current_coeff = buf;
+                        calc_wrapper(current_coeff,0);
+                    }
                     current_COEFF.n = mod(current_coeff);
                 #else
                     current_COEFF.s = current_coeff;
