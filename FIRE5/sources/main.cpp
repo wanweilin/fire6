@@ -88,7 +88,7 @@ int main(int argc, char *argv[]) {
     signal(SIGBUS, handler);  //bus error, significant memory problems
 #endif
 
-    cout<<"FIRE 5.8.dev"<<endl;
+    cout<<"FIRE 5.9"<<endl;
 
     if ((argc==2) && !strcmp(argv[1],"-test")) {
         printf("Ok\n");
