@@ -878,7 +878,8 @@ bool add_rules(const char* c, unsigned short sector) {
                         current_coeff = buf;
                         calc_wrapper(current_coeff,0);
                     }
-                    current_COEFF.n = mod(current_coeff);
+
+                    current_COEFF.n = mod(current_coeff,true);
                 #else
                     current_COEFF.s = current_coeff;
                 #endif
@@ -901,7 +902,7 @@ bool add_rules(const char* c, unsigned short sector) {
                     if (masters.find(p2)==masters.end()) {
                         masters.insert(p2);
                         if (!common::silent) cout<<"New master integral: "<<(p2)<<endl;
-                    }
+                    } 
                     v2.insert(v2.begin(),1); // moving to front for sector_fast to work properly. sector1 will always one bit higher
                     //v2.push_back(1);
 
