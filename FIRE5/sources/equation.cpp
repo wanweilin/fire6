@@ -721,8 +721,9 @@ void normalize_k(vector<pair<point,COEFF> >& terms,unsigned short thread_number)
         } // while (!mterms.empty())
 
     }    // if send to parent...
-    else {
+    else 
 #endif
+    {
         while(!mterms.empty()) {
             list<pair<int,pair<point,string> > > to_submit;
 
@@ -826,7 +827,7 @@ void normalize_k(vector<pair<point,COEFF> >& terms,unsigned short thread_number)
 
 
         } // while (!mterms.empty())
-    //}//return it back later when redone with send to parent
+    }
 
     sort(mon.begin(),mon.end(),pair_point_COEFF_smaller);
     terms = mon;
