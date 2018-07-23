@@ -4538,18 +4538,30 @@ ThieleReconstructTables[filename_, dd_List, silent_:False] := Module[{temp, temp
     temp = Table[temp, {Length[dd]}];
     temp = Transpose[{temp, dd}];
     files = (##[[1]] <> "-" <> ToString[##[[2]]] <> ".tables") & /@ temp;
-    tables = Get /@ files;
+
+    tables = Quiet[Get /@ files];
+
+    If[Position[tables,$Failed] =!= {},
+        Print["Some of the tables are missing"];
+        pos = Position[tables,$Failed];
+        dvalues = Complement[dd,Extract[dd, pos]];
+        tables = DeleteCases[tables, $Failed];
+        Print["Remaning values length:", Length[dvalues]];
+    ,
+        dvalues = dd;
+    ];
+
     temp = Length[##[[2]]] & /@ tables; (*searching for longer second parts and removing*)
 
     min = Min @@ temp;
     pos = Position[temp, min];
-    temp2 = Transpose[{temp, dd}];
+    temp2 = Transpose[{temp, dvalues}];
     temp2 = Delete[temp2, pos];
     If[Length[temp2] > 0,
         Print["Dropping results for " <> ToString[Last /@ temp2]];
     ];
     tables = Extract[tables, pos];
-    dvalues = Extract[dd, pos];
+    dvalues = Extract[dvalues, pos];
     convs = tables[[1]][[2]];  (*second part is equal*)
 
     tables = First /@ tables;
