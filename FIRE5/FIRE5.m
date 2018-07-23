@@ -4481,9 +4481,13 @@ RationalReconstructTables[filename_, pp_List, silent_:False] := Module[{temp, te
     tables = Quiet[Get /@ files];
 
     If[Position[tables,$Failed] =!= {},
-        Print["Some of the tables are missing"];
-        Print[filename];
-        Return[];        
+        Print["Some of the tables are missing for ",filename];
+        Return[];
+    ];
+
+    If[Position[tables,Null] =!= {},
+        Print["Some of the tables are empty for ",filename];
+        Return[];
     ];
 
     temp = Length[##[[2]]] & /@ tables; (*searching for longer second parts and removing*)
