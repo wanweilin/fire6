@@ -4477,7 +4477,20 @@ RationalReconstructTables[filename_, pp_List, silent_:False] := Module[{temp, te
     temp = Table[temp, {Length[pp]}];
     temp = Transpose[{temp, Range[1,Length[pp]]}];
     files = (##[[1]] <> "-" <> ToString[##[[2]]] <> ".tables") & /@ temp;
-    tables = Get /@ files;
+
+    tables = Quiet[Get /@ files];
+
+    If[Position[tables,$Failed] =!= {},
+        If[silent,
+            Print["Some of the tables are missing"];
+            Print[filename];
+            Abort[];
+        ,
+            Print["Some of the tables are missing"];
+            Return[];
+        ];
+    ];
+
     temp = Length[##[[2]]] & /@ tables; (*searching for longer second parts and removing*)
 
     min = Min @@ temp;
