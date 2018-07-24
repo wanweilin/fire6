@@ -4568,12 +4568,14 @@ RationalReconstructTables[filename_, pp_List, silent_:False] := Module[{temp, te
     Put[{tables, convs}, filename];
 ]
 
-ThieleReconstructTables[filename_, dd_List, silent_:False] := Module[{temp, temp2, files, tables, min, pos, dvalues, convs},
+ThieleReconstructTables[filename_, dd_List, silent_:False, ending_:".tables"] := Module[{temp, temp2, files, tables, min, pos, dvalues, convs},
 
-    temp = StringReplace[filename, ".tables" -> ""];
+    (* ending can help reconstruct purely by d when table name has x value also*)
+
+    temp = StringReplace[filename, ending -> ""];
     temp = Table[temp, {Length[dd]}];
     temp = Transpose[{temp, dd}];
-    files = (##[[1]] <> "-" <> ToString[##[[2]]] <> ".tables") & /@ temp;
+    files = (##[[1]] <> "-" <> ToString[##[[2]]] <> ending) & /@ temp;
 
     tables = Quiet[Get /@ files];
 
