@@ -4558,6 +4558,7 @@ RationalReconstructTables[filename_, pp_List, silent_:False] := Module[{temp, te
         ][[2]];
         If[Min@@temp == -1,
             Print["Rational reconstruction of one of the coefficients is unstable"];
+            Return[];
         ,
             Print["Rational reconstruction stable after ",Max@@temp," steps"];
         ];
