@@ -4573,7 +4573,7 @@ ThieleReconstructTables[filename_, dd_List, silent_:False, ending_:".tables"] :=
 
     (* ending can help reconstruct purely by d when table name has x value also*)
 
-    temp = StringReplace[filename, ending -> ""];
+    temp = StringReplace[filename, ".tables" -> ""];
     temp = Table[temp, {Length[dd]}];
     temp = Transpose[{temp, dd}];
     files = (##[[1]] <> "-" <> ToString[##[[2]]] <> ending) & /@ temp;
