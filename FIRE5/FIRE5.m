@@ -4632,12 +4632,12 @@ ThieleReconstructTables[filename_, dd_List, silent_:False, ending_:".tables"] :=
     Put[{tables, convs}, filename];
 ]
 
-NewtonReconstructTables[filename_, dd_List, factor_:1, silent_:False] := Module[{temp, temp2, files, tables, min, pos, dvalues, convs},
+NewtonReconstructTables[filename_, dd_List, factor_:1, silent_:False, ending_:".tables"] := Module[{temp, temp2, files, tables, min, pos, dvalues, convs},
 
     temp = StringReplace[filename, ".tables" -> ""];
     temp = Table[temp, {Length[dd]}];
     temp = Transpose[{temp, dd}];
-    files = (##[[1]] <> "-" <> ToString[##[[2]]] <> ".tables") & /@ temp;
+    files = (##[[1]] <> "-" <> ToString[##[[2]]] <> ending) & /@ temp;
 
     tables = Quiet[Get /@ files];
 
