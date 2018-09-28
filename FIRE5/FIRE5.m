@@ -4429,6 +4429,141 @@ NewtonThiele[keysX_, keysY_, values_, {x_, y_}, factor_:1, silent_:False] := Mod
     ]
 ]
 
+NewtonNewton[keysX_, keysY_, values_, {x_, y_}, factor_:1, silent_:False] := Module[{n = Length[keysX] - 1, m = Length[keysY] - 1, f, X, Y, a, A, b, B, temp,result,M,newn,restart,restart2,valuesR},
+    (*because we count from 0 *)
+    X[i_] := keysX[[i + 1]];
+    Y[i_] := keysY[[i + 1]];
+    f[i_, j_] := values[[i + 1, j + 1]] * (factor /. {x->X[i], y->Y[j]});
+
+    newn = -2;
+
+    (* part 1, building A[i,j] =
+    coefficient of Newton x decomposition with y = Y[j]*)
+
+    Label[restart];
+
+    For[j = 0, j != m + 1, ++j, (* separately for each j*)
+        For[i = 0, i != n + 1, ++i,
+            a[i, 0, j] = f[i, j];
+            For[k = 1, k != i + 1, ++k,
+                a[i, k, j] = (a[i, k - 1, j] - A[k - 1, j](* = a[k - 1, k - 1, j]*))/(X[i] - X[k - 1]);
+                (* we should not break in case of a[i,k,j] = 0; the final A can still be non-zero *)
+            ];
+            A[i, j] = a[i, i, j];
+            If[And[A[i, j] == 0, i - 1 >= newn],
+                Break[];
+            ];
+        ];
+        Clear[a];
+        If[newn == -2,
+            (* first pass *)
+            newn = i - 1;
+        ];
+        (*Print[{j,newn}];*)
+        If[newn < i - 1,
+            newn = i - 1;
+            Clear[A];
+            (*Print["!"];*)
+            (* for some j we need a longer sequence, let's rebuild all *)
+            Goto[restart];
+        ];
+    ];
+    If[newn < n,
+        n = newn;
+        (*Print["Decreasing n to ", newn];*)
+    ];
+
+    (* part 2, building B[i,j] = coefficient of Newton-Newton x-y decomposition*)
+    newm = -2;
+    Label[restart2];
+
+    For[i = 0, i != n + 1, ++i, (* separately for each i*)
+        For[j = 0, j != m + 1, ++j,
+            b[i, j, 0] = A[i, j];
+            For[k = 1, k != j + 1, ++k,
+                b[i, j, k] = (b[i, j, k - 1] - B[i, k - 1])/(Y[j] - Y[k - 1]) (* = b[i, k - 1, k - 1] *);
+            ];
+            B[i, j] = b[i, j, j];
+            If[And[B[i, j] == 0, j - 1 >= newm],
+                Break[];
+            ];
+        ];
+        Clear[b];
+        If[newm == -2,
+            (* first pass *)
+            newm = j - 1;
+        ];
+        (*Print[{j,newn}];*)
+        If[newm < j - 1,
+            newm = j - 1;
+            Clear[B];
+            (*Print["!"];*)
+            (* for some j we need a longer sequence, let's rebuild all *)
+            Goto[restart2];
+        ];
+    ];
+    Clear[A];
+
+
+    (*part 3, building A[i] = coefficient of Newton x decomposition *)
+
+    For[i = 0, i != n + 1, ++i,(* separately for each j*)
+        A[i] = B[i, newm];
+        For[j = newm - 1, j != -1, --j, (*recursively*)
+            A[i] = B[i, j] + (y - Y[j])*A[i];
+        ];
+    ];
+    Clear[B];
+
+    (* part 4, building result *)
+
+    result = A[n];
+    For[i = n - 1, i != -1, --i,
+        result = A[i] + (x - X[i])*result;
+    ];
+    Clear[A];
+
+    n = Length[keysX] - 1;
+
+    valuesR = Outer[((result/factor) /. {x->#1, y->#2})&,keysX,keysY];
+    If[valuesR != values,
+        Print["Incorrect resonstruction!"];
+        Print[keysX];
+        Print[keysY];
+        Print[values];
+        Print[valuesR];
+        Abort[];
+    ];
+
+    If[silent,
+        {result/factor,{If[newn<n,newn,-1],If[newm<m,newm,-1]}}
+    ,
+        If[newn < n,
+            If[newm < m,
+                Print["NN reconstruction stable after ",{newn,newm}," steps"]
+                ,
+                If[newm == m,
+                    Print["NN reconstruction is 2-unstable after ",{newn,newm}," steps"]
+                ,
+                    Print["NN reconstruction is 2-unstable after ",{newn,newm}," steps, possibly due to a choice of points. Debugging needed!"]
+                ];
+            ];
+        ,
+            If[newm < m,
+                Print["NN reconstruction is 1-unstable after ",{newn,newm}," steps"]
+                ,
+                If[newm == m,
+                    Print["NN reconstruction is 1-2-unstable after ",{newn,newm}," steps"]
+                ,
+                    Print["NN reconstruction is 1-2-unstable after ",{newn,newm}," steps, possibly due to a choice of points. Debugging needed!"]
+                ];
+            ];
+        ];
+        Together[result/factor]
+    ]
+]
+
+
 RationalReconstruct[a_Integer, p_Integer] := Module[{g = a, s = 1, t = 0, g1 = p, s1 = 0, t1 = 1},
     While[Abs[g]^2 > p,
         {g, s, t, g1, s1, t1} = {g1, s1, t1, g - Quotient[g, g1] g1, s - Quotient[g, g1] s1, t - Quotient[g, g1] t1}
@@ -4753,6 +4888,73 @@ NewtonThieleReconstructTables[filename_, dd_List, xx_List, x_, factor_:1, silent
         ];
     ,
         tables = {First[##], {First[##], NewtonThiele[xx, dd, ToExpression[Last[##]], {x, d}, factor, False]} & /@ Last[##]} & /@ tables;
+    ];
+
+    tables = {First[##], {First[##], ToString[Last[##], InputForm]} & /@ Last[##]} & /@ tables;
+
+    Put[{tables, convs}, filename];
+]
+
+
+NewtonNewtonReconstructTables[filename_, dd_List, xx_List, x_, factor_:1, silent_:False] := Module[{temp, temp2, files, tables, min, pos, dxvalues, convs},
+    (* Newton by x *)
+    temp = StringReplace[filename, ".tables" -> ""];
+    temp = Table[temp, {Length[dd]*Length[xx]}];
+    temp = Transpose[{temp, Tuples[{dd,xx}]}];
+    files = (##[[1]] <> "-" <> ToString[##[[2,1]]] <> "-" <> ToString[##[[2,2]]] <> ".tables") & /@ temp;
+    tables = Get /@ files;
+    temp = Length[##[[2]]] & /@ tables; (*searching for longer second parts and removing*)
+
+    min = Min @@ temp;
+    pos = Position[temp, min];
+    temp2 = Transpose[{temp, Tuples[{dd,xx}]}];
+    temp2 = Delete[temp2, pos];
+    If[Length[temp2] > 0,
+        Print["Dropping results for " <> ToString[Last /@ temp2]];
+        Return[0];
+    ];
+    tables = Extract[tables, pos];
+    dxvalues = Extract[Tuples[{dd,xx}], pos];
+
+    convs = tables[[1]][[2]];  (*second part is equal*)
+
+    tables = First /@ tables;
+    tables = {First[##], Transpose /@ Transpose[Last[##]]} & /@ Transpose /@ Transpose[tables];
+    (*in case of same table structure they are combined like standart tables, but on each place there is a list of coefficients; this will fail if something is wrong*)
+
+    If[Max @@ First[##] =!= Min @@ First[##], Print["ERROR"]] & /@ tables;
+    tables = {Max @@ First[##], Last[##]} & /@ tables;
+    (*in case of same table structure they are combined like standart tables, but on each place there is a list of coefficients; this will fail if something is wrong*)
+    (If[Max @@ First[##] =!= Min @@ First[##], Print["ERROR2"]] & /@ Last[##]) & /@ tables;
+    tables = {First[##], {Max @@ First[##], Last[##]} & /@ Last[##]} & /@ tables;
+
+    tables = {First[##], {First[##], Transpose[Partition[Last[##],Length[xx]]]} & /@ Last[##]} & /@ tables;
+    (* partition into a matrix of values *)
+    If[silent,
+        temp = Reap[
+            tables = {First[##], {First[##],
+                temp = NewtonNewton[xx, dd, ToExpression[Last[##]], {x, d}, factor, True];
+                Sow[temp[[2]]];
+                temp[[1]]
+            } & /@ Last[##]} & /@ tables;
+        ][[2,1]];
+        temp = Transpose[temp];
+
+        If[Min@@(temp[[1]])>=0,
+            If[Min@@(temp[[2]])>=0,
+                Print["NT reconstruction stable after ",{Max@@(temp[[1]]),Max@@(temp[[2]])}," steps"]
+                ,
+                Print["NT reconstruction of some coefficients is 2-unstable after ",{Max@@(temp[[1]]),Length[dd]}," steps"]
+            ];
+        ,
+            If[Min@@(temp[[2]])>=0,
+                Print["NT reconstruction of some coefficients is 1-unstable after ",{Length[xx],Max@@(temp[[2]])}," steps"]
+                ,
+                Print["NT reconstruction of some coefficients is 1-2-unstable after ",{Length[dd],Length[xx]}," steps"]
+            ];
+        ];
+    ,
+        tables = {First[##], {First[##], NewtonNewton[xx, dd, ToExpression[Last[##]], {x, d}, factor, False]} & /@ Last[##]} & /@ tables;
     ];
 
     tables = {First[##], {First[##], ToString[Last[##], InputForm]} & /@ Last[##]} & /@ tables;
