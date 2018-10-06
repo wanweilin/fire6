@@ -212,7 +212,7 @@ StartFermat[]:=Module[{temp}, (*starts the fermat program*)
 ]
 
 CodeInfo[]:=Module[{temp}, (*just some usefull output*)
-    Print["FIRE, version 5.9.dev"];
+    Print["FIRE, version 5.9.1"];
 ]
 
 CodeInfo[] (*and we run it when loading the code*)
