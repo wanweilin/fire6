@@ -428,7 +428,11 @@ bool database_to_file_or_back(int number,bool back);
 
 
 int128_t  mul_inv(int128_t  a, int128_t  b);
-unsigned long long mod(string& s); //bring to the mod range by common::prime
+unsigned long long mod(string& s,bool positive_number_in_range = false); //bring to the mod range by common::prime
+// the second option if set to true means that we are reading a POSITIVE number.
+// hence if it is read negative, it means, we should add 2^32 to it.
+// if it is false, then the number is small, negative is negative, so we are adding commin::prime
+
 string ReplaceAll(string str, const string& from, const string& to);
 string ReplaceAllVariables(string str);
 

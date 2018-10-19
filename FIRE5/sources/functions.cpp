@@ -3180,9 +3180,19 @@ void Evaluate() {
 
 
 
+    if (common::sthreads_number != common::threads_number) {
 
+        // stopping
+        worker_stop = true;
+        for (int i=0;i!=common::threads_number;++i) sem_post(worker_sem);
+        for (int i=0;i!=common::threads_number;++i) pthread_join( worker[i], NULL);
 
+        worker_stop = false;
 
+        // starting
+        for (int i=0;i!=common::sthreads_number;++i) just_i[i] = i;
+        for (int i=0;i!=common::sthreads_number;++i) pthread_create(worker+i, NULL, worker_thread, (void*) (just_i+i));
+    }
 
 
     // backward substitutions level by level
@@ -3351,7 +3361,7 @@ void Evaluate() {
     cout<<" | ";
     print_memory(max_rss_main,1,-1);
     cout<<endl;
-    cout<<"Thread memory usage estimation by top "<<common::threads_number<<" sectors (virtual|resident): ";
+    cout<<"Thread memory usage estimation by top "<<common::sthreads_number<<" sectors (virtual|resident): ";
     print_memory(max_vsi_est,0,-1);
     cout<<" | ";
     print_memory(max_rss_est,1,-1);
@@ -3364,7 +3374,7 @@ void Evaluate() {
 
 
     worker_stop = true;
-    for (int i=0;i!=common::threads_number;++i) sem_post(worker_sem);
+    for (int i=0;i!=common::sthreads_number;++i) sem_post(worker_sem);
 
 
     if (common::port!=0) {
@@ -3407,7 +3417,7 @@ void Evaluate() {
 
     }
 
-    for (int i=0;i!=common::threads_number;++i) pthread_join( worker[i], NULL);
+    for (int i=0;i!=common::sthreads_number;++i) pthread_join( worker[i], NULL);
 
     if (common::port!=0) {
         pthread_join(socket_listen, NULL);

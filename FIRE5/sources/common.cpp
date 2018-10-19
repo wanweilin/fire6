@@ -730,27 +730,44 @@ int128_t mul_inv(int128_t a, int128_t b)
 	return x1;
 }
 
-unsigned long long mod(string& s) {
+unsigned long long mod(string& s,bool positive_number_in_range) {
     uint128_t num, denum;
     int128_t temp128;
     long long int temp;
-    sscanf(s.c_str(),"%lld",&temp); // there should be no overflow here, just reading
-    temp128 = temp;
-    temp128 = temp128 % ((int128_t) common::prime);
-    if (temp128<0) temp128 += ((int128_t) common::prime);
-    num = temp128;
-
-    int pos = s.find('/');
-    if (pos!=string::npos) {
-        sscanf(s.c_str()+pos+1,"%lld",&temp);
+    unsigned long long int utemp;
+    if (positive_number_in_range) {
+        sscanf(s.c_str(),"%llu",&utemp);
+        num = utemp;
+    } else {
+        sscanf(s.c_str(),"%lld",&temp); // there should be no overflow here, just reading
         temp128 = temp;
         temp128 = temp128 % ((int128_t) common::prime);
         if (temp128<0) temp128 += ((int128_t) common::prime);
-        denum = temp128;
+        num = temp128;
+    }
+
+    int pos = s.find('/');
+    if (pos!=string::npos) {
+        if (positive_number_in_range) {
+            sscanf(s.c_str()+pos+1,"%llu",&utemp);
+            denum = utemp;
+        } else {
+            sscanf(s.c_str()+pos+1,"%lld",&temp);
+            if (temp < 0) {
+                cout<<"Bad denominator: "<<s<<endl;
+                throw 1;
+                // this cannot happen. we are reading a small number and the denominator cannot be big or negative
+            }
+            temp128 = temp;
+            temp128 = temp128 % ((int128_t) common::prime);
+            denum = temp128;
+        }
+
         denum = mul_inv(denum,common::prime);
         num *= denum;
         num %= common::prime;
     }
+    //cout<<s<<" | "<<(unsigned long long)num<<endl;
     return num;
 }
 
