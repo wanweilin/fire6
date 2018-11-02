@@ -49,9 +49,7 @@ public:
  * for virtual points it starts with -126, then has 4 bits for the virtual number, then has 127 as a separator
  */
     unsigned char ww[MAX_IND];   //22
-
     unsigned short h1;           //2
-
     // only 24 bytes now!!!
 
     // output number for tables

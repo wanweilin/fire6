@@ -1,5 +1,4 @@
 #include "point.h"
-#include "common.h"
 
 /* point.cpp by Alexander Smirnov
  * This file is a part of the FIRE package
@@ -26,8 +25,7 @@ point_fast::point_fast() {
     memset(buf, 0, MAX_IND);
 }
 
-point_fast::~point_fast() {
-}
+point_fast::~point_fast() = default;
 
 point_fast &point_fast::operator=(const point_fast &p) {
     memcpy(buf, p.buf, MAX_IND);
@@ -38,13 +36,13 @@ point_fast::point_fast(const point &p) {
     memset(buf, 0, MAX_IND);
     vector<t_index> v = p.get_vector();
     t_index *pos = buf;
-    for (vector<t_index>::iterator itr = v.begin(); itr != v.end(); ++itr, ++pos) *pos = *itr;
+    for (auto itr = v.begin(); itr != v.end(); ++itr, ++pos) *pos = *itr;
 }
 
 point_fast::point_fast(const vector<t_index> &v) {
     memset(buf, 0, MAX_IND);
     t_index *pos = buf;
-    for (vector<t_index>::const_iterator itr = v.begin(); itr != v.end(); ++itr, ++pos) *pos = *itr;
+    for (auto itr = v.begin(); itr != v.end(); ++itr, ++pos) *pos = *itr;
 }
 
 point_fast::point_fast(const point_fast &p) {
@@ -104,18 +102,17 @@ point_fast point_fast::degree(size_t max) const {
 }
 
 bool over_fast(const point_fast l, const point_fast r) {
-    for (unsigned int i = 0; i != MAX_IND; ++i) if (l.buf[i] < r.buf[i]) return false;
+    for (unsigned int i = 0; i != MAX_IND; ++i) {
+        if (l.buf[i] < r.buf[i]) return false;
+    }
     return true;
 }
 
 
 point::point(const point &p) {
-    ((uint64_t * )
-    this)[2] = ((uint64_t *) p.ww)[2];
-    ((uint64_t * )
-    this)[1] = ((uint64_t *) p.ww)[1];
-    ((uint64_t * )
-    this)[0] = ((uint64_t *) p.ww)[0];
+    ((uint64_t * ) this)[2] = ((uint64_t *) p.ww)[2];
+    ((uint64_t * ) this)[1] = ((uint64_t *) p.ww)[1];
+    ((uint64_t * ) this)[0] = ((uint64_t *) p.ww)[0];
 }
 
 point &point::operator=(const point &p) {
@@ -172,7 +169,7 @@ point::point(const vector<t_index> &v, virt_t virt, SECTOR ssector) {
         t_index *ordering_now = common::orderings_fast[s];
         t_index degrees[MAX_IND];
         t_index *pos = (t_index *) degrees;
-        for (vector<t_index>::const_iterator i = v.begin(); i != v.end(); ++pos, ++i)
+        for (auto i = v.begin(); i != v.end(); ++pos, ++i)
             if ((*i) > 0) {
                 *pos = (*i) - 1;
             } else {
@@ -186,7 +183,7 @@ point::point(const vector<t_index> &v, virt_t virt, SECTOR ssector) {
             ww[MAX_IND - i - 1] = pr;
         }
         if (preferred[sn].find(v) == preferred[sn].end()) {
-            h1 = h1 | ((unsigned short) 1);
+            h1 |= ((unsigned short) 1);
         }
     }
 }
@@ -206,8 +203,7 @@ point::point(const point_fast &pf, unsigned short n, virt_t virt, SECTOR ssector
     }
 
     if (virt != 0) {
-        ww[MAX_IND -
-           1] = 0;    // it should be 0 since virt should be smaller than other. for other we will add at least 1
+        ww[MAX_IND - 1] = 0; // it should be 0 since virt should be smaller than other. for other we will add at least 1
         *((virt_t * )(ww + MAX_IND - 5)) = (virt);
         return;
     }
@@ -232,7 +228,7 @@ point::point(const point_fast &pf, unsigned short n, virt_t virt, SECTOR ssector
         }
 
         if (preferred_fast[sn].find(pf) == preferred_fast[sn].end()) {
-            h1 = h1 | ((unsigned short) 1);
+            h1 |= ((unsigned short) 1);
         }
     }
 }
@@ -284,17 +280,13 @@ bool operator<(const point &p1, const point &p2) {
     // vectors are interpreted by ints, so direction is backwards to agree with memory orderings
     // h1 that used to be in compare stands in memory after buf[22], so plays the role of top 2 bytes.
     // MAX_IND = 22 it principally important now
-
     if (((uint64_t *) p1.ww)[2] ^ ((uint64_t *) p2.ww)[2]) {
-        if (((uint64_t *) p1.ww)[2] < ((uint64_t *) p2.ww)[2]) { return (true); }
-        return false;
+        return ((uint64_t *) p1.ww)[2] < ((uint64_t *) p2.ww)[2];
     }
     if (((uint64_t *) p1.ww)[1] ^ ((uint64_t *) p2.ww)[1]) {
-        if (((uint64_t *) p1.ww)[1] < ((uint64_t *) p2.ww)[1]) { return (true); }
-        return false;
+        return ((uint64_t *) p1.ww)[1] < ((uint64_t *) p2.ww)[1];
     }
-    if (((uint64_t *) p1.ww)[0] < ((uint64_t *) p2.ww)[0]) { return (true); }
-    return false;
+    return ((uint64_t *) p1.ww)[0] < ((uint64_t *) p2.ww)[0];
 }
 
 bool operator<=(const point &p1, const point &p2) {
@@ -305,11 +297,11 @@ bool operator<=(const point &p1, const point &p2) {
 // output
 ostream &operator<<(ostream &out, const point &p) {
     out << (point::print_g ? "G[" : "{") << common::global_pn << ",{";
-    unsigned int it = 0;
     if (p.virt()) {
         out << p.s_number() << ",";
         out << ((((virt_t * )(p.ww + MAX_IND - 5))[0]));
     } else {
+        unsigned int it = 0;
         vector<t_index> v = p.get_vector();
         out << (int) v[it];
         for (it++; (it != v.size()); it++) out << "," << (int) (v[it]);
@@ -359,8 +351,7 @@ level_points_fast(unsigned short dimension, point_fast s, const unsigned int pos
     if (neg > 0) {
         set<point_fast> old = level_points_fast(dimension, s, pos, neg - 1);
         set<point_fast> r;
-        for (set<point_fast>::const_iterator itr = old.begin(); itr != old.end(); ++itr) {
-            point_fast p = *itr;
+        for (auto p : old) {
             for (unsigned int i = 0; i < dimension; ++i) {
                 if (p.buf[i] <= 0) {
                     point_fast p2 = p;
@@ -373,8 +364,7 @@ level_points_fast(unsigned short dimension, point_fast s, const unsigned int pos
     }
     set<point_fast> old = level_points_fast(dimension, s, pos - 1, neg);
     set<point_fast> r;
-    for (set<point_fast>::const_iterator itr = old.begin(); itr != old.end(); ++itr) {
-        point_fast p = *itr;
+    for (auto p : old) {
         for (unsigned int i = 0; i < dimension; ++i) {
             if (p.buf[i] > 0) {
                 point_fast p2 = p;
