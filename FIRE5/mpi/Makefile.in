@@ -1,17 +1,14 @@
-vpath %.c ../sources
+vpath %.cpp ../sources
 
 TARGETS=FIRE_MPI
-MCC=mpicxx
-CFLAGS=-O3 -g -I../usr/include -DWITH_DEBUG -DPRIME -Wall
+MCXX=mpicxx
+CXXFLAGS=-O3 -g -I../usr/include -DWITH_DEBUG -DPRIME -Wall
 
 $(TARGETS): mpi_run_single.o
-	${MCC} -rdynamic -o $@ $<
+	${MCXX} -rdynamic -o $@ $<
 
-.c.o:
-	${MCC} ${CFLAGS} ${INCDIR} -c $<
-
-mpi_run_single.o: mpi_run_single.c
-
+%.o: %.cpp
+	${MCXX} ${CXXFLAGS} ${INCDIR} -c $<
 
 .PHONY: clean
 clean:
