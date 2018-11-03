@@ -1,11 +1,6 @@
 /* thread.cpp by Alexander Smirnov
 * This file is a part of the FIRE package
 */
-
-#include <sys/socket.h>
-#include <netinet/in.h>
-#include <netdb.h>
-
 #include "functions.h"
 
 string common::FIRE_folder;
@@ -13,11 +8,9 @@ string common::config_file;
 
 extern unsigned long long primes[128];
 
-//main
 int main(int argc, char *argv[]) {
     common::remote_worker = true;
     int sector;
-    int thread_number;
     string output;
 
     set<point, indirect_more> points;
@@ -25,7 +18,6 @@ int main(int argc, char *argv[]) {
         printf("Ok\n");
         return 0;
     }
-
 
     char current[PATH_MAX];
     if (!getcwd(current, PATH_MAX)) {
@@ -82,7 +74,6 @@ int main(int argc, char *argv[]) {
         s2i(argv[3], sector);
     }
 
-    thread_number = 0;
     if (sector <= 0) {
         cout << "Wrong sector" << endl;
         return -1;
@@ -102,7 +93,7 @@ int main(int argc, char *argv[]) {
     kyotocabinet::PolyDB *pdb = (kyotocabinet::PolyDB *) common::points[sector];
     class VisitorImpl : public kyotocabinet::DB::Visitor {
         // call back function for an existing record
-        const char *visit_full(const char *kbuf, size_t ksiz, const char *vbuf, size_t vsiz, size_t *sp) {
+        const char *visit_full(const char *kbuf, size_t ksiz, const char *vbuf, size_t vsiz, size_t *sp) override {
             if (ksiz < 24) {
                 return NOP;
             }
@@ -117,7 +108,7 @@ int main(int argc, char *argv[]) {
             const char *buf = vbuf + 3 + (len * sizeof(point));
             list<string> coeffs;
             string s = buf;
-            int pos = 0;
+            size_t pos = 0;
             for (unsigned int i = 0; i != len; ++i) {
 #ifdef PRIME
                 char buff[16];
@@ -125,7 +116,7 @@ int main(int argc, char *argv[]) {
                 coeffs.push_back((string) buff);
                 pos += 8;
 #else
-                int next = s.find("|", pos);
+                size_t next = s.find('|', pos);
                 coeffs.push_back(s.substr(pos, next - pos));
                 pos = next + 1;
 #endif
@@ -154,14 +145,14 @@ int main(int argc, char *argv[]) {
         }
 
         // call back function for an empty record space
-        const char *visit_empty(const char *kbuf, size_t ksiz, size_t *sp) {
+        const char *visit_empty(const char *kbuf, size_t ksiz, size_t *sp) override {
             return NOP;
         }
     public:
         set<point> needed;
         set<point> masters;
-        unsigned short sector;
-        unsigned short sector_level;
+        unsigned short sector{};
+        unsigned short sector_level{};
     } visitor;
 
     visitor.sector_level = 0;
