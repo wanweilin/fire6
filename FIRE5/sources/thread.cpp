@@ -2,12 +2,7 @@
 * This file is a part of the FIRE package
 */
 
-#include <sys/socket.h>
-#include <netinet/in.h>
-#include <netdb.h>
-
 #include "functions.h"
-
 string common::FIRE_folder;
 string common::config_file;
 
@@ -16,12 +11,12 @@ extern unsigned long long primes[128];
 #ifdef WITH_DEBUG
 
 #include <execinfo.h>
-#include <signal.h>
+#include <csignal>
 
 void handler(int sig) {
     void *array[32];
-    char **messages = (char **) NULL;
-    size_t size;
+    char **messages = nullptr;
+    int size;
 
     // get void*'s for all entries on the stack
     size = backtrace(array, 32);
@@ -39,9 +34,10 @@ void handler(int sig) {
     for (int i = 1; i < size; ++i) {
         printf("[bt] #%d %s\n", i, messages[i]);
         char syscom[256];
-        char c = ' ';
 #ifdef PRIME
-        c = 'p';
+        char c = 'p';
+#else
+        char c = ' ';
 #endif
         sprintf(syscom, "addr2line %p -f -p -i -e %sFLAME5%c", array[i], common::FIRE_folder.c_str(), c);
         if (system(syscom)) {
@@ -76,7 +72,6 @@ int main(int argc, char *argv[]) {
         return 1;
     }
     string scurrent = (string) current;
-
     string srun = (string) argv[0];
 
     // this is important, there's the length of program name here!
@@ -187,7 +182,7 @@ int main(int argc, char *argv[]) {
             sem_post(equation::f_submit_sem[i % common::f_queues]);
         }
         for (int i = 0; i != common::f_number; ++i) {
-            pthread_join(equation::f_threads[i], NULL);
+            pthread_join(equation::f_threads[i], nullptr);
         }
 
         // clean up semaphores
@@ -204,8 +199,8 @@ int main(int argc, char *argv[]) {
         }
     }
     free(common::sector_numbers_fast);
-    for (unsigned int i = 0; i != (1 << (common::dimension)); ++i) {
-        if (common::orderings_fast != NULL) {
+    for (unsigned int i = 0; i != (1u << (common::dimension)); ++i) {
+        if (common::orderings_fast != nullptr) {
             free(common::orderings_fast[i]);
         }
     }
