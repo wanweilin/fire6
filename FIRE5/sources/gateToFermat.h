@@ -1,7 +1,5 @@
 #ifndef GATETOFERMAT_H
-#define THEPATH "/home/sander/MyFiles/Programs/fermat/ferl"
 #define GATETOFERMAT_H 1
-#define MAX_FERMAT_EXE 1024
 #define MAX_THREADS 64
 #include <cstdio>
 
@@ -22,4 +20,5 @@ int iniCalc(const char *path, const char *pvars, int threads);
 #ifdef __cplusplus
 }
 #endif
+
 #endif
