@@ -47,7 +47,7 @@ public:
         throw 1;
     }
 
-    equation(unsigned int n) {
+    explicit equation(unsigned int n) {
         this->length = 0; // not setting length
         this->terms = (MONOM **) malloc(sizeof(MONOM *) * n);
         this->data = new MONOM[n];
@@ -62,13 +62,13 @@ public:
     };
 
 
-    MONOM **terms;
-    MONOM *data; // the actual terms. The terms members are initially pointing at data members;
+    MONOM **terms{};
+    MONOM *data{}; // the actual terms. The terms members are initially pointing at data members;
 
     pair<point_fast, unsigned short> source; // ibp indication;
 
     // the size of the equation
-    unsigned int length;
+    unsigned int length{};
 };
 
 // for function implementations see equation.cpp
@@ -90,8 +90,6 @@ void p_set(const point &, unsigned int n, I termsB, I termsE,
 
 vector<point> p_get_monoms(const point &, unsigned short fixed_database_sector = 0);
 
-bool Sort6(const pair<point, string> &lhs, const pair<point, string> &rhs);
-
 void calc_wrapper(string &s, unsigned short thread_number);// if null, not clearing
 
 #ifndef PRIME
@@ -106,11 +104,11 @@ point point_reference(const vector<t_index> &v);
 
 point point_reference_fast(const point_fast &v, unsigned int n);
 
-bool point_fast_smaller_in_sector(point_fast pf1, point_fast pf2, unsigned int n, SECTOR s);
+bool point_fast_smaller_in_sector(const point_fast & pf1, const point_fast & pf2, unsigned int n, SECTOR s);
 
 // a way to compare point pointers by their values
 struct indirect_more {
-    bool operator()(point lhs, point rhs) const {
+    bool operator()(const point &lhs, const point &rhs) const {
         return (rhs) < (lhs);
     }
 };

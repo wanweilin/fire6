@@ -23,8 +23,8 @@ vector<point> p_get_monoms(const point &p, unsigned short fixed_database_sector)
     unsigned short dsector = (fixed_database_sector == 0) ? p.s_number() : fixed_database_sector;
 
     size_t size;
-    char *res = (char *) kcdbget(common::points[dsector], (const char *) &p, sizeof(point), &size);
-    if (res == NULL) {
+    char *res = kcdbget(common::points[dsector], (const char *) &p, sizeof(point), &size);
+    if (res == nullptr) {
         if (kcdbecode(common::points[dsector]) != KCENOREC) {
             cerr << p.s_number() << p << ((string) kcdbemsg(common::points[dsector])) << endl;
             throw 1;
@@ -36,8 +36,7 @@ vector<point> p_get_monoms(const point &p, unsigned short fixed_database_sector)
     result.reserve(len);
     if (common::small) {
         unsigned char *poss = (unsigned char *) res + 3 - 1;
-        unsigned char *posp = (unsigned char *) res + 3 + (len >> 2) +
-                              ((len & 3) && 1); // the number of bytes needed to have 2 bit per point
+        unsigned char *posp = (unsigned char *) res + 3 + (len >> 2) + ((len & 3) && 1); // the number of bytes needed to have 2 bit per point
         unsigned short i = 8; // cycles through the internal 4-loop
         for (unsigned int j = 0; j != len; ++j) {
             if (i == 8) {
@@ -74,10 +73,12 @@ vector<point> p_get_monoms(const point &p, unsigned short fixed_database_sector)
                 posp += ((common::dimension >> 1) + (common::dimension & 1));
             }
             i += 2;
-            result.emplace_back(*(point *) pbuf);
+            result.emplace_back(*reinterpret_cast<point *>(pbuf));
         }
     } else {
-        for (unsigned int i = 0; i != len; ++i) { result.emplace_back(((point *) (res + 3))[i]); }
+        for (unsigned int i = 0; i != len; ++i) {
+            result.emplace_back((reinterpret_cast<point *>(res + 3))[i]);
+        }
     }
 
     kcfree(res);
@@ -85,7 +86,9 @@ vector<point> p_get_monoms(const point &p, unsigned short fixed_database_sector)
         cerr << "get_monoms error" << endl;
         cerr << p << endl;
         cerr << result.size() << endl;
-        for (vector<point>::const_iterator itr = result.begin(); itr != result.end(); ++itr) { cerr << *itr << endl; }
+        for (const auto & pnt : result) {
+            cerr << pnt << endl;
+        }
         throw 1;
     }
     return result;
@@ -96,8 +99,8 @@ vector<point> p_get_monoms(const point &p, unsigned short fixed_database_sector)
 bool p_is_empty(const point &p, unsigned short fixed_database_sector) {
     unsigned short dsector = (fixed_database_sector == 0) ? p.s_number() : fixed_database_sector;
     size_t size;
-    char *res = (char *) kcdbget(common::points[dsector], (const char *) &p, sizeof(point), &size);
-    if (res == NULL) {
+    char *res = kcdbget(common::points[dsector], (const char *) &p, sizeof(point), &size);
+    if (res == nullptr) {
         if (kcdbecode(common::points[dsector]) != KCENOREC) {
             cerr << p.s_number() << p << ((string) kcdbemsg(common::points[dsector])) << endl;
             throw 1;
@@ -106,9 +109,7 @@ bool p_is_empty(const point &p, unsigned short fixed_database_sector) {
     }
     unsigned short len = ((unsigned short *) res)[0];
     kcfree(res);
-
-    if (len == 0) { return true; }
-    return false;
+    return len == 0;
 }
 
 
@@ -116,8 +117,8 @@ bool p_is_empty(const point &p, unsigned short fixed_database_sector) {
 void p_get(const point &p, vector<pair<point, COEFF> > &terms, unsigned short fixed_database_sector) {
     unsigned short dsector = (fixed_database_sector == 0) ? p.s_number() : fixed_database_sector;
     size_t size;
-    char *res = (char *) kcdbget(common::points[dsector], (const char *) &p, sizeof(point), &size);
-    if (res == NULL) {
+    char *res = kcdbget(common::points[dsector], (const char *) &p, sizeof(point), &size);
+    if (res == nullptr) {
         if (kcdbecode(common::points[dsector]) != KCENOREC) {
             cerr << p.s_number() << p << ((string) kcdbemsg(common::points[dsector])) << endl;
             throw 1;
@@ -138,8 +139,7 @@ void p_get(const point &p, vector<pair<point, COEFF> > &terms, unsigned short fi
     if (common::small) {
         // we have to calculate the coefficient shift
         unsigned char *poss = (unsigned char *) res + 3 - 1;
-        unsigned char *posp = (unsigned char *) res + 3 + (len >> 2) +
-                              ((len & 3) && 1); // the number of bytes needed to have 2 bit per point
+        unsigned char *posp = (unsigned char *) res + 3 + (len >> 2) + ((len & 3) && 1); // the number of bytes needed to have 2 bit per point
         unsigned short i = 8; // cycles through the internal 4-loop
         for (unsigned int j = 0; j != len; ++j) {
             if (i == 8) {
@@ -213,8 +213,10 @@ void p_get(const point &p, vector<pair<point, COEFF> > &terms, unsigned short fi
                 posp += ((common::dimension >> 1) + (common::dimension & 1));
             }
             i += 2;
-            terms.emplace_back(make_pair(*(point *) pbuf, c));
-        } else terms.emplace_back(make_pair(((point *) (res + 3))[j], c));
+            terms.emplace_back(*reinterpret_cast<point *>(pbuf), c);
+        } else {
+            terms.emplace_back(reinterpret_cast<point *>(res + 3)[j], c);
+        }
     }
 
     kcfree(res);
@@ -222,8 +224,8 @@ void p_get(const point &p, vector<pair<point, COEFF> > &terms, unsigned short fi
         cerr << "p_get error" << endl;
         cerr << p << endl;
         cerr << terms.size() << endl;
-        for (vector<pair<point, COEFF> >::const_iterator itr = terms.begin(); itr != terms.end(); ++itr) {
-            cerr << itr->first << endl;
+        for (const auto & term : terms) {
+            cerr << term.first << endl;
         }
         throw 1;
     }
@@ -237,7 +239,7 @@ void p_get(const point &p, vector<pair<point, COEFF> > &terms, unsigned short fi
 
 /* call back function for an existing record */
 const char *visitfullset(const char *kbuf, size_t ksiz, const char *vbuf, size_t vsiz, size_t *sp, void *opq) {
-    point p = *(point *) kbuf;
+    const point p = *reinterpret_cast<const point *>(kbuf);
     char *buf = (char *) opq;
     *sp = ((uint32_t *) buf)[0];
     unsigned short n = ((unsigned short *) buf)[2];
@@ -252,15 +254,7 @@ const char *visitfullset(const char *kbuf, size_t ksiz, const char *vbuf, size_t
     if ((len != 0) && (n == 0)) {
         //this means that we have a rule in a lower sector and now it is being marked as needed
         //we should not change the table in this case... but only check the level it is needed up to
-        if (level > old_level) {
-            return KCVISNOP;
-            //((unsigned char*)buf)[2]=level;  // crazy thing !!!!!!!!!!!!! we did not really change the level in the database
-            //if (!kccursetvalue(cur,res,sp,false)) {
-            //    cerr<<"Can't write (cursor value level update)"<<endl;
-            //    throw 1;
-            //} // !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
-            // we did not really change it before, so not changing now
-        } else return KCVISNOP;
+        return KCVISNOP;
     }
 
     if ((old_level == 255) && (n) && (level != 255)) {
@@ -277,8 +271,6 @@ const char *visitfullset(const char *kbuf, size_t ksiz, const char *vbuf, size_t
 
 /* call back function for an empty record space */
 const char *visitemptyset(const char *kbuf, size_t ksiz, size_t *sp, void *opq) {
-    point p = *(point *) kbuf;
-    unsigned short n = ((unsigned short *) opq)[2];
     *sp = ((uint32_t *) opq)[0];
     return (char *) opq + 4;
 }
@@ -286,13 +278,11 @@ const char *visitemptyset(const char *kbuf, size_t ksiz, size_t *sp, void *opq) 
 
 // set monoms and coefficients for a point (Feynman integral). database access used
 void p_set(const point &p, const vector<pair<point, COEFF> > &terms, unsigned char level, unsigned short fixed_database_sector) {
-    unsigned int n = terms.size();
-    p_set(p, n, terms.begin(), terms.end(), level, fixed_database_sector);
+    p_set(p, static_cast<unsigned int>(terms.size()), terms.begin(), terms.end(), level, fixed_database_sector);
 }
 
 void p_set(const point &p, const list<pair<point, COEFF>, ALLOCATOR2 > &terms, unsigned char level, unsigned short fixed_database_sector) {
-    unsigned int n = terms.size();
-    p_set(p, n, terms.begin(), terms.end(), level, fixed_database_sector);
+    p_set(p, static_cast<unsigned int>(terms.size()), terms.begin(), terms.end(), level, fixed_database_sector);
 }
 
 template<class I>
@@ -345,7 +335,7 @@ void p_set(const point &p, unsigned int n, I termsB, I termsE, unsigned char lev
                 *(uint32_t *) posp = *(uint32_t *) (itr->first.ww + MAX_IND - 5); // that's where the virtual number is stored
                 posp += 4; // only storing the virtual number
             } else {
-                // standart points in the same sector
+                // standard points in the same sector
                 *poss ^= (itr->first.h1 & 1) << i; // the bit indicating its priority, the high bit is 0
                 for (unsigned short k = 0; k != (common::dimension >> 1) + (common::dimension & 1); ++k) {
                     posp[k] = ((unsigned char *) &itr->first)[MAX_IND - (k << 1) - 1] ^
@@ -356,11 +346,11 @@ void p_set(const point &p, unsigned int n, I termsB, I termsE, unsigned char lev
             }
             i += 2;
         }
-        points_size = (unsigned char *) posp - ((unsigned char *) buf + 7);
+        points_size = posp - ((unsigned char *) buf + 7);
     } else {
         unsigned short j = 0;
         for (auto itr = termsB; itr != termsE; ++itr) {
-            ((point *) (buf + 7))[j] = itr->first;
+            reinterpret_cast<point *>(buf + 7)[j] = itr->first;
             ++j;
         }
         points_size = n * sizeof(point);
@@ -368,9 +358,9 @@ void p_set(const point &p, unsigned int n, I termsB, I termsE, unsigned char lev
 
     ((uint32_t *) buf)[0] = 3 + points_size + string_size + 1; // bytes 1-4
     if (n) { // just some checks
-        auto itr = termsE;
-        --itr;
-        if (p != itr->first) {
+        auto terms_itr = termsE;
+        --terms_itr;
+        if (p != terms_itr->first) {
             cerr << "p_set error" << endl;
             cerr << p << endl;
             cerr << n << endl;
@@ -419,7 +409,9 @@ bool Sort7(const vector<t_index> &lhs, const vector<t_index> &rhs) {
     for (unsigned int i = 0; i != n; ++i) {
         int pr = 0;
         for (unsigned int j = 0; j != n; ++j) {
-            if (ordering_now[i * common::dimension + j] == 1) pr += (d1[j] - d2[j]);
+            if (ordering_now[i * common::dimension + j] == 1) {
+                pr += (d1[j] - d2[j]);
+            }
         }
         if (pr < 0) return true;
         if (pr > 0) return false;
@@ -430,11 +422,11 @@ bool Sort7(const vector<t_index> &lhs, const vector<t_index> &rhs) {
 
 // sort pairs of points and coefficients using only points
 bool pair_point_COEFF_smaller(const pair<point, COEFF> &lhs, const pair<point, COEFF> &rhs) {
-    return ((lhs.first)) < ((rhs.first));
+    return lhs.first < rhs.first;
 }
 
 
-bool point_fast_smaller_in_sector(point_fast pf1, point_fast pf2, unsigned int n, SECTOR s) {
+bool point_fast_smaller_in_sector(const point_fast & pf1, const point_fast & pf2, unsigned int n, SECTOR s) {
     if (pf1 == pf2) return false;
     t_index *ordering_now = common::orderings_fast[s];
     point_fast d1 = pf1.degree(n);
@@ -469,14 +461,14 @@ point point_reference_fast(const point_fast &v, unsigned int n) {
         return point(v, n, 0, ssector);
     }
 
-    map<unsigned short, vector<vector<vector<t_index> > > >::iterator f = common::symmetries.find(common::global_pn);
+    auto f = common::symmetries.find(common::global_pn);
     if ((f != common::symmetries.end()) && (f->second.size() > 1)) {  //there are symmetries
         vector<vector<vector<t_index> > > &sym = f->second;
         point_fast best = v;
         SECTOR best_sector = ssector;
         unsigned short best_sn = sn;
-        for (vector<vector<vector<t_index> > >::iterator itr = sym.begin(); itr != sym.end(); ++itr) {
-            vector<t_index> &permutation = (*itr)[0];
+        for (const auto &values : sym) {
+            const vector<t_index> &permutation = values[0];
             point_fast p_new;
 
             for (int i = 0; i != n; ++i) { p_new.buf[i] = v.buf[permutation[i] - 1]; }
@@ -524,26 +516,20 @@ point point_reference(const vector<t_index> &v) {
         return point(v, 0, ssector);
     }
 
-    map<unsigned short, vector<vector<vector<t_index> > > >::iterator f = common::symmetries.find(common::global_pn);
+    auto f = common::symmetries.find(common::global_pn);
 
     if ((f != common::symmetries.end()) && (f->second.size() > 1)) {  //there are symmetries
         vector<vector<vector<t_index> > > &sym = f->second;
         vector<vector<t_index> > orbit;
         Orbit(v, orbit, sym);
         vector<t_index> *lowest = &(*orbit.begin());
-        vector<vector<t_index> >::iterator itr = orbit.begin();
-        int lowest_number = 0;
-        int pos = 1;
+        auto itr = orbit.begin();
         itr++;
         while (itr != orbit.end()) {
             if (Sort7(*itr, *lowest)) {
                 lowest = &(*itr);
-                lowest_number = pos;
             }
-            {
-                itr++;
-                pos++;
-            }
+            itr++;
         }
         return point(*lowest);
     } else {
@@ -570,10 +556,10 @@ void normalize_k(vector<pair<point, COEFF> > &terms, unsigned short thread_numbe
     vector<pair<point, COEFF> > mon;
     mon.reserve(terms.size());
 
-    for (auto itr = terms.begin(); itr != terms.end(); ++itr) {
+    for (const auto &term : terms) {
         vector<string> coeffs;
         coeffs.reserve(1024);
-        string &s = itr->second.s;
+        const string &s = term.second.s;
         size_t pos = 0;
         size_t prev_pos = 0;
         size_t len = s.length();
@@ -584,7 +570,7 @@ void normalize_k(vector<pair<point, COEFF> > &terms, unsigned short thread_numbe
             ++pos;
             prev_pos = pos;
         }
-        mterms.insert(make_pair(itr->first, coeffs));
+        mterms.emplace(term.first, coeffs);
     }
     // mterms is filled with split coeffs, now we can start normalizing;
 
@@ -597,8 +583,8 @@ void normalize_k(vector<pair<point, COEFF> > &terms, unsigned short thread_numbe
             sprintf(lbuf, "%d\n", (int) mterms.size());
             fputs(lbuf, common::child_stream_from_child);
             fflush(common::child_stream_from_child);
-            char buf[49];
-            buf[48] = '\0';
+            char buf[sizeof(point) * 2 + 1];
+            buf[sizeof(point) * 2] = '\0';
             int submitted = 0;
             // we've informed the master that we will send mterms.size elements
             // so we need to send them, and empties from mterms are strange
@@ -651,12 +637,12 @@ void normalize_k(vector<pair<point, COEFF> > &terms, unsigned short thread_numbe
 
             while (submitted != 0) {
                 int buf_size = 3;
-                char *bbuf = (char *) malloc(buf_size);
+                char *bbuf = (char *) malloc(static_cast<size_t>(buf_size));
 
                 read_from_stream(&bbuf, &buf_size, common::child_stream_to_child);
 
                 bbuf[strlen(bbuf) - 1] = '\0';
-                string ss = (bbuf + 48);
+                string ss = (bbuf + sizeof(point) * 2);
                 if (ss != "0") {
                     // now the tricky part. we have to find the proper element in mterms
                     auto itr = mterms.find(point(bbuf));
@@ -664,15 +650,15 @@ void normalize_k(vector<pair<point, COEFF> > &terms, unsigned short thread_numbe
                         // took out the remaining already
                         COEFF c;
                         c.s = ss;
-                        mon.push_back(pair<point, COEFF>(point(bbuf), c));
+                        mon.emplace_back(point(bbuf), c);
                     } else {
-                        itr->second.insert(ss);
+                        itr->second.insert(ss); //TODO: Find meaning of this line. itr->second was a set?
                     }
                 }
                 submitted--;
                 free(bbuf);
             }
-        } // while (!mterms.empty())
+        }
     }    // if send to parent...
     else
 #endif
@@ -681,8 +667,8 @@ void normalize_k(vector<pair<point, COEFF> > &terms, unsigned short thread_numbe
             list<pair<int, pair<point, string> > > to_submit;
             int submitted = 0;
 
-            for (auto itr = mterms.begin(); itr != mterms.end(); ++itr) {
-                sort(itr->second.begin(), itr->second.end(), mycomp);
+            for (auto &mterm : mterms) {
+                sort(mterm.second.begin(), mterm.second.end(), mycomp);
             }
 
             auto itr = mterms.begin();
@@ -698,7 +684,7 @@ void normalize_k(vector<pair<point, COEFF> > &terms, unsigned short thread_numbe
                 ++mitr;
                 if (mitr == itr->second.end()) {
                     //only one element, prepare to fermat, remove and shift iterator
-                    to_submit.push_back(pair<int, pair<point, string> >(thread_number, pair<point, string>(itr->first, s1)));
+                    to_submit.emplace_back(thread_number, pair<point, string>(itr->first, s1));
                     submitted++;
                     mterms.erase(itr++);
                     continue;
@@ -707,9 +693,7 @@ void normalize_k(vector<pair<point, COEFF> > &terms, unsigned short thread_numbe
                 string s2 = *mitr;
                 ++mitr;
                 // ok there, we have two strings to be added to each other
-                to_submit.push_back(pair<int, pair<point, string> >(thread_number, pair<point, string>(itr->first,
-                                                                                                       s1 + "+(" + s2 +
-                                                                                                       ")")));
+                to_submit.emplace_back(thread_number, pair<point, string>(itr->first, s1 + "+(" + s2 + ")"));
                 submitted++;
 
                 if (mitr == itr->second.end()) {
@@ -722,27 +706,23 @@ void normalize_k(vector<pair<point, COEFF> > &terms, unsigned short thread_numbe
                         ++mitr;
                         if (mitr == itr->second.end()) {
                             // the last one sent alone
-                            to_submit.push_back(pair<int, pair<point, string> >(thread_number,
-                                                                                pair<point, string>(itr->first, s1)));
+                            to_submit.emplace_back(thread_number, pair<point, string>(itr->first, s1));
                         } else {
                             s2 = *mitr;
                             ++mitr;
-                            to_submit.push_back(pair<int, pair<point, string> >(thread_number,
-                                                                                pair<point, string>(itr->first,
-                                                                                                    s1 + "+(" + s2 +
-                                                                                                    ")")));
+                            to_submit.emplace_back(thread_number, pair<point, string>(itr->first, s1 + "+(" + s2 + ")"));
                         }
                         submitted++;
                     }
                     itr->second.clear();
                     ++itr;
                 }
-            } //while itr!=mterms.end()
+            }
 
             // submitting
             pthread_mutex_lock(equation::f_submit_mutex + (thread_number % common::f_queues));
-            for (list<pair<int, pair<point, string> > >::iterator itr = to_submit.begin(); itr != to_submit.end(); ++itr) {
-                equation::f_jobs[(thread_number % common::f_queues)].push_back(*itr);
+            for (const auto &f_job : to_submit) {
+                equation::f_jobs[(thread_number % common::f_queues)].push_back(f_job);
             }
             pthread_mutex_unlock(equation::f_submit_mutex + (thread_number % common::f_queues));
 
@@ -753,27 +733,27 @@ void normalize_k(vector<pair<point, COEFF> > &terms, unsigned short thread_numbe
 
             // reading out
             while (submitted != 0) {
-                timeval start_timeA, stop_timeA;
-                gettimeofday(&start_timeA, NULL);
+                timeval start_timeA{}, stop_timeA{};
+                gettimeofday(&start_timeA, nullptr);
                 sem_wait(equation::f_receive_sem[thread_number]);
                 pthread_mutex_lock(equation::f_receive_mutex + thread_number);
                 pair<point, string> res = *(equation::f_result[thread_number].begin());
                 equation::f_result[thread_number].pop_front();
                 pthread_mutex_unlock(equation::f_receive_mutex + thread_number);
-                gettimeofday(&stop_timeA, NULL);
+                gettimeofday(&stop_timeA, nullptr);
                 __sync_fetch_and_add_8(&common::thread_time, -1000000 * (stop_timeA.tv_sec - start_timeA.tv_sec) -
                                                              (stop_timeA.tv_usec - start_timeA.tv_usec));
 
                 if (res.second != "0") {
                     // now the tricky part. we have to find the proper element in mterms
-                    auto itr = mterms.find(res.first);
-                    if (itr == mterms.end()) {
+                    auto mterms_itr = mterms.find(res.first);
+                    if (mterms_itr == mterms.end()) {
                         // took out the remaining already
                         COEFF c;
                         c.s = res.second;
-                        mon.push_back(pair<point, COEFF>(res.first, c));
+                        mon.emplace_back(res.first, c);
                     } else {
-                        itr->second.push_back(res.second);
+                        mterms_itr->second.push_back(res.second);
                     }
                 }
                 submitted--;
@@ -794,11 +774,11 @@ void normalize(vector<pair<point, COEFF> > &terms, unsigned short thread_number)
         sprintf(lbuf, "%d\n", (int) terms.size());
         fputs(lbuf, common::child_stream_from_child);
         fflush(common::child_stream_from_child);
-        char buf[49];
-        buf[48] = '\0';
+        char buf[sizeof(point) * 2 + 1];
+        buf[sizeof(point) * 2] = '\0';
         int submitted = 0;
 
-        vector<pair<point, COEFF> >::iterator itr = terms.begin();
+        auto itr = terms.begin();
         while (itr != terms.end()) {
             // we put the point
             itr->first.safe_string(buf);
@@ -813,16 +793,16 @@ void normalize(vector<pair<point, COEFF> > &terms, unsigned short thread_number)
 
         while (submitted != 0) {
             int buf_size = 3;
-            char *bbuf = (char *) malloc(buf_size);
+            char *bbuf = (char *) malloc(static_cast<size_t>(buf_size));
 
             read_from_stream(&bbuf, &buf_size, common::child_stream_to_child);
 
             bbuf[strlen(bbuf) - 1] = '\0';
-            string ss = (bbuf + 48);
+            string ss = (bbuf + sizeof(point) * 2);
             if (ss != "0") {
                 COEFF c;
                 c.s = ss;
-                mon.push_back(pair<point, COEFF>(point(bbuf), c));
+                mon.emplace_back(point(bbuf), c);
             }
             submitted--;
             free(bbuf);
@@ -830,17 +810,16 @@ void normalize(vector<pair<point, COEFF> > &terms, unsigned short thread_number)
     } else {
         list<pair<int, pair<point, string> > > to_submit;
         int submitted = 0;
-        vector<pair<point, COEFF> >::iterator itr = terms.begin();
+        auto itr = terms.begin();
         while (itr != terms.end()) {
-            to_submit.push_back(
-                    pair<int, pair<point, string> >(thread_number, pair<point, string>(itr->first, itr->second.s)));
+            to_submit.emplace_back(thread_number, pair<point, string>(itr->first, itr->second.s));
             ++itr;
             submitted++;
         }
 
         pthread_mutex_lock(equation::f_submit_mutex + (thread_number % common::f_queues));
-        for (list<pair<int, pair<point, string> > >::iterator itr = to_submit.begin(); itr != to_submit.end(); ++itr) {
-            equation::f_jobs[(thread_number % common::f_queues)].push_back(*itr);
+        for (auto &f_job : to_submit) {
+            equation::f_jobs[(thread_number % common::f_queues)].push_back(f_job);
         }
         pthread_mutex_unlock(equation::f_submit_mutex + (thread_number % common::f_queues));
 
@@ -850,21 +829,21 @@ void normalize(vector<pair<point, COEFF> > &terms, unsigned short thread_number)
         to_submit.clear();
 
         while (submitted != 0) {
-            timeval start_timeA, stop_timeA;
-            gettimeofday(&start_timeA, NULL);
+            timeval start_timeA{}, stop_timeA{};
+            gettimeofday(&start_timeA, nullptr);
             sem_wait(equation::f_receive_sem[thread_number]);
             pthread_mutex_lock(equation::f_receive_mutex + thread_number);
             pair<point, string> res = *(equation::f_result[thread_number].begin());
             equation::f_result[thread_number].pop_front();
             pthread_mutex_unlock(equation::f_receive_mutex + thread_number);
-            gettimeofday(&stop_timeA, NULL);
+            gettimeofday(&stop_timeA, nullptr);
             __sync_fetch_and_add_8(&common::thread_time, -1000000 * (stop_timeA.tv_sec - start_timeA.tv_sec) -
                                                          (stop_timeA.tv_usec - start_timeA.tv_usec));
 
             if (res.second != "0") {
                 COEFF c;
                 c.s = res.second;
-                mon.push_back(make_pair(res.first, c));
+                mon.emplace_back(res.first, c);
             }
             submitted--;
         }
@@ -880,8 +859,8 @@ void normalize_eq(equation *eq, unsigned short thread_number) {
         sprintf(lbuf, "%d\n", (int) eq->length);
         fputs(lbuf, common::child_stream_from_child);
         fflush(common::child_stream_from_child);
-        char buf[49];
-        buf[48] = '\0';
+        char buf[sizeof(point) * 2 + 1];
+        buf[sizeof(point) * 2] = '\0';
         int submitted = 0;
 
         MONOM **itr = eq->terms;
@@ -900,11 +879,11 @@ void normalize_eq(equation *eq, unsigned short thread_number) {
         int new_length = 0;
         while (submitted != 0) {
             int buf_size = 3;
-            char *bbuf = (char *) malloc(buf_size);
+            char *bbuf = (char *) malloc(static_cast<size_t>(buf_size));
 
             read_from_stream(&bbuf, &buf_size, common::child_stream_to_child);
             bbuf[strlen(bbuf) - 1] = '\0';
-            string ss = (bbuf + 48);
+            string ss = (bbuf + sizeof(point) * 2);
             if (ss != "0") {
                 eq->terms[new_length][0].p = point(bbuf);
                 eq->terms[new_length][0].c.s = ss;
@@ -919,15 +898,14 @@ void normalize_eq(equation *eq, unsigned short thread_number) {
         int submitted = 0;
         MONOM **itr = eq->terms;
         while (itr != eq->terms + eq->length) {
-            to_submit.push_back(
-                    pair<int, pair<point, string> >(thread_number, pair<point, string>((*itr)->p, (*itr)->c.s)));
+            to_submit.emplace_back(thread_number, pair<point, string>((*itr)->p, (*itr)->c.s));
             ++itr;
             submitted++;
         }
 
         pthread_mutex_lock(equation::f_submit_mutex + (thread_number % common::f_queues));
-        for (list<pair<int, pair<point, string> > >::iterator itr = to_submit.begin(); itr != to_submit.end(); ++itr) {
-            equation::f_jobs[(thread_number % common::f_queues)].push_back(*itr);
+        for (const auto &f_job : to_submit) {
+            equation::f_jobs[(thread_number % common::f_queues)].push_back(f_job);
         }
         pthread_mutex_unlock(equation::f_submit_mutex + (thread_number % common::f_queues));
 
@@ -938,14 +916,14 @@ void normalize_eq(equation *eq, unsigned short thread_number) {
 
         int new_length = 0;
         while (submitted != 0) {
-            timeval start_timeA, stop_timeA;
-            gettimeofday(&start_timeA, NULL);
+            timeval start_timeA{}, stop_timeA{};
+            gettimeofday(&start_timeA, nullptr);
             sem_wait(equation::f_receive_sem[thread_number]);
             pthread_mutex_lock(equation::f_receive_mutex + thread_number);
             pair<point, string> res = *(equation::f_result[thread_number].begin());
             equation::f_result[thread_number].pop_front();
             pthread_mutex_unlock(equation::f_receive_mutex + thread_number);
-            gettimeofday(&stop_timeA, NULL);
+            gettimeofday(&stop_timeA, nullptr);
             __sync_fetch_and_add_8(&common::thread_time, -1000000 * (stop_timeA.tv_sec - start_timeA.tv_sec) -
                                                          (stop_timeA.tv_usec - start_timeA.tv_usec));
 
@@ -963,30 +941,30 @@ void normalize_eq(equation *eq, unsigned short thread_number) {
 
 
 // submit to fermat evaluation queue and wait for the result
-void calc_wrapper(string &ss, unsigned short thread_number) {
+void calc_wrapper(string &s, unsigned short thread_number) {
     if (common::send_to_parent) {
         fputs("1\n", common::child_stream_from_child);
         fflush(common::child_stream_from_child);
-        char buf[49];
-        buf[48] = '\0';
+        char buf[sizeof(point) * 2 + 1];
+        buf[sizeof(point) * 2] = '\0';
         point p = point();
         p.safe_string(buf);
 
         fputs(buf, common::child_stream_from_child);
-        fputs(ss.c_str(), common::child_stream_from_child);
+        fputs(s.c_str(), common::child_stream_from_child);
         fputs("\n", common::child_stream_from_child);
         fflush(common::child_stream_from_child);
 
         int buf_size = 3;
-        char *bbuf = (char *) malloc(buf_size);
+        char *bbuf = (char *) malloc(static_cast<size_t>(buf_size));
 
         read_from_stream(&bbuf, &buf_size, common::child_stream_to_child);
         bbuf[strlen(bbuf) - 1] = '\0';
-        ss = (bbuf + 48);
+        s = (bbuf + sizeof(point) * 2);
         free(bbuf);
     } else {
         pthread_mutex_lock(equation::f_submit_mutex + (thread_number % common::f_queues));
-        equation::f_jobs[(thread_number % common::f_queues)].push_back(pair<int, pair<point, string> >(thread_number, pair<point, string>(point(), ss)));
+        equation::f_jobs[(thread_number % common::f_queues)].emplace_back(thread_number, pair<point, string>(point(), s));
         pthread_mutex_unlock(equation::f_submit_mutex + (thread_number % common::f_queues));
 
         sem_post(equation::f_submit_sem[(thread_number % common::f_queues)]);
@@ -996,15 +974,15 @@ void calc_wrapper(string &ss, unsigned short thread_number) {
         pair<point, string> res = *(equation::f_result[thread_number].begin());
         equation::f_result[thread_number].pop_front();
         pthread_mutex_unlock(equation::f_receive_mutex + thread_number);
-        ss = res.second;
+        s = res.second;
     }
 }
 
 
 // fermat worker thread
 void *f_worker(void *par) {
-    unsigned short fnum = ((fermat_worker_params *) par)->fermat_number;
-    unsigned short qnum = ((fermat_worker_params *) par)->queue_number;
+    unsigned short fnum = static_cast<fermat_worker_params *>(par)->fermat_number;
+    unsigned short qnum = static_cast<fermat_worker_params *>(par)->queue_number;
 
     while (true) {
         sem_wait(equation::f_submit_sem[qnum]);
@@ -1018,8 +996,8 @@ void *f_worker(void *par) {
         equation::f_jobs[qnum].pop_front();
         pthread_mutex_unlock(equation::f_submit_mutex + qnum);
 
-        timeval start_time, stop_time;
-        gettimeofday(&start_time, NULL);
+        timeval start_time{}, stop_time{};
+        gettimeofday(&start_time, nullptr);
         f_submit.second.erase(std::remove(f_submit.second.begin(), f_submit.second.end(), ' '), f_submit.second.end());
         f_submit.second = calc(f_submit.second.c_str(), fnum);
 
@@ -1027,7 +1005,7 @@ void *f_worker(void *par) {
             f_submit.second = "0";
         }
 
-        gettimeofday(&stop_time, NULL);
+        gettimeofday(&stop_time, nullptr);
         __sync_fetch_and_add_8(&common::c_time, 1000000 * (stop_time.tv_sec - start_time.tv_sec) +
                                                 (stop_time.tv_usec - start_time.tv_usec));
 
@@ -1037,5 +1015,5 @@ void *f_worker(void *par) {
 
         sem_post(equation::f_receive_sem[t_number]);
     }
-    pthread_exit(NULL);
+    pthread_exit(nullptr);
 }
