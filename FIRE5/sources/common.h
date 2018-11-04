@@ -108,13 +108,14 @@ private:
         _assert_(buf && size <= MEMMAXSIZ && sp);
         *sp = LZ4_COMPRESSBOUND(size);
         char *out = new char[*sp + 2];
-        *sp = LZ4_compress_default(((const char *) buf), out + 1, size, *sp);
-        if ((*sp) == 0) {
+        int written_bytes = LZ4_compress_default(((const char *) buf), out + 1, size, *sp);
+        if (written_bytes == 0) {
             delete[] out;
             fprintf(stderr, "Can't compress\n");
             return nullptr;
         }
-        unsigned char ratio = ((unsigned int) size) / ((unsigned int) *sp);
+        *sp = static_cast<size_t>(written_bytes);
+        auto ratio = static_cast<unsigned char>(((unsigned int) size) / ((unsigned int) *sp));
         ++ratio;
         ++(*sp);
         ((unsigned char *) out)[0] = ratio;
@@ -124,14 +125,15 @@ private:
 
     char *decompress(const void *buf, size_t size, size_t *sp) override {
         _assert_(buf && size <= MEMMAXSIZ && sp);
-        unsigned int lim = size * (((unsigned char *) buf)[0]);
+        auto lim = static_cast<unsigned int>(size * (((unsigned char *) buf)[0]));
         char *out = new char[lim];
-        *sp = LZ4_decompress_safe(((char *) buf) + 1, out, size - 1, lim);
-        if ((*sp) == 0) {
+        int decompressed_bytes = LZ4_decompress_safe(((char *) buf) + 1, out, size - 1, lim);
+        if (decompressed_bytes <= 0) {
             delete[] out;
             fprintf(stderr, "Can't decompress\n");
             return nullptr;
         }
+        *sp = static_cast<size_t>(decompressed_bytes);
         out[*sp] = '\0';
         return out;
     }
@@ -143,13 +145,14 @@ private:
         _assert_(buf && size <= MEMMAXSIZ && sp);
         *sp = LZ4_COMPRESSBOUND(size);
         char *out = new char[*sp + 2];
-        *sp = LZ4_compress_HC(((const char *) buf), out + 1, size, *sp, 9);
-        if ((*sp) == 0) {
+        int written_bytes = LZ4_compress_HC(((const char *) buf), out + 1, size, *sp, 9);
+        if (written_bytes == 0) {
             delete[] out;
             fprintf(stderr, "Can't compress\n");
             return nullptr;
         }
-        unsigned char ratio = ((unsigned int) size) / ((unsigned int) *sp);
+        *sp = static_cast<size_t>(written_bytes);
+        auto ratio = static_cast<unsigned char>(((unsigned int) size) / ((unsigned int) *sp));
         ++ratio;
         ++(*sp);
         ((unsigned char *) out)[0] = ratio;
@@ -159,14 +162,15 @@ private:
 
     char *decompress(const void *buf, size_t size, size_t *sp) override {
         _assert_(buf && size <= MEMMAXSIZ && sp);
-        unsigned int lim = size * (((unsigned char *) buf)[0]);
+        auto lim = static_cast<unsigned int>(size * (((unsigned char *) buf)[0]));
         char *out = new char[lim];
-        *sp = LZ4_decompress_safe(((char *) buf) + 1, out, size - 1, lim);
-        if ((*sp) == 0) {
+        int decompressed_bytes = LZ4_decompress_safe(((char *) buf) + 1, out, size - 1, lim);
+        if (decompressed_bytes <= 0) {
             delete[] out;
             fprintf(stderr, "Can't decompress\n");
             return nullptr;
         }
+        *sp = static_cast<size_t>(decompressed_bytes);
         out[*sp] = '\0';
         return out;
     }
@@ -174,8 +178,6 @@ private:
 
 // declarations of functions
 int positive_index(vector<t_index>);
-
-bool over(const vector<t_index> &, const vector<t_index> &);
 
 vector<t_index> sector(const vector<t_index> &);
 

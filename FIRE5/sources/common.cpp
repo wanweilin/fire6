@@ -167,15 +167,6 @@ vector<t_index> degree(const vector<t_index> &v) {
 }
 
 
-// whether one vector is over the other
-bool over(const vector<t_index> &l, const vector<t_index> &r) {
-    for (unsigned int i = 0; i != l.size(); ++i) {
-        if (l[i] < r[i]) return false;
-    }
-    return true;
-}
-
-
 // a complexity of a point - the number of dots and the number of irreducible denominators
 vector<unsigned int> level(const vector<t_index> &v) {
     vector<unsigned int> result;
@@ -206,21 +197,21 @@ void print_vector(const vector<t_index> &v) {
 
 // symmetry orbit of a point
 void Orbit(const vector<t_index> &v, vector<vector<t_index> > &orbit, vector<vector<vector<t_index> > > &sym) {
-    for (auto itr = sym.begin(); itr != sym.end(); ++itr) {
-        if ((*itr).size() == 4) {
-            vector<t_index> &restrictions = (*itr)[2];
+    for (const auto &values : sym) {
+        if (values.size() == 4) {
+            const vector<t_index> &restrictions = values[2];
             for (int i = 0; i != v.size(); ++i) {
                 if ((restrictions[i] == 1) && (v[i] <= 0)) continue;
                 if ((restrictions[i] == -1) && (v[i] > 0)) continue;
             }
         }
-        vector<t_index> &permutation = (*itr)[0];
+        const vector<t_index> &permutation = values[0];
         vector<t_index> result;
         for (int i = 0; i != v.size(); ++i) {
             result.push_back(v[permutation[i] - 1]);
         }
         bool to_add = true;
-        for (int i = (*((*itr).rbegin()))[0]; i != result.size(); ++i) {
+        for (int i = (*(values.rbegin()))[0]; i != result.size(); ++i) {
             if (result[i] > 0) {
                 to_add = false;
             }
@@ -256,8 +247,8 @@ void make_ordering(t_index *mat, const vector<t_index> &sector) {
         if (i != -1) all_minus = false;
     }
 
-    unsigned int l_pos = 0;
-    unsigned int l_neg = 0;
+    auto l_pos = static_cast<unsigned int>(-1);
+    auto l_neg = static_cast<unsigned int>(-1);
 
     for (unsigned int i = 0; i < sector.size(); ++i) {
         one_vector.push_back(1);
@@ -285,6 +276,10 @@ void make_ordering(t_index *mat, const vector<t_index> &sector) {
             result.push_back(v);
         }
     } else {
+        if (l_pos == -1 || l_neg == -1) {
+            cout << "Something wrong with make_ordering!" << endl;
+            throw 1;
+        }
         result.push_back(one_vector);
         result.push_back(neg);
         for (int i = 0; i < sector.size() - 1; ++i) {
@@ -354,7 +349,7 @@ bool database_exists(int number) {
 
 // open a database (either on disk, or in RAM)
 void open_database(KCDB **db, int msiz, int number, bool reorganize) {
-    common::buckets_full[number] = static_cast<int64_t>(pow(2.0, common::buckets[number]));
+    common::buckets_full[number] = (1ll << common::buckets[number]);
     if (common::memory_db) {
         common::buckets_full[number] *= 2;  //we need less buckets for memory_db
     }
@@ -635,8 +630,7 @@ void *database_wrapper(void *) {
                 string value;
                 if (db.get(key, &value)) {
                     db.remove(key);
-                    ofstream dst((common::path + int2string(common::database_request) + "." + "tmp").c_str(),
-                                 ios::binary);
+                    ofstream dst((common::path + int2string(common::database_request) + "." + "tmp").c_str(), ios::binary);
                     dst << value;
                     dst.close();
                 }
@@ -652,8 +646,7 @@ void *database_wrapper(void *) {
             remove((common::path + int2string(-common::database_request) + "." + "tmp").c_str());
             common::wrapper_result = true;
         }
-        pthread_cond_signal(
-                &common::wrapper_cond); // inform the calling function on result. And it will go on after we go to pthread_cond_wait
+        pthread_cond_signal(&common::wrapper_cond); // inform the calling function on result. And it will go on after we go to pthread_cond_wait
     }
 
     pthread_cond_signal(&common::wrapper_cond);  // inform the calling function on cycle end
@@ -675,11 +668,8 @@ bool database_to_file_or_back(int number, bool back) {
 
     pthread_mutex_lock(&common::wrapper_submitter_mutex); // so only one thread gets here
     pthread_mutex_lock(&common::wrapper_mutex); // we locked the muter that is related to sleeping condition
-    if (!back) {
-        common::database_request = number; // database to file
-    } else {
-        common::database_request = -number; // file to database
-    }
+
+    common::database_request = !back ? number : -number; // database to file : file to database
 
     pthread_cond_signal(&common::wrapper_cond); // we are waking the database_wrapper, but it has to lock the mutex now
 

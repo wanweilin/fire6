@@ -59,7 +59,7 @@ static char *g_fbuf[MAX_THREADS];
 expansion of the buffer:*/
 static void addtoout(char ch, int thread_number) {
     if (g_fullout[thread_number] >= g_stopout[thread_number]) {
-        int l = g_stopout[thread_number] - g_baseout[thread_number] + DELTA_OUT;
+        size_t l = g_stopout[thread_number] - g_baseout[thread_number] + DELTA_OUT;
         char *ptr = (char *) realloc(g_baseout[thread_number], l);
         if (ptr == nullptr) {
             exit(2);
