@@ -14,7 +14,7 @@
 // routines to save and load temporary tables
 map<point, vector<pair<point, COEFF> > > temp;
 
-void p_set_temp(point p, vector<pair<point, COEFF> > &terms) {
+void p_set_temp(const point &p, vector<pair<point, COEFF> > &terms) {
     temp.insert(make_pair(p, terms));
 }
 
@@ -202,24 +202,24 @@ int main(int argc, char *argv[]) {
     }
 
     map<unsigned short, set<point> > needed;
-    for (const auto &point : points) {
-        add_needed(needed, point);
+    for (const auto &pnt : points) {
+        add_needed(needed, pnt);
     }
 
-    for (auto itr = needed.begin(); itr != needed.end(); ++itr) {
+    for (const auto &item : needed) {
         if (common::wrap_databases) {
-            database_to_file_or_back(itr->first, false);
+            database_to_file_or_back(item.first, false);
         }
-        open_database(common::points + (itr->first), common::msiz, (itr->first));
+        open_database(common::points + item.first, common::msiz, item.first);
 
         vector<pair<point, COEFF> > t;
-        for (const point &point : itr->second) {
-            p_set(point, t, 254);
+        for (const auto &pnt : item.second) {
+            p_set(pnt, t, 254);
         }
 
-        close_database(common::points + (itr->first), (itr->first));
+        close_database(common::points + item.first, item.first);
         if (common::wrap_databases) {
-            database_to_file_or_back(itr->first, true);
+            database_to_file_or_back(item.first, true);
         }
     }
 
@@ -259,30 +259,30 @@ int main(int argc, char *argv[]) {
     if (!common::only_masters) {
         //reading expressions from all databases, filling temporary tables, creating list of masters;
         vector<pair<point, COEFF> > empty_terms;
-        for (auto nitr = needed.begin(); nitr != needed.end(); ++nitr) {
+        for (const auto &item : needed) {
             if (common::wrap_databases) {
-                database_to_file_or_back(nitr->first, false);
+                database_to_file_or_back(item.first, false);
             }
-            open_database(common::points + (nitr->first), common::msiz, (nitr->first));
+            open_database(common::points + item.first, common::msiz, item.first);
 
-            for (auto itr = nitr->second.begin(); itr != nitr->second.end(); ++itr) {
+            for (const auto &pnt : item.second) {
                 vector<pair<point, COEFF> > terms;
-                p_get(*itr, terms);
+                p_get(pnt, terms);
                 if (terms.empty()) {
-                    masters.insert(*itr);
+                    masters.insert(pnt);
                 } else {
-                    p_set_temp(*itr, terms);
-                    for (auto itr2 = terms.begin(); itr2 != terms.end(); ++itr2) {
-                        if (!((itr2->first) == (*itr))) {
-                            masters.insert(itr2->first);
-                            p_set_temp(itr2->first, empty_terms);
+                    p_set_temp(pnt, terms);
+                    for (const auto &term : terms) {
+                        if (!(term.first == pnt)) {
+                            masters.insert(term.first);
+                            p_set_temp(term.first, empty_terms);
                         }
                     }
                 }
             }
-            close_database(common::points + (nitr->first), (nitr->first));
+            close_database(common::points + item.first, item.first);
             if (common::wrap_databases) {
-                database_to_file_or_back(nitr->first, true);
+                database_to_file_or_back(item.first, true);
             }
         }
     } else { // now the only masters way
@@ -295,7 +295,7 @@ int main(int argc, char *argv[]) {
             }
             open_database(common::points + test_sector, common::msiz, test_sector);
 
-            kyotocabinet::PolyDB *pdb = (kyotocabinet::PolyDB *) common::points[test_sector];
+            auto *pdb = (kyotocabinet::PolyDB *) common::points[test_sector];
             class VisitorImpl : public kyotocabinet::DB::Visitor {
                 // call back function for an existing record
                 const char *visit_full(const char *kbuf, size_t ksiz, const char *vbuf, size_t vsiz, size_t *sp) override {
@@ -336,11 +336,11 @@ int main(int argc, char *argv[]) {
 
     //replacing vectors in points with their original vectors in orbits
     if (!common::only_masters) {
-        for (auto itr = equation::initial.begin(); itr != equation::initial.end(); ++itr) {
-            point p = itr->second;
+        for (auto &integral : equation::initial) {
+            point p = integral.second;
             if (p != point()) {  // the original vector was not mapped into zero
-                if (itr->first != p.get_vector()) { // the vectors differ. we do not have such a point
-                    point new_p(itr->first);
+                if (integral.first != p.get_vector()) { // the vectors differ. we do not have such a point
+                    point new_p(integral.first);
                     vector<pair<point, COEFF> > terms;
                     p_get_temp(p, terms);
                     if (!terms.empty()) {   // there is some table entry for our point, we are making a copy
@@ -366,7 +366,7 @@ int main(int argc, char *argv[]) {
                     points.insert(p);
                 }
             } else {  // it is a zero point, mapping it to zero
-                vector<t_index> vv = itr->first;
+                vector<t_index> vv = integral.first;
                 vv.insert(vv.begin(), 1); // the point becomes longer and so the sector function returns 1 for it; the vector is saved without changes
 
                 point new_p(vv);

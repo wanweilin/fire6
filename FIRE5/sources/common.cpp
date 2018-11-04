@@ -159,7 +159,7 @@ vector<t_index> degree(const vector<t_index> &v) {
     vector<t_index> result;
     for (const t_index i : v)
         if (i > 0) {
-            result.push_back(static_cast<char &&>(i - 1));
+            result.push_back(i - 1);
         } else {
             result.push_back(-i);
         }
@@ -319,7 +319,7 @@ vector<vector<t_index> > all_sectors(unsigned int d, int positive, int positive_
     for (int i = positive_start - 1; i < positive; ++i) {
         vector<vector<t_index> > ww = vv;
         vv.reserve(2 * vv.size());
-        for (auto current : ww) {
+        for (auto &current : ww) {
             current[i] = 1;
             vv.push_back(current);
         };

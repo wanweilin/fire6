@@ -351,7 +351,7 @@ level_points_fast(unsigned short dimension, point_fast s, const unsigned int pos
     if (neg > 0) {
         set<point_fast> old = level_points_fast(dimension, s, pos, neg - 1);
         set<point_fast> r;
-        for (auto p : old) {
+        for (const auto & p : old) {
             for (unsigned int i = 0; i < dimension; ++i) {
                 if (p.buf[i] <= 0) {
                     point_fast p2 = p;
@@ -364,7 +364,7 @@ level_points_fast(unsigned short dimension, point_fast s, const unsigned int pos
     }
     set<point_fast> old = level_points_fast(dimension, s, pos - 1, neg);
     set<point_fast> r;
-    for (auto p : old) {
+    for (const auto & p : old) {
         for (unsigned int i = 0; i < dimension; ++i) {
             if (p.buf[i] > 0) {
                 point_fast p2 = p;
