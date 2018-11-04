@@ -4,15 +4,9 @@
  * (class common)
  */
 
-#include <fcntl.h>
 
 #ifndef COMMON_H_INCLUDED
 #define COMMON_H_INCLUDED
-#define MAX_THREADS 64
-#include <unistd.h>
-
-#define MAX_SECTORS 128*256
-#define MAX_SOCKET_THREADS 64
 
 #include <iostream>
 #include <fstream>
@@ -28,14 +22,18 @@
 #include <kcpolydb.h>
 #include <kcdb.h>
 #include <kchashdb.h>
-#include <stdint.h>
+#include <cstdint>
 #include <lz4.h>
 #include <lz4hc.h>
 #include <kcutil.h>
 #include <pwd.h>
+#include <fcntl.h>
 
 #define t_index char
 #define MAX_IND 22
+#define MAX_THREADS 64
+#define MAX_SECTORS 128*256
+#define MAX_SOCKET_THREADS 64
 typedef __int128 int128_t;
 typedef unsigned __int128 uint128_t;
 
@@ -91,12 +89,12 @@ private:
     char *decompress(const void *buf, size_t size, size_t *sp) {
         _assert_(buf && size <= MEMMAXSIZ && sp);
         if (!snappy::GetUncompressedLength((const char *) buf, size, sp)) {
-            return NULL;
+            return nullptr;
         }
         char *out = new char[*sp + 1];
         if (!snappy::RawUncompress((const char *) buf, size, out)) {
             delete[] out;
-            return NULL;
+            return nullptr;
         }
         out[*sp] = '\0';
         return out;
@@ -106,15 +104,15 @@ private:
 
 class LZ4Compressor : public kyotocabinet::Compressor {
 private:
-    char *compress(const void *buf, size_t size, size_t *sp) {
+    char *compress(const void *buf, size_t size, size_t *sp) override {
         _assert_(buf && size <= MEMMAXSIZ && sp);
         *sp = LZ4_COMPRESSBOUND(size);
         char *out = new char[*sp + 2];
         *sp = LZ4_compress_default(((const char *) buf), out + 1, size, *sp);
-        if ((*sp) <= 0) {
+        if ((*sp) == 0) {
             delete[] out;
             fprintf(stderr, "Can't compress\n");
-            return NULL;
+            return nullptr;
         }
         unsigned char ratio = ((unsigned int) size) / ((unsigned int) *sp);
         ++ratio;
@@ -124,15 +122,15 @@ private:
         return out;
     }
 
-    char *decompress(const void *buf, size_t size, size_t *sp) {
+    char *decompress(const void *buf, size_t size, size_t *sp) override {
         _assert_(buf && size <= MEMMAXSIZ && sp);
         unsigned int lim = size * (((unsigned char *) buf)[0]);
         char *out = new char[lim];
         *sp = LZ4_decompress_safe(((char *) buf) + 1, out, size - 1, lim);
-        if ((*sp) <= 0) {
+        if ((*sp) == 0) {
             delete[] out;
             fprintf(stderr, "Can't decompress\n");
-            return NULL;
+            return nullptr;
         }
         out[*sp] = '\0';
         return out;
@@ -141,15 +139,15 @@ private:
 
 class LZ4HCCompressor : public kyotocabinet::Compressor {
 private:
-    char *compress(const void *buf, size_t size, size_t *sp) {
+    char *compress(const void *buf, size_t size, size_t *sp) override {
         _assert_(buf && size <= MEMMAXSIZ && sp);
         *sp = LZ4_COMPRESSBOUND(size);
         char *out = new char[*sp + 2];
         *sp = LZ4_compress_HC(((const char *) buf), out + 1, size, *sp, 9);
-        if ((*sp) <= 0) {
+        if ((*sp) == 0) {
             delete[] out;
             fprintf(stderr, "Can't compress\n");
-            return NULL;
+            return nullptr;
         }
         unsigned char ratio = ((unsigned int) size) / ((unsigned int) *sp);
         ++ratio;
@@ -159,15 +157,15 @@ private:
         return out;
     }
 
-    char *decompress(const void *buf, size_t size, size_t *sp) {
+    char *decompress(const void *buf, size_t size, size_t *sp) override {
         _assert_(buf && size <= MEMMAXSIZ && sp);
         unsigned int lim = size * (((unsigned char *) buf)[0]);
         char *out = new char[lim];
         *sp = LZ4_decompress_safe(((char *) buf) + 1, out, size - 1, lim);
-        if ((*sp) <= 0) {
+        if ((*sp) == 0) {
             delete[] out;
             fprintf(stderr, "Can't decompress\n");
-            return NULL;
+            return nullptr;
         }
         out[*sp] = '\0';
         return out;
@@ -189,11 +187,7 @@ vector<unsigned int> level(const vector<t_index> &);
 
 void print_vector(const vector<t_index> &v);
 
-void print_vector(const vector<unsigned int> &v);
-
-void print_2vector(const vector<vector<t_index> > &v);
-
-void Orbit(const vector<t_index> &v2, vector<vector<t_index> > &orbit, vector<vector<vector<t_index> > > &);
+void Orbit(const vector<t_index> &v, vector<vector<t_index> > &orbit, vector<vector<vector<t_index> > > &);
 
 void make_ordering(t_index *, const vector<t_index> &);
 
@@ -202,10 +196,6 @@ vector<vector<t_index> > all_sectors(unsigned int d, int positive, int positive_
 vector<vector<t_index> > &ordering(vector<t_index> &);
 
 unsigned short sector_number(const vector<t_index> &);
-
-vector<t_index> make_vector(t_index const *);
-
-void make_array(vector<t_index> &, t_index *);
 
 string int2string(int);
 
@@ -244,9 +234,6 @@ public:
     static int database_request;
     static bool wrap_databases;
     static bool wrapper_result;
-
-    // the current level during reduction
-    static int current_level;
 
     //whether to save only masters
     static bool only_masters;
@@ -297,7 +284,6 @@ public:
     static uint64_t c_time;
     static uint64_t thread_time;
     static unsigned long eqs_total;
-    static unsigned long eqs_cur;
     static unsigned long eqs_max;
 
     // database path
@@ -317,10 +303,25 @@ public:
     static map<unsigned short, vector<pair<string, vector<vector<t_index> > > > > ibps;
 
     // sbases (the groebner approach)
-    static map<pair<unsigned short, vector<t_index> >, vector<pair<pair<pair<string, vector<vector<t_index> > >, vector<vector<t_index> > >, pair<vector<t_index>, vector<vector<t_index> > > > > > sbases;
+    static map< pair<unsigned short, vector<t_index> >,
+            vector<
+                    pair<
+                            pair<
+                                    pair<
+                                            string,
+                                            vector<vector<t_index> >
+                                    >,
+                                    vector<vector<t_index> >
+                            >,
+                            pair<
+                                    vector<t_index>,
+                                    vector<vector<t_index> >
+                            >
+                    >
+            >
+    > sbases;
 
     // orderings in sectors and their inverse
-
     static map<pair<unsigned short, unsigned short>, vector<vector<t_index> > > iorderings;
 
     // maps sectors (as vectors) to numbers) and backwards
@@ -336,17 +337,19 @@ public:
     // Lee bases
     static map<pair<unsigned short, unsigned short>,
             vector<
-                    pair<vector<
-                            pair<vector<t_index>,
-                                    pair<short, bool>
-                            >
-                    >,
+                    pair<
                             vector<
-                                    pair<string, vector<pair<
+                                    pair<
                                             vector<t_index>,
-                                            short
+                                            pair<short, bool>
                                     >
-                                    >
+                            >,
+                            vector<
+                                    pair<
+                                            string,
+                                            vector<
+                                                    pair< vector<t_index>, short>
+                                            >
                                     >
                             >
                     >
@@ -374,7 +377,6 @@ public:
     // 1 by default which means all sectors use same fermat queue
     static int f_queues;
 
-    static bool save_external;
     static int print_step;
     static uint64_t prime;
     static unsigned short prime_number;
@@ -416,7 +418,7 @@ int128_t mul_inv(int128_t a, int128_t b);
 unsigned long long mod(string &s, bool positive_number_in_range = false); //bring to the mod range by common::prime
 // the second option if set to true means that we are reading a POSITIVE number.
 // hence if it is read negative, it means, we should add 2^32 to it.
-// if it is false, then the number is small, negative is negative, so we are adding commin::prime
+// if it is false, then the number is small, negative is negative, so we are adding common::prime
 
 string ReplaceAll(string str, const string &from, const string &to);
 

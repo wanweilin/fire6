@@ -2690,7 +2690,6 @@ void work_with_master() {
 // main evaluation routine
 void Evaluate() {
     common::eqs_max = 0;
-    common::eqs_cur = 0;
 
     pthread_t socket_listen;
     if (common::port != 0) {

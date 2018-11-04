@@ -41,7 +41,6 @@ map<string, string> common::variable_replacements; // while parsing
 bool common::nolock = false;
 bool common::all_ibps = false;
 
-bool common::save_external = false;
 int common::print_step = 0;
 
 char common::username[128];
@@ -84,10 +83,8 @@ KCDB *common::points[MAX_SECTORS + 1];
 
 uint64_t common::c_time;
 uint64_t common::thread_time;
-int common::current_level = 0;
 
 unsigned long common::eqs_total = 0;
-unsigned long common::eqs_cur = 0;
 unsigned long common::eqs_max = 0;
 
 int common::msiz = 26;
@@ -125,48 +122,48 @@ bool common::wrapper_result;
 // the sector corresponding the current integral
 vector<t_index> sector(const vector<t_index> &v) {
     vector<t_index> result;
-    for (vector<t_index>::const_iterator i = v.begin(); i != v.end(); i++)
-        if (*i > 0) {
+    for (const t_index i : v)
+        if (i > 0) {
             result.push_back(1);
         } else {
             result.push_back(-1);
         }
-    return (result);
+    return result;
 }
 
 SECTOR sector_fast(const vector<t_index> &v) {
     SECTOR result = 0;
-    for (vector<t_index>::const_iterator i = v.begin(); i != v.end(); i++)
-        if (*i > 0) {
+    for (const t_index i : v)
+        if (i > 0) {
             result = ((result << 1) ^ 1);
         } else {
             result = result << 1;
         }
-    return (result);
+    return result;
 }
 
 // the corner integral corresponding the current integral
 vector<t_index> corner(const vector<t_index> &v) {
     vector<t_index> result;
-    for (vector<t_index>::const_iterator i = v.begin(); i != v.end(); i++)
-        if (*i > 0) {
+    for (const t_index i : v)
+        if (i > 0) {
             result.push_back(1);
         } else {
             result.push_back(0);
         }
-    return (result);
+    return result;
 }
 
 // the shift from the corner integral
 vector<t_index> degree(const vector<t_index> &v) {
     vector<t_index> result;
-    for (vector<t_index>::const_iterator i = v.begin(); i != v.end(); i++)
-        if ((*i) > 0) {
-            result.push_back((*i) - 1);
+    for (const t_index i : v)
+        if (i > 0) {
+            result.push_back(static_cast<char &&>(i - 1));
         } else {
-            result.push_back(-(*i));
+            result.push_back(-i);
         }
-    return (result);
+    return result;
 }
 
 
@@ -184,55 +181,32 @@ vector<unsigned int> level(const vector<t_index> &v) {
     vector<unsigned int> result;
     unsigned int p = 0;
     unsigned int m = 0;
-    for (vector<t_index>::const_iterator i = v.begin(); i != v.end(); i++)
-        if ((*i) > 0) {
-            p += ((*i) - 1);
+    for (const t_index i : v)
+        if (i > 0) {
+            p += (i - 1);
         } else {
-            m += (-*i);
+            m += (-i);
         }
     result.push_back(p);
     result.push_back(m);
-    return (result);
+    return result;
 }
 
 
 // output routines for vectors and double vectors
-void print_vector(const vector<unsigned int> &v) {
-    if (common::silent) return;
-    vector<unsigned int>::const_iterator it = v.begin();
-    cout << "{" << (int) (*it);
-    for (it++; it != v.end(); it++) {
-        cout << "," << (int) (*it);
-    }
-    cout << "}";
-}
-
 void print_vector(const vector<t_index> &v) {
     if (common::silent) return;
-    vector<t_index>::const_iterator it = v.begin();
+    auto it = v.begin();
     cout << "{" << (int) (*it);
     for (it++; it != v.end(); it++) {
         cout << "," << (int) (*it);
     }
     cout << "}";
 }
-
-void print_2vector(const vector<vector<t_index> > &v) {
-    if (common::silent) return;
-    vector<vector<t_index> >::const_iterator it = v.begin();
-    cout << "{";
-    print_vector(*it);
-    for (it++; it != v.end(); it++) {
-        cout << "," << endl;
-        print_vector(*it);
-    };
-    cout << "}";
-}
-
 
 // symmetry orbit of a point
 void Orbit(const vector<t_index> &v, vector<vector<t_index> > &orbit, vector<vector<vector<t_index> > > &sym) {
-    for (vector<vector<vector<t_index> > >::iterator itr = sym.begin(); itr != sym.end(); ++itr) {
+    for (auto itr = sym.begin(); itr != sym.end(); ++itr) {
         if ((*itr).size() == 4) {
             vector<t_index> &restrictions = (*itr)[2];
             for (int i = 0; i != v.size(); ++i) {
@@ -258,8 +232,7 @@ void Orbit(const vector<t_index> &v, vector<vector<t_index> > &orbit, vector<vec
 
 // sector number (all sectors are enumerated)
 unsigned short sector_number(const vector<t_index> &v) {
-    map<pair<unsigned short, vector<t_index> >, unsigned short>::iterator iter = common::sector_numbers.find(
-            pair<unsigned short, vector<t_index> >(common::global_pn, v));
+    auto iter = common::sector_numbers.find(pair<unsigned short, vector<t_index> >(common::global_pn, v));
     if (iter == common::sector_numbers.end()) {
         return 1;
     }
@@ -278,13 +251,13 @@ void make_ordering(t_index *mat, const vector<t_index> &sector) {
 
     bool all_plus = true;
     bool all_minus = true;
-    for (vector<t_index>::const_iterator it = sector.begin(); it != sector.end(); ++it) {
-        if (*it != 1) all_plus = false;
-        if (*it != -1) all_minus = false;
+    for (const t_index i : sector) {
+        if (i != 1) all_plus = false;
+        if (i != -1) all_minus = false;
     }
 
-    unsigned int l_pos;
-    unsigned int l_neg;
+    unsigned int l_pos = 0;
+    unsigned int l_neg = 0;
 
     for (unsigned int i = 0; i < sector.size(); ++i) {
         one_vector.push_back(1);
@@ -303,38 +276,39 @@ void make_ordering(t_index *mat, const vector<t_index> &sector) {
         for (unsigned int i = 0; i + 1 < sector.size(); ++i) {
             vector<t_index> v;
             for (unsigned int j = 0; j < sector.size(); ++j) {
-                if (i == j) v.push_back(1); else v.push_back(0);
+                if (i == j) {
+                    v.push_back(1);
+                } else {
+                    v.push_back(0);
+                }
             }
             result.push_back(v);
         }
-        goto end;
-    }
-
-    result.push_back(one_vector);
-    result.push_back(neg);
-
-    for (int i = 0; i < sector.size() - 1; ++i) {
-        if (sector[i] == 1) {
-            if (i != l_pos) {
-                vector<t_index> v = zero_vector;
-                v[i] = 1;
-                result.push_back(v);
-            }
-        } else {
-            if (i != l_neg) {
-                neg[i] = 0;
-                result.push_back(neg);
+    } else {
+        result.push_back(one_vector);
+        result.push_back(neg);
+        for (int i = 0; i < sector.size() - 1; ++i) {
+            if (sector[i] == 1) {
+                if (i != l_pos) {
+                    vector<t_index> v = zero_vector;
+                    v[i] = 1;
+                    result.push_back(v);
+                }
+            } else {
+                if (i != l_neg) {
+                    neg[i] = 0;
+                    result.push_back(neg);
+                }
             }
         }
     }
 
-end:
     int row = 0;
-    for (vector<vector<t_index> >::iterator itr_row = result.begin(); itr_row != result.end(); ++itr_row, ++row) {
+    for (auto itr_row = result.begin(); itr_row != result.end(); ++itr_row, ++row) {
         // now we stopped using vectors, moving to arrays, it's much faster
         // and array of vectors leads to crashes
         int column = 0;
-        for (vector<t_index>::iterator itr_column = itr_row->begin(); itr_column != itr_row->end(); ++itr_column, ++column) {
+        for (auto itr_column = itr_row->begin(); itr_column != itr_row->end(); ++itr_column, ++column) {
             mat[row * common::dimension + column] = *itr_column;
         }
     }
@@ -347,32 +321,16 @@ vector<vector<t_index> > all_sectors(unsigned int d, int positive, int positive_
     for (unsigned int i = 0; i != d; ++i) vv3.push_back(-1);
     vector<vector<t_index> > vv;
     vv.push_back(vv3);
-    unsigned int s = vv[0].size();
-    for (unsigned int i = positive_start - 1; i < positive; ++i) {
+    for (int i = positive_start - 1; i < positive; ++i) {
         vector<vector<t_index> > ww = vv;
         vv.reserve(2 * vv.size());
-        for (vector<vector<t_index> >::iterator j = ww.begin(); j != ww.end(); j++) {
-            vector<t_index> current = *j;
+        for (auto current : ww) {
             current[i] = 1;
             vv.push_back(current);
         };
     };
     return (vv);
 };
-
-
-// a vector out of an array
-vector<t_index> make_vector(t_index const *c) {
-    vector<t_index> res;
-    for (int i = 0; ((i != MAX_IND) && (c[i] != 127)); ++i) res.push_back(c[i]);
-    return res;
-}
-
-// an array from a vector
-void make_array(vector<t_index> &v, t_index *c) {
-    for (int i = 0; i != v.size(); ++i) c[i] = v[i];
-    c[v.size()] = 127;
-}
 
 
 // remove the database by its number
@@ -389,26 +347,22 @@ bool database_exists(int number) {
         return database_to_file_or_back(number | 65536, false);
     }
     string name = common::path + int2string(number);
-    if (common::memory_db) {
-        name += ".tmp";
-    } else {
-        name += ".kch";
-    }
+    name += common::memory_db ? ".tmp" : ".kch";
     bool result = (access(name.c_str(), F_OK) != -1);
     return result;
 }
 
 // open a database (either on disk, or in RAM)
 void open_database(KCDB **db, int msiz, int number, bool reorganize) {
-    common::buckets_full[number] = pow(2.0, common::buckets[number]);
+    common::buckets_full[number] = static_cast<int64_t>(pow(2.0, common::buckets[number]));
     if (common::memory_db) {
         common::buckets_full[number] *= 2;  //we need less buckets for memory_db
     }
 
     *db = kcdbnew();
-    kyotocabinet::PolyDB *pdb = (kyotocabinet::PolyDB *) *db;
+    auto *pdb = reinterpret_cast<kyotocabinet::PolyDB *> (*db);
 
-    int flags = KCOWRITER | KCOCREATE;
+    uint32_t flags = KCOWRITER | KCOCREATE;
     if (reorganize) flags |= KCOREORGANIZE;
     if (common::nolock) flags |= KCONOLOCK;
 
@@ -420,7 +374,7 @@ void open_database(KCDB **db, int msiz, int number, bool reorganize) {
     // no preprocessor instructions for zlib and lzo since it will be compiled properly anyway
     // we do not allow the options at parser level
     if (common::memory_db) {
-        kyotocabinet::CacheDB *ldb = new kyotocabinet::CacheDB();
+        auto *ldb = new kyotocabinet::CacheDB();
         ldb->tune_buckets((long long int) pow(2.0, common::buckets[number]));
         if (common::compressor != C_NONE) {
             ldb->tune_options(kyotocabinet::HashDB::TLINEAR | kyotocabinet::HashDB::TCOMPRESS);
@@ -454,7 +408,7 @@ void open_database(KCDB **db, int msiz, int number, bool reorganize) {
         pdb->db_ = (kyotocabinet::BasicDB *) ldb;
         kcdbloadsnap(*db, (common::path + int2string(number) + ".tmp").c_str());
     } else {
-        kyotocabinet::HashDB *ldb = new kyotocabinet::HashDB();
+        auto *ldb = new kyotocabinet::HashDB();
         ldb->tune_buckets((long long int) pow(2.0, common::buckets[number]));
         ldb->tune_defrag(1);
         ldb->tune_fbp(10);
@@ -483,7 +437,7 @@ void open_database(KCDB **db, int msiz, int number, bool reorganize) {
                 break;
             case C_NONE:;
         }
-        if (!ldb->open((common::path + int2string(number) + ".kch").c_str(), flags)) {
+        if (!ldb->open(common::path + int2string(number) + ".kch", flags)) {
             cerr << "Error opening database (" << ldb->error().message() << "), exiting" << endl;
             throw 1;
         }
@@ -544,7 +498,7 @@ void reopen_database(KCDB **db, int msiz, int number) {
 void close_database(KCDB **db, int number) {
     if (common::memory_db) {
         kcdbdumpsnap(*db, (common::path + int2string(number) + ".tmp").c_str());
-        file_not_needed((common::path + int2string(number) + ".tmp").c_str());
+        file_not_needed(common::path + int2string(number) + ".tmp");
     }
     kcdbclose(*db);
     kcdbdel(*db);
@@ -561,9 +515,8 @@ void close_database(KCDB **db, int number) {
 
 // whether a sector is in the list of sectors with Lee rules
 bool in_lsectors(unsigned short test_sector) {
-    return (common::lsectors.find(
-            pair<unsigned short, vector<t_index> >(common::global_pn, common::ssectors[test_sector])) !=
-            common::lsectors.end());
+    return (common::lsectors.find(pair<unsigned short, vector<t_index> >(common::global_pn, common::ssectors[test_sector]))
+            != common::lsectors.end());
 }
 
 
@@ -593,7 +546,7 @@ void read_from_stream(char **buf, int *buf_size, FILE *stream_from_child) {
     int rem_size = *buf_size;
     while (true) {
         pos[rem_size - 2] = '\r'; // just to check whether it will be overwritten
-        char *temp = fgets(pos, rem_size, stream_from_child);
+        fgets(pos, rem_size, stream_from_child);
         if (ferror(stream_from_child)) {
             cerr << "Error reading from stream" << endl;
             throw 1;
@@ -601,11 +554,12 @@ void read_from_stream(char **buf, int *buf_size, FILE *stream_from_child) {
         if (feof(stream_from_child)) return;
         if (pos[rem_size - 2] == '\r')
             return; // we did not overwrite the prelast symbol, so we are done with reading the new line
+
         // if we are here, this means that the prelast symbol was overwritten
         if (pos[rem_size - 2] == '\n') return; // '\n' is the last symbol of what we've been sending
         if (pos[rem_size - 2] == '\0') return; // prelast overwritten with end
         *buf_size = (*buf_size) * 2;
-        *buf = (char *) realloc((void *) *buf, *buf_size);
+        *buf = (char *) realloc((void *) *buf, static_cast<size_t>(*buf_size));
         read += (rem_size - 1);
         rem_size = (*buf_size) - read;
         pos = (*buf) + read;
@@ -655,7 +609,7 @@ void *database_wrapper(void *) {
     }
 
     // open the wrapper database
-    if (!db.open((common::path + "wrapper" + ".kch").c_str(),
+    if (!db.open(common::path + "wrapper" + ".kch",
                  kyotocabinet::HashDB::OWRITER | kyotocabinet::HashDB::OCREATE | kyotocabinet::HashDB::OTRUNCATE)) {
         cerr << "Wrapper open error: " << db.error().name() << endl;
         throw 1;
@@ -672,7 +626,7 @@ void *database_wrapper(void *) {
         }
         if (common::database_request > 0) {
             if (common::database_request & 65536) {
-                // check database existance
+                // check database existence
                 string key = int2string(common::database_request & 65535);
                 common::wrapper_result = (db.check(key) != -1);
             } else {
@@ -706,7 +660,7 @@ void *database_wrapper(void *) {
     pthread_mutex_unlock(&common::wrapper_mutex);
 
     db.close();
-    pthread_exit(NULL);
+    pthread_exit(nullptr);
 }
 
 
@@ -715,7 +669,7 @@ void *database_wrapper(void *) {
 // number|65536 to check
 bool database_to_file_or_back(int number, bool back) {
     if ((number == 0) && !back) {
-        pthread_create(&common::wrapper_thread, NULL, database_wrapper, NULL); // start database_wrapper thread
+        pthread_create(&common::wrapper_thread, nullptr, database_wrapper, nullptr); // start database_wrapper thread
         return true;
     }
 
@@ -738,7 +692,7 @@ bool database_to_file_or_back(int number, bool back) {
     pthread_mutex_unlock(&common::wrapper_submitter_mutex); // let other threads request for files
 
     if (number == 0) {
-        pthread_join(common::wrapper_thread, NULL); // finished
+        pthread_join(common::wrapper_thread, nullptr); // finished
     }
     return result;
 }
@@ -777,7 +731,7 @@ unsigned long long mod(string &s, bool positive_number_in_range) {
         num = temp128;
     }
 
-    int pos = s.find('/');
+    unsigned long pos = s.find('/');
     if (pos != string::npos) {
         if (positive_number_in_range) {
             sscanf(s.c_str() + pos + 1, "%llu", &utemp);
@@ -811,9 +765,8 @@ string ReplaceAll(string str, const string &from, const string &to) {
 }
 
 string ReplaceAllVariables(string str) {
-    for (map<string, string>::iterator sitr = common::variable_replacements.begin();
-         sitr != common::variable_replacements.end(); ++sitr) {
-        str = ReplaceAll(str, sitr->first, "(" + sitr->second + ")");
+    for (const auto &variable_replacement : common::variable_replacements) {
+        str = ReplaceAll(str, variable_replacement.first, "(" + variable_replacement.second + ")");
     }
     return str;
 }

@@ -1934,8 +1934,7 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
                 }
             }
         } else if (str.substr(0, 9) == "#external") {
-            common::save_external = true;
-            if ((sector == 0) && (!common::silent)) { cout << "Saving external relations" << endl; }
+            if ((sector == 0) && (!common::silent)) { cout << "Saving external relations (Deprecated)" << endl; }
         } else if (str.substr(0, 8) == "#keepall") {
             common::keep_all = true;
             if ((sector == 0) && (!common::silent)) { cout << "Keeping all entries" << endl; }
