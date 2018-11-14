@@ -85,22 +85,6 @@ If[Not[ValueQ[EpFinite]],
 ];
 (*if True, the code won't be deleting by d-4, doesn't really work well*)
 
-If[Not[ValueQ[UsingFermat]],
-  UsingFermat = False;
-];
-(*use the Fermat program for external evaluation instead of doing Together*)
-If[Not[ValueQ[FLinkPath]],
-    FLinkPath=FIREPath<>"/bin/FLink";
-];
-(*path to FLink*)
-If[Not[ValueQ[FermatPath]],
-    If[$OperatingSystem==="MacOSX",
-      FermatPath=FIREPath<>"/extra/ferm64/fer64";
-    ,
-      FermatPath=FIREPath<>"/extra/ferl64/fer64";
-    ];
-];
-(*path to Fermat*)
 
 If[Not[ValueQ[DatabaseUsage]],
   DatabaseUsage=0;
@@ -156,7 +140,7 @@ ConvertStart;
             SBasisRL, SBasisM, Burning, MaxDimension, SectorNumber, MaxRegion,
           RealRegion,RealSectors,RealSector2Number,Number2RealSector,HPI,SBasisN,LRules};
 
-FEval;FInit;
+
 QOpen;QClose;QGet;QPut;QSafeGet;QList;QRemove;
 
 Begin["FIRE`"];
@@ -173,43 +157,19 @@ DataPathII:=DataPath<>"II/";
 DataPathNN:=DataPath<>"NN/";
 DataPathD:=DataPath<>"D/";
 
-MyToString[x_]:=If[UsingFermat,ToLowerCase[ToString[x]],ToString[x]];
-MyToString[x_,y_]:=If[UsingFermat,ToLowerCase[ToString[x,y]],ToString[x,y]];
-(*fermat does not support higher-case variables*)
+MyToString[x_]:=ToString[x];
+MyToString[x_,y_]:=ToString[x,y];
+
 MyTimeUsed[]:=AbsoluteTime[];
 (*MyTimeUsed[]:=TimeUsed[];*)
 (*should use AbsoluteTime, since the database access is not measured by Timing*)
 
 Cleanup[] := (
-  If[UsingFermat,
-    FClose[];
-  ];
   If[DatabaseUsage > 0,
     DataConnectionClose[];
   ];
   UserCleanup[];
 );
-
-
-(*produces the list of variables from the bases, the start and rules;
-it has to be submitted to Fermat*)
-VarList[]:=Module[{temp},x=Table[0,{100}];StringDrop[
-  ToLowerCase[StringJoin @@ ((ToString[##] <> ",") & /@
-        Select[DeleteCases[
-            DeleteCases[
-              Union[
-                Flatten[Variables[SBasis0C @@ ##] & /@ DefinedFor[SBasis0C]],
-                Flatten[Variables[SBasisC @@ ##] & /@ DefinedFor[SBasisC]],
-                If[Head[VariablesFromRules]===Symbol,{},VariablesFromRules]
-              ],G[x__]], a[x_]], (Head[##] === Symbol) &])], -1]
-]
-
-StartFermat[]:=Module[{temp}, (*starts the fermat program*)
-    If[Not[ValueQ[fermat]],
-        fermat=Install[FLinkPath];
-        FInit[FermatPath,VarList[]]
-    ]
-]
 
 CodeInfo[]:=Module[{temp}, (*just some usefull output*)
     Print["FIRE, version 5.9.dev"];
@@ -246,7 +206,6 @@ RemoveDatabase[x_]:=Module[{temp},
 ]
 
 DataConnectionInitialize[]:=Module[{temp}, (*opens the database and starts Fermat if needed*)
-    If[UsingFermat,StartFermat[]];
     If[And[DatabaseUsage===0,MemoryLimit===Infinity],Return[True]];
     If[Head[QLink]===Symbol,
         Check[
@@ -2025,10 +1984,7 @@ MyClearCache[];
     temp=Reap[(SowMany[Coeff2[##],GetTableC[##]];)&/@list,_,List][[2]];
     temp={##[[1]], StringSum[##[[2]]]} & /@ temp;
    (* tc-=MyTimeUsed[];*)
-    If[UsingFermat,
-        temp={##[[1]], FEval[##[[2]]]} & /@ temp,
-        temp={##[[1]],MyToString[Together[ToExpression[##[[2]]]],InputForm]}&/@temp
-    ];
+    temp={##[[1]],MyToString[Together[ToExpression[##[[2]]]],InputForm]}&/@temp;
 (*    tc+=MyTimeUsed[];*)
     temp=Delete[temp,Position[(##[[2]])&/@temp,"0"]];
     (Coeff[##[[1]]]=##[[2]])&/@temp;
