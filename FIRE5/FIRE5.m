@@ -15,16 +15,6 @@ Off[General::spell1];
 Off[General::spell];
 (*I hate those spell warnings*)
 
-
-If[Not[ValueQ[FIREPath]],
-    FIREPath=".";
-];
-
-
-BucketSize=21;
-
-MemoryLimit=Infinity;
-(*the limit, when the database usage should be increased, in mb*)
 MemoryInfo=100; (*measured in mb*)
 
 If[Not[TrueQ[$VersionNumber>=6.0]],
@@ -48,10 +38,6 @@ If[Not[ValueQ[ReductionOutput]],
 
 If[Not[ValueQ[RelationOutput]],
   RelationOutput=False;
-];
-
-If[Not[ValueQ[DatabaseDebug]],
-  DatabaseDebug=False;
 ];
 
 If[Not[ValueQ[SubstitutionDebug]],
@@ -84,20 +70,6 @@ If[Not[ValueQ[EpFinite]],
   EpFinite = False;
 ];
 (*if True, the code won't be deleting by d-4, doesn't really work well*)
-
-
-If[Not[ValueQ[DatabaseUsage]],
-  DatabaseUsage=0;
-];
-
-(*0 - none, 1 - coeffs, 2 - long numbers, 3 - short numbers, 4 - tables*)
-If[Not[ValueQ[QLinkPath]],
-    QLinkPath=FIREPath<>"/bin/KLink";
-];
-(*path to QLink program that accesses QDBM*)
-If[Not[ValueQ[DataPath]],
-    DataPath=FIREPath<>"temp/db";
-];
 
 
 d;
@@ -151,12 +123,6 @@ MasterIntegrals[]:=GetII /@ IrreducibleIntegrals[];
 MyPrint:=If[ReductionOutput,Print[##]]&
 
 
-DataPathC:=DataPath<>"C/";
-DataPathIN:=DataPath<>"IN/";
-DataPathII:=DataPath<>"II/";
-DataPathNN:=DataPath<>"NN/";
-DataPathD:=DataPath<>"D/";
-
 MyToString[x_]:=ToString[x];
 MyToString[x_,y_]:=ToString[x,y];
 
@@ -165,9 +131,6 @@ MyTimeUsed[]:=AbsoluteTime[];
 (*should use AbsoluteTime, since the database access is not measured by Timing*)
 
 Cleanup[] := (
-  If[DatabaseUsage > 0,
-    DataConnectionClose[];
-  ];
   UserCleanup[];
 );
 
@@ -178,170 +141,12 @@ CodeInfo[]:=Module[{temp}, (*just some usefull output*)
 CodeInfo[] (*and we run it when loading the code*)
 
 
-DataConnectionClose[] := Module[{temp},  (*closes the database*)
-    QClose[DataPathC];
-    If[DatabaseUsage>1,
-        QClose[DataPathIN];
-    ];
-    If[DatabaseUsage>2,
-        QClose[DataPathII];
-        QClose[DataPathNN];
-    ];
-    If[DatabaseUsage>3,
-        QClose[DataPathD];
-    ];
-    LinkClose[QLink];
-    Clear[QLink];
-]
-
-
-RemoveDatabase[x_]:=Module[{temp},
-    temp=StringReplace[StringReplace[x<>"//",{"///"->""}],{"//"->""}];
-    If[ToString[FileType[temp]] === "File",
-        DeleteFile[temp],
-        If[ToString[FileType[temp]] === "Directory",
-            DeleteDirectory[temp,DeleteContents->True]
-        ]
-    ]
-]
-
-DataConnectionInitialize[]:=Module[{temp}, (*opens the database and starts Fermat if needed*)
-    If[And[DatabaseUsage===0,MemoryLimit===Infinity],Return[True]];
-    If[Head[QLink]===Symbol,
-        Check[
-            QLink=Install[QLinkPath],
-            Print["Failed to run the link"];
-            Return[False];
-        ];
-        RemoveDatabase[DataPathC];
-        RemoveDatabase[DataPathII];
-        RemoveDatabase[DataPathNN];
-        RemoveDatabase[DataPathIN];
-        RemoveDatabase[DataPathD];
-        If[QSetBucketSize[BucketSize],
-            Print["You are using the new version of QLink, that's nice!"];
-            Print["Bucket size set to 2^",BucketSize];
-            If[DatabaseUsage>0,
-                Print["QLink will use ",Round[(If[DatabaseUsage<=2,DatabaseUsage,DatabaseUsage+1]*8*(2^BucketSize))/(2^20)]," MB of RAM"];
-            ];
-        ];
-        If[DatabaseUsage===0,Return[True]];
-        If[Not[QOpen[DataPathC]],
-            Print["Failed to open the database"];
-            Return[False]
-        ];
-        If[DatabaseUsage===1,Return[True]];
-        If[Not[QOpen[DataPathIN]],
-            Print["Failed to open the database"];
-            Return[False]
-        ];
-        If[DatabaseUsage===2,Return[True]];
-        If[Not[QOpen[DataPathII]],
-            Print["Failed to open the database"];
-            Return[False]
-        ];
-        If[Not[QOpen[DataPathNN]],
-            Print["Failed to open the database"];
-            Return[False]
-        ];
-        If[DatabaseUsage===3,Return[True]];
-        RemoveDatabase[DataPathD];
-        If[Not[QOpen[DataPathD]],
-            Print["Failed to open the database"];
-            Return[False]
-        ];
-    ];
-
-    Return[True];
-]
-
-SetDatabaseUsage[NewDatabaseUsage_]:=Module[{temp},
-    If[NewDatabaseUsage===DatabaseUsage,Print["No change"];Return[False]];
-    If[NewDatabaseUsage<DatabaseUsage,Print["Cannot decrease database usage"];Return[False]];
-    If[NewDatabaseUsage>DatabaseUsage,Print["Increasing database usage: ",AbsoluteTiming[
-        If[Head[QLink]===Symbol,
-            Check[
-                QLink=Install[QLinkPath],
-                Print["Failed to run the link"];
-                Return[False];
-            ];
-            If[QSetBucketSize[BucketSize],
-                Print["You are using the new version of QLink, that's nice!"];
-                Print["Bucket size set to 2^",BucketSize];
-            ];
-        ];
-        If[And[DatabaseUsage===0,DatabaseUsage<NewDatabaseUsage],
-            If[Not[QOpen[DataPathC]],
-                Print["Failed to open the database"];
-                Return[False]
-            ];
-            temp=DefinedFor[TableC];
-            QPut[DataPathC,MyToString[##[[1]]],MyToString[TableC[##[[1]]],InputForm]]&/@temp;
-            Clear[TableC];
-            DatabaseUsage++;
-        ];
-        If[And[DatabaseUsage===1,DatabaseUsage<NewDatabaseUsage],
-            If[Not[QOpen[DataPathIN]],
-                Print["Failed to open the database"];
-                Return[False]
-            ];
-            temp=DefinedFor[IntegralNumber];
-            QPut[DataPathIN,MyToString[##[[1]]],MyToString[IntegralNumber[##[[1]]],InputForm]]&/@temp;
-            Clear[IntegralNumber];
-            DatabaseUsage++;
-        ];
-        If[And[DatabaseUsage===2,DatabaseUsage<NewDatabaseUsage],
-            If[Not[QOpen[DataPathII]],
-                Print["Failed to open the database"];
-                Return[False]
-            ];
-            temp=DefinedFor[II];
-            QPut[DataPathII,ToString[##[[1]]],II[##[[1]]]]&/@temp;
-            Clear[II];
-            If[Not[QOpen[DataPathNN]],
-                Print["Failed to open the database"];
-                Return[False]
-            ];
-            temp=DefinedFor[NN];
-            QPut[DataPathNN,##[[1]],ToString[NN[##[[1]]]]]&/@temp;
-            Clear[NN];
-            DatabaseUsage++;
-        ];
-        If[And[DatabaseUsage===3,DatabaseUsage<NewDatabaseUsage],
-            If[Not[QOpen[DataPathD]],
-                Print["Failed to open the database"];
-                Return[False]
-            ];
-            temp=DefinedFor[TableD];
-            QPut[DataPathD,MyToString[##[[1]]],MyToString[TableD[##[[1]]],InputForm]]&/@temp;
-            Clear[TableD];
-            DatabaseUsage++;
-        ];
-    ][[1]]," seconds"]];
-    Return[True];
-]
-
-
 
 MemoryTest[]:=Module[{temp},
 If[Head[LastMemoryInfo]===Symbol,LastMemoryInfo=MemoryInfo*1000000];
     While[LastMemoryInfo<MemoryInUse[],
         Print["MEMORY INFORMATION: ",LastMemoryInfo/1000000," MEGABYTES REACHED"];
         LastMemoryInfo=LastMemoryInfo+MemoryInfo*1000000;
-    ];
-    While[And[MemoryInUse[]>=MemoryLimit*1000000,DatabaseUsage<4],
-        temp=SetDatabaseUsage[DatabaseUsage+1];
-        MyClearCache[];
-        If[temp,
-            Print["DatabaseUsage increased to ",DatabaseUsage];
-            If[MemoryInUse[]>=1000000,
-                Print["MEMORY INFORMATION: ",Floor[MemoryInUse[]/1000000]," MEGABYTES USED"];
-            ];
-            LastMemoryInfo=(Floor[MemoryInUse[]/(1000000*MemoryInfo)]+1)*1000000*MemoryInfo;
-        ,
-            Print["FAILED TO INCREASE DATABASE USAGE, MEMORY LIMIT SET TO INFINITY"];
-            MemoryLimit=Infinity;
-        ]
     ];
 ]
 
@@ -355,7 +160,6 @@ InitializeValues[]:=Module[{temp}, (*sets some initial values*)
     If[Head[TotalNumber]===Symbol,TotalNumber=1];
     If[Head[SBasisM[0]]==SBasisM,SBasisM[0]={}];
     totaltimecounter=MyTimeUsed[];
-    If[Not[DataConnectionInitialize[]],Abort[]];
 ]
 
 CheckInput[n_,x_]:=Module[{temp}, (*checks if you have requested
@@ -468,23 +272,12 @@ TableIBP[n] keeps in memory if the IBP's for this point have been constructed
 
 
 GetNN[x_]:=Module[{temp},
-    If[DatabaseUsage>=3,
-        temp=QSafeGet[DataPathNN,x];
-        If[temp===False,
-            Return[NN[x]],
-            Return[ToExpression[temp]]
-        ],
-        Return[NN[x]];
-    ]
+    Return[NN[x]];
 ]
 
 
 SetNN[x_,y_]:=Module[{temp},
-   If[DatabaseUsage>=3,
-        QPut[DataPathNN,x,ToString[y]]
-        ,
-        NN[x]=y;
-    ]
+    NN[x]=y;
 ]
 
 
@@ -527,25 +320,14 @@ ObtainNN[x_]:=Module[{s,temp}, (*gets a new number for a pair if needed*)
 ]
 
 SetII[x_,y_]:=Module[{temp},
-    If[DatabaseUsage>=3,
-        QPut[DataPathII,ToString[x],y]
-        ,
-        II[x]=y
-    ]
+    II[x]=y
 ]
 
 
 GetII[x_]:=Module[{temp},
-    If[DatabaseUsage>=3,
-        temp=QSafeGet[DataPathII,ToString[x]];
-        If[temp===False,
-            Return[II[x]],
-            Return[ToExpression[temp]]
-        ],
-        If[Head[II[x]]===II,
-            Return[II[x]],
-            Return[ToExpression[II[x]]]
-        ]
+    If[Head[II[x]]===II,
+        Return[II[x]],
+        Return[ToExpression[II[x]]]
     ]
 ]
 
@@ -554,104 +336,35 @@ ClearTables[]:=Module[{temp}, (*how did you guess? it clears the tables!*)
     Clear[TableD,TableC,TableIBP,TotalNumber,II,NN,NegativeNumber,TablesLoaded,UsedIBP,UsedIBPs,EL,ELMet,ELLength,ELcounter];
     Clear[INTERNALERROR,Done];
     TotalNumber=1;
-    If[And[DatabaseUsage>0,Not[Head[QLink]===Symbol]],
-        QClose[DataPathC];
-        RemoveDatabase[DataPathC];
-        QOpen[DataPathC];
-        If[DatabaseUsage>1,
-            QClose[DataPathIN];
-            RemoveDatabase[DataPathIN];
-            QOpen[DataPathIN];
-            If[DatabaseUsage>2,
-                QClose[DataPathII];
-                QClose[DataPathNN];
-                RemoveDatabase[DataPathII];
-                RemoveDatabase[DataPathNN];
-                QOpen[DataPathII];
-                QOpen[DataPathNN];
-                If[DatabaseUsage>3,
-                    QClose[DataPathD];
-                    RemoveDatabase[DataPathD];
-                    QOpen[DataPathD];
-                ]
-            ]
-        ]
-    ];
 ]
 
-SetTableD[x_,y_]:=If[DatabaseUsage>=4, (*stores TableC either in memory or in the database*)
-        QPut[DataPathD,MyToString[x],MyToString[y,InputForm]]
-        ,
-        TableD[x]=y
-    ];
+SetTableD[x_,y_]:=(TableD[x]=y)
 
+SetTableC[x_,y_]:=(TableC[x]=y)
 
-SetTableC[x_,y_]:=If[DatabaseUsage>=1, (*stores TableC either in memory or in the database*)
-        QPut[DataPathC,MyToString[x],MyToString[y,InputForm]]
-        ,
-        TableC[x]=y
-    ];
+ClearTableD[x_]:=(TableD[x]=.)
 
-ClearTableD[x_]:=If[DatabaseUsage>=1, (*removes TableC either from memory or from the database*)
-        QRemove[DataPathD,MyToString[x]]
-        ,
-        TableD[x]=.
-    ];
+GetDefinedTableD[]:=(DefinedFor[TableD])
 
-GetDefinedTableD[]:=If[DatabaseUsage>=4,
-    {ToExpression[##]}&/@QList[DataPathD]
-    ,
-    DefinedFor[TableD]
-]
-
-
-ClearTableC[x_]:=If[DatabaseUsage>=1, (*removes TableC either from memory or from the database*)
-        QRemove[DataPathC,MyToString[x]]
-        ,
-        TableC[x]=.
-    ];
+ClearTableC[x_]:=(TableC[x]=.)
 
 ClearTable[x_]:=Module[{temp,n},
     If[ELMet[x],ELMet[x]=.];
     temp=GetTableD[x];
     If[Not[temp==={}],
-        If[DatabaseUsage>=1,
-            QRemove[DataPathC,MyToString[x]]
-            ,
-            TableC[x]=.
-        ];
+        TableC[x]=.
     ];
-    If[DatabaseUsage>=2,
-        QRemove[DataPathIN,MyToString[x]]
-        ,
-        IntegralNumber[x]=.
-    ];
+    IntegralNumber[x]=.
     temp=GetII[x];
-    If[DatabaseUsage>=3,
-        If[x>0,
-            QRemove[DataPathNN,MyToString[temp]];
-        ];
-        QRemove[DataPathII,MyToString[x]];
-        ,
-        If[x>0,
-            NN[MyToString[temp]]=.
-        ];
-        II[x]=.
+    If[x>0,
+        NN[MyToString[temp]]=.
     ];
-    If[DatabaseUsage>=4,
-        QRemove[DataPathD,MyToString[x]]
-        ,
-        TableD[x]=.
-    ];
+    II[x]=.
+    TableD[x]=.
 ]
 
 GetTableD[x_]:=Module[{temp}, (*inverse to SetTableC*)
-    If[DatabaseUsage>=4,
-        temp=ToExpression[QSafeGet[DataPathD,MyToString[x]]];
-        If[temp===False,temp=TableD[x]];
-        ,
-        temp=TableD[x]
-    ];
+    temp=TableD[x];
     temp
 ]
 
@@ -659,31 +372,17 @@ GetTableC[x_]:=Module[{temp}, (*inverse to SetTableC*)
     temp=GetTableD[x];
     If[Or[Head[temp]===TableD,temp==={x}],Return[{{x,"1"}}]];
     If[temp==={},Return[{}]];
-    If[DatabaseUsage>=1,
-        Return[ToExpression[QGet[DataPathC,MyToString[x]]]],
-        Return[TableC[x]]
-    ]
+    Return[TableC[x]]
 ]
 
-SetIntegralNumber[x_,y_]:=If[DatabaseUsage>=2,
-        QPut[DataPathIN,MyToString[x],MyToString[y,InputForm]]
-        ,
-        IntegralNumber[x]=y
-    ];
-
+SetIntegralNumber[x_,y_]:=(IntegralNumber[x]=y)
 
 GetIntegralNumber[x_]:=Module[{temp},
-    If[DatabaseUsage>=2,
-        Return[ToExpression[QGet[DataPathIN,MyToString[x]]]],
-        Return[IntegralNumber[x]]
-    ]
+    Return[IntegralNumber[x]]
 ]
 
 RemoveIntegralNumber[x_]:=Module[{temp},
-    If[DatabaseUsage>=2,
-        QRemove[DataPathIN,MyToString[x]],
-        IntegralNumber[x]=.
-    ]
+    IntegralNumber[x]=.
 ]
 
 
@@ -771,9 +470,7 @@ quit the kernel, then load the tables together.
 *)
 
 SaveTables[file_,temp_]:=SaveTables[file,temp,False]
-(*
-SaveTables[file_]:=SaveTables[file,ToExpression/@If[DatabaseUsage>=3,QList[DataPathNN],Flatten[DefinedFor[NN],1]],False];
-*)
+
 SaveTables[file_,temp_,SaveSymmetric_] := Module[{y,tt},
     y=ObtainNN/@temp;
 (*    If[SaveSymmetric,y=Union@@({##,(tt=LowestNumber[NOrbit[##]];If[GetTableD[##]==={},SetTableD[tt,{}]];tt)}&/@y)];*)
