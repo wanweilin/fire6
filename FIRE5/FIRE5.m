@@ -1,4 +1,4 @@
-f(*
+(*
     Copyright (C) Alexander Smirnov.
     The program is free software; you can redistribute it and/or modify
     it under the terms of the GNU General Public License version 2 as
@@ -989,8 +989,6 @@ to obtain proper expressions:
 TryRules - an attmpt to apply manually inserted rules
 TryRestrictions - boundary conditions
 TrySymmetries - use of symmetries
-TryReduction - use of s-bases
-TryIBP - direct application of IBPs
 Another function, MakeBackList is similar to EvaluateList,
 but it does not create any expressions. Instead, it takes
 the input integrals and simply forms a list of integrals,
@@ -1047,7 +1045,7 @@ LaportaConditions[xx_]:=Module[{pn,x,ssector,r,temp},
         If[And[Head[SBasisN[pn, ssector]] === List,Not[SBasisN[pn, ssector]==={}]], Return[False]];
         If[SBasisL[pn, ssector] > 0, Return[False]];
         If[SBasisR[pn, ssector], Return[False]];
-	If[Head[LRules[pn, ssector]]===List, Return[False]];
+	    If[Head[LRules[pn, ssector]]===List, Return[False]];
 
         temp=DoubleOrbit[{pn,ssector}];
         min=LowestNumber[ObtainNN[##[[1]]]&/@temp];
@@ -1153,7 +1151,7 @@ WorkInRealSector[SN_]:=Module[{temp,i,y,timecounter,BackList,ttt,tbd,LaportaSect
             If[TryRestrictions[integral],
                 ELcounter++;Continue[];
             ];
-            If[Or[TrySymmetries[integral],If[Head[IBPSector]===Symbol,Or[TryLRules[integral],False,TryReduction[integral],TryNewReduction[integral]],False]],
+            If[Or[TrySymmetries[integral],If[Head[IBPSector]===Symbol,TryLRules[integral],False]],
                 tbd=GetTableD[y];
                 ELAdd[tbd,True];
                 ELcounter++;Continue[];
@@ -1449,195 +1447,7 @@ TryRules[y_] := Module[{sector,nnn},
 ]
 
 
-TryNewReduction[yy_]:=Module[{pn,y,sector,k,eq,shift,rule,coeff,temp},
-    {pn,y}=yy;
-    sector=SSector[pn,y];
-    If[Head[SBasisN[pn,sector]]===SBasisN,Return[False]];
-    For[k=1,k<=Length[SBasisN[pn,sector]],k++,
-        eq=SBasisN[pn,sector][[k]];
-        If[MultiMore[pn,y*sector,eq[[1]][[1]][[2]]*sector],
-            shift=y-eq[[1]][[1]][[2]];
-            If[Or@@((SSector[pn,shift+##[[2]]]===sector)&/@eq[[2]]),Continue[]];
-            If[Expand[eq[[1]][[1]][[1]]/.AVRulesD[shift]]===0,Contninue[]];
-            eq=Join@@eq;
-            rule=AVRulesD[shift];
-            eq={Expand[##[[1]]/.rule],##[[2]]+shift}&/@eq;
-            coeff=eq[[1]][[1]];
-            eq=Drop[eq,1];
-            eq=DeleteCases[eq,{0,_}];
-            eq=Select[eq,(SBasisR[pn,SSector[pn,##[[2]]]]=!=True)&];
-            If[Length[eq]===0,
-                MakeZeroTable[ObtainNN[yy]]
-            ,
-                Clear[Coeff];
-                temp=Reap[
-                    (Coeff[Sow[ObtainNN[{pn,##[[2]]}]]]=MyToString[-##[[1]]/coeff,InputForm])&/@eq
-                ][[2]][[1]];
-                MakeTable[ObtainNN[yy],temp];
-            ];
-            Return[True];
-        ]
-    ];
-    Return[False];
-];
 
-TryReduction[yy_]:=Module[{sector,i,j,l,k,shiftlist,temp,y,c1,c2,iii,pn},
-    {pn,y}=yy;
-    sector=SSector[pn,y];
-    region=MaxRegion[pn,sector];
-    For[k=1,k<=2,k++,
-        If[k===1,
-            If[region===0,Continue[]];
-            If[SBasisL[pn,sector]===0,Continue[]];
-            If[Head[SBasisL[pn,sector]]===SBasisL,Continue[]];
-            If[Head[SBasisD[pn,sector,1]]===SBasisD,Continue[]];
-        ];
-
-        (*If[k===2,*)
-        If[region>0,sector=SBasisM[pn][[region]]];
-        (*];*)
-        l=SBasisL[pn,sector];
-        For[i=1,i<=l,i++,
-            If[SBasisH[pn,sector,i]===True,
-                If[Not[Or@@(MultiMore[pn,sector*y,sector*(##+SBasisD[pn,sector,i][[1]])]&/@SBasisA[pn,sector,i])],Continue[]]
-                ,
-                If[Or[SBasisRL[pn]===0,Not[SBasisH[pn,sector,i][[2]][[SBasisRL[pn]]]===0]],
-                    If[MatrixRank[{sector*sector*(y-SBasisH[pn,sector,i][[1]]),
-                                SBasisH[pn,sector,i][[2]]}]===2,Continue[]];
-                    If[ProportionalCoeff[y-SBasisH[pn,sector,i][[1]],
-                                    SBasisH[pn,sector,i][[2]]]<
-                            SBasisH[pn,sector,i][[3]],Continue[]];
-                ,
-                    If[MatrixRank[{sector*sector*(y-SBasisH[pn,sector,i][[1]]),
-                                SBasisH[pn,sector,i][[2]],
-                                Delta[SBasisRL[pn],ExampleDimension[pn]]}]===3,Continue[]];
-                    If[ProportionalCoeff[Delete[y-SBasisH[pn,sector,i][[1]],SBasisRL[pn]],
-                                    Delete[SBasisH[pn,sector,i][[2]],SBasisRL[pn]]]<
-                            SBasisH[pn,sector,i][[3]],Continue[]]
-                ]
-            ];
-            rules= AVRulesD[y - SBasisD[pn,sector,i][[1]]];
-            cc=Expand[SBasisC[pn,sector,i,SBasisD[pn,sector,i][[1]]] /. rules];
-            If[And[EpFinite,Expand[cc/.d->4]===0],Continue[]];
-            If[cc===0,Continue[]];
-            Clear[tempCoeff];
-            tempelement={yy};
-            tempCoeff[yy]=cc;
-            For[k=2,k<=Length[SBasisD[pn,sector,i]],k++,
-                dd1=SBasisD[pn,sector,i][[k]];
-                dd=dd1+y-SBasisD[pn,sector,i][[1]];
-                If[SBasisR[pn,SSector[pn,dd]],Continue[]];
-                cc=Expand[SBasisC[pn,sector,i,dd1] /. rules];
-                If[Not[cc===0],
-                    tempelement=Append[tempelement,{pn,dd}];
-                    tempCoeff[Last[tempelement]]=cc;
-                ];
-            ];
-            If[Times@@sector==0,
-                temp = ({##[[2]]*sector*sector, ##[[2]] - ##[[2]]*sector*sector}) & /@ tempelement;
-                last = {};temp2 = {};
-                For[j = 1, j <= Length[temp], j++,
-                  If[last === temp[[j]][[1]],
-                      temp2=ReplacePart[temp2, {Last[temp2][[1]], Append[Last[temp2][[2]], temp[[j]][[2]]]},Length[temp2]],
-                      AppendTo[temp2, {temp[[j]][[1]], {temp[[j]][[2]]}}];
-                      last = temp[[j]][[1]]
-                  ];
-                ];
-                If[Length[temp2[[1]][[2]]]==1,Goto[TheStep]];
-                If[Length[Union[subs[(##[[2]])] & /@ temp2]] > 1, Continue[]];
-                prop=True;
-                For[j=2,j<=Length[temp2],j++,
-                    For[k=2,k<=Length[temp2[[j]][[2]]],k++,
-                        If[Not[Together[tempCoeff[{pn,temp2[[j]][[2]][[k]]+temp2[[j]][[1]]}]/
-                                tempCoeff[{pn,temp2[[j]][[2]][[1]]+temp2[[j]][[1]]}]]==                            Together[tempCoeff[{pn,temp2[[1]][[2]][[k]]+temp2[[1]][[1]]}]/
-                               tempCoeff[{pn,temp2[[1]][[2]][[1]]+temp2[[1]][[1]]}]]]
-                        ,
-                            prop=False;Break[]
-                        ];
-                    ];
-                ];
-                If[Not[prop],Continue[]];
-                tempelement=({pn,##[[1]]+##[[2]][[1]]})&/@temp2;
-            ];
-            Label[TheStep];
-            If[tempelement[[1]]==yy,
-                MyPrint["Reducing (length: ",Length[tempelement],")"];
-                c2=tempCoeff[yy];
-                tempelement=Drop[tempelement,1];
-                Clear[Coeff];
-                nnn=ObtainNN/@tempelement;
-                If[And[Not[SBasisH[pn,sector,i]===True],Length[nnn]>0],
-                    If[Not[HigherNumber[ObtainNN[yy],(HighestNumber[nnn])]],
-                    (*Print[yy];
-                    Print[region];
-                    Print[SBasisH[pn,sector,i]];*)
-                    If[Not[SBasisM[yy[[1]]][[region]]*SBasisM[yy[[1]]][[region]]*yy[[2]]===SBasisH[pn,sector,i][[1]]],
-                        Print["UNEXPECTED MASTER INTEGRAL!!!"];
-                    ];
-                    Continue[]];
-                ];
-                (Coeff[ObtainNN[##]]=MyToString[-tempCoeff[##]/c2,InputForm])&/@tempelement;
-                MakeTable[ObtainNN[yy],nnn];
-                Return[True]
-            ,
-                Print["TryReductionError"];
-                Print[tempelement];
-                Print[sector];
-                Print[i];
-                Print[SBasisH[pn,sector,i]];
-                Abort[];
-            ];
-        ];
-    ];
-Return[False];
-]
-
-TryIBP[xx_]:=Module[{temp,x,i,ssector,pn},
-    {pn,x}=xx;
-    If[SBasisRL[pn]>0,Return[False]];
-    ssector=SSector[pn,x];
-    For[i=1,i<=Length[HPI[pn]],i++,
-        If[ssector[[HPI[pn][[i]]]]===-1,
-            Return[False];
-        ]
-    ];
-
-    r=MaxRegion[pn,ssector];
-    If[r>0,Return[False]];
-    For[i=1,i<=SBasis0L[pn],i++,
-        temp=ssector*SProjection[IBPShifts[pn,ssector,i][[1]],ssector];
-        If[MultiMore[pn,ssector*x-SPoint[ssector],temp],
-            temp=x-IBPShifts[pn,ssector,i][[1]];
-            rules= AVRulesD[temp];
-            Clear[tempCoeff];
-            tempelement={};
-            For[k=1,k<=Length[SBasis0D[pn,i]],k++,
-                dd=temp+SBasis0D[pn,i][[k]];
-                If[SBasisR[pn,SSector[pn,dd]],Continue[]];
-                cc=Expand[OldCoeffForm[SBasis0C[pn,i,SBasis0D[pn,i][[k]]]] /. rules];
-                If[Not[cc===0],
-                    tempelement=Append[tempelement,{pn,dd}];
-                    tempCoeff[Last[tempelement]]=cc;
-                ];
-            ];
-            pos=Flatten[Position[tempelement,xx]];
-            MyPrint["IBPReducing ",xx];
-            If[pos==={},Abort[]];
-            c2=tempCoeff[tempelement[[pos[[1]]]]];
-            tempelement=Delete[tempelement,pos];
-            Clear[Coeff];
-            Do[Coeff[ObtainNN[tempelement[[iii]]]]=MyToString[-tempCoeff[tempelement[[iii]]]/c2,InputForm],{iii,Length[tempelement]}];
-            MakeTable[ObtainNN[xx],ObtainNN/@tempelement];
-(*            If[Head[TableIBP[xx]] === TableIBP,
-                TableIBP[ObtainNN[xx]] = Table[0,{SBasis0L[xx[[1]]]}]
-            ];*)
-            UsedIBP[{ObtainNN[xx],i},SBasis0L[xx[[1]]]];
-            (*TableIBP[ObtainNN[xx]]=ReplacePart[TableIBP[ObtainNN[xx]],1,i];*)
-            Return[True]
-        ]
-    ];
-    Return[False];
-]
 
 
 (*the functions producing proper expressions have been described*)
@@ -2621,7 +2431,7 @@ Label[restart1];
 
 
 (* the following functions come from SBases --- used for preparation and auto construction *)
-(* Prepare, SomeOrdering, AVRules, ASRules, InSectorOrLower, Orbit, tempfunction, SubSectors, Info, MaxDegrees, FindOrdering, TryInstant, BuildAll, TestSectorZero*)
+(* Prepare, SomeOrdering, AVRules, ASRules, InSectorOrLower, Orbit, tempfunction, SubSectors, Info, MaxDegrees, FindOrdering, TestSectorZero*)
 
 
 
@@ -2852,36 +2662,6 @@ FindOrdering[Sector_]:=Module[{temp,i,j,k},
     ];
 False
 ]
-
-
-
-TryInstant[Sector_]:=Module[{temp},
-    temp=FindOrdering[Sector];
-    If[temp==False,Print["Failed to find an ordering for ",Sector];Return[]];
-
-     SBasisO[0,Sector]=temp;
-     SBasisL[0,Sector]=1;
-     temp=(##+TheOnlyShift)&/@SBasis0D[0,TheOnlyElement];
-     If[Length[Position[temp,SPoint[Sector]]]==0,Print["Something went wrong"];Print[Sector];Abort[]];
-     SBasisD[0,Sector,1]=Prepend[DeleteCases[temp,SPoint[Sector]],SPoint[Sector]];
-     SBasisH[0,Sector,1]=True;
-     SBasisA[0,Sector,1]={Table[0,{Length[Sector]}]};
-     If[Length[SBasisD[0,Sector,1]]!=Length[temp],Print["Something went wrong"];Print[Sector];Abort[]];
-     (SBasisC[0,Sector,1,##+TheOnlyShift]=OldCoeffForm[SBasis0C[0,TheOnlyElement,##]]/.ASRules[TheOnlyShift])&/@SBasis0D[0,TheOnlyElement];
-      Print["Saving one-element basis for ",Sector];
-]
-
-BuildAll[x_]:=Module[{temp,i},
-    Info[x];
-    temp=(##[[1]])&/@points;
-    For[i=1,i<=Length[temp],i++,
-        TryInstant[temp[[i]]]
-    ];
-    Info[x,True];
-]
-
-
-
 
 TestSectorZero[sector_] :=
  Module[{dim, temp, here, func, mat, vars, i, startinglist2},
