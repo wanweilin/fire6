@@ -5,6 +5,7 @@
 #include "functions.h"
 #include "common.h"
 #include "parser.h"
+#include <algorithm>
 #include <sys/stat.h>
 #include <sys/wait.h>
 #include <sys/socket.h>
@@ -15,7 +16,6 @@
 uint64_t total_size = 0;
 // counting database size
 
-unsigned short thread_numbers[MAX_THREADS];
 reduce_in_level_params level_params[MAX_THREADS];
 
 // mutex things, laporta worker threads and their options
@@ -46,8 +46,6 @@ __uint64_t max_vsi_est = 0;
 __uint64_t max_rss_est = 0;
 
 
-map<point_fast, point> point_reference_fast_cache;
-
 // counts substitution points
 int64_t total_substituted = 0;
 
@@ -68,7 +66,7 @@ string GBsize(int64_t size) {
 
 // get real database size on disk
 int64_t realsize(KCDB *db) {
-    kyotocabinet::PolyDB *pdb = (kyotocabinet::PolyDB *) db;
+    auto *pdb = (kyotocabinet::PolyDB *) db;
     kyotocabinet::BasicDB *bdb = pdb->reveal_inner_db();
     std::map<std::string, std::string> status;
     if (bdb->status(&status)) {
@@ -81,16 +79,7 @@ int64_t realsize(KCDB *db) {
 }
 
 
-// sleep function. let's keep it here just in case
-void wait(int seconds) {
-    struct timespec reqtime;
-    reqtime.tv_sec = seconds;
-    reqtime.tv_nsec = 0;
-    nanosleep(&reqtime, NULL);
-}
-
-
-char digit2char(unsigned int i) {
+char digit2char(const int i) {
     if (i == 0) return '0';
     else if (i == 1) return '1';
     else if (i == 2) return '2';
@@ -107,7 +96,7 @@ char digit2char(unsigned int i) {
 }
 
 
-unsigned int char2digit(unsigned int i) {
+unsigned int char2digit(const char i) {
     if (i == '0') return 0;
     else if (i == '1') return 1;
     else if (i == '2') return 2;
@@ -126,7 +115,7 @@ unsigned int char2digit(unsigned int i) {
 
 // substitute indices into a coefficient string (no fermat call, just string operations!) (lee sbases)
 void subs2(string &str, const vector<t_index> &v) {
-    unsigned int length = str.size();
+    size_t length = str.size();
     for (int i = 0; i != length; ++i) {
         if ((i + 2) >= length) { continue; }
         if (!((str[i] == 'a') && (str[i + 1] == 'a'))) { continue; }
@@ -201,8 +190,8 @@ void apply(const vector<vector<COEFF> > &cc, const vector<point_fast> &m, point_
            unsigned int n, equation **eq, unsigned int thread_number) {
     *eq = new equation(m.size());
     unsigned int length = 0;
-    vector<vector<COEFF> >::const_iterator citr = cc.begin();
-    for (vector<point_fast>::const_iterator read = m.begin(); read != m.end(); ++read, ++citr) {
+    auto citr = cc.begin();
+    for (auto read = m.begin(); read != m.end(); ++read, ++citr) {
         point_fast new_v = (*read) + v;
         SECTOR s1 = new_v.sector_fast(n);
 
@@ -291,7 +280,7 @@ void apply(const vector<vector<COEFF> > &cc, const vector<point_fast> &m, point_
 
     if (((*eq)->length) == 0) {
         delete *eq;
-        *eq = NULL;
+        *eq = nullptr;
     }
 }
 
@@ -303,10 +292,10 @@ bool vector_smaller_in_sector(const vector<t_index> &lhs, const vector<t_index> 
         return false;
     }
     t_index *ordering_now = common::orderings_fast[s];
-    unsigned int n = lhs.size();
+    size_t n = lhs.size();
     vector<t_index> d1;
     vector<t_index> d2;
-    SECTOR bit = 1 << (n - 1);
+    SECTOR bit = 1u << (n - 1);
     for (unsigned int i = 0; i != n; ++i, bit >>= 1) {
         if (s & bit) {
             d1.push_back(lhs[i]);
@@ -330,11 +319,10 @@ bool vector_smaller_in_sector(const vector<t_index> &lhs, const vector<t_index> 
 
 
 // find highest term in applied IBP (index substitution) relative to current sector
-vector<t_index> apply_find_highest(const vector<vector<t_index> > &mm, SECTOR sector) {
+vector<t_index> apply_find_highest(const vector<vector<t_index> > &m, SECTOR sector) {
     bool first = true;
     vector<t_index> highest;
-    for (vector<vector<t_index> >::const_iterator read = mm.begin(); read != mm.end(); ++read) {
-        const vector<t_index> &p = *read;
+    for (const auto &p : m) {
         if (first) {
             highest = p;
             first = false;
@@ -346,35 +334,34 @@ vector<t_index> apply_find_highest(const vector<vector<t_index> > &mm, SECTOR se
 }
 
 
-map<point_fast, COEFF> calculate_product(list<vector<pair<COEFF, point_fast> > > product, unsigned int n) {
+map<point_fast, COEFF> calculate_product(const list<vector<pair<COEFF, point_fast> > > &product, unsigned int n) {
     // let's calculate the product
     map<point_fast, COEFF> local_coeffs;
-    for (list<vector<pair<COEFF, point_fast> > >::iterator pitr = product.begin(); pitr != product.end(); ++pitr) {
+    for (const auto &v1 : product) {
         map<point_fast, COEFF> new_local_coeffs;
-        vector<pair<COEFF, point_fast> > v1 = *pitr;
         if (local_coeffs.empty()) {
-            for (vector<pair<COEFF, point_fast> >::iterator i1 = v1.begin(); i1 != v1.end(); i1++) {
-                new_local_coeffs.insert(pair<point_fast, COEFF>(i1->second, i1->first));
+            for (const auto &i1 : v1) {
+                new_local_coeffs.emplace(i1.second, i1.first);
             }
         } else {
-            for (vector<pair<COEFF, point_fast> >::iterator i1 = v1.begin(); i1 != v1.end(); i1++) {
-                for (map<point_fast, COEFF>::iterator i2 = local_coeffs.begin(); i2 != local_coeffs.end(); i2++) {
+            for (const auto &i1 : v1) {
+                for (const auto &local_coeff : local_coeffs) {
                     point_fast new_v;
                     for (unsigned short u = 0; u != n; u++) {
-                        new_v.buf[u] = i1->second.buf[u] + i2->first.buf[u];
+                        new_v.buf[u] = i1.second.buf[u] + local_coeff.first.buf[u];
                     }
-                    map<point_fast, COEFF>::iterator i3 = new_local_coeffs.find(new_v);
+                    const auto i3 = new_local_coeffs.find(new_v);
 #ifdef PRIME
                     if (i3 == new_local_coeffs.end()) {
                         COEFF new_c;
-                        uint128_t nB = i1->first.n;
-                        nB *= (uint128_t) i2->second.n;
+                        uint128_t nB = i1.first.n;
+                        nB *= (uint128_t) local_coeff.second.n;
                         nB %= common::prime;
                         new_c.n = nB;
-                        new_local_coeffs.insert(i3, pair<point_fast, COEFF>(new_v, new_c));
+                        new_local_coeffs.emplace_hint(i3, new_v, new_c);
                     } else {
-                        uint128_t nB = i1->first.n;
-                        nB *= (uint128_t) i2->second.n;
+                        uint128_t nB = i1.first.n;
+                        nB *= (uint128_t) local_coeff.second.n;
                         nB += i3->second.n;
                         nB %= common::prime;
                         i3->second.n = nB;
@@ -382,26 +369,26 @@ map<point_fast, COEFF> calculate_product(list<vector<pair<COEFF, point_fast> > >
 #else
                     if (i3 == new_local_coeffs.end()) {
                         COEFF new_c;
-                        new_c.s = "((" + i1->first.s + ")*(" + i2->second.s + "))";
-                        new_local_coeffs.insert(i3, pair<point_fast, COEFF>(new_v, new_c));
+                        new_c.s = "((" + i1.first.s + ")*(" + local_coeff.second.s + "))";
+                        new_local_coeffs.emplace_hint(i3, new_v, new_c);
                     } else {
-                        i3->second.s = i3->second.s + "+" + "(" + "(" + i1->first.s + ")*(" + i2->second.s + ")" + ")";
+                        i3->second.s = i3->second.s + "+" + "(" + "(" + i1.first.s + ")*(" + local_coeff.second.s + ")" + ")";
                     }
 #endif
                 }
             }
         }
         local_coeffs.clear();
-        for (map<point_fast, COEFF>::iterator i3 = new_local_coeffs.begin(); i3 != new_local_coeffs.end(); ++i3) {
+        for (auto &&new_local_coeff : new_local_coeffs) {
 #ifdef PRIME
-            if (i3->second.n) {
-                local_coeffs.insert(*i3);
+            if (new_local_coeff.second.n) {
+                local_coeffs.insert(new_local_coeff);
             }
 #else
-            string &ss = i3->second.s;
+            string &ss = new_local_coeff.second.s;
             calc_wrapper(ss, 0);
             if (ss != "0") {
-                local_coeffs.insert(*i3);
+                local_coeffs.insert(new_local_coeff);
             }
 #endif
         }
@@ -411,41 +398,38 @@ map<point_fast, COEFF> calculate_product(list<vector<pair<COEFF, point_fast> > >
 
 
 // writes Lee symmetries with the given complexity level to the database
-int write_symmetries(point &p_start, const unsigned int pos, const unsigned int neg, int sector_level) {
+int write_symmetries(const point &p_start, const unsigned int pos, const unsigned int neg, int sector_level) {
     int result = 0;
     int n = p_start.get_vector().size();
-    map<pair<unsigned short, unsigned short>, vector<pair<vector<t_index>, vector<pair<vector<pair<COEFF, point_fast> >, t_index> > > > >::iterator iitr = point::ibases.find(
-            pair<unsigned short, unsigned short>(common::global_pn, p_start.s_number()));
+    auto iitr = point::ibases.find(pair<unsigned short, unsigned short>(common::global_pn, p_start.s_number()));
     if (iitr != point::ibases.end()) {
         point_fast p_fast = point_fast(p_start);
         set<point_fast> s = level_points_fast(n, p_fast, pos, neg);
         if (neg == 1) {
             set<point_fast> s2 = level_points_fast(n, p_fast, pos, 0);
-            for (set<point_fast>::iterator itr = s2.begin(); itr != s2.end(); ++itr) s.insert(*itr);
+            for (const auto &pp : s2) s.insert(pp);
         }
         if (pos == 1) {
             set<point_fast> s2 = level_points_fast(n, p_fast, 0, neg);
-            for (set<point_fast>::iterator itr = s2.begin(); itr != s2.end(); ++itr) s.insert(*itr);
+            for (const auto &pp : s2) s.insert(pp);
         }
         if ((neg == 1) && (pos == 1)) {
             set<point_fast> s2 = level_points_fast(n, p_fast, 0, 0);
-            for (set<point_fast>::iterator itr = s2.begin(); itr != s2.end(); ++itr) s.insert(*itr);
+            for (const auto &pp : s2) s.insert(pp);
         }
-        for (set<point_fast>::iterator itr = s.begin(); itr != s.end(); ++itr) {
+        for (const auto &pp : s) {
             // go through points
             // no need for symmetries here more
-            point_fast pp = *itr; // y is pp.buf
+            // y is pp.buf
             point p = point_reference_fast(pp, n);
             if (!p_is_empty(p)) {
                 continue;
             }
 
-            for (vector<pair<vector<t_index>, vector<pair<vector<pair<COEFF, point_fast> >, t_index> > > >::iterator vitr = iitr->second.begin();
-                vitr != iitr->second.end(); ++vitr) {
+            for (const auto &ibasis : iitr->second) {
                 // go through symmetries
 
                 list<vector<pair<COEFF, point_fast> > > product;
-                pair<vector<t_index>, vector<pair<vector<pair<COEFF, point_fast> >, t_index> > > ibasis = *vitr;
                 point_fast new_pp;
                 for (int j = 0; j != n; ++j) {  // here we use the permutation
                     if (ibasis.first[j] == 0) {
@@ -461,25 +445,24 @@ int write_symmetries(point &p_start, const unsigned int pos, const unsigned int 
 #else
                 c.s = "1";
 #endif
-                new_term.push_back(pair<COEFF, point_fast>(c, new_pp));
+                new_term.emplace_back(c, new_pp);
                 product.push_back(new_term);  // starting a product, next parts will be in a cycle
 
-                for (vector<pair<vector<pair<COEFF, point_fast> >, t_index> >::iterator pitr = ibasis.second.begin();
-                     pitr != ibasis.second.end(); pitr++) {
-                    int power = -pp.buf[pitr->second - 1];
+                for (const auto &pitr : ibasis.second) {
+                    int power = -pp.buf[pitr.second - 1];
                     if (power < 0) {
                         cout << "Wrong internal symmetry rule: " << p << endl;
                         throw 1;
                     }
                     for (int j = 0; j != power; j++) {
-                        product.push_back(pitr->first);
+                        product.push_back(pitr.first);
                     }
                 }
                 map<point_fast, COEFF> local_coeffs = calculate_product(product, n); // this is a shared function in external and internal symmetry generation
 
                 // product calculated, now it is time to get the rule
                 // let's add -p right here
-                map<point_fast, COEFF>::iterator itr = local_coeffs.find(pp);
+                auto itr = local_coeffs.find(pp);
                 if (itr == local_coeffs.end()) {
                     COEFF c;
 #ifdef PRIME
@@ -487,7 +470,7 @@ int write_symmetries(point &p_start, const unsigned int pos, const unsigned int 
 #else
                     c.s = "-1";
 #endif
-                    local_coeffs.insert(make_pair(pp, c));
+                    local_coeffs.emplace(pp, c);
                 } else {
 #ifdef PRIME
                     if (itr->second.n)
@@ -503,16 +486,15 @@ int write_symmetries(point &p_start, const unsigned int pos, const unsigned int 
                 vector<pair<point, COEFF> > mon;
                 mon.reserve(local_coeffs.size());
 
-                for (map<point_fast, COEFF>::iterator local_coeffs_itr = local_coeffs.begin();
-                     local_coeffs_itr != local_coeffs.end(); ++local_coeffs_itr) {
+                for (const auto &local_coeff : local_coeffs) {
 #ifdef PRIME
-                    if (local_coeffs_itr->second.n)
+                    if (local_coeff.second.n != 0)
 #else
-                    if (local_coeffs_itr->second.s != "0")
+                    if (local_coeff.second.s != "0")
 #endif
                     {
-                        point new_p = point_reference_fast(local_coeffs_itr->first, n);
-                        if (new_p == point()) continue;
+                        point new_p = point_reference_fast(local_coeff.first, n);
+                        if (new_p == point()) continue; //TODO: Maybe we can use some method to check for default point?
                         if (new_p.s_number() == 1) { // it can send to sector 1???
                             cout << "Incorrect internal symmetry for " << p << endl;
                             cout << "Sending to " << new_p << endl;
@@ -526,7 +508,7 @@ int write_symmetries(point &p_start, const unsigned int pos, const unsigned int 
                                 throw 1;
                             }
                         }
-                        mon.push_back(pair<point, COEFF>(new_p, local_coeffs_itr->second));
+                        mon.emplace_back(new_p, local_coeff.second);
                     }
                 }
 
@@ -542,8 +524,8 @@ int write_symmetries(point &p_start, const unsigned int pos, const unsigned int 
                 }
                 p_set(p, mon, 2 * sector_level);
                 ++result;
-            }    // go through symmetries end
-        }  // go through points end
+            }
+        }
     }
     return result;
 }
@@ -552,10 +534,11 @@ int write_symmetries(point &p_start, const unsigned int pos, const unsigned int 
 // fast way to find lowest in sector under the assumption that it is the lowest sector in orbit
 // s should be always passed as sector corresponding to p
 // n should be the length of p (the number of indices)
-point_fast lowest_in_sector_orbit_fast(point_fast p, unsigned int n, SECTOR s, vector<vector<vector<t_index> > > &sym) {
+point_fast lowest_in_sector_orbit_fast(const point_fast &p, unsigned int n, SECTOR s,
+                                       const vector<vector<vector<t_index> > > &sym) {
     point_fast result = p;
-    for (vector<vector<vector<t_index> > >::iterator itr = sym.begin(); itr != sym.end(); ++itr) {
-        vector<t_index> &permutation = (*itr)[0];
+    for (const auto &values : sym) {
+        const vector<t_index> &permutation = values[0];
         point_fast p_new;
 
         for (int i = 0; i != n; ++i) { p_new.buf[i] = p.buf[permutation[i] - 1]; }
@@ -584,44 +567,42 @@ struct ibp_comparator {
 } ibpcompare;
 
 
-unsigned int sort_ibps(point &p, const set<vector<unsigned int> > current_levels,
-                       vector<pair<point, pair<point_fast, unsigned short> > > &ibps, vector<point_fast> &IBPdegree,
-                       vector<point_fast> &IBPdegreeFull, vector<vector<vector<COEFF> > > &sscc,
-                       vector<vector<point_fast> > &mm) {
+unsigned int sort_ibps(const point &p, const set<vector<unsigned int> > &current_levels,
+                       vector<pair<point, pair<point_fast, unsigned short> > > &ibps,
+                       const vector<point_fast> &IBPdegree,
+                       const vector<point_fast> &IBPdegreeFull) {
     unsigned short dimension = p.get_vector().size();
     point_fast p_fast(p);
     SECTOR sector = p_fast.sector_fast(dimension);
     set<point_fast> s_fast;
-    for (set<vector<unsigned int> >::const_iterator litr = current_levels.begin();
-        litr != current_levels.end(); ++litr) {
-        vector<unsigned int> current_level = *litr;
+    for (const auto &current_level : current_levels) {
         const unsigned int pos = current_level[0];
         const unsigned int neg = current_level[1];
         set<point_fast> s0 = level_points_fast(dimension, p_fast, pos, neg);
-        for (set<point_fast>::iterator itr = s0.begin(); itr != s0.end(); ++itr) s_fast.insert(*itr);
+        for (const auto &fp : s0) { s_fast.insert(fp); }
         if (neg == 1) {
             set<point_fast> s2 = level_points_fast(dimension, p_fast, pos, 0);
-            for (set<point_fast>::iterator itr = s2.begin(); itr != s2.end(); ++itr) s_fast.insert(*itr);
+            for (const auto &fp : s2) s_fast.insert(fp);
         }
         if (pos == 1) {
             set<point_fast> s2 = level_points_fast(dimension, p_fast, 0, neg);
-            for (set<point_fast>::iterator itr = s2.begin(); itr != s2.end(); ++itr) s_fast.insert(*itr);
+            for (const auto &fp : s2) s_fast.insert(fp);
         }
         if ((neg == 1) && (pos == 1)) {
             set<point_fast> s2 = level_points_fast(dimension, p_fast, 0, 0);
-            for (set<point_fast>::iterator itr = s2.begin(); itr != s2.end(); ++itr) s_fast.insert(*itr);
+            for (const auto &fp : s2) s_fast.insert(fp);
         }
     }
 
-    map<unsigned short, vector<vector<vector<t_index> > > >::iterator f = common::symmetries.find(common::global_pn);
+    auto f = common::symmetries.find(common::global_pn);
 
     if ((f != common::symmetries.end()) && (f->second.size() > 1)) {  //there are symmetries
         vector<vector<vector<t_index> > > &sym = f->second;
         set<point_fast> s_new_fast;
 
         // now taking only lowest in orbits
-        for (set<point_fast>::iterator itr = s_fast.begin(); itr != s_fast.end(); ++itr) {
-            s_new_fast.insert(lowest_in_sector_orbit_fast(*itr, dimension, sector, sym));
+        for (const auto &fp : s_fast) {
+            s_new_fast.insert(lowest_in_sector_orbit_fast(fp, dimension, sector, sym));
         }
         s_fast = s_new_fast;
     }
@@ -629,16 +610,15 @@ unsigned int sort_ibps(point &p, const set<vector<unsigned int> > current_levels
     ibps.reserve(s_fast.size() * IBPdegree.size());
     unsigned int counter = 0;
 
-    for (set<point_fast>::const_iterator itr = s_fast.begin(); itr != s_fast.end(); ++itr) {
-        point_fast p = *itr;
-        point_fast deg = p.degree(dimension);
+    for (const auto &fp : s_fast) {
+        point_fast deg = fp.degree(dimension);
         for (unsigned int i = 0; i != IBPdegree.size(); ++i) {
             vector<pair<point, COEFF> > terms;
             point_fast highest_fast;
             for (unsigned short j = 0; j != dimension; ++j) {
-                highest_fast.buf[j] = p.buf[j] + IBPdegreeFull[i].buf[j];
+                highest_fast.buf[j] = fp.buf[j] + IBPdegreeFull[i].buf[j];
             }
-            SECTOR bit = 1 << (dimension - 1);
+            SECTOR bit = 1u << (dimension - 1);
             for (unsigned int j = 0; j < dimension; ++j, bit >>= 1) {
                 if (sector & bit) {
                     highest_fast.buf[j] = max(highest_fast.buf[j], (char) 1);
@@ -646,7 +626,7 @@ unsigned int sort_ibps(point &p, const set<vector<unsigned int> > current_levels
                     highest_fast.buf[j] = min(highest_fast.buf[j], (char) 0);
                 }
             }
-            ibps.emplace_back(make_pair(point(highest_fast, dimension), make_pair(*itr, (unsigned short) i)));
+            ibps.emplace_back(point(highest_fast, dimension), make_pair(fp, (unsigned short) i));
             ++counter;
             if (!common::all_ibps) {
                 if (over_fast(deg, IBPdegree[i])) break;
@@ -659,15 +639,6 @@ unsigned int sort_ibps(point &p, const set<vector<unsigned int> > current_levels
     });
     return counter;
 };
-
-
-// needed complexity level ob IBPs for the current integral complexity
-vector<unsigned int> needed_level(const unsigned int p0, const unsigned int m0) {
-    vector<unsigned int> result;
-    result.push_back(p0 + 1);
-    result.push_back(m0 + 1);
-    return result;
-}
 
 
 // complexity levels less than the current one
@@ -704,7 +675,7 @@ vector<vector<unsigned int> > under_levels(const unsigned int p0, const unsigned
     return result;
 }
 
-void make_master(point &p) {
+void make_master(const point &p) {
     if (!common::silent) {
         cout << "New master integral: " << p << endl;
     }
@@ -722,32 +693,32 @@ void make_master(point &p) {
     minus_one.s = "-1";
 #endif
     vector<pair<point, COEFF> > t;
-    t.push_back(make_pair(p2, one));
-    t.push_back(make_pair(p, minus_one));
+    t.emplace_back(p2, one);
+    t.emplace_back(p, minus_one);
     p_set(p, t, 255, p.s_number());
 }
 
 
 // adds encountered masters in1 a sector to the list
-void mark_master_integrals(point &Corner, const unsigned int pos, const unsigned int neg) {
+void mark_master_integrals(const point &Corner, const unsigned int pos, const unsigned int neg) {
     unsigned short n = Corner.get_vector().size();
     SECTOR s = point_fast(Corner).sector_fast(n);
     if ((pos > 0) && (neg > 0)) {
         set<point_fast> p_refs_fast = level_points_fast(n, point_fast(Corner), pos - 1, neg - 1);
         // now taking lower orbit values
-        map<unsigned short, vector<vector<vector<t_index> > > >::iterator f = common::symmetries.find(common::global_pn);
+        auto f = common::symmetries.find(common::global_pn);
         if ((f != common::symmetries.end()) && (f->second.size() > 1)) {  //there are symmetries
             vector<vector<vector<t_index> > > &sym = f->second;
             set<point_fast> p_refs_fast_new;
             // now taking only lowest in orbits
-            for (set<point_fast>::iterator itr = p_refs_fast.begin(); itr != p_refs_fast.end(); ++itr) {
-                point_fast lowest = lowest_in_sector_orbit_fast(*itr, n, s, sym);
+            for (const auto &fp : p_refs_fast) {
+                point_fast lowest = lowest_in_sector_orbit_fast(fp, n, s, sym);
                 p_refs_fast_new.insert(lowest);
             }
             p_refs_fast = p_refs_fast_new;
         }
-        for (set<point_fast>::iterator pitr = p_refs_fast.begin(); pitr != p_refs_fast.end(); ++pitr) {
-            point p = point(*pitr, n, 0, s);
+        for (const auto &fp : p_refs_fast) {
+            point p = point(fp, n, 0, s);
             if (p_is_empty(p)) {
                 make_master(p);
             }
@@ -792,9 +763,9 @@ int timeval_subtract(timeval *result, timeval *x, timeval *y)
 
 
 // adding the point to the list of needed
-void add_needed(map<unsigned short, set<point> > &needed_lower, point p) {
+void add_needed(map<unsigned short, set<point> > &needed_lower, const point &p) {
     unsigned short new_sector = p.s_number();
-    map<unsigned short, set<point> >::iterator itr = needed_lower.find(new_sector);
+    auto itr = needed_lower.find(new_sector);
     if (itr == needed_lower.end()) {
         set<point> s;
         s.insert(p);
@@ -807,11 +778,11 @@ void add_needed(map<unsigned short, set<point> > &needed_lower, point p) {
 timeval thread_start_time, thread_stop_time;
 
 
-void finish_sector(set<point> needed_lower_temp, set<unsigned short> set_needed_lower_sector, unsigned short test_sector) {
-    if (needed_lower_temp.size() > 0) {
-        point *points = (point *) malloc(sizeof(point) * needed_lower_temp.size());
+void finish_sector(const set<point> &needed_lower_temp, unsigned short test_sector) {
+    if (!needed_lower_temp.empty()) {
+        auto *points = (point *) malloc(sizeof(point) * needed_lower_temp.size());
         int i = 0;
-        for (set<point>::iterator sitr = needed_lower_temp.begin(); sitr != needed_lower_temp.end(); ++sitr, ++i) {
+        for (auto sitr = needed_lower_temp.begin(); sitr != needed_lower_temp.end(); ++sitr, ++i) {
             points[i] = *sitr;
         }
 
@@ -833,12 +804,12 @@ void finish_sector(set<point> needed_lower_temp, set<unsigned short> set_needed_
     kcdbincrint(common::points[test_sector], "mem_rss", 7, max_rss, INT64_MAX);
 
     close_database(common::points + test_sector, test_sector);
-    double c_time_here = ((double) round(common::c_time / 1000)) / 1000;
+    double c_time_here = (round(common::c_time / 1000)) / 1000;
 
-    gettimeofday(&thread_stop_time, NULL);
+    gettimeofday(&thread_stop_time, nullptr);
     int64_t thread_time = 1000000 * (thread_stop_time.tv_sec - thread_start_time.tv_sec) +
                           (thread_stop_time.tv_usec - thread_start_time.tv_usec);
-    double thread_time_here = ((double) round(thread_time / 1000)) / 1000;
+    double thread_time_here = (round(thread_time / 1000)) / 1000;
 
     if (!common::silent) {
         cout << "Fermat/total reduction time in sector " << test_sector << ": " << c_time_here << "/" << thread_time_here << endl;
@@ -879,7 +850,7 @@ void Laporta(unsigned short thread_number, unsigned short ssector_number) {
 
     //  thread number is now purely for printing information
     common::c_time = 0; // track fermat
-    gettimeofday(&thread_start_time, NULL); // laporta in sector
+    gettimeofday(&thread_start_time, nullptr); // laporta in sector
     open_database(common::points + ssector_number, common::msiz, ssector_number);
 
     if (common::wrap_databases) {
@@ -890,20 +861,20 @@ void Laporta(unsigned short thread_number, unsigned short ssector_number) {
     set<unsigned short> set_needed_lower_sector;
 
     vector<t_index> ssector = common::ssectors[ssector_number];
-    unsigned short sector_level = 0;
-    for (vector<t_index>::iterator itr = ssector.begin(); itr != ssector.end(); ++itr) {
-        if (*itr == 1) ++sector_level;
-    }
+    unsigned short sector_level = std::count_if(ssector.begin(), ssector.end(),
+                                                 [&](const t_index &elem) {
+                                                     return elem == 1;
+                                                 });
 
-    kyotocabinet::PolyDB *pdb = (kyotocabinet::PolyDB *) common::points[ssector_number];
+    auto *pdb = (kyotocabinet::PolyDB *) common::points[ssector_number];
 
     class VisitorImpl : public kyotocabinet::DB::Visitor {
         // call back function for an existing record
-        const char *visit_full(const char *kbuf, size_t ksiz, const char *vbuf, size_t vsiz, size_t *sp) {
+        const char *visit_full(const char *kbuf, size_t ksiz, const char *vbuf, size_t vsiz, size_t *sp) override {
             if (ksiz < 24) {
                 return NOP;
             }
-            point test = *((point *) kbuf);
+            const point test = *reinterpret_cast<const point *>(kbuf);
             if ((test.virt()) || (test.s_number() != sector)) {
                 return NOP;
             }
@@ -916,14 +887,14 @@ void Laporta(unsigned short thread_number, unsigned short ssector_number) {
         }
 
         // call back function for an empty record space
-        const char *visit_empty(const char *kbuf, size_t ksiz, size_t *sp) {
+        const char *visit_empty(const char *kbuf, size_t ksiz, size_t *sp) override {
             return NOP;
         }
 
     public:
         set<point> needed;
-        unsigned short sector;
-        unsigned short sector_level;
+        unsigned short sector{};
+        unsigned short sector_level{};
     } visitor;
 
     visitor.sector_level = sector_level;
@@ -941,26 +912,25 @@ void Laporta(unsigned short thread_number, unsigned short ssector_number) {
     bool first_pass = true;
 
 start:
-    size_t size;
-    if (needed->size() == 0) {
-        finish_sector(set_needed_lower, set_needed_lower_sector, ssector_number);
+    if (needed->empty()) {
+        finish_sector(set_needed_lower, ssector_number);
         return;
     }
 
     set<point, indirect_more> ivpl;
     set<point>::iterator ivpl_counter;
     {
-        for (set<point>::iterator read = needed->begin(); read != needed->end(); ++read) {
-            ivpl.insert(*read);
+        for (const auto &read : *needed) {
+            ivpl.insert(read);
         }
         bool done = true;
         for (ivpl_counter = ivpl.begin(); ivpl_counter != ivpl.end(); ++ivpl_counter) {
             point p = *ivpl_counter;
             vector<point> monoms = p_get_monoms(p);
             if (!monoms.empty()) {
-                for (vector<point>::iterator mitr = monoms.begin(); mitr != monoms.end(); ++mitr) {
-                    if ((*mitr).s_number() == ssector_number) {
-                        ivpl.insert(ivpl_counter, (*mitr));
+                for (const auto &monom : monoms) {
+                    if (monom.s_number() == ssector_number) {
+                        ivpl.insert(ivpl_counter, monom);
                     }
                 }
             } else {
@@ -973,34 +943,33 @@ start:
                 cout << "Thread " << thread_number << ": nothing to do." << endl;
             }
             ivpl.clear();
-            for (set<point>::iterator read = needed->begin(); read != needed->end(); ++read) {
-                ivpl.insert(*read);
+            for (const auto &read : *needed) {
+                ivpl.insert(read);
             }
-            bool done = true;
             for (ivpl_counter = ivpl.begin(); ivpl_counter != ivpl.end(); ++ivpl_counter) {
                 point p = *ivpl_counter;
                 vector<point> monoms = p_get_monoms(p);
                 if (!monoms.empty()) {
-                    for (vector<point>::iterator mitr = monoms.begin(); mitr != monoms.end(); ++mitr) {
-                        if ((*mitr).s_number() == ssector_number) {
-                            ivpl.insert(ivpl_counter, (*mitr));
+                    for (const auto &monom : monoms) {
+                        if (monom.s_number() == ssector_number) {
+                            ivpl.insert(ivpl_counter, monom);
                         }
-                        if (p.s_number() != (*mitr).s_number()) {
-                            set_needed_lower.insert((*mitr));
-                            set_needed_lower_sector.insert((*mitr).s_number());
+                        if (p.s_number() != monom.s_number()) {
+                            set_needed_lower.insert(monom);
+                            set_needed_lower_sector.insert(monom.s_number());
                         }
                     }
                 }
             }
             clear_sector(ssector_number, &ivpl);
-            finish_sector(set_needed_lower, set_needed_lower_sector, ssector_number);
+            finish_sector(set_needed_lower, ssector_number);
             return;
         }
     }
     set<vector<unsigned int> > input_levels;
     set<vector<unsigned int> > real_input_levels;
-    for (set<point>::iterator read = needed->begin(); read != needed->end(); ++read) {
-        const vector<t_index> v = (*read).get_vector();
+    for (const auto &read : *needed) {
+        const vector<t_index> v = read.get_vector();
         vector<unsigned int> l = level(v);
         if (l[0] == 0) {
             l[0] = 1;
@@ -1021,12 +990,11 @@ start:
             l[1] = l[1] + 1;
         }
         input_levels.insert(l);
-        ivpl.insert(*read);
+        ivpl.insert(read);
     }
 
     // now checking for a new LBASIS
-    map<pair<unsigned short, unsigned short>, vector<pair<vector<pair<vector<t_index>, pair<short, bool> > >, vector<pair<string, vector<pair<vector<t_index>, short> > > > > > >::iterator litr = common::lbases.find(
-            pair<unsigned short, unsigned short>(common::global_pn, ssector_number));
+    auto litr = common::lbases.find(pair<unsigned short, unsigned short>(common::global_pn, ssector_number));
 
     if (litr != common::lbases.end()) {
         if (!common::silent) {
@@ -1040,49 +1008,47 @@ start:
             }
             vector<t_index> y = p.get_vector();
             bool made_table = false;
-            for (vector<pair<vector<pair<vector<t_index>, pair<short, bool> > >, vector<pair<string, vector<pair<vector<t_index>, short> > > > > >::iterator ritr = lbasis.begin();
-                 ritr != lbasis.end(); ++ritr) {
-                vector<pair<vector<t_index>, pair<short, bool> > > conditions = ritr->first;
+            for (const auto &elem : lbasis) {
+                vector<pair<vector<t_index>, pair<short, bool> > > conditions = elem.first;
                 bool satisfies = true;
-                for (vector<pair<vector<t_index>, pair<short, bool> > >::iterator citr = conditions.begin(); citr != conditions.end(); ++citr) {
-                    int sum = citr->second.first;
+                for (const auto &condition : conditions) {
+                    int sum = condition.second.first;
                     for (unsigned int i = 0; i != n; ++i) {
-                        sum += (y[i] * (citr->first[i]));
+                        sum += (y[i] * (condition.first[i]));
                     }
-                    if ((sum == 0) && citr->second.second == false) satisfies = false;
-                    if ((sum != 0) && citr->second.second == true) satisfies = false;
+                    if ((sum == 0) && condition.second.second == false) satisfies = false;
+                    if ((sum != 0) && condition.second.second == true) satisfies = false;
                     if (!satisfies) {
                         break;
                     }
                 }
                 if (satisfies) { //rule satisfies all conditions
                     vector<pair<point, COEFF> > mon;
-                    vector<pair<string, vector<pair<vector<t_index>, short> > > > terms = ritr->second;
+                    vector<pair<string, vector<pair<vector<t_index>, short> > > > terms = elem.second;
                     mon.reserve(terms.size());
                     map<vector<t_index>, string> local_coeffs;
-                    for (vector<pair<string, vector<pair<vector<t_index>, short> > > >::iterator titr = terms.begin(); titr != terms.end(); ++titr) {
+                    for (const auto &term : terms) {
                         vector<t_index> new_v;
                         for (unsigned int i = 0; i != n; ++i) {
-                            t_index sum = titr->second[i].second;
+                            t_index sum = term.second[i].second;
                             for (unsigned int j = 0; j != n; ++j) {
-                                sum += (y[j] * titr->second[i].first[j]);
+                                sum += (y[j] * term.second[i].first[j]);
                             }
                             new_v.push_back(sum);
                         }
-                        string c = titr->first;
-                        subs2(c, y);
-                        if (c != "0") {
-                            map<vector<t_index>, string>::iterator local_coeffs_itr = local_coeffs.find(new_v);
+                        string coeff = term.first;
+                        subs2(coeff, y);
+                        if (coeff != "0") {
+                            auto local_coeffs_itr = local_coeffs.find(new_v);
                             if (local_coeffs_itr == local_coeffs.end()) {
-                                local_coeffs.insert(local_coeffs_itr,
-                                                    pair<vector<t_index>, string>(new_v, "(" + c + ")"));
+                                local_coeffs.emplace_hint(local_coeffs_itr, new_v, "(" + coeff + ")");
                             } else {
-                                local_coeffs_itr->second = local_coeffs_itr->second + "+" + "(" + c + ")";
+                                local_coeffs_itr->second = local_coeffs_itr->second + "+" + "(" + coeff + ")";
                             }
                         }
                     }  // substituted all terms, joining equal
-                    for (map<vector<t_index>, string>::iterator local_coeffs_itr = local_coeffs.begin(); local_coeffs_itr != local_coeffs.end(); ++local_coeffs_itr) {
-                        string &ss = local_coeffs_itr->second;
+                    for (auto &&local_coeff : local_coeffs) {
+                        string &ss = local_coeff.second;
                         calc_wrapper(ss, 0);   // we are not using thread number here
 #ifdef PRIME
                         unsigned long long n = mod(ss);
@@ -1091,7 +1057,7 @@ start:
                         ss = (string) res;
 #endif
                         if (ss != "0") {
-                            point new_p = point_reference(local_coeffs_itr->first);
+                            point new_p = point_reference(local_coeff.first);
                             if (new_p == point()) {
                                 continue;
                             }
@@ -1114,11 +1080,11 @@ start:
                             while (num < 0) num += common::prime;
                             num %= common::prime;
                             c.n = num;
-                            if (c.n) mon.push_back(make_pair(new_p, c));
+                            if (c.n) mon.emplace_back(new_p, c);
 #else
                             COEFF c;
                             c.s = ss;
-                            mon.push_back(make_pair(new_p, c));
+                            mon.emplace_back(new_p, c);
 #endif
                         }
                     }
@@ -1128,13 +1094,13 @@ start:
 #else
                     minus_one.s = "-1";
 #endif
-                    mon.push_back(make_pair(p, minus_one));
+                    mon.emplace_back(p, minus_one);
                     sort(mon.begin(), mon.end(), pair_point_COEFF_smaller);
 
                     if ((mon.empty()) || mon[mon.size() - 1].first != p) {
                         cout << "LBasis ordering error: " << p << " -> " << endl;
-                        for (vector<pair<point, COEFF> >::iterator it = mon.begin(); it != mon.end(); ++it) {
-                            cout << it->first << ", " << endl;
+                        for (const auto &it : mon) {
+                            cout << it.first << ", " << endl;
                         }
                         throw 1;
                     }
@@ -1157,14 +1123,13 @@ start:
                 make_master(p);
             }
         }
-        clear_sector(ssector_number, NULL);
-        finish_sector(set_needed_lower, set_needed_lower_sector, ssector_number);
+        clear_sector(ssector_number, nullptr);
+        finish_sector(set_needed_lower, ssector_number);
         return;
     }
 
     // should not we change ivpl to point_fast ???
-    map<pair<unsigned short, unsigned short>, pair<vector<t_index>, vector<pair<vector<pair<COEFF, point_fast> >, t_index> > > >::iterator ditr = point::dbases.find(
-            pair<unsigned short, unsigned short>(common::global_pn, ssector_number));
+    auto ditr = point::dbases.find(pair<unsigned short, unsigned short>(common::global_pn, ssector_number));
     if (ditr != point::dbases.end()) {
         pair<vector<t_index>, vector<pair<vector<pair<COEFF, point_fast> >, t_index> > > dbasis = ditr->second;
         if (!common::silent) {
@@ -1190,24 +1155,24 @@ start:
 #else
             c1.s = "1";
 #endif
-            new_term.push_back(pair<COEFF, point_fast>(c1, new_y)); // we start building a product of sums. first term is without sum
+            new_term.emplace_back(c1, new_y); // we start building a product of sums. first term is without sum
             product.push_back(new_term);
 
-            for (vector<pair<vector<pair<COEFF, point_fast> >, t_index> >::iterator pitr = dbasis.second.begin(); pitr != dbasis.second.end(); pitr++) {
-                int power = -y.buf[pitr->second - 1];
+            for (const auto &pitr : dbasis.second) {
+                int power = -y.buf[pitr.second - 1];
                 if (power < 0) {
                     cout << "Wrong delayed rule: " << p << endl;
                     throw 1;
                 }
                 for (int j = 0; j != power; j++) {
-                    product.push_back(pitr->first);  // product is created from lbases. coefficients are strings
+                    product.push_back(pitr.first);  // product is created from lbases. coefficients are strings
                 }
             }
 
             map<point_fast, COEFF> local_coeffs = calculate_product(product, n); // this is a shared function in external and internal symmetry generation
 
             // let's add -y right here
-            map<point_fast, COEFF>::iterator itr = local_coeffs.find(y);
+            auto itr = local_coeffs.find(y);
             if (itr == local_coeffs.end()) {
                 COEFF c;
 #ifdef PRIME
@@ -1230,15 +1195,14 @@ start:
             vector<pair<point, COEFF> > mon;
             mon.reserve(local_coeffs.size());
 
-            for (map<point_fast, COEFF>::iterator local_coeffs_itr = local_coeffs.begin();
-                 local_coeffs_itr != local_coeffs.end(); ++local_coeffs_itr) {
+            for (const auto &local_coeff : local_coeffs) {
 #ifdef PRIME
-                if (local_coeffs_itr->second.n)
+                if (local_coeff.second.n != 0)
 #else
-                if (local_coeffs_itr->second.s != "0")
+                if (local_coeff.second.s != "0")
 #endif
                 {
-                    point new_p = point_reference_fast(local_coeffs_itr->first, n);
+                    point new_p = point_reference_fast(local_coeff.first, n);
                     if (new_p == point()) {
                         continue;
                     }
@@ -1268,7 +1232,7 @@ start:
                             }
                         }
                     }
-                    mon.push_back(pair<point, COEFF>(new_p, local_coeffs_itr->second));
+                    mon.emplace_back(new_p, local_coeff.second);
                 }
             }
 
@@ -1277,8 +1241,8 @@ start:
             mon = group_equal_in_sorted(mon);;
             if ((mon.empty()) || mon[mon.size() - 1].first != p) {
                 cout << "LSymmetry ordering error: " << p << " -> " << endl;
-                for (vector<pair<point, COEFF> >::iterator it = mon.begin(); it != mon.end(); ++it) {
-                    cout << it->first << ", " << endl;
+                for (const auto &it : mon) {
+                    cout << it.first << ", " << endl;
                 }
                 throw 1;
             }
@@ -1295,37 +1259,31 @@ start:
                 }
             }
         } // writing symmetry done
-        clear_sector(ssector_number, NULL);
-        finish_sector(set_needed_lower, set_needed_lower_sector, ssector_number);
+        clear_sector(ssector_number, nullptr);
+        finish_sector(set_needed_lower, ssector_number);
         return;
     }
 
     // ok, back to Laporta
-    if (!common::silent) {
+    if (!common::silent) { // TODO: Is this change right? Otherwise we'll run an empty loop which won't be optimized, etc
         cout << "Thread " << thread_number << " really requested: ";
-    }
-    for (set<vector<unsigned int> >::const_iterator litr = real_input_levels.begin(); litr != real_input_levels.end(); ++litr) {
-        vector<unsigned int> current_level = *litr;
-        if (!common::silent) {
+        for (const auto &current_level : real_input_levels) {
             cout << "(" << current_level[0] << "," << current_level[1] << ") ";
         }
-    }
-    if (!common::silent) {
         cout << endl;
     }
 
     set<vector<unsigned int>, level_smaller> levels;
-    for (set<vector<unsigned int> >::iterator itr = input_levels.begin(); itr != input_levels.end(); ++itr) {
-        vector<vector<unsigned int> > here_levels = under_levels((*itr)[0], (*itr)[1]);
-        for (vector<vector<unsigned int> >::iterator litr = here_levels.begin(); litr != here_levels.end(); ++litr) {
-            vector<unsigned int> current_level = *litr;
+    for (const auto &input_level : input_levels) {
+        vector<vector<unsigned int> > here_levels = under_levels(input_level[0], input_level[1]);
+        for (const auto &current_level : here_levels) {
             char buf[128];
             sprintf(buf, "$USED_%d_%d", current_level[0], current_level[1]);
             size_t size;
             levels.insert(current_level);  // we will be using all levels, and it's ok
             if (common::keep_all) {
-                char *res = (char *) kcdbget(common::points[ssector_number], buf, strlen(buf), &size);
-                if (res == NULL) {
+                char *res = kcdbget(common::points[ssector_number], buf, strlen(buf), &size);
+                if (res == nullptr) {
                     levels.insert(current_level);
                 } else {
                     kcfree(res);
@@ -1334,11 +1292,11 @@ start:
         }
     }
 
-    if (levels.size() == 0) {
+    if (levels.empty()) {
         if (!common::silent) {
             cout << "No levels" << endl;
         }
-        finish_sector(set_needed_lower, set_needed_lower_sector, ssector_number);
+        finish_sector(set_needed_lower, ssector_number);
         return;
     }
 
@@ -1357,11 +1315,11 @@ start:
     vector<vector<vector<COEFF> > > sscc;
     vector<vector<point_fast> > mm;
 
-    for (vector<pair<string, vector<vector<t_index> > > >::iterator vitr = ibps.begin(); vitr != ibps.end(); ++vitr) {
+    for (const auto &ibp : ibps) {
         // we fill IBPdegree, sscc and mm based of ibps
         point_fast p;
-        vector<t_index> ah = apply_find_highest(vitr->second, sector_fast);
-        SECTOR bit = 1 << (n - 1);
+        vector<t_index> ah = apply_find_highest(ibp.second, sector_fast);
+        SECTOR bit = 1u << (n - 1);
         for (unsigned int i = 0; i < n; ++i, bit >>= 1)
             if (sector_fast & bit) {
                 p.buf[i] = max(ah[i], (char) 0);
@@ -1369,17 +1327,15 @@ start:
                 p.buf[i] = max(-ah[i], 0);
             }
 
-        IBPdegreeFull.push_back(point_fast(ah));
+        IBPdegreeFull.emplace_back(ah);
         IBPdegree.push_back(p);
 
-        string &s = vitr->first;
         vector<point_fast> m;
-        for (vector<vector<t_index> >::iterator itr = vitr->second.begin(); itr != vitr->second.end(); ++itr) {
-            point_fast p = *itr;
-            m.push_back(p);
-        }
+        m.resize(ibp.second.size());
+        std::copy(ibp.second.begin(), ibp.second.end(), m.begin()); //should be faster than lots of push_back
+
         // now splitting the string coeff into a vector of strings
-        vector<vector<COEFF> > scc = split_coeffs(s); // with individual coeffs at a[i]
+        vector<vector<COEFF> > scc = split_coeffs(ibp.first); // with individual coeffs at a[i]
         sscc.push_back(scc);
         mm.push_back(m);
     }
@@ -1405,11 +1361,10 @@ start:
     level_done_sem = sem_open(level_done_sem_name, O_CREAT | O_EXCL, 0666, 0);
 
     for (int i = 0; i != common::lthreads_number; ++i) {
-        pthread_create(level_worker + i, NULL, reduce_in_level, (void *) (level_params + i));
+        pthread_create(level_worker + i, nullptr, reduce_in_level, (void *) (level_params + i));
     }
 
-    int max_sum = (*levels.rbegin())[0] + (*levels.rbegin())[1];
-    set<vector<unsigned int> >::const_iterator itr = levels.begin();
+    auto itr = levels.begin();
     for (int current_sum = 2; (itr != levels.end()); ++current_sum) {
         set<vector<unsigned int> > current_levels;
         while ((itr != levels.end()) && (((*itr)[0]) + ((*itr)[1]) <= current_sum)) {
@@ -1421,7 +1376,7 @@ start:
             current_levels.insert(current_level);
             ++itr;
         }
-        if (current_levels.size() == 0) {
+        if (current_levels.empty()) {
             continue;
         }
 
@@ -1434,30 +1389,23 @@ start:
 
         if (!common::silent) {
             cout << "Thread " << thread_number << ": ";
-        }
-        for (set<vector<unsigned int> >::const_iterator litr = current_levels.begin(); litr != current_levels.end(); ++litr) {
-            vector<unsigned int> current_level = *litr;
-            if (!common::silent) {
+            for (const auto &current_level : current_levels) {
                 cout << "(" << current_level[0] << "," << current_level[1] << ") ";
             }
-        }
-        if (!common::silent) {
             cout << endl;
         }
 
         // current_levels is a list of different levels
         // (1,1) is minimal and unique at level 1
-        timeval start_time;
-        gettimeofday(&start_time, NULL);
+        timeval start_time{};
+        gettimeofday(&start_time, nullptr);
 
         int symmetries = 0;
-        for (set<vector<unsigned int> >::const_iterator litr = current_levels.begin(); litr != current_levels.end(); ++litr) {
-            vector<unsigned int> current_level = *litr;
+        for (const auto &current_level : current_levels) {
             if ((current_level[0] <= common::pos_pref) && (current_level[1] == 1)) {
                 symmetries += write_symmetries(Corner, current_level[0], current_level[1], sector_level);
             }
         }
-
         if (symmetries != 0) {
             if (!common::silent)
                 cout << "Thread " << thread_number << ", sector " << ssector_number << ": wrote " << symmetries
@@ -1470,31 +1418,31 @@ start:
         used_number_global = 0;
 
         pthread_mutex_lock(&level_mutex); // we will be putting tasks
-        for (auto litr = current_levels.rbegin(); litr != current_levels.rend(); ++litr) {
-            level_tasks.push_back(*litr);
+        for (auto level_itr = current_levels.rbegin(); level_itr != current_levels.rend(); ++level_itr) {
+            level_tasks.push_back(*level_itr);
             sem_post(level_sem);
         }
         pthread_mutex_unlock(&level_mutex); // mutex released, now we can start signalling
-        for (auto litr = current_levels.rbegin(); litr != current_levels.rend(); ++litr) {
+
+        for (auto level_itr = current_levels.rbegin(); level_itr != current_levels.rend(); ++level_itr) {
             sem_wait(level_done_sem); // waiting for all work to be done
         }
 
-        timeval stop_time;
-        gettimeofday(&stop_time, NULL);
-        timeval diff_time;
+        timeval stop_time{};
+        gettimeofday(&stop_time, nullptr);
+        timeval diff_time{};
         timeval_subtract(&diff_time, &stop_time, &start_time);
-        if (!common::silent) cout << "Thread " << thread_number << ": ";
-        if (!common::silent) cout << "Equations: " << eqs_number_global << ", ";
-        if (!common::silent) cout << "used: " << used_number_global << ", ";
         if (!common::silent) {
+            cout << "Thread " << thread_number << ": ";
+            cout << "Equations: " << eqs_number_global << ", ";
+            cout << "used: " << used_number_global << ", ";
             cout << "reduction time: " << (double) diff_time.tv_sec + ((double) diff_time.tv_usec / 1000000.0) << endl;
         }
 
         eqs_number_global_total += eqs_number_global;
         used_number_global_total += used_number_global;
 
-        for (set<vector<unsigned int> >::const_iterator litr = current_levels.begin(); litr != current_levels.end(); ++litr) {
-            vector<unsigned int> current_level = *litr;
+        for (const auto &current_level : current_levels) {
             if (common::keep_all) {
                 char buf[128];
                 sprintf(buf, "$USED_%d_%d", current_level[0], current_level[1]);
@@ -1504,17 +1452,17 @@ start:
         }
 
         ivpl.clear();
-        for (set<point>::iterator read = needed->begin(); read != needed->end(); ++read) {
-            ivpl.insert(*read);
+        for (const auto &read : *needed) {
+            ivpl.insert(read);
         }
         bool done = true;
         for (ivpl_counter = ivpl.begin(); ivpl_counter != ivpl.end(); ++ivpl_counter) {
             point p = *ivpl_counter;
             vector<point> monoms = p_get_monoms(p);
             if (!monoms.empty()) {
-                for (vector<point>::iterator mitr = monoms.begin(); mitr != monoms.end(); ++mitr) {
-                    if ((*mitr).s_number() == ssector_number) {
-                        ivpl.insert(ivpl_counter, (*mitr));
+                for (const auto &monom : monoms) {
+                    if (monom.s_number() == ssector_number) {
+                        ivpl.insert(ivpl_counter, monom);
                     }
                 }
             } else {
@@ -1530,7 +1478,7 @@ start:
                 sem_post(level_sem); // signal level threads to get them out of waiting
             }
             for (int i = 0; i != common::lthreads_number; ++i) {
-                pthread_join(level_worker[i], NULL); // join all the level threads
+                pthread_join(level_worker[i], nullptr); // join all the level threads
                 // we do not use the retval
             }
 
@@ -1538,21 +1486,20 @@ start:
             sem_unlink(level_done_sem_name);
 
             ivpl.clear();
-            for (set<point>::iterator read = needed->begin(); read != needed->end(); ++read) {
-                ivpl.insert(*read);
+            for (const auto &read : *needed) {
+                ivpl.insert(read);
             }
-            bool done = true;
             for (ivpl_counter = ivpl.begin(); ivpl_counter != ivpl.end(); ++ivpl_counter) {
                 point p = *ivpl_counter;
                 vector<point> monoms = p_get_monoms(p);
                 if (!monoms.empty()) {
-                    for (vector<point>::iterator mitr = monoms.begin(); mitr != monoms.end(); ++mitr) {
-                        if ((*mitr).s_number() == ssector_number) {
-                            ivpl.insert(ivpl_counter, (*mitr));
+                    for (const auto &monom : monoms) {
+                        if (monom.s_number() == ssector_number) {
+                            ivpl.insert(ivpl_counter, monom);
                         }
-                        if (p.s_number() != (*mitr).s_number()) {
-                            set_needed_lower.insert((*mitr));
-                            set_needed_lower_sector.insert((*mitr).s_number());
+                        if (p.s_number() != monom.s_number()) {
+                            set_needed_lower.insert(monom);
+                            set_needed_lower_sector.insert(monom.s_number());
                         }
                     }
                 } else {
@@ -1560,27 +1507,28 @@ start:
                 }
             }
             clear_sector(ssector_number, &ivpl);
-            finish_sector(set_needed_lower, set_needed_lower_sector, ssector_number);
+            finish_sector(set_needed_lower, ssector_number);
             return;
         }
     }
 
-    if (!common::silent) cout << "Thread " << thread_number << ": ";
-    if (!common::silent) cout << "FAILED TO RESOLVE ALL INTEGRALS, STARTING NEW PASS." << endl;
-
-    ivpl.clear();
-    for (set<point>::iterator read = needed->begin(); read != needed->end(); ++read) {
-        ivpl.insert(*read);
+    if (!common::silent) {
+        cout << "Thread " << thread_number << ": ";
+        cout << "FAILED TO RESOLVE ALL INTEGRALS, STARTING NEW PASS." << endl;
     }
 
-    bool done = true;
+    ivpl.clear();
+    for (const auto &read : *needed) {
+        ivpl.insert(read);
+    }
+
     for (ivpl_counter = ivpl.begin(); ivpl_counter != ivpl.end(); ++ivpl_counter) {
         point p = *ivpl_counter;
         vector<point> monoms = p_get_monoms(p);
         if (!monoms.empty()) {
-            for (vector<point>::iterator mitr = monoms.begin(); mitr != monoms.end(); ++mitr) {
-                if ((*mitr).s_number() == ssector_number) {
-                    ivpl.insert(ivpl_counter, (*mitr));
+            for (const auto &monom : monoms) {
+                if (monom.s_number() == ssector_number) {
+                    ivpl.insert(ivpl_counter, monom);
                 }
             }
         } else {
@@ -1594,7 +1542,7 @@ start:
         sem_post(level_sem); // signal level threads to get them out of waiting
     }
     for (int i = 0; i != common::lthreads_number; ++i) {
-        pthread_join(level_worker[i], NULL); // join all the level threads
+        pthread_join(level_worker[i], nullptr); // join all the level threads
         // we do not use the retval
     }
     level_stop = false;
@@ -1618,14 +1566,13 @@ bool Smaller2(const equation *lhs, const equation *rhs) {
         --i;
         --j;
     }
-    if (i == 0) return true;
-    return false;
+    return i == 0;
 }
 
 
 // actually it only writes to database and can change virts_number
 void *reduce_in_level(void *par) {
-    reduce_in_level_params *params = (reduce_in_level_params *) par;
+    auto *params = reinterpret_cast<reduce_in_level_params *>(par);
     point &Corner = params->Corner;
     vector<point_fast> &IBPdegree = params->IBPdegree;
     vector<point_fast> &IBPdegreeFull = params->IBPdegreeFull;
@@ -1639,18 +1586,17 @@ void *reduce_in_level(void *par) {
     point_fast p_fast(Corner);
     SECTOR sector_fast = p_fast.sector_fast(n);
 
-    for (vector<t_index>::iterator itr = v.begin(); itr != v.end(); ++itr) {
-        if (*itr == 1) {
-            ++sector_level;
-        }
-    }
+    sector_level = static_cast<unsigned short>(std::count_if(v.begin(), v.end(),
+            [&](const t_index& elem) {
+                    return elem == 1;
+                }));
 
     while (true) {
         // waiting for tasks
         sem_wait(level_sem);
         if (level_stop) {
             // no more levels in this sector
-            pthread_exit(0); // thread returns
+            pthread_exit(nullptr); // thread returns
         }
 
         pthread_mutex_lock(&level_mutex); // to be safe. we lock the mutex to access the std list
@@ -1672,7 +1618,7 @@ void *reduce_in_level(void *par) {
             if (in.good()) {
                 hint_exists = true;
                 in.getline(readbuf, 64);
-                if (strcmp(readbuf, "{")) {
+                if (strcmp(readbuf, "{") != 0) {
                     cout << "incorrect hint" << endl;
                     throw 1;
                 }//}
@@ -1738,12 +1684,12 @@ void *reduce_in_level(void *par) {
             }
         } else {
             // preparing ibp lists
-            eqs_number = sort_ibps(Corner, current_levels, ibps_vector, IBPdegree, IBPdegreeFull, sscc, mm);
+            eqs_number = sort_ibps(Corner, current_levels, ibps_vector, IBPdegree, IBPdegreeFull);
         }
 
         unsigned int used_number = 0;
         int print_counter = 0;
-        equation **eqs;
+        equation **eqs = nullptr;
 
         if (hint_exists) {
             eqs = (equation **) malloc(sizeof(equation *)); // no need to all this sorting if we already have a hint
@@ -1767,7 +1713,7 @@ void *reduce_in_level(void *par) {
                 const point_fast &p = (ibps_itr)->second.first;
                 apply(sscc[i], mm[i], p, sector_fast, n, eqs, thread_number);
                 write = 1; //there is just one equation
-            } else { // moving untill the highest member is changed
+            } else { // moving until the highest member is changed
                 int dist = 0;
                 write = 0;
                 while ((itr2 != ibps_vector.end()) && (itr2->first == ibps_itr->first)) {
@@ -1778,7 +1724,7 @@ void *reduce_in_level(void *par) {
                 for (k = 0; k != dist; ++k) {
                     unsigned short i = (ibps_itr + k)->second.second;
                     const point_fast &p = (ibps_itr + k)->second.first;
-                    eqs[write] = NULL;
+                    eqs[write] = nullptr;
                     // apply will call new
                     apply(sscc[i], mm[i], p, sector_fast, n, eqs + write, thread_number);
                     // generating
@@ -1791,7 +1737,7 @@ void *reduce_in_level(void *par) {
             }
 
             for (k = 0; k != write; ++k) {  //cycle of same starting point
-                map<point, vector<pair<point, COEFF> >, indirect_more, ALLOCATOR1 > to_test;
+                map<point, vector<pair<point, COEFF> >, indirect_more, ALLOCATOR1> to_test;
                 for (unsigned int i = 0; i != eqs[k]->length; ++i) {
                     vector<pair<point, COEFF> > v;
                     to_test.emplace(eqs[k]->terms[i]->p, v);
@@ -1817,7 +1763,7 @@ void *reduce_in_level(void *par) {
                 vector<pair<point, COEFF> > terms;
                 terms.reserve(eqs[k]->length);
                 for (unsigned int i = 0; i != eqs[k]->length; ++i) {
-                    terms.push_back(make_pair(eqs[k]->terms[i]->p, eqs[k]->terms[i]->c));
+                    terms.emplace_back(eqs[k]->terms[i]->p, eqs[k]->terms[i]->c);
                 }
 
                 apply_table(terms, true, false, ssector_number, sector_level, thread_number, false);
@@ -1848,7 +1794,6 @@ void *reduce_in_level(void *par) {
 
         sem_post(level_done_sem);
     }
-    return NULL;
 }
 
 
@@ -1865,7 +1810,7 @@ void clear_sector(unsigned short sn, set<point, indirect_more> *ivpl) {
         if (!common::silent) {
             cout << "Database " << sn << " has size " << GBsize(kcdbsize(common::points[sn])) << " and " << records2
                  << " entries (log = " << records2log << ")" << endl;
-        } else if (!common::silent) {
+        } else if (!common::silent) { //FIXME: This matches with if-statement above. What was meant?
             cout << "Database " << sn << " has size " << GBsize(realsize(common::points[sn])) << " and " << records2
                  << " entries (log = " << records2log << ")" << endl;
         }
@@ -1874,15 +1819,15 @@ void clear_sector(unsigned short sn, set<point, indirect_more> *ivpl) {
         return;
     }
 
-    if (ivpl != NULL) {
-        kyotocabinet::PolyDB *pdb = (kyotocabinet::PolyDB *) common::points[sn];
+    if (ivpl != nullptr) {
+        auto *pdb = (kyotocabinet::PolyDB *) common::points[sn];
         class VisitorImpl : public kyotocabinet::DB::Visitor {
             // call back function for an existing record
-            const char *visit_full(const char *kbuf, size_t ksiz, const char *vbuf, size_t vsiz, size_t *sp) {
+            const char *visit_full(const char *kbuf, size_t ksiz, const char *vbuf, size_t vsiz, size_t *sp) override {
                 if (ksiz < 24) {
                     return NOP;
                 }
-                point test = *((point *) kbuf);
+                const point test = *reinterpret_cast<const point *>(kbuf);
                 if ((ivpl->find(test) == ivpl->end()) && (!common::only_masters || (((unsigned char *) vbuf)[2] != 255))) {
                     // should not clean masters and absolutely needed anyway
                     return REMOVE;
@@ -1892,13 +1837,13 @@ void clear_sector(unsigned short sn, set<point, indirect_more> *ivpl) {
             }
 
             // call back function for an empty record space
-            const char *visit_empty(const char *kbuf, size_t ksiz, size_t *sp) {
+            const char *visit_empty(const char *kbuf, size_t ksiz, size_t *sp) override {
                 return NOP;
             }
 
         public:
-            unsigned short sn;
-            set<point, indirect_more> *ivpl;
+            unsigned short sn{};
+            set<point, indirect_more> *ivpl{};
 
         } visitor;
 
@@ -1913,51 +1858,9 @@ void clear_sector(unsigned short sn, set<point, indirect_more> *ivpl) {
 }
 
 
-// clear garbage at backward stage
-void clear_on_substitutions(int clev, int last_level) {
-    open_database(common::points + clev, common::msiz, clev);
-    kyotocabinet::PolyDB *pdb = (kyotocabinet::PolyDB *) common::points[clev];
-    kyotocabinet::HashDB *hdb = (kyotocabinet::HashDB *) pdb->db_;
-
-
-    class VisitorImpl : public kyotocabinet::DB::Visitor {
-        // call back function for an existing record
-        const char *visit_full(const char *kbuf, size_t ksiz, const char *vbuf, size_t vsiz, size_t *sp) {
-            if (ksiz < 24) return NOP;
-            if ((vsiz != 0) && (((unsigned short *) vbuf)[0] != 0)
-                && (((unsigned char *) vbuf)[2] <= 2 * visitor_last_level)) {
-                // it's not really right, but we do not use it  (but I do not really remember how clearing on substitutions works)
-                return REMOVE;
-            } else return NOP;
-        }
-
-        // call back function for an empty record space
-        const char *visit_empty(const char *kbuf, size_t ksiz, size_t *sp) {
-            return NOP;
-        }
-
-    public:
-        int visitor_last_level;
-    } visitor;
-    visitor.visitor_last_level = last_level;
-    if (!pdb->iterate(&visitor, false)) {
-        cerr << "iterate error: " << clev << endl;
-        throw 1;
-    }
-
-    if (!common::memory_db) {
-        kcdbsync(common::points[clev], true, NULL, NULL);
-    }
-    if (!common::memory_db) {
-        hdb->defrag(0);
-    }
-
-    close_database(common::points + clev, clev);
-}
-
 void perform_substitution(unsigned short thread_number, unsigned short ssector_number) {
-    timeval start_timeP, stop_timeP;
-    gettimeofday(&start_timeP, NULL);
+    timeval start_timeP{}, stop_timeP{};
+    gettimeofday(&start_timeP, nullptr);
 
     if (!common::silent) cout << "THREAD " << thread_number << ": ";
     if (!common::silent) cout << "Substituting in {" << common::global_pn << ",";
@@ -1969,10 +1872,10 @@ void perform_substitution(unsigned short thread_number, unsigned short ssector_n
         remove((common::path + int2string(ssector_number) + ".tmp").c_str());
     }
 
-    kyotocabinet::PolyDB *pdb = (kyotocabinet::PolyDB *) common::points[ssector_number];
+    auto *pdb = (kyotocabinet::PolyDB *) common::points[ssector_number];
     class VisitorImpl : public kyotocabinet::DB::Visitor {
         // call back function for an existing record
-        const char *visit_full(const char *kbuf, size_t ksiz, const char *vbuf, size_t vsiz, size_t *sp) {
+        const char *visit_full(const char *kbuf, size_t ksiz, const char *vbuf, size_t vsiz, size_t *sp) override {
             if (print_step != 0) {
                 ++print_counter;
                 if (print_counter % print_step == 0) {
@@ -1985,7 +1888,7 @@ void perform_substitution(unsigned short thread_number, unsigned short ssector_n
             if (ksiz < 24) {
                 return NOP;
             }
-            point test = *((point *) kbuf);
+            const point test = *reinterpret_cast<const point *>(kbuf);
             if (((unsigned char *) vbuf)[2] <= level) {
                 return NOP;
             }
@@ -1995,18 +1898,18 @@ void perform_substitution(unsigned short thread_number, unsigned short ssector_n
             return NOP;
         }
 
-        const char *visit_empty(const char *kbuf, size_t ksiz, size_t *sp) {
+        const char *visit_empty(const char *kbuf, size_t ksiz, size_t *sp) override {
             return NOP;
         }
 
     public:
-        int print_counter;
+        int print_counter{};
         set<point, indirect_more> s;
-        unsigned short ssector_number;
-        unsigned short level;
-        int print_step;
-        int total;
-        unsigned short thread_number;
+        unsigned short ssector_number{};
+        unsigned short level{};
+        int print_step{};
+        int total{};
+        unsigned short thread_number{};
     } visitor;
 
     if (common::keep_all) {
@@ -2028,14 +1931,14 @@ void perform_substitution(unsigned short thread_number, unsigned short ssector_n
     set<point> no;
     set<point, indirect_more>::reverse_iterator ritr;
     if (common::keep_all) {
-        ritr = expressed_by(needed, no, ssector_number, NULL);  // if all entries are kept we have to pick the remaining
+        ritr = expressed_by(needed, no, ssector_number, nullptr);  // if all entries are kept we have to pick the remaining
     } else {
         ritr = needed.rbegin();
     }
-    pass_back(0, needed, ritr, ssector_number);
+    pass_back(needed, ritr, ssector_number);
 
     // clearing here
-    gettimeofday(&stop_timeP, NULL);
+    gettimeofday(&stop_timeP, nullptr);
     if (!common::silent) {
         cout << "THREAD " << thread_number << " (" << needed.size() << " integrals): substituted ("
              << ((stop_timeP.tv_sec - start_timeP.tv_sec) +
@@ -2052,7 +1955,7 @@ void perform_substitution(unsigned short thread_number, unsigned short ssector_n
 
     class ClearingVisitorImpl : public kyotocabinet::DB::Visitor {
         // call back function for an existing record
-        const char *visit_full(const char *kbuf, size_t ksiz, const char *vbuf, size_t vsiz, size_t *sp) {
+        const char *visit_full(const char *kbuf, size_t ksiz, const char *vbuf, size_t vsiz, size_t *sp) override {
             if (print_step != 0) {
                 ++print_counter;
                 if (print_counter % print_step == 0) {
@@ -2065,7 +1968,7 @@ void perform_substitution(unsigned short thread_number, unsigned short ssector_n
             if (ksiz < 24) {
                 return NOP;
             }
-            point test = *((point *) kbuf);
+            const point test = *reinterpret_cast<const point *>(kbuf);
             if (((unsigned char *) vbuf)[2] <= level) {
                 ++removed;
                 return REMOVE;
@@ -2073,19 +1976,19 @@ void perform_substitution(unsigned short thread_number, unsigned short ssector_n
             return NOP;
         }
 
-        const char *visit_empty(const char *kbuf, size_t ksiz, size_t *sp) {
+        const char *visit_empty(const char *kbuf, size_t ksiz, size_t *sp) override {
             return NOP;
         }
 
     public:
-        int print_counter;
+        int print_counter{};
         set<point, indirect_more> s;
-        unsigned short ssector_number;
-        unsigned short level;
-        int print_step;
-        int total;
-        int removed;
-        unsigned short thread_number;
+        unsigned short ssector_number{};
+        unsigned short level{};
+        int print_step{};
+        int total{};
+        int removed{};
+        unsigned short thread_number{};
     } clearing_visitor;
 
     if (common::keep_all) {
@@ -2112,7 +2015,7 @@ void perform_substitution(unsigned short thread_number, unsigned short ssector_n
         }
     }
 
-    gettimeofday(&stop_timeP, NULL);
+    gettimeofday(&stop_timeP, nullptr);
     if (!common::silent) {
         cout << "THREAD " << thread_number << " (" << needed.size() << " integrals): removed "
              << clearing_visitor.removed << " (" << ((stop_timeP.tv_sec - start_timeP.tv_sec) +
@@ -2173,12 +2076,12 @@ void run_child(int *pipe_from_child, int *pipe_to_child, int test_sector, int th
         if (common::silent) {
             strcpy(par7, "-mpi_silent");
         }
-        char *par8 = (char *) 0;
+        char *par8 = nullptr;
         nargv[7] = par7;
         nargv[8] = par8;
         rc = execv(par0, nargv);
     } else {
-        char *par7 = (char *) 0;
+        char *par7 = nullptr;
         nargv[7] = par7;
         rc = execv(par0, nargv);
     }
@@ -2188,18 +2091,18 @@ void run_child(int *pipe_from_child, int *pipe_to_child, int test_sector, int th
 }
 
 
-// that is the master thread watcing the child and using fermat for it
+// that is the master thread watching the child and using fermat for it
 void watch_child(int *pipe_from_child, int *pipe_to_child, int test_sector, int thread_ready, pid_t pid) {
     int status;
     close(pipe_from_child[1]);
     close(pipe_to_child[0]);
     FILE *stream_from_child = fdopen(pipe_from_child[0], "r");
-    if (stream_from_child == NULL) {
+    if (stream_from_child == nullptr) {
         cerr << "Could not open stream from child" << endl;
         throw 1;
     }
     FILE *stream_to_child = fdopen(pipe_to_child[1], "w");
-    if (stream_to_child == NULL) {
+    if (stream_to_child == nullptr) {
         cerr << "Could not open stream to child" << endl;
         throw 1;
     }
@@ -2219,14 +2122,14 @@ void watch_child(int *pipe_from_child, int *pipe_to_child, int test_sector, int 
         for (int i = 0; i != len; ++i) {
             read_from_stream(&buf, &buf_size, stream_from_child);
             buf[strlen(buf) - 1] = '\0';
-            string ss = (buf + 48);
-            to_submit.push_back(pair<int, pair<point, string> >(thread_ready, pair<point, string>(point(buf), ss)));
+            string ss = (buf + sizeof(point) * 2);
+            to_submit.emplace_back(thread_ready, pair<point, string>(point(buf), ss));
         }
 
         // submitting all
         pthread_mutex_lock(equation::f_submit_mutex + (thread_ready % common::f_queues));
-        for (list<pair<int, pair<point, string> > >::iterator itr = to_submit.begin(); itr != to_submit.end(); ++itr) {
-            equation::f_jobs[(thread_ready % common::f_queues)].push_back(*itr);
+        for (const auto &itr : to_submit) {
+            equation::f_jobs[(thread_ready % common::f_queues)].push_back(itr);
         }
         pthread_mutex_unlock(equation::f_submit_mutex + (thread_ready % common::f_queues));
 
@@ -2299,8 +2202,8 @@ void *worker_thread(void *par) {
             database_to_file_or_back(abs(test_sector), false);
         }
 
-        timeval start_timeA, stop_timeA;
-        gettimeofday(&start_timeA, NULL);
+        timeval start_timeA{}, stop_timeA{};
+        gettimeofday(&start_timeA, nullptr);
 
         int pipe_from_child[2];
         int pipe_to_child[2];
@@ -2332,12 +2235,12 @@ void *worker_thread(void *par) {
             pthread_mutex_unlock(&worker_mutex); // we unlock it. other threads can pick up jobs
         }
 
-        gettimeofday(&stop_timeA, NULL);
+        gettimeofday(&stop_timeA, nullptr);
         __sync_fetch_and_add_8(&common::thread_time, 1000000 * (stop_timeA.tv_sec - start_timeA.tv_sec) +
                                                      (stop_timeA.tv_usec - start_timeA.tv_usec));
         sem_post(worker_done_sem); // job is done
     }
-    pthread_exit(NULL);
+    pthread_exit(nullptr);
 }
 
 
@@ -2365,7 +2268,7 @@ void *socket_reader_thread(void *par) {   // parent reading from child
         char *pos = buffer;
         bzero(buffer, 256);
         while (true) {
-            int n = read(current_socket, pos, 1);
+            read(current_socket, pos, 1);
             if (*pos == '\n') {
                 *pos = '\0';
                 break;
@@ -2386,17 +2289,17 @@ void *socket_reader_thread(void *par) {   // parent reading from child
         }
         sem_post(worker_done_sem);      // work finished by socket worker
         pthread_mutex_lock(&worker_mutex); // we will reduce the set of remote jobs
-        map<int, set<int> >::iterator itr = remote_tasks.find(current_socket);
+        auto itr = remote_tasks.find(current_socket);
         set<int> temp = itr->second;
         if (temp.size() == common::threads_number) {  // the child was full and now has a slot
-            map<int, pthread_cond_t *>::iterator itr = remote_signals.find(current_socket);
-            pthread_cond_signal(itr->second); // signal the submitter that it can again wait for a job
+            auto remote_signal = remote_signals.find(current_socket);
+            pthread_cond_signal(remote_signal->second); // signal the submitter that it can again wait for a job
         }
         temp.erase(current_sector);  // the done sector
         itr->second = temp;
         pthread_mutex_unlock(&worker_mutex);
     }
-    pthread_exit(NULL);
+    pthread_exit(nullptr);
 }
 
 
@@ -2405,13 +2308,13 @@ void *socket_writer_thread(void *par) {  // parent writing to child
     bzero(buffer, 256);
     int current_socket = *((int *) par);
     while (true) {
-        sem_wait(worker_sem); // we wait untill there is some job
+        sem_wait(worker_sem); // we wait until there is some job
         if (worker_stop || child_stop) { // time to stop
             if (child_stop) {
                 sem_post(worker_sem); // if it is the child job it refuses the task and sends it further
             }
             sprintf(buffer, "0\n"); // indication to stop for the worker
-            int n = write(current_socket, buffer, strlen(buffer)); // write it
+            write(current_socket, buffer, strlen(buffer)); // write it
             break;
         }
 
@@ -2429,28 +2332,28 @@ void *socket_writer_thread(void *par) {  // parent writing to child
         set<int> temp;
         if (test_sector != 0) {
             //  we have to store the number
-            map<int, set<int> >::iterator itr = remote_tasks.find(current_socket);
+            auto itr = remote_tasks.find(current_socket);
             temp = itr->second;
             temp.insert(test_sector);
             itr->second = temp;
         }
         sprintf(buffer, "%d\n", test_sector); // prepare sector number as a string
-        int n = write(current_socket, buffer, strlen(buffer)); // write it to the socket
+        write(current_socket, buffer, strlen(buffer)); // write it to the socket
         cout << "!!!!!!!!! Sent job " << test_sector << " to child" << endl;
         if (temp.size() == common::threads_number) {
-            map<int, pthread_cond_t *>::iterator itr = remote_signals.find(current_socket);
+            auto itr = remote_signals.find(current_socket);
             cout << "!!!!!!!!! Child cannot accept more jobs" << endl;
             pthread_cond_wait(itr->second, &worker_mutex);  // we simultaneously unlock the mutex and start waiting on the signal, that will be produced by a reader on the first "done"
             cout << "!!!!!!!!! Child ready to accept again" << endl;
         }   // upon receiving the signal we will lock the mutex again
         pthread_mutex_unlock(&worker_mutex); // we unlock it. other threads can pick up jobs
     }
-    pthread_exit(NULL);
+    pthread_exit(nullptr);
 }
 
 
 void *socket_listen_thread(void *par) {
-    struct sockaddr_in serv_addr;
+    struct sockaddr_in serv_addr{};
     int sockfd;
     sockfd = socket(AF_INET, SOCK_STREAM, 0);
     if (sockfd < 0) {
@@ -2470,7 +2373,7 @@ void *socket_listen_thread(void *par) {
 
     if (bind(sockfd, (struct sockaddr *) &serv_addr, sizeof(serv_addr)) < 0) {
         cout << "ERROR on binding port " << common::port << ", we won't be accepting child connections!" << endl;
-        return NULL;
+        return nullptr;
     }
     listen(sockfd, 5);
 
@@ -2492,12 +2395,12 @@ void *socket_listen_thread(void *par) {
 
         char buffer[256];
         bzero(buffer, 256);
-        int n = read(newsockfd[current_node], buffer, 255);
+        read(newsockfd[current_node], buffer, 255);
 
 
         if (!strcmp(buffer, "Stop")) {
             break;
-        } else if (strcmp(buffer, "FIRE!!!")) {
+        } else if (strcmp(buffer, "FIRE!!!") != 0) {
             cout << "!!!!Unexpected greeting from the worker, waiting for FIRE!!!" << endl;
             cout << "Greeting was " << buffer << endl;
             break;
@@ -2506,8 +2409,8 @@ void *socket_listen_thread(void *par) {
         remote_tasks.emplace(newsockfd[current_node], temp_set);
         remote_signals.emplace(newsockfd[current_node], socket_signals + current_node);
 
-        pthread_create(socket_writer + current_node, NULL, socket_writer_thread, (void *) (newsockfd + current_node));
-        pthread_create(socket_reader + current_node, NULL, socket_reader_thread, (void *) (newsockfd + current_node));
+        pthread_create(socket_writer + current_node, nullptr, socket_writer_thread, (void *) (newsockfd + current_node));
+        pthread_create(socket_reader + current_node, nullptr, socket_reader_thread, (void *) (newsockfd + current_node));
         ++current_node;
     }
     close(newsockfd[current_node]);
@@ -2519,23 +2422,22 @@ void *socket_listen_thread(void *par) {
     for (int i = 0; i != current_node; ++i) {
         close(newsockfd[i]);
         sleep(1);
-        pthread_join(socket_writer[i], NULL);
-        pthread_join(socket_reader[i], NULL);
+        pthread_join(socket_writer[i], nullptr);
+        pthread_join(socket_reader[i], nullptr);
     }
     close(sockfd);
-    return 0;
+    return nullptr;
 }
 
 
 void *master_receiver_thread(void *par) {   // child reads from parent
     int sockfd = *((int *) par);
-    int n;
     while (true) {
         char buffer[256];
         bzero(buffer, 256);
         char *pos = buffer;
         while (true) {
-            n = read(sockfd, pos, 1);
+            read(sockfd, pos, 1);
             if (*pos == '\n') {
                 *pos = '\0';
                 break;
@@ -2565,7 +2467,7 @@ void *master_receiver_thread(void *par) {   // child reads from parent
 
     worker_stop = true;
     sem_post(worker_done_sem);  // to get the master thread out of the cycle
-    pthread_exit(NULL);
+    pthread_exit(nullptr);
 }
 
 void work_with_master() {
@@ -2584,14 +2486,14 @@ void work_with_master() {
         just_i[i] = i;
     }
     for (int i = 0; i != common::threads_number; ++i) {
-        pthread_create(worker + i, NULL, worker_thread, (void *) (just_i + i));
+        pthread_create(worker + i, nullptr, worker_thread, (void *) (just_i + i));
     }
 
     // connect to master process at another node
-    int sockfd, portno, n;
-    struct sockaddr_in serv_addr;
+    int sockfd;
+    struct sockaddr_in serv_addr{};
     struct hostent *server;
-    struct in_addr ipv4addr;
+    struct in_addr ipv4addr{};
 
     sockfd = socket(AF_INET, SOCK_STREAM, 0);
     if (sockfd < 0) {
@@ -2608,8 +2510,8 @@ void work_with_master() {
 
     string fbuffer;
     while (true) {
-        FILE *file;
-        if (file = fopen(filename.c_str(), "r")) {
+        FILE *file = fopen(filename.c_str(), "r");
+        if (file) {
             fclose(file);
             ifstream src(filename.c_str(), ios::binary);
             getline(src, fbuffer);
@@ -2628,16 +2530,14 @@ void work_with_master() {
     // "129.13.38.172"
 
     server = gethostbyaddr(&ipv4addr, sizeof ipv4addr, AF_INET);
-    if (server == NULL) {
+    if (server == nullptr) {
         fprintf(stderr, "ERROR, no such host\n");
         throw 1;
     }
 
     bzero((char *) &serv_addr, sizeof(serv_addr));
     serv_addr.sin_family = AF_INET;
-    bcopy((char *) server->h_addr,
-          (char *) &serv_addr.sin_addr.s_addr,
-          server->h_length);
+    bcopy(server->h_addr, (char *) &serv_addr.sin_addr.s_addr, server->h_length);
     serv_addr.sin_port = htons(common::port);
 
     while (connect(sockfd, (struct sockaddr *) &serv_addr, sizeof(serv_addr)) < 0) {
@@ -2647,12 +2547,12 @@ void work_with_master() {
 
     // create a thread for receiving tasks from master
     pthread_t master_receiver;
-    pthread_create(&master_receiver, NULL, master_receiver_thread, (void *) &sockfd);
+    pthread_create(&master_receiver, nullptr, master_receiver_thread, (void *) &sockfd);
 
     char buffer[256];
-    bzero(buffer, 256);
+    bzero(buffer, sizeof(buffer));
     sprintf(buffer, "FIRE!!!");
-    n = write(sockfd, buffer, 8);
+    write(sockfd, buffer, 8);
     while (true) {
         cout << "Waiting..." << endl;
         sem_wait(worker_done_sem);  // we wait while the worker says it's done
@@ -2664,7 +2564,7 @@ void work_with_master() {
 
         cout << "Going to send done " << test_sector << " to parent" << endl;
         sprintf(buffer, "%d\n", test_sector);    // and send it to the master node; even at the end to stop the master
-        n = write(sockfd, buffer, strlen(buffer));
+        write(sockfd, buffer, strlen(buffer));
         cout << "Sent done to parent" << endl;
 
         if (worker_stop) {
@@ -2673,14 +2573,14 @@ void work_with_master() {
     }
 
     // close the receiver thread
-    pthread_join(master_receiver, NULL);
+    pthread_join(master_receiver, nullptr);
 
     // we close the child worker threads
     for (int i = 0; i != common::threads_number; ++i) {
         sem_post(worker_sem);
     }
     for (int i = 0; i != common::threads_number; ++i) {
-        pthread_join(worker[i], NULL);
+        pthread_join(worker[i], nullptr);
     }
     sem_unlink(sname);
     sem_unlink(rname);
@@ -2691,9 +2591,9 @@ void work_with_master() {
 void Evaluate() {
     common::eqs_max = 0;
 
-    pthread_t socket_listen;
+    pthread_t socket_listen = 0;
     if (common::port != 0) {
-        pthread_create(&socket_listen, NULL, socket_listen_thread, (void *) NULL);
+        pthread_create(&socket_listen, nullptr, socket_listen_thread, (void *) nullptr);
     }
 
     int pid = (int) getpid();
@@ -2709,12 +2609,12 @@ void Evaluate() {
         just_i[i] = i;
     }
     for (int i = 0; i != common::threads_number; ++i) {
-        pthread_create(worker + i, NULL, worker_thread, (void *) (just_i + i));
+        pthread_create(worker + i, nullptr, worker_thread, (void *) (just_i + i));
     }
     int last_level = common::max_level;
 
-    timeval start_time, subst_time, stop_time;
-    gettimeofday(&start_time, NULL);
+    timeval start_time{}, subst_time{}, stop_time{};
+    gettimeofday(&start_time, nullptr);
 
     // forward reduction level by level
     while (last_level >= common::abs_min_level) {
@@ -2728,10 +2628,11 @@ void Evaluate() {
             set<unsigned short>::reverse_iterator sector_set_this_level_itr;
             for (unsigned short test_sector = 2; test_sector <= common::max_sector; ++test_sector) {
                 vector<t_index> ssector = common::ssectors[test_sector];
-                unsigned short current_level = 0;
-                for (vector<t_index>::iterator itr = ssector.begin(); itr != ssector.end(); ++itr) {
-                    if (*itr == 1) ++current_level;
-                }
+
+                unsigned short current_level = static_cast<unsigned short>(std::count_if(ssector.begin(), ssector.end(),
+                        [&](const t_index &elem) {
+                            return elem == 1;
+                        }));
                 if ((inlsectorsbool == in_lsectors(test_sector)) && (current_level == last_level) &&
                     database_exists(test_sector)) {
                     sector_set_this_level.insert(test_sector);
@@ -2763,7 +2664,7 @@ void Evaluate() {
             // let's estimate memory usage during level
             uint64_t vsi[1024];
             uint64_t rss[1024];
-            int count = 0;
+            size_t count = 0;
 
             for (sector_set_this_level_itr = sector_set_this_level.rbegin(); sector_set_this_level_itr != sector_set_this_level.rend(); ++sector_set_this_level_itr) {
                 unsigned short test_sector = (*sector_set_this_level_itr);
@@ -2778,7 +2679,7 @@ void Evaluate() {
                 int64_t new_size = kcdbincrint(common::points[test_sector], "lower_size", 10, 0, INT64_MIN);
 
                 if (new_size > 0) {
-                    point *points = (point *) malloc(sizeof(point) * new_size);
+                    auto *points = (point *) malloc(sizeof(point) * new_size);
                     if (!kcdbgetbuf(common::points[test_sector], "lower", 5, (char *) points, new_size * sizeof(point))) {
                         cerr << "Can't read" << endl;
                         throw 1;
@@ -2804,9 +2705,9 @@ void Evaluate() {
             }
 
             qsort(vsi, count, sizeof(uint64_t),
-                  [](const void *p1, const void *p2) -> int { return *((uint64_t *) p1) - *((uint64_t *) p2); });
+                  [](const void *p1, const void *p2) -> int { return *static_cast<const uint64_t *>(p1) - *static_cast<const uint64_t *>(p2); });
             qsort(rss, count, sizeof(uint64_t),
-                  [](const void *p1, const void *p2) -> int { return *((uint64_t *) p1) - *((uint64_t *) p2); });
+                  [](const void *p1, const void *p2) -> int { return *static_cast<const uint64_t *>(p1) - *static_cast<const uint64_t *>(p2); });
 
             uint64_t vsi_tot = 0;
             uint64_t rss_tot = 0;
@@ -2818,24 +2719,24 @@ void Evaluate() {
                 }
             }
 
-            for (map<unsigned short, set<point> >::iterator itr = needed_lower.begin(); itr != needed_lower.end(); ++itr) {
+            for (const auto &sector : needed_lower) {
                 // now we go through all sectors and fill the lower-level databases with required input
                 if (common::wrap_databases) {
-                    database_to_file_or_back(itr->first, false);
+                    database_to_file_or_back(sector.first, false);
                 }
-                open_database(common::points + (itr->first), common::msiz, (itr->first));
+                open_database(common::points + sector.first, common::msiz, sector.first);
 
                 vector<pair<point, COEFF> > t;
-                for (set<point>::iterator itr2 = itr->second.begin(); itr2 != itr->second.end(); ++itr2) {
-                    p_set(*itr2, t, 2 * last_level + inlsectors + 1);
+                for (const auto &pnt : sector.second) {
+                    p_set(pnt, t, 2 * last_level + inlsectors + 1);
                 }
-                close_database(common::points + (itr->first), (itr->first));
+                close_database(common::points + sector.first, sector.first);
 
                 if (common::wrap_databases) {
-                    database_to_file_or_back(itr->first, true);
+                    database_to_file_or_back(sector.first, true);
                 }
                 if (common::cpath != "") {
-                    copy_database(itr->first, false);
+                    copy_database(sector.first, false);
                 }
             }
             if (count) {
@@ -2867,7 +2768,7 @@ void Evaluate() {
         last_level--;
     }
 
-    gettimeofday(&subst_time, NULL);
+    gettimeofday(&subst_time, nullptr);
 
     if (common::sthreads_number != common::threads_number) {
         // stopping
@@ -2876,7 +2777,7 @@ void Evaluate() {
             sem_post(worker_sem);
         }
         for (int i = 0; i != common::threads_number; ++i) {
-            pthread_join(worker[i], NULL);
+            pthread_join(worker[i], nullptr);
         }
         worker_stop = false;
 
@@ -2885,7 +2786,7 @@ void Evaluate() {
             just_i[i] = i;
         }
         for (int i = 0; i != common::sthreads_number; ++i) {
-            pthread_create(worker + i, NULL, worker_thread, (void *) (just_i + i));
+            pthread_create(worker + i, nullptr, worker_thread, (void *) (just_i + i));
         }
     }
 
@@ -2914,8 +2815,8 @@ void Evaluate() {
 
                 fflush(stdout);
 
-                timeval start_timeP, stop_timeP;
-                gettimeofday(&start_timeP, NULL);
+                timeval start_timeP{}, stop_timeP{};
+                gettimeofday(&start_timeP, nullptr);
 
                 for (sector_set_this_level_itr = sector_set_this_level.begin(); sector_set_this_level_itr != sector_set_this_level.end(); ++sector_set_this_level_itr) {
                     unsigned short test_sector = *sector_set_this_level_itr;
@@ -2929,7 +2830,7 @@ void Evaluate() {
                     // here we read and fill needed_for for the current sector
                     int64_t new_size = kcdbincrint(common::points[test_sector], "lower_size", 10, 0, INT64_MIN);
                     if (new_size > 0) {
-                        point *points = (point *) malloc(sizeof(point) * new_size);
+                        auto *points = (point *) malloc(sizeof(point) * new_size);
                         if (!kcdbgetbuf(common::points[test_sector], "lower", 5, (char *) points, new_size * sizeof(point))) {
                             cerr << "Can't read" << endl;
                             throw 1;
@@ -2942,19 +2843,18 @@ void Evaluate() {
                     }
 
                     // we are moving entries from lower database to higher
-                    for (map<unsigned short, set<point> >::iterator itr = needed_lower.begin(); itr != needed_lower.end(); ++itr) {
+                    for (const auto &sector : needed_lower) {
                         if (common::wrap_databases) {
-                            database_to_file_or_back(itr->first, false);
+                            database_to_file_or_back(sector.first, false);
                         }
-                        open_database(common::points + itr->first, common::msiz, itr->first);
+                        open_database(common::points + sector.first, common::msiz, sector.first);
                         total_size += realsize(common::points[test_sector]);
-                        for (set<point>::iterator pitr = itr->second.begin(); pitr != itr->second.end(); ++pitr) {
+                        for (const auto &p : sector.second) {
                             size_t size;
-                            point p = *pitr;
-                            char *res = (char *) kcdbget(common::points[itr->first], (const char *) &p, sizeof(point), &size);
-                            if (res == NULL) {
+                            char *res = kcdbget(common::points[sector.first], (const char *) &p, sizeof(point), &size);
+                            if (res == nullptr) {
                                 cerr << "Error on point transfer: " << p.s_number() << p
-                                     << ((string) kcdbemsg(common::points[itr->first])) << endl;
+                                     << ((string) kcdbemsg(common::points[sector.first])) << endl;
                                 throw 1;
                             }
                             if (!kcdbset(common::points[test_sector], (const char *) &p, sizeof(point), res, size)) {
@@ -2963,9 +2863,9 @@ void Evaluate() {
                             }
                             kcfree(res);
                         }
-                        close_database(common::points + itr->first, itr->first);
+                        close_database(common::points + sector.first, sector.first);
                         if (common::wrap_databases) {
-                            database_to_file_or_back(itr->first, true);
+                            database_to_file_or_back(sector.first, true);
                         }
                     }
                     close_database(common::points + test_sector, test_sector);
@@ -2975,14 +2875,12 @@ void Evaluate() {
                     if (common::cpath != "") {
                         if (common::cpath_on_substitutions) copy_database(test_sector, false);
                     }
-                }// for (sector_set_this_level_itr=sector_set_this_level.begin();sector_set_this_level_itr!=sector_set_this_level.end();++sector_set_this_level)
+                }
 
-                gettimeofday(&stop_timeP, NULL);
+                gettimeofday(&stop_timeP, nullptr);
 
                 if (!common::silent) {
                     cout << "Copying results from lower sectors";
-                }
-                if (!common::silent) {
                     cout << ": " << ((stop_timeP.tv_sec - start_timeP.tv_sec) +
                                      (double) (stop_timeP.tv_usec - start_timeP.tv_usec) / 1000000.0) << " seconds."
                          << endl;
@@ -2999,29 +2897,29 @@ void Evaluate() {
                 }
 
                 for (sector_set_this_level_itr = sector_set_this_level.begin(); sector_set_this_level_itr != sector_set_this_level.end(); ++sector_set_this_level_itr) {
-                    sem_wait(worker_done_sem); // we need to wait untill all are ready
+                    sem_wait(worker_done_sem); // we need to wait until all are ready
                 }
 
                 if (inlsectorsbool) {
                     if (!common::silent) cout << "STARTING HIGHER SECTORS OF SAME LEVEL" << endl;
                 }
 
-            }  //while (inlsectors!=2)
+            }
 
             if (!common::silent) {
                 cout << "FINISHED LEVEL " << last_level << endl;
             }
             process_mem_usage();
             last_level++;
-        } //while (level<=common::max_level)
+        }
 
         if (!common::silent) {
             cout << "Totally substituted " << total_substituted << " points" << endl;
         }
     }  // if making substitutions
 
-    gettimeofday(&stop_time, NULL);
-    double thread_time_here = ((double) round(common::thread_time / 1000)) / 1000;
+    gettimeofday(&stop_time, nullptr);
+    double thread_time_here = (round(common::thread_time / 1000)) / 1000;
 
     cout << "STATISTICS" << endl;
     cout << "Total time: "
@@ -3054,8 +2952,8 @@ void Evaluate() {
 
     if (common::port != 0) {
         // we connect to ourself to make the socket_listen_thread stop
-        int sockfd, portno, n;
-        struct sockaddr_in serv_addr;
+        int sockfd;
+        struct sockaddr_in serv_addr{};
         struct hostent *server;
 
         sockfd = socket(AF_INET, SOCK_STREAM, 0);
@@ -3065,40 +2963,39 @@ void Evaluate() {
         }
 
         server = gethostbyname("localhost");
-        if (server == NULL) {
+        if (server == nullptr) {
             fprintf(stderr, "ERROR, no such host\n");
             throw 1;
         }
         bzero((char *) &serv_addr, sizeof(serv_addr));
         serv_addr.sin_family = AF_INET;
-        bcopy((char *) server->h_addr,
-              (char *) &serv_addr.sin_addr.s_addr,
-              server->h_length);
+        bcopy(server->h_addr, (char *) &serv_addr.sin_addr.s_addr, server->h_length);
         serv_addr.sin_port = htons(common::port);
         if (connect(sockfd, (struct sockaddr *) &serv_addr, sizeof(serv_addr)) < 0) {
             cout << "Error connecting" << endl;
             throw 1;
         }
         char buffer[] = "Stop";
-        n = write(sockfd, buffer, 5);
+        write(sockfd, buffer, 5);
     }
 
     for (int i = 0; i != common::sthreads_number; ++i) {
-        pthread_join(worker[i], NULL);
+        pthread_join(worker[i], nullptr);
     }
 
     if (common::port != 0) {
-        pthread_join(socket_listen, NULL);
+        pthread_join(socket_listen, nullptr);
     }
 
     sem_unlink(sname);
     sem_unlink(rname);
 }
 
-bool express_and_pass_back(map<point, vector<pair<point, COEFF> >, indirect_more, ALLOCATOR1 > &to_test, unsigned short sector, unsigned int thread_number) {
+bool express_and_pass_back(map<point, vector<pair<point, COEFF> >, indirect_more, ALLOCATOR1 > &to_test,
+                           const unsigned short sector, const unsigned int thread_number) {
     bool has_high = false;
-    map<point, vector<pair<point, COEFF> >, indirect_more, ALLOCATOR1 >::reverse_iterator ritr = to_test.rbegin();
-    for (map<point, vector<pair<point, COEFF> >, indirect_more, ALLOCATOR1 >::iterator itr = to_test.begin(); itr != to_test.end(); itr) {
+    auto ritr = to_test.rbegin();
+    for (auto itr = to_test.begin(); itr != to_test.end();) {
         const point &p = itr->first;
         if ((p.s_number() != sector) || (p.virt())) {
             ritr = map<point, vector<pair<point, COEFF> >, indirect_more, ALLOCATOR1 >::reverse_iterator(itr);
@@ -3130,7 +3027,7 @@ bool express_and_pass_back(map<point, vector<pair<point, COEFF> >, indirect_more
     }
 
     //pass_back
-    for (map<point, vector<pair<point, COEFF> >, indirect_more, ALLOCATOR1 >::reverse_iterator itr = ritr; itr != to_test.rend(); ++itr) {
+    for (auto itr = ritr; itr != to_test.rend(); ++itr) {
         vector<pair<point, COEFF> > &terms = itr->second;
         if (!terms.empty()) {
             apply_table(terms, true, true, sector, 0, thread_number, false);
@@ -3140,31 +3037,32 @@ bool express_and_pass_back(map<point, vector<pair<point, COEFF> >, indirect_more
 }
 
 
-// the whole list of integrals "recursevly" obtained by table forward pass from a given integral
-set<point, indirect_more>::reverse_iterator expressed_by(set<point, indirect_more> &to_test, const set<point> &no, unsigned short sector, bool *has_high) {
+// the whole list of integrals "recursively" obtained by table forward pass from a given integral
+set<point, indirect_more>::reverse_iterator
+expressed_by(set<point, indirect_more> &to_test, const set<point> &no, unsigned short sector_number, bool *has_high) {
     //returns a return iterator from where to start substitutions
-    if (has_high != NULL) {
+    if (has_high != nullptr) {
         *has_high = false;
     }
-    for (set<point, indirect_more>::iterator itr = to_test.begin(); itr != to_test.end(); itr) {
+    for (auto itr = to_test.begin(); itr != to_test.end(); ) {
         point p = *itr;
-        if ((p.s_number() != sector) || (p.virt() && (has_high != NULL))) {
+        if ((p.s_number() != sector_number) || (p.virt() && (has_high != nullptr))) {
             return set<point, indirect_more>::reverse_iterator(itr);
         }
-        vector<point> monoms = p_get_monoms(p, sector);
+        vector<point> monoms = p_get_monoms(p, sector_number);
         if (!monoms.empty()) {
-            vector<point>::iterator last = monoms.end();
+            auto last = monoms.end();
             last--;
-            for (vector<point>::iterator mitr = monoms.begin(); mitr != last; ++mitr) {
+            for (auto mitr = monoms.begin(); mitr != last; ++mitr) {
                 // last is equal to p. not to check it all the time
-                if ((mitr->s_number() == sector) && ((!mitr->virt()) || (has_high == NULL))) {
+                if ((mitr->s_number() == sector_number) && ((!mitr->virt()) || (has_high == nullptr))) {
                     to_test.insert(itr, (*mitr));
                 }
             }
             ++itr;
         } else {
             if (no.find(p) == no.end()) {
-                if (has_high != NULL) {
+                if (has_high != nullptr) {
                     *has_high = true;
                 }
             }
@@ -3177,16 +3075,12 @@ set<point, indirect_more>::reverse_iterator expressed_by(set<point, indirect_mor
 #ifdef PRIME
 //adding a vector to list
 void add_to(list<pair<point, COEFF>, ALLOCATOR2 > &terms1, const vector<pair<point, COEFF> > &terms2, const COEFF &coeff, bool skip_last) {
-    vector<pair<point, COEFF> >::const_iterator eq2end = terms2.end();
+    auto eq2end = terms2.end();
     if (skip_last) {
         eq2end--;
     }
-
-    list<pair<point, COEFF>, ALLOCATOR2 >::iterator itr1;
-    vector<pair<point, COEFF> >::const_iterator itr2;
-    itr1 = terms1.begin();
-    itr2 = terms2.begin();
-
+    auto itr1 = terms1.begin();
+    auto itr2 = terms2.begin();
     while (itr2 != eq2end) {
         if ((itr1 != terms1.end()) && (itr1->first < itr2->first)) { // first equation only. just adding to result
             ++itr1;
@@ -3217,17 +3111,15 @@ void add_to(list<pair<point, COEFF>, ALLOCATOR2 > &terms1, const vector<pair<poi
             ++itr2;
         }
     }
-    return;
 }
 #else
-
 // adds an equation to another one
 void add(const vector<pair<point, COEFF> > &terms1, const vector<pair<point, COEFF> > &terms2,
          vector<pair<point, COEFF> > &rterms, const COEFF &coeff, bool skip_last, bool kira_norm) {
     rterms.reserve(terms1.size() + terms2.size());
     rterms.clear();
 
-    vector<pair<point, COEFF> >::const_iterator eq2end = terms2.end();
+    auto eq2end = terms2.end();
     if (skip_last) {
         eq2end--;
     }
@@ -3274,25 +3166,23 @@ void add(const vector<pair<point, COEFF> > &terms1, const vector<pair<point, COE
         rterms.emplace_back(*itr1);
         ++itr1;
     }
-    return;
 }
 #endif
 
-
 // this is a substitution of lower table values into a given table expression
-void apply_table(vector<pair<point, COEFF> > &terms, bool forward_mode, bool fixed_last,
+void apply_table(const vector<pair<point, COEFF> > &terms, bool forward_mode, bool fixed_last,
                  unsigned short fixed_database_sector, unsigned short sector_level, unsigned int thread_number,
                  bool kira_norm) {
 
     bool changed = false;
-    vector<pair<point, COEFF> >::iterator end = terms.end();
+    auto end = terms.cend();
     if (fixed_last) {
         --end;
     }
 #ifdef PRIME
     list<pair<point, COEFF>, ALLOCATOR2 > result;
-    for (vector<pair<point, COEFF> >::iterator itr = terms.begin(); itr != end; ++itr) {
-        point &p = itr->first;
+    for (auto itr = terms.cbegin(); itr != end; ++itr) {
+        const point &p = itr->first;
         if (((forward_mode) && ((p.s_number() < fixed_database_sector) || p.virt())) || (p.s_number() == 1)) {
             result.emplace_back(*itr);
         } else {
@@ -3317,7 +3207,6 @@ void apply_table(vector<pair<point, COEFF> > &terms, bool forward_mode, bool fix
     if (fixed_last) {
         result.push_back(terms.back());
     }
-    if (result.empty());
 
     if (!changed) {
         if (!fixed_last) {
@@ -3330,24 +3219,20 @@ void apply_table(vector<pair<point, COEFF> > &terms, bool forward_mode, bool fix
         return;
     }
 
-    point &after = result.back().first;
-
     if (forward_mode) {
         if ((result.back().first.s_number() == fixed_database_sector) && (!(result.back().first.virt()))) {
             split(result, fixed_database_sector);      // split should work with a list
         }
     } else {
-        p_set(after, result, 2 * sector_level, fixed_database_sector);
+        p_set(result.back().first, result, 2 * sector_level, fixed_database_sector);
     }
-
-    return;
 #else
     vector<pair<point, COEFF> > rterms1;
     rterms1.reserve(terms.size());
     bool first = true;
     vector<pair<point, COEFF> > rterms2;
-    for (vector<pair<point, COEFF> >::iterator itr = terms.begin(); itr != end; ++itr) {
-        point &p = itr->first;
+    for (auto itr = terms.cbegin(); itr != end; ++itr) {
+        const point &p = itr->first;
         if (((forward_mode) && ((p.s_number() < fixed_database_sector) || p.virt())) || (p.s_number() == 1)) {
             if (first) {
                 rterms1.push_back(*itr);
@@ -3416,16 +3301,13 @@ void apply_table(vector<pair<point, COEFF> > &terms, bool forward_mode, bool fix
 
     if (rterms.empty()) return;
 
-    point &after = rterms.back().first;
-
     if (forward_mode) {
         if ((rterms.back().first.s_number() == fixed_database_sector) && (!(rterms.back().first.virt()))) {
             split(rterms, fixed_database_sector); // classical split with vectors
         }
     } else {
-        p_set(after, rterms, 2 * sector_level, fixed_database_sector);
+        p_set(rterms.back().first, rterms, 2 * sector_level, fixed_database_sector);
     }
-    return;
 #endif
 }
 
@@ -3433,9 +3315,9 @@ void apply_table(vector<pair<point, COEFF> > &terms, bool forward_mode, bool fix
 /* this is a backward reduction stage, either for a single integral, or after the whole reduction
 * only substitutions are made but they have to be done from lowest integrals upwards
 */
-void pass_back(int thread_number, const set<point, indirect_more> &cur_set,
-               set<point, indirect_more>::const_reverse_iterator ritr, unsigned short fixed_database_sector) {
-    for (set<point, indirect_more>::reverse_iterator itr = ritr; itr != cur_set.rend(); ++itr) {
+void pass_back(const set<point, indirect_more> &cur_set, set<point, indirect_more>::const_reverse_iterator ritr,
+               unsigned short fixed_database_sector) {
+    for (auto itr = ritr; itr != cur_set.rend(); ++itr) {
         point p = *itr;
         vector<pair<point, COEFF> > terms;
         p_get(p, terms, fixed_database_sector);
@@ -3460,7 +3342,7 @@ void split(vector<pair<point, COEFF> > &terms, unsigned short sector_number)
 {
     if (terms.empty()) return;
     auto itr = terms.begin();
-    int size = 0;
+    size_t size = 0;
     while ((itr->first.s_number() < sector_number) || ((itr->first.virt()))) {
         ++itr;
         ++size;
@@ -3519,8 +3401,7 @@ void split(vector<pair<point, COEFF> > &terms, unsigned short sector_number)
                                                            0);  // split won't happen in symmetries sector
 #endif
     } else
-        p_set(terms.back().first, terms, 2 * positive_index(common::ssectors[sector_number]),
-              0);  // split won't happen in symmetries sector
+        p_set(terms.back().first, terms, 2 * positive_index(common::ssectors[sector_number]), 0);  // split won't happen in symmetries sector
 }
 
 
@@ -3555,7 +3436,6 @@ void print_memory(__uint64_t mem, int power_level, int silent) {
     } else {
         print_memory(mem / 1024, power_level + 1, silent);
     }
-    return;
 }
 
 
@@ -3608,16 +3488,16 @@ void process_mem_usage(bool silent) {
 
 
 bool sort_pair_point_coeff_by_point(const pair<point, COEFF> &lhs, const pair<point, COEFF> &rhs) {
-    return ((lhs.first)) < ((rhs.first));
+    return lhs.first < rhs.first;
 }
 
 vector<pair<point, COEFF> > group_equal_in_sorted(const vector<pair<point, COEFF> > &mon) {
     vector<pair<point, COEFF> > terms;
     terms.reserve(mon.size());
-    for (vector<pair<point, COEFF> >::const_iterator read = mon.begin(); read != mon.end(); ++read) {
+    for (auto read = mon.begin(); read != mon.end(); ++read) {
         // there is already a check here for equal points due to symmetries
         COEFF c = read->second;
-        vector<pair<point, COEFF> >::const_iterator read2 = read;
+        auto read2 = read;
         read2++;
         while ((read2 != mon.end()) && (read2->first == read->first)) {
 #ifdef PRIME
@@ -3634,10 +3514,10 @@ vector<pair<point, COEFF> > group_equal_in_sorted(const vector<pair<point, COEFF
         read = read2;
 #ifdef PRIME
         if (c.n) {
-            terms.push_back(make_pair(read->first, c));
+            terms.emplace_back(read->first, c);
         }
 #else
-        terms.push_back(make_pair(read->first, c));
+        terms.emplace_back(read->first, c);
 #endif
     }
     return terms;
