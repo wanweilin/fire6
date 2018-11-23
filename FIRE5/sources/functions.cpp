@@ -79,21 +79,19 @@ int64_t realsize(KCDB *db) {
 }
 
 
-char digit2char(const int i) {
+inline char digit2char(const int i) {
     if (0 <= i && i <= 9) {
         return static_cast<char>('0' + i);
     }
-    cout << "Not digit in digit2char: " << i << endl;
-    throw 1;
+    throw 2;
 }
 
 
-unsigned int char2digit(const char i) {
+inline unsigned int char2digit(const char i) {
     if ('0' <= i && i <= '9') {
         return static_cast<unsigned int>(i - '0');
     }
-    cout << "Not digit in char2digit: " << i << endl;
-    throw 1;
+    throw 2;
 }
 
 
@@ -546,7 +544,7 @@ struct ibp_comparator {
     bool operator()(pair<string, vector<vector<t_index> > > lhs, pair<string, vector<vector<t_index> > > rhs) {
         const vector<vector<t_index> > &m1 = rhs.second;
         const vector<vector<t_index> > &m2 = lhs.second;
-        return (vector_smaller_in_sector(apply_find_highest(m1, s), apply_find_highest(m2, s), s));
+        return vector_smaller_in_sector(apply_find_highest(m1, s), apply_find_highest(m2, s), s);
     }
 } ibpcompare;
 
@@ -722,8 +720,7 @@ struct level_smaller {
 
 
 // difference between two time stamps
-int timeval_subtract(timeval *result, timeval *x, timeval *y)
-{
+int timeval_subtract(timeval *result, timeval *x, timeval *y) {
     /* Perform the carry for the later subtraction by updating y. */
     if (x->tv_usec < y->tv_usec) {
         int nsec = (y->tv_usec - x->tv_usec) / 1000000 + 1;
@@ -2688,7 +2685,7 @@ void Evaluate() {
             uint64_t vsi_tot = 0;
             uint64_t rss_tot = 0;
 
-            for (int i = count - common::threads_number; i != count; ++i) {
+            for (size_t i = count - common::threads_number; i != count; ++i) {
                 if (i >= 0) {
                     vsi_tot += vsi[i];
                     rss_tot += rss[i];
@@ -3381,7 +3378,7 @@ void split(vector<pair<point, COEFF> > &terms, unsigned short sector_number)
 }
 
 
-string mem_symbol(int power_level) {
+inline string mem_symbol(int power_level) {
     switch (power_level) {
         case 0:
             return "b";
