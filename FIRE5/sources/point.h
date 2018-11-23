@@ -71,6 +71,8 @@ public:
     // get the real point indices
     vector<t_index> get_vector() const;
 
+    bool isZero() const;
+
     friend bool operator==(const point &, const point &);
 
     friend bool operator!=(const point &, const point &);
@@ -148,7 +150,7 @@ public:
     t_index buf[MAX_IND];
 };
 
-bool over_fast(const point_fast, const point_fast);
+bool over_fast(const point_fast &, const point_fast &);
 
 
 struct MONOM {

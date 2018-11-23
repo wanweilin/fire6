@@ -1059,7 +1059,7 @@ bool add_rules(const char *c, const unsigned short sector) {
             add_single_preferred(v);
 
             point p = point_reference(v);
-            if ((p == point()) && (sector == 0)) {
+            if ((p.isZero()) && (sector == 0)) {
                 cout << "Attempt to create a rule for {" << n << ", ";
                 print_vector(v);
                 cout << "} ignored" << endl;
@@ -2486,7 +2486,7 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
                         move += s2v(all + move, v);
 
                         point p = point_reference(v);
-                        if (p != point()) {
+                        if (!p.isZero()) {
                             points.insert(p);
                             int level = positive_index(common::ssectors[p.s_number()]);
                             int s_number = p.s_number();

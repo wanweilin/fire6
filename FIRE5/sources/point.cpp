@@ -101,7 +101,7 @@ point_fast point_fast::degree(size_t max) const {
     return result;
 }
 
-bool over_fast(const point_fast l, const point_fast r) {
+bool over_fast(const point_fast &l, const point_fast &r) {
     for (unsigned int i = 0; i != MAX_IND; ++i) {
         if (l.buf[i] < r.buf[i]) return false;
     }
@@ -293,6 +293,11 @@ bool operator<=(const point &p1, const point &p2) {
     return (p1 == p2 || p1 < p2);
 }
 
+bool point::isZero() const {
+    return  (((uint64_t * ) this)[2] == 0) &&
+            (((uint64_t * ) this)[1] == 0) &&
+            (((uint64_t * ) this)[0] == 0);
+}
 
 // output
 ostream &operator<<(ostream &out, const point &p) {
@@ -317,7 +322,7 @@ vector<t_index> point::get_vector() const {
     vector<t_index> result;
     if ((sn == 1) || (sn == common::virtual_sector)) {
         for (int i = 0; i != common::dimension; i++) {
-            result.push_back(((char) ww[MAX_IND - i - 1]) + (common::small ? 8 : 128));
+            result.push_back((t_index)(ww[MAX_IND - i - 1] + (common::small ? 8 : 128)));
         }
     } else {
         vector<vector<t_index> > &iordering = common::iorderings.find(

@@ -857,7 +857,7 @@ void calc_wrapper(string &s, unsigned short thread_number) {
         fflush(common::child_stream_from_child);
         char buf[sizeof(point) * 2 + 1];
         buf[sizeof(point) * 2] = '\0';
-        point p = point();
+        point p;
         p.safe_string(buf);
 
         fputs(buf, common::child_stream_from_child);
