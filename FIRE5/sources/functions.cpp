@@ -852,7 +852,7 @@ void Laporta(unsigned short thread_number, unsigned short ssector_number) {
     class VisitorImpl : public kyotocabinet::DB::Visitor {
         // call back function for an existing record
         const char *visit_full(const char *kbuf, size_t ksiz, const char *vbuf, size_t vsiz, size_t *sp) override {
-            if (ksiz < 24) {
+            if (ksiz < sizeof(point)) {
                 return NOP;
             }
             const point test = *reinterpret_cast<const point *>(kbuf);
@@ -1858,7 +1858,7 @@ void perform_substitution(unsigned short thread_number, unsigned short ssector_n
                     }
                 }
             }
-            if (ksiz < 24) {
+            if (ksiz < sizeof(point)) {
                 return NOP;
             }
             const point test = *reinterpret_cast<const point *>(kbuf);
@@ -1938,7 +1938,7 @@ void perform_substitution(unsigned short thread_number, unsigned short ssector_n
                     }
                 }
             }
-            if (ksiz < 24) {
+            if (ksiz < sizeof(point)) {
                 return NOP;
             }
             const point test = *reinterpret_cast<const point *>(kbuf);

@@ -95,7 +95,7 @@ int main(int argc, char *argv[]) {
     class VisitorImpl : public kyotocabinet::DB::Visitor {
         // call back function for an existing record
         const char *visit_full(const char *kbuf, size_t ksiz, const char *vbuf, size_t vsiz, size_t *sp) override {
-            if (ksiz < 24) {
+            if (ksiz < sizeof(point)) {
                 return NOP;
             }
             point test = *((point *) kbuf);

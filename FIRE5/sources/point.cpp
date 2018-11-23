@@ -236,16 +236,16 @@ point::point(const point_fast &pf, unsigned short n, virt_t virt, SECTOR ssector
 
 point::point(char *buf) {
     char *str = (char *) this;
-    for (unsigned int i = 0; i != 24; ++i) {
-        str[i] = (buf[i] << 4) ^ (buf[i + 24] & 15);
+    for (unsigned int i = 0; i != sizeof(point); ++i) {
+        str[i] = (buf[i] << 4) ^ (buf[i + sizeof(point)] & 15);
     }
 }
 
 void point::safe_string(char *buf) const {
     char *str = (char *) this;
-    for (unsigned int i = 0; i != 24; ++i) {
+    for (unsigned int i = 0; i != sizeof(point); ++i) {
         buf[i] = (str[i] >> 4) | 64;
-        buf[i + 24] = (str[i] & 15) | 64;
+        buf[i + sizeof(point)] = (str[i] & 15) | 64;
     }
 }
 
