@@ -6,6 +6,9 @@
 #include "parser.h"
 
 #define _NaN() (double&)*"Implementation dependent";
+#define LOAD_STR_SIZE 1000
+#define MAX_COMMAND_SIZE 1035
+#define COEFF_BUF_SIZE 1024
 
 // folder other paths can use as relative
 string folder;
@@ -271,12 +274,11 @@ COEFF generate_free_coeff_from_string(string cc, const unsigned short ssector) {
 // parser of an lbases (Lee rules and symmetries) file
 bool add_lbases(const char *c, const unsigned short ssector) {
     FILE *file;
-    char load_string[1000] = "none";
+    char load_string[LOAD_STR_SIZE] = "none";
     string str;
     vector<t_index> v;
     int move;
     int n;
-    bool debug = false; //TODO: This value is only assigned once, you can change it only manually in code. Should this be left as is?
 
     file = fopen(c, "r");
     if (file == nullptr) {
@@ -284,7 +286,7 @@ bool add_lbases(const char *c, const unsigned short ssector) {
         return false;
     }
 
-    while (fgets(load_string, 1000, file)) {
+    while (fgets(load_string, sizeof(load_string), file)) {
         str += load_string;
     }
 
@@ -317,7 +319,6 @@ bool add_lbases(const char *c, const unsigned short ssector) {
         }
         it++;
         move = s2i(it, n);
-        if (debug) { cout << n << endl; }
         if (n != common::global_pn) {
             cout << "wrong problem number" << endl;
             throw 1;
@@ -340,10 +341,6 @@ bool add_lbases(const char *c, const unsigned short ssector) {
             throw 1;
         }
         move = s2v(it, v);
-        if (debug) {
-            print_vector(v);
-            cout << endl;
-        }
         it += move;
         unsigned short sn = sector_number(v);
         if ((sn == 0) && (ssector == 0)) {
@@ -381,10 +378,6 @@ bool add_lbases(const char *c, const unsigned short ssector) {
                 throw 1;
             }
             move = s2v(it, v);
-            if (debug) {
-                print_vector(v);
-                cout << endl;
-            }
             p1.first = v;
             it += move;
             if (*it != ',') {
@@ -394,7 +387,6 @@ bool add_lbases(const char *c, const unsigned short ssector) {
             it++;
             while (*it == ' ') it++;
             move = s2i(it, n);
-            if (debug) { cout << n << endl; }
             p2.first = n;
             it += move;
             if (*it != ',') {
@@ -404,7 +396,6 @@ bool add_lbases(const char *c, const unsigned short ssector) {
             it++;
             while (*it == ' ') it++;
             move = s2i(it, n);
-            if (debug) { cout << n << endl; }
             if (n == 1) {
                 p2.second = true;
             } else if (n == 0) {
@@ -455,7 +446,6 @@ bool add_lbases(const char *c, const unsigned short ssector) {
             while (*(it + move) != '"') move++;
             char *itw = (char *)it + move;
             *itw = '\0';
-            if (debug) cout << '"' << (string) it << '"' << endl;
             term.first = (string) it;
             for (char &sit : term.first) {
                 if (sit == '[') sit = '(';
@@ -495,10 +485,6 @@ bool add_lbases(const char *c, const unsigned short ssector) {
                     throw 1;
                 }
                 move = s2v(it, v);
-                if (debug) {
-                    print_vector(v);
-                    cout << endl;
-                }
                 index.first = v;
                 it += move;
                 if (*it != ',') {
@@ -508,7 +494,6 @@ bool add_lbases(const char *c, const unsigned short ssector) {
                 it++;
                 while (*it == ' ') { it++; }
                 move = s2i(it, n);
-                if (debug) { cout << n << endl; }
                 index.second = n;
                 it += move;
                 while (*it == ' ') it++;
@@ -570,7 +555,6 @@ bool add_lbases(const char *c, const unsigned short ssector) {
         throw 1;
     }
     it++;
-    bool debug2 = false; //TODO: This value is only assigned once, you can change it only manually in code. Should this be left as is?
     while (*it != '}') {
         while (*it == ' ') { it++; }
         if (*it != '{') {
@@ -587,7 +571,6 @@ bool add_lbases(const char *c, const unsigned short ssector) {
         }
         it++;
         move = s2i(it, here_pn);
-        if (debug2) { cout << here_pn << endl; }
         if (here_pn != common::global_pn) {
             cout << "wrong problem number" << endl;
             throw 1;
@@ -605,10 +588,6 @@ bool add_lbases(const char *c, const unsigned short ssector) {
             throw 1;
         }
         move = s2v(it, sector);
-        if (debug2) {
-            print_vector(sector);
-            cout << endl;
-        }
         it += move;
         while (*it == ' ') it++;
         if (*it != '}') {
@@ -640,10 +619,6 @@ bool add_lbases(const char *c, const unsigned short ssector) {
             throw 1;
         }
         move = s2v(it, permutation);
-        if (debug2) {
-            print_vector(permutation);
-            cout << endl;
-        }
         it += move;
         while (*it == ' ') it++;
         if (*it != ',') {
@@ -691,7 +666,6 @@ bool add_lbases(const char *c, const unsigned short ssector) {
                 while (*(it + move) != '"') move++;
                 char *itw = (char *)it + move;
                 *itw = '\0';
-                if (debug2) { cout << '"' << (string) it << '"' << endl; }
 
                 string cc = (string) it;
                 term.first = generate_free_coeff_from_string(cc, ssector);
@@ -713,10 +687,6 @@ bool add_lbases(const char *c, const unsigned short ssector) {
                 move = s2v(it, tempv);
                 term.second = point_fast(tempv);
 
-                if (debug2) {
-                    print_vector(tempv);
-                    cout << endl;
-                }
                 it += move;
                 while (*it == ' ') it++;
                 if (*it != '}') {
@@ -738,7 +708,6 @@ bool add_lbases(const char *c, const unsigned short ssector) {
             it++;
             while (*it == ' ') it++;
             move = s2i(it, n);
-            if (debug2) { cout << n << endl; }
             pterm.second = n;
             it += move;
             while (*it == ' ') it++;
@@ -786,7 +755,6 @@ bool add_lbases(const char *c, const unsigned short ssector) {
             throw 1;
         }
         it++;
-        debug2 = false;
         while (*it != '}') {
             while (*it == ' ') it++;
             if (*it != '{') {
@@ -803,7 +771,6 @@ bool add_lbases(const char *c, const unsigned short ssector) {
             }
             it++;
             move = s2i(it, here_pn);
-            if (debug2) { cout << here_pn << endl; }
             if (here_pn != common::global_pn) {
                 cout << "wrong problem number" << endl;
                 throw 1;
@@ -821,10 +788,6 @@ bool add_lbases(const char *c, const unsigned short ssector) {
                 throw 1;
             }
             move = s2v(it, sector);
-            if (debug2) {
-                print_vector(sector);
-                cout << endl;
-            }
             it += move;
             while (*it == ' ') it++;
             if (*it != '}') {
@@ -856,10 +819,6 @@ bool add_lbases(const char *c, const unsigned short ssector) {
                 throw 1;
             }
             move = s2v(it, permutation);
-            if (debug2) {
-                print_vector(permutation);
-                cout << endl;
-            }
             it += move;
             while (*it == ' ') it++;
             if (*it != ',') {
@@ -907,7 +866,6 @@ bool add_lbases(const char *c, const unsigned short ssector) {
                     while (*(it + move) != '"') move++;
                     char *itw = (char *)it + move;
                     *itw = '\0';
-                    if (debug2) { cout << '"' << (string) it << '"' << endl; }
 
                     string cc = (string) it;
                     term.first = generate_free_coeff_from_string(cc, ssector);
@@ -928,10 +886,6 @@ bool add_lbases(const char *c, const unsigned short ssector) {
                     vector<t_index> tempv;
                     move = s2v(it, tempv);
                     term.second = point_fast(tempv);
-                    if (debug2) {
-                        print_vector(tempv);
-                        cout << endl;
-                    }
                     it += move;
                     while (*it == ' ') it++;
                     if (*it != '}') {
@@ -953,7 +907,6 @@ bool add_lbases(const char *c, const unsigned short ssector) {
                 it++;
                 while (*it == ' ') it++;
                 move = s2i(it, n);
-                if (debug2) { cout << n << endl; }
                 pterm.second = n;
                 it += move;
                 while (*it == ' ') it++;
@@ -1020,7 +973,7 @@ void add_single_preferred(const vector<t_index> &v) {
 // parser of rules (master integral mappings)
 bool add_rules(const char *c, const unsigned short sector) {
     FILE *file;
-    char load_string[1000] = "none";
+    char load_string[LOAD_STR_SIZE] = "none";
     string str;
     string str_p;
     size_t found;
@@ -1033,8 +986,8 @@ bool add_rules(const char *c, const unsigned short sector) {
 
     set<point> masters;     // used only here for output
     int rule_counter = 0;
-    while (fgets(load_string, 1000, file)) {
-        for (int j = 0; j != 1000; ++j) {
+    while (fgets(load_string, sizeof(load_string), file)) {
+        for (int j = 0; j != sizeof(load_string); ++j) {
             if (load_string[j] == '\r') { load_string[j] = '\n'; }
         }
 
@@ -1097,7 +1050,7 @@ bool add_rules(const char *c, const unsigned short sector) {
                 }
                 COEFF current_COEFF;
 #ifdef PRIME
-                char buf[1024];
+                char buf[COEFF_BUF_SIZE];
                 sprintf(buf, "%s|%llu", current_coeff.c_str(), (unsigned long long) common::prime); // or it can become big!
                 if ((sector == 0) && (!common::receive_from_child)) {
                     current_coeff = calc(buf, 0);
@@ -1264,7 +1217,7 @@ bool add_problem(const unsigned short problem_number, const char *cc, const unsi
     }
 
     FILE *file;
-    char load_string[1000] = "none";
+    char load_string[LOAD_STR_SIZE] = "none";
     string str;
     string str_p;
     size_t found;
@@ -1284,7 +1237,7 @@ bool add_problem(const unsigned short problem_number, const char *cc, const unsi
 
 
     int dimension = -1;
-    while (fgets(load_string, 1000, file)) {
+    while (fgets(load_string, sizeof(load_string), file)) {
         if (load_string[1] == '\n' || load_string[0] == '\n' || load_string[0] == '\r' || load_string[1] == '\r') {
             for (auto & symb : str) {
                 if ((symb == '\n') || (symb == '\r')) {
@@ -1508,7 +1461,7 @@ bool add_problem(const unsigned short problem_number, const char *cc, const unsi
 
     common::ssectors.emplace_back();
     common::ssectors.emplace_back();
-    unsigned int virtual_sector = 2;
+    unsigned int current_sector = 2;
 
     for (const auto &l_sector : all) {
         // we do not enumerate sectors with level 16+
@@ -1524,14 +1477,14 @@ bool add_problem(const unsigned short problem_number, const char *cc, const unsi
             }
 
             if (common::sector_numbers.find(pair<unsigned short, vector<t_index> >(problem_number, *lowest)) == common::sector_numbers.end()) {
-                common::sector_numbers.emplace(pair<unsigned short, vector<t_index> >(problem_number, *lowest), virtual_sector);
-                common::sector_numbers_fast[sector_fast(*lowest)] = virtual_sector;
+                common::sector_numbers.emplace(pair<unsigned short, vector<t_index> >(problem_number, *lowest), current_sector);
+                common::sector_numbers_fast[sector_fast(*lowest)] = current_sector;
                 common::ssectors.push_back(*lowest);
                 if (positive_index(*lowest) > common::abs_max_level) { common::abs_max_level = positive_index(*lowest); }
                 if (positive_index(*lowest) < common::abs_min_level) { common::abs_min_level = positive_index(*lowest); }
 
-                ++virtual_sector;
-                if (virtual_sector == MAX_SECTORS - 1) {
+                ++current_sector;
+                if (current_sector == MAX_SECTORS - 1) {
                     cerr << "Too many non-zero sectors!";
                     return false;
                 }
@@ -1539,7 +1492,7 @@ bool add_problem(const unsigned short problem_number, const char *cc, const unsi
         }
     };
 
-    common::virtual_sector = virtual_sector;
+    common::virtual_sector = current_sector;
     for (const auto &l_sector : all) {
         // we do not enumerate sectors with level 16+
         if (positive_index(l_sector) <= 15) {
@@ -1560,7 +1513,7 @@ bool add_problem(const unsigned short problem_number, const char *cc, const unsi
     }
     common::ssectors.push_back(*v);
 
-    common::abs_max_sector = virtual_sector - 1;
+    common::abs_max_sector = current_sector - 1;
     if (common::abs_min_level == 0) {
         cout << "Non-zero zero sector";
         throw 1;
@@ -1629,17 +1582,17 @@ int mkpath(std::string s, mode_t mode) {
 
 int sem_list(const int sector) {
     FILE *fp;
-    char path[1035]; //TODO: Maybe use MAX_PATH?
-    sprintf(path, "/bin/ls /dev/shm/sem.%s:FIRE_*", common::username);
+    char str[MAX_COMMAND_SIZE];
+    sprintf(str, "/bin/ls /dev/shm/sem.%s:FIRE_*", common::username);
     /* Open the command for reading. */
-    fp = popen(path, "r");
+    fp = popen(str, "r");
     if (fp == nullptr) {
         printf("Failed to run command\n");
         exit(1);
     }
     /* Read the output a line at a time - output it. */
-    while (fgets(path, sizeof(path) - 1, fp) != nullptr) {
-        printf("Sector %d listing opened semaphores: %s", sector, path);
+    while (fgets(str, sizeof(str), fp) != nullptr) {
+        printf("Sector %d listing opened semaphores: %s", sector, str);
     }
     pclose(fp);
     return 0;
@@ -1681,7 +1634,7 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
     common::f_queues = 1;   // always one queue now, either in thread, or general pool
     common::f_number = 0;
     bool started = false;
-    char finput[1000] = "none";
+    char finput[LOAD_STR_SIZE] = "none";
     int bucket_value = 20;
 
 #ifdef __APPLE__
@@ -1690,7 +1643,7 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
     fermat = common::FIRE_folder + "../extra/ferl64/fer64";
 #endif
 
-    while (fgets(finput, 1000, config_file)) {
+    while (fgets(finput, sizeof(finput), config_file)) {
         string str = finput;
         if (str.substr(0, 7) == "#fermat") {
             size_t pos = 7;
@@ -1784,7 +1737,7 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
         } else if (str.substr(0, 10) == "#variables") {
             size_t pos = 10;
             while (str[pos] == ' ') pos++;
-            char variables_temp[1024];
+            char variables_temp[COEFF_BUF_SIZE];
             strcpy(variables_temp, (str.substr(pos)).c_str());
             char *begin = variables_temp;
             char *now = variables_temp;
@@ -1899,9 +1852,9 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
             if (sector == 0) {
                 sem_list(0);
                 if (!common::silent) { cout << "Trying to clean all FIRE semaphores" << endl; }
-                char path[1035];
-                sprintf(path, "/bin/rm -rf /dev/shm/sem.%s:FIRE_*", common::username);
-                if (system(path) == -1) {
+                char command[MAX_COMMAND_SIZE];
+                sprintf(command, "/bin/rm -rf /dev/shm/sem.%s:FIRE_*", common::username);
+                if (system(command) == -1) {
                     cout << "FAILED!" << endl;
                     throw 1;
                 }
@@ -1923,7 +1876,7 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
         } else if (str.substr(0, 7) == "#nolock") {
             common::nolock = true;
             if ((sector == 0) && (!common::silent)) { cout << "The database will not be locked" << endl; }
-        } else if (str.substr(0, 6) == "#start") { //TODO: Think of a way to pull this out of parsing
+        } else if (str.substr(0, 6) == "#start") {
             if (started) {
                 cerr << "extra #start directive, exiting" << endl;
                 return 1;
@@ -2339,13 +2292,13 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
                     } else {
                         preferred_int_file = fopen((folder + str).c_str(), "r");
                     }
-                    char load_string[1000] = "none";
+                    char load_string[LOAD_STR_SIZE] = "none";
                     string contents;
                     if (preferred_int_file == nullptr) {
                         cerr << "File with preferred integrals could not be opened, exiting" << endl;
                         return -1;
                     }
-                    while (fgets(load_string, 1000, preferred_int_file)) {
+                    while (fgets(load_string, sizeof(load_string), preferred_int_file)) {
                         contents += load_string;
                     }
                     contents = contents.substr(contents.find('{') + 1); //"}"
@@ -2442,13 +2395,13 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
                     } else {
                         integral_file = fopen((folder + str).c_str(), "r");
                     }
-                    char load_string[1000] = "none";
+                    char load_string[LOAD_STR_SIZE] = "none";
                     string contents;
                     if (integral_file == nullptr) {
                         cerr << "File with integral list could not be opened, exiting" << endl;
                         return -1;
                     }
-                    while (fgets(load_string, 1000, integral_file)) {
+                    while (fgets(load_string, sizeof(load_string), integral_file)) {
                         contents += load_string;
                     }
                     contents = contents.substr(contents.find('{') + 1); //"}"
