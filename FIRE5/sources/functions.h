@@ -9,7 +9,6 @@
 #include "equation.h"
 #include "FSBAllocator.hh"
 
-
 // for function implementations see functions.cpp
 void run_child(int *pipe_from_child, int *pipe_to_child, int test_sector, int thread_ready);
 
@@ -24,8 +23,6 @@ void process_mem_usage(bool silent = false);
 void print_memory(__uint64_t mem, int power_level, int silent = 0);
 
 string mem_symbol(int power_level);
-
-bool add_problem(const unsigned short problem_number, const char *cc, const unsigned short sector); //TODO: This is implemented in parser.cpp, probably should be moved there
 
 void apply_table(const vector<pair<point, COEFF> > &terms, bool forward_mode, bool fixed_last,
                  unsigned short fixed_database_sector, unsigned short sector_level, unsigned int thread_number,
@@ -70,16 +67,6 @@ void Evaluate();
 
 void work_with_master();
 
-//TODO: This \/ is implemented (and mostly used) in parser.cpp, probably should be moved there
-int s2i(const char *digit, int &result); // this is used in many places
-
-int s2v(const char *digit, vector<t_index> &result);
-
-int s2vv(const char *digit, vector<vector<t_index> > &result);
-
-int s2vvv(const char *digit, vector<vector<vector<t_index> > > &result);
-//TODO: This /\ is implemented in parser.cpp, probably should be moved there
-
 unsigned int sort_ibps(const point &, const set<vector<unsigned int> > &current_levels,
                        vector<pair<point, pair<point_fast, unsigned short> > > &ibps,
                        const vector<point_fast> &IBPdegree,
@@ -101,9 +88,6 @@ void *reduce_in_level(void *par);
 void mark_master_integrals(const point &, const unsigned int, const unsigned int);
 
 vector<vector<unsigned int> > under_levels(const unsigned int, const unsigned int);
-
-int parse_config(const char *filename, set<point, indirect_more> &, string &, int sector,
-                 bool force_no_send_to_parent = false); //TODO: This is implemented in parser.cpp, probably should be moved there
 
 void add_needed(map<unsigned short, set<point> > &needed_lower, const point &p);
 

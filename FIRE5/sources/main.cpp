@@ -3,6 +3,7 @@
  */
 
 #include "common.h"
+#include "parser.h"
 #include "functions.h"
 #include <cstdio>
 #include <sys/types.h>
@@ -69,7 +70,6 @@ void handler(int sig) {
     exit(2);
 }
 #endif
-
 
 int main(int argc, char *argv[]) {
 #ifdef WITH_DEBUG

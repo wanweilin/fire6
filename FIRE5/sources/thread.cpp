@@ -3,6 +3,8 @@
 */
 
 #include "functions.h"
+#include "parser.h"
+
 string common::FIRE_folder;
 string common::config_file;
 
@@ -48,7 +50,6 @@ void handler(int sig) {
 }
 #endif
 
-//main
 int main(int argc, char *argv[]) {
 #ifdef WITH_DEBUG
     signal(SIGSEGV, handler);  //install handler to print errors

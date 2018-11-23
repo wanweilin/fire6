@@ -2,6 +2,7 @@
 * This file is a part of the FIRE package
 */
 #include "functions.h"
+#include "parser.h"
 
 string common::FIRE_folder;
 string common::config_file;
