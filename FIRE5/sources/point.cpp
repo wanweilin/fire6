@@ -127,7 +127,7 @@ point::point() {
 }
 
 
-int point::level() {
+int point::level() const {
     return positive_index(common::ssectors[s_number()]);
 }
 

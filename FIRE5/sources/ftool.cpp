@@ -98,13 +98,13 @@ int main(int argc, char *argv[]) {
             if (ksiz < sizeof(point)) {
                 return NOP;
             }
-            point test = *((point *) kbuf);
+            const point test = *reinterpret_cast<const point *>(kbuf);
             cout << test << " -> ";
 
             list<point> monoms;
             unsigned short len = ((unsigned short *) vbuf)[0];
             for (unsigned int i = 0; i != len; ++i) {
-                monoms.push_back(((point *) (vbuf + 3))[i]);
+                monoms.push_back((reinterpret_cast<const point *>(vbuf + 3))[i]);
             }
             const char *buf = vbuf + 3 + (len * sizeof(point));
             list<string> coeffs;

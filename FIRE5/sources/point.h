@@ -62,7 +62,7 @@ public:
     bool virt() const { return (ww[MAX_IND - 1] == 0); }
 
     // the level of the point
-    int level();
+    int level() const;
 
     // buf should be already allocated with 48 bytes
     // it's a string with no special symbols that can be piped
