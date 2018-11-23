@@ -71,7 +71,7 @@ public:
     // get the real point indices
     vector<t_index> get_vector() const;
 
-    bool isZero() const;
+    bool is_zero() const;
 
     friend bool operator==(const point &, const point &);
 

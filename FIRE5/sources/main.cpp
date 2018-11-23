@@ -338,7 +338,7 @@ int main(int argc, char *argv[]) {
     if (!common::only_masters) {
         for (auto &integral : equation::initial) {
             point p = integral.second;
-            if (!p.isZero()) {  // the original vector was not mapped into zero
+            if (!p.is_zero()) {  // the original vector was not mapped into zero
                 if (integral.first != p.get_vector()) { // the vectors differ. we do not have such a point
                     point new_p(integral.first);
                     vector<pair<point, COEFF> > terms;

@@ -293,7 +293,7 @@ bool operator<=(const point &p1, const point &p2) {
     return (p1 == p2 || p1 < p2);
 }
 
-bool point::isZero() const {
+bool point::is_zero() const {
     return  (((uint64_t * ) this)[2] == 0) &&
             (((uint64_t * ) this)[1] == 0) &&
             (((uint64_t * ) this)[0] == 0);

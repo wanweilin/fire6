@@ -181,7 +181,7 @@ void apply(const vector<vector<COEFF> > &cc, const vector<point_fast> &m, point_
         //bitwise not to s1, or ssector_fast is full of 1 if sector_fast is over s1. now again bitwise not, and it should become 0 only if sector_fast is over s1
         point new_p = point_reference_fast(new_v, n);
 
-        if (new_p.isZero()) { continue; }
+        if (new_p.is_zero()) { continue; }
 #ifdef PRIME
         int128_t res = (*citr)[0].n;
         t_index *pos = v.buf;
@@ -476,7 +476,7 @@ int write_symmetries(const point &p_start, const unsigned int pos, const unsigne
 #endif
                     {
                         point new_p = point_reference_fast(local_coeff.first, n);
-                        if (new_p.isZero()) continue;
+                        if (new_p.is_zero()) continue;
                         if (new_p.s_number() == 1) { // it can send to sector 1???
                             cout << "Incorrect internal symmetry for " << p << endl;
                             cout << "Sending to " << new_p << endl;
@@ -1033,7 +1033,7 @@ void Laporta(unsigned short thread_number, unsigned short ssector_number) {
 #endif
                             if (ss != "0") {
                                 point new_p = point_reference(local_coeff.first);
-                                if (new_p.isZero()) {
+                                if (new_p.is_zero()) {
                                     continue;
                                 }
                                 if (new_p.s_number() == 1) {
@@ -1179,7 +1179,7 @@ void Laporta(unsigned short thread_number, unsigned short ssector_number) {
 #endif
                     {
                         point new_p = point_reference_fast(local_coeff.first, n);
-                        if (new_p.isZero()) {
+                        if (new_p.is_zero()) {
                             continue;
                         }
                         if (new_p.s_number() == 1) {
