@@ -2179,31 +2179,29 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
                 folder = str;
             }
             if (str.substr(0, 8) == "#problem") {
-                if ((sector != 0) || (!common::remote_worker)) {
-                    // problem should be parsed even for substitutions, however coefficients should not be loaded
-                    size_t pos = 8;
-                    int pn;
-                    while (str[pos] == ' ') pos++;
-                    str = str.substr(pos);
+                // problem should be parsed even for substitutions, however coefficients should not be loaded
+                size_t pos = 8;
+                int pn;
+                while (str[pos] == ' ') pos++;
+                str = str.substr(pos);
 
-                    str.erase(str.find('\n'));
-                    const char *r = str.data();
+                str.erase(str.find('\n'));
+                const char *r = str.data();
 
-                    int move = s2i(r, pn);
-                    if (((int) (unsigned short) pn) != pn) {
-                        cerr << "Incorrect problem number, exiting" << endl;
-                        return 1;
-                    }
-                    while (*(r + move) == ' ') move++;
+                int move = s2i(r, pn);
+                if (((int) (unsigned short) pn) != pn) {
+                    cerr << "Incorrect problem number, exiting" << endl;
+                    return 1;
+                }
+                while (*(r + move) == ' ') move++;
 
-                    if (!add_problem(pn, (((string) (r + move))).c_str(), sector)) {
-                        return 1;
-                    }
+                if (!add_problem(pn, (((string) (r + move))).c_str(), sector)) {
+                    return 1;
+                }
 
-                    for (int i = 1; i != common::abs_max_sector + 1; i++) {
-                        if ((i == 1) || (i >= common::abs_min_sector)) {
-                            common::buckets[i] = bucket_value - 4;
-                        }
+                for (int i = 1; i != common::abs_max_sector + 1; i++) {
+                    if ((i == 1) || (i >= common::abs_min_sector)) {
+                        common::buckets[i] = bucket_value - 4;
                     }
                 }
             }
@@ -2321,8 +2319,12 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
                 common::only_masters = true;
             }
             // parse preferred right here
-            if ((str.substr(0, 9) == "#prefered") || (str.substr(0, 10) == "#preferred")) { //TODO: Wasn't it "Preferred"?
+            if ((str.substr(0, 9) == "#prefered") || (str.substr(0, 10) == "#preferred")) {
                 if ((sector > 0) || ((sector == 0) && (!common::remote_worker))) { // on main for rules and in Laporta. it is needed for points creation
+                    if (str.substr(0, 9) == "#prefered") {
+                        cout << "WARNING: Please fix config file, this option should be named '#preferred'" << endl
+                             << "For now '#prefered' is supported, but will be removed later" << endl;
+                    }
                     if (loaded_rules) {
                         cout << "List of preferred master-integrals should be loaded before rules!";
                         return 1;
