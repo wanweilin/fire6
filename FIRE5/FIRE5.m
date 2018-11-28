@@ -354,13 +354,13 @@ ClearTable[x_]:=Module[{temp,n},
     If[Not[temp==={}],
         TableC[x]=.
     ];
-    IntegralNumber[x]=.
+    IntegralNumber[x]=.;
     temp=GetII[x];
     If[x>0,
         NN[MyToString[temp]]=.
     ];
-    II[x]=.
-    TableD[x]=.
+    II[x]=.;
+    TableD[x]=.;
 ]
 
 GetTableD[x_]:=Module[{temp}, (*inverse to SetTableC*)
