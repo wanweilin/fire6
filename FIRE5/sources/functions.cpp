@@ -2237,11 +2237,12 @@ void *socket_reader_thread(void *par) {   // parent reading from child
     char buffer[256];
     bzero(buffer, 256);
     int current_socket = *((int *) par);
+    ssize_t n = 0;
     while (true) {
         char *pos = buffer;
         bzero(buffer, 256);
         while (true) {
-            read(current_socket, pos, 1);
+            n = read(current_socket, pos, 1);
             if (*pos == '\n') {
                 *pos = '\0';
                 break;
@@ -2280,6 +2281,7 @@ void *socket_writer_thread(void *par) {  // parent writing to child
     char buffer[256];
     bzero(buffer, 256);
     int current_socket = *((int *) par);
+    ssize_t n = 0;
     while (true) {
         sem_wait(worker_sem); // we wait until there is some job
         if (worker_stop || child_stop) { // time to stop
@@ -2287,7 +2289,7 @@ void *socket_writer_thread(void *par) {  // parent writing to child
                 sem_post(worker_sem); // if it is the child job it refuses the task and sends it further
             }
             sprintf(buffer, "0\n"); // indication to stop for the worker
-            write(current_socket, buffer, strlen(buffer)); // write it
+            n = write(current_socket, buffer, strlen(buffer)); // write it
             break;
         }
 
@@ -2311,7 +2313,7 @@ void *socket_writer_thread(void *par) {  // parent writing to child
             itr->second = temp;
         }
         sprintf(buffer, "%d\n", test_sector); // prepare sector number as a string
-        write(current_socket, buffer, strlen(buffer)); // write it to the socket
+        n = write(current_socket, buffer, strlen(buffer)); // write it to the socket
         cout << "!!!!!!!!! Sent job " << test_sector << " to child" << endl;
         if (temp.size() == common::threads_number) {
             auto itr = remote_signals.find(current_socket);
@@ -2358,6 +2360,7 @@ void *socket_listen_thread(void *par) {
     pthread_cond_t socket_signals[MAX_SOCKET_THREADS];
 
     int current_node = 0;
+    ssize_t n = 0;
     while (true) {
         clilen[current_node] = sizeof(cli_addr[current_node]);
         newsockfd[current_node] = accept(sockfd, (struct sockaddr *) cli_addr + current_node, clilen + current_node);
@@ -2368,7 +2371,7 @@ void *socket_listen_thread(void *par) {
 
         char buffer[256];
         bzero(buffer, 256);
-        read(newsockfd[current_node], buffer, 255);
+        n = read(newsockfd[current_node], buffer, 255);
 
 
         if (!strcmp(buffer, "Stop")) {
@@ -2405,12 +2408,13 @@ void *socket_listen_thread(void *par) {
 
 void *master_receiver_thread(void *par) {   // child reads from parent
     int sockfd = *((int *) par);
+    ssize_t n = 0;
     while (true) {
         char buffer[256];
         bzero(buffer, 256);
         char *pos = buffer;
         while (true) {
-            read(sockfd, pos, 1);
+            n = read(sockfd, pos, 1);
             if (*pos == '\n') {
                 *pos = '\0';
                 break;
@@ -2525,7 +2529,7 @@ void work_with_master() {
     char buffer[256];
     bzero(buffer, sizeof(buffer));
     sprintf(buffer, "FIRE!!!");
-    write(sockfd, buffer, 8);
+    n = write(sockfd, buffer, 8);
     while (true) {
         cout << "Waiting..." << endl;
         sem_wait(worker_done_sem);  // we wait while the worker says it's done
@@ -2537,7 +2541,7 @@ void work_with_master() {
 
         cout << "Going to send done " << test_sector << " to parent" << endl;
         sprintf(buffer, "%d\n", test_sector);    // and send it to the master node; even at the end to stop the master
-        write(sockfd, buffer, strlen(buffer));
+        n = write(sockfd, buffer, strlen(buffer));
         cout << "Sent done to parent" << endl;
 
         if (worker_stop) {
@@ -2949,7 +2953,7 @@ void Evaluate() {
             throw 1;
         }
         char buffer[] = "Stop";
-        write(sockfd, buffer, 5);
+        n = write(sockfd, buffer, 5);
     }
 
     for (int i = 0; i != common::sthreads_number; ++i) {
