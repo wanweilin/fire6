@@ -541,7 +541,7 @@ void read_from_stream(char **buf, int *buf_size, FILE *stream_from_child) {
     int rem_size = *buf_size;
     while (true) {
         pos[rem_size - 2] = '\r'; // just to check whether it will be overwritten
-        fgets(pos, rem_size, stream_from_child);
+        char * temp = fgets(pos, rem_size, stream_from_child);
         if (ferror(stream_from_child)) {
             cerr << "Error reading from stream" << endl;
             throw 1;

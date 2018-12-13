@@ -157,27 +157,28 @@ static pid_t initFermat(FILE **to, FILE **from, const char *pvars, int thread_nu
 
     readup("> Prompt", 8, thread_number);
     readup("Elapsed", 7, thread_number);
-    fgets(g_fbuf[thread_number], FROMFERMATBUFSIZE, *from);
+    char *temp = nullptr;
+    temp = fgets(g_fbuf[thread_number], FROMFERMATBUFSIZE, *from);
 
     /*Switch off timing:*/
     fputs("&(t=0)\n", *to);
     fflush(*to);
     readup("0", 1, thread_number);
-    fgets(g_fbuf[thread_number], FROMFERMATBUFSIZE, *from);
+    temp = fgets(g_fbuf[thread_number], FROMFERMATBUFSIZE, *from);
 
     /*Switch on "ugly" printing: no spaces in int integers;
     do not omit '*' for multiplication:*/
     fputs("&U\n", *to);
     fflush(*to);
     readup("0", 1, thread_number);
-    fgets(g_fbuf[thread_number], FROMFERMATBUFSIZE, *from);
+    temp = fgets(g_fbuf[thread_number], FROMFERMATBUFSIZE, *from);
 
     /*NEW*/
     /*Switch off suppression of output to terminal of int polys.:*/
     fputs("&(_s=0)\n", *to);
     fflush(*to);
     readup("0", 1, thread_number);
-    fgets(g_fbuf[thread_number], FROMFERMATBUFSIZE, *from);
+    temp = fgets(g_fbuf[thread_number], FROMFERMATBUFSIZE, *from);
 
     /*Set polymomial variables:*/
     /*pvars looks like "a\nb\nc\n\n":*/
@@ -195,7 +196,7 @@ static pid_t initFermat(FILE **to, FILE **from, const char *pvars, int thread_nu
         fprintf(*to, "&(J=%s)\n", g_fbuf[thread_number]);
         fflush(*to);
         readup("0", 1, thread_number);
-        fgets(g_fbuf[thread_number], FROMFERMATBUFSIZE, *from);
+        temp = fgets(g_fbuf[thread_number], FROMFERMATBUFSIZE, *from);
     }
 
     /*Switch off fastest shortcut polygcd method (it is buggy in fermat-3.6.4!):*/
@@ -207,11 +208,11 @@ static pid_t initFermat(FILE **to, FILE **from, const char *pvars, int thread_nu
           We choose 16 bits per symbol here, for a maximum of 128/16 = 8 symbols.
           If the problem exceeds this, Fermat reverts to the slow method.
           The default is 9 bits, for a maximum power of 511. This is *not* sufficient!
-          16 bits allows a maximum symbol power of 65535, which "should be" sufficient.*/
+          16 b`its allows a maximum symbol power of 65535, which "should be" sufficient.*/
     fprintf(*to, "&(_o=16)\n");
     fflush(*to);
     readup("0", 1, thread_number);
-    fgets(g_fbuf[thread_number], FROMFERMATBUFSIZE, *from);
+    temp = fgets(g_fbuf[thread_number], FROMFERMATBUFSIZE, *from);
     return childpid;
 }
 
