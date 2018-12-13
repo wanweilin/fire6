@@ -2529,7 +2529,7 @@ void work_with_master() {
     char buffer[256];
     bzero(buffer, sizeof(buffer));
     sprintf(buffer, "FIRE!!!");
-    n = write(sockfd, buffer, 8);
+    ssize_t n = write(sockfd, buffer, 8);
     while (true) {
         cout << "Waiting..." << endl;
         sem_wait(worker_done_sem);  // we wait while the worker says it's done
@@ -2953,7 +2953,7 @@ void Evaluate() {
             throw 1;
         }
         char buffer[] = "Stop";
-        n = write(sockfd, buffer, 5);
+        ssize_t n = write(sockfd, buffer, 5);
     }
 
     for (int i = 0; i != common::sthreads_number; ++i) {
