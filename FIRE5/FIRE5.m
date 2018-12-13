@@ -1,4 +1,4 @@
-f(*
+(*
     Copyright (C) Alexander Smirnov.
     The program is free software; you can redistribute it and/or modify
     it under the terms of the GNU General Public License version 2 as
@@ -15,16 +15,6 @@ Off[General::spell1];
 Off[General::spell];
 (*I hate those spell warnings*)
 
-
-If[Not[ValueQ[FIREPath]],
-    FIREPath=".";
-];
-
-
-BucketSize=21;
-
-MemoryLimit=Infinity;
-(*the limit, when the database usage should be increased, in mb*)
 MemoryInfo=100; (*measured in mb*)
 
 If[Not[TrueQ[$VersionNumber>=6.0]],
@@ -48,10 +38,6 @@ If[Not[ValueQ[ReductionOutput]],
 
 If[Not[ValueQ[RelationOutput]],
   RelationOutput=False;
-];
-
-If[Not[ValueQ[DatabaseDebug]],
-  DatabaseDebug=False;
 ];
 
 If[Not[ValueQ[SubstitutionDebug]],
@@ -84,36 +70,6 @@ If[Not[ValueQ[EpFinite]],
   EpFinite = False;
 ];
 (*if True, the code won't be deleting by d-4, doesn't really work well*)
-
-If[Not[ValueQ[UsingFermat]],
-  UsingFermat = False;
-];
-(*use the Fermat program for external evaluation instead of doing Together*)
-If[Not[ValueQ[FLinkPath]],
-    FLinkPath=FIREPath<>"/bin/FLink";
-];
-(*path to FLink*)
-If[Not[ValueQ[FermatPath]],
-    If[$OperatingSystem==="MacOSX",
-      FermatPath=FIREPath<>"/extra/ferm64/fer64";
-    ,
-      FermatPath=FIREPath<>"/extra/ferl64/fer64";
-    ];
-];
-(*path to Fermat*)
-
-If[Not[ValueQ[DatabaseUsage]],
-  DatabaseUsage=0;
-];
-
-(*0 - none, 1 - coeffs, 2 - long numbers, 3 - short numbers, 4 - tables*)
-If[Not[ValueQ[QLinkPath]],
-    QLinkPath=FIREPath<>"/bin/KLink";
-];
-(*path to QLink program that accesses QDBM*)
-If[Not[ValueQ[DataPath]],
-    DataPath=FIREPath<>"temp/db";
-];
 
 
 d;
@@ -156,7 +112,7 @@ ConvertStart;
             SBasisRL, SBasisM, Burning, MaxDimension, SectorNumber, MaxRegion,
           RealRegion,RealSectors,RealSector2Number,Number2RealSector,HPI,SBasisN,LRules};
 
-FEval;FInit;
+
 QOpen;QClose;QGet;QPut;QSafeGet;QList;QRemove;
 
 Begin["FIRE`"];
@@ -167,200 +123,22 @@ MasterIntegrals[]:=GetII /@ IrreducibleIntegrals[];
 MyPrint:=If[ReductionOutput,Print[##]]&
 
 
-DataPathC:=DataPath<>"C/";
-DataPathIN:=DataPath<>"IN/";
-DataPathII:=DataPath<>"II/";
-DataPathNN:=DataPath<>"NN/";
-DataPathD:=DataPath<>"D/";
+MyToString[x_]:=ToString[x];
+MyToString[x_,y_]:=ToString[x,y];
 
-MyToString[x_]:=If[UsingFermat,ToLowerCase[ToString[x]],ToString[x]];
-MyToString[x_,y_]:=If[UsingFermat,ToLowerCase[ToString[x,y]],ToString[x,y]];
-(*fermat does not support higher-case variables*)
 MyTimeUsed[]:=AbsoluteTime[];
 (*MyTimeUsed[]:=TimeUsed[];*)
 (*should use AbsoluteTime, since the database access is not measured by Timing*)
 
 Cleanup[] := (
-  If[UsingFermat,
-    FClose[];
-  ];
-  If[DatabaseUsage > 0,
-    DataConnectionClose[];
-  ];
   UserCleanup[];
 );
 
-
-(*produces the list of variables from the bases, the start and rules;
-it has to be submitted to Fermat*)
-VarList[]:=Module[{temp},x=Table[0,{100}];StringDrop[
-  ToLowerCase[StringJoin @@ ((ToString[##] <> ",") & /@
-        Select[DeleteCases[
-            DeleteCases[
-              Union[
-                Flatten[Variables[SBasis0C @@ ##] & /@ DefinedFor[SBasis0C]],
-                Flatten[Variables[SBasisC @@ ##] & /@ DefinedFor[SBasisC]],
-                If[Head[VariablesFromRules]===Symbol,{},VariablesFromRules]
-              ],G[x__]], a[x_]], (Head[##] === Symbol) &])], -1]
-]
-
-StartFermat[]:=Module[{temp}, (*starts the fermat program*)
-    If[Not[ValueQ[fermat]],
-        fermat=Install[FLinkPath];
-        FInit[FermatPath,VarList[]]
-    ]
-]
-
 CodeInfo[]:=Module[{temp}, (*just some usefull output*)
-    Print["FIRE, version 5.9.1"];
+    Print["FIRE, version 5.9.dev"];
 ]
 
 CodeInfo[] (*and we run it when loading the code*)
-
-
-DataConnectionClose[] := Module[{temp},  (*closes the database*)
-    QClose[DataPathC];
-    If[DatabaseUsage>1,
-        QClose[DataPathIN];
-    ];
-    If[DatabaseUsage>2,
-        QClose[DataPathII];
-        QClose[DataPathNN];
-    ];
-    If[DatabaseUsage>3,
-        QClose[DataPathD];
-    ];
-    LinkClose[QLink];
-    Clear[QLink];
-]
-
-
-RemoveDatabase[x_]:=Module[{temp},
-    temp=StringReplace[StringReplace[x<>"//",{"///"->""}],{"//"->""}];
-    If[ToString[FileType[temp]] === "File",
-        DeleteFile[temp],
-        If[ToString[FileType[temp]] === "Directory",
-            DeleteDirectory[temp,DeleteContents->True]
-        ]
-    ]
-]
-
-DataConnectionInitialize[]:=Module[{temp}, (*opens the database and starts Fermat if needed*)
-    If[UsingFermat,StartFermat[]];
-    If[And[DatabaseUsage===0,MemoryLimit===Infinity],Return[True]];
-    If[Head[QLink]===Symbol,
-        Check[
-            QLink=Install[QLinkPath],
-            Print["Failed to run the link"];
-            Return[False];
-        ];
-        RemoveDatabase[DataPathC];
-        RemoveDatabase[DataPathII];
-        RemoveDatabase[DataPathNN];
-        RemoveDatabase[DataPathIN];
-        RemoveDatabase[DataPathD];
-        If[QSetBucketSize[BucketSize],
-            Print["You are using the new version of QLink, that's nice!"];
-            Print["Bucket size set to 2^",BucketSize];
-            If[DatabaseUsage>0,
-                Print["QLink will use ",Round[(If[DatabaseUsage<=2,DatabaseUsage,DatabaseUsage+1]*8*(2^BucketSize))/(2^20)]," MB of RAM"];
-            ];
-        ];
-        If[DatabaseUsage===0,Return[True]];
-        If[Not[QOpen[DataPathC]],
-            Print["Failed to open the database"];
-            Return[False]
-        ];
-        If[DatabaseUsage===1,Return[True]];
-        If[Not[QOpen[DataPathIN]],
-            Print["Failed to open the database"];
-            Return[False]
-        ];
-        If[DatabaseUsage===2,Return[True]];
-        If[Not[QOpen[DataPathII]],
-            Print["Failed to open the database"];
-            Return[False]
-        ];
-        If[Not[QOpen[DataPathNN]],
-            Print["Failed to open the database"];
-            Return[False]
-        ];
-        If[DatabaseUsage===3,Return[True]];
-        RemoveDatabase[DataPathD];
-        If[Not[QOpen[DataPathD]],
-            Print["Failed to open the database"];
-            Return[False]
-        ];
-    ];
-
-    Return[True];
-]
-
-SetDatabaseUsage[NewDatabaseUsage_]:=Module[{temp},
-    If[NewDatabaseUsage===DatabaseUsage,Print["No change"];Return[False]];
-    If[NewDatabaseUsage<DatabaseUsage,Print["Cannot decrease database usage"];Return[False]];
-    If[NewDatabaseUsage>DatabaseUsage,Print["Increasing database usage: ",AbsoluteTiming[
-        If[Head[QLink]===Symbol,
-            Check[
-                QLink=Install[QLinkPath],
-                Print["Failed to run the link"];
-                Return[False];
-            ];
-            If[QSetBucketSize[BucketSize],
-                Print["You are using the new version of QLink, that's nice!"];
-                Print["Bucket size set to 2^",BucketSize];
-            ];
-        ];
-        If[And[DatabaseUsage===0,DatabaseUsage<NewDatabaseUsage],
-            If[Not[QOpen[DataPathC]],
-                Print["Failed to open the database"];
-                Return[False]
-            ];
-            temp=DefinedFor[TableC];
-            QPut[DataPathC,MyToString[##[[1]]],MyToString[TableC[##[[1]]],InputForm]]&/@temp;
-            Clear[TableC];
-            DatabaseUsage++;
-        ];
-        If[And[DatabaseUsage===1,DatabaseUsage<NewDatabaseUsage],
-            If[Not[QOpen[DataPathIN]],
-                Print["Failed to open the database"];
-                Return[False]
-            ];
-            temp=DefinedFor[IntegralNumber];
-            QPut[DataPathIN,MyToString[##[[1]]],MyToString[IntegralNumber[##[[1]]],InputForm]]&/@temp;
-            Clear[IntegralNumber];
-            DatabaseUsage++;
-        ];
-        If[And[DatabaseUsage===2,DatabaseUsage<NewDatabaseUsage],
-            If[Not[QOpen[DataPathII]],
-                Print["Failed to open the database"];
-                Return[False]
-            ];
-            temp=DefinedFor[II];
-            QPut[DataPathII,ToString[##[[1]]],II[##[[1]]]]&/@temp;
-            Clear[II];
-            If[Not[QOpen[DataPathNN]],
-                Print["Failed to open the database"];
-                Return[False]
-            ];
-            temp=DefinedFor[NN];
-            QPut[DataPathNN,##[[1]],ToString[NN[##[[1]]]]]&/@temp;
-            Clear[NN];
-            DatabaseUsage++;
-        ];
-        If[And[DatabaseUsage===3,DatabaseUsage<NewDatabaseUsage],
-            If[Not[QOpen[DataPathD]],
-                Print["Failed to open the database"];
-                Return[False]
-            ];
-            temp=DefinedFor[TableD];
-            QPut[DataPathD,MyToString[##[[1]]],MyToString[TableD[##[[1]]],InputForm]]&/@temp;
-            Clear[TableD];
-            DatabaseUsage++;
-        ];
-    ][[1]]," seconds"]];
-    Return[True];
-]
 
 
 
@@ -369,20 +147,6 @@ If[Head[LastMemoryInfo]===Symbol,LastMemoryInfo=MemoryInfo*1000000];
     While[LastMemoryInfo<MemoryInUse[],
         Print["MEMORY INFORMATION: ",LastMemoryInfo/1000000," MEGABYTES REACHED"];
         LastMemoryInfo=LastMemoryInfo+MemoryInfo*1000000;
-    ];
-    While[And[MemoryInUse[]>=MemoryLimit*1000000,DatabaseUsage<4],
-        temp=SetDatabaseUsage[DatabaseUsage+1];
-        MyClearCache[];
-        If[temp,
-            Print["DatabaseUsage increased to ",DatabaseUsage];
-            If[MemoryInUse[]>=1000000,
-                Print["MEMORY INFORMATION: ",Floor[MemoryInUse[]/1000000]," MEGABYTES USED"];
-            ];
-            LastMemoryInfo=(Floor[MemoryInUse[]/(1000000*MemoryInfo)]+1)*1000000*MemoryInfo;
-        ,
-            Print["FAILED TO INCREASE DATABASE USAGE, MEMORY LIMIT SET TO INFINITY"];
-            MemoryLimit=Infinity;
-        ]
     ];
 ]
 
@@ -396,7 +160,6 @@ InitializeValues[]:=Module[{temp}, (*sets some initial values*)
     If[Head[TotalNumber]===Symbol,TotalNumber=1];
     If[Head[SBasisM[0]]==SBasisM,SBasisM[0]={}];
     totaltimecounter=MyTimeUsed[];
-    If[Not[DataConnectionInitialize[]],Abort[]];
 ]
 
 CheckInput[n_,x_]:=Module[{temp}, (*checks if you have requested
@@ -509,23 +272,12 @@ TableIBP[n] keeps in memory if the IBP's for this point have been constructed
 
 
 GetNN[x_]:=Module[{temp},
-    If[DatabaseUsage>=3,
-        temp=QSafeGet[DataPathNN,x];
-        If[temp===False,
-            Return[NN[x]],
-            Return[ToExpression[temp]]
-        ],
-        Return[NN[x]];
-    ]
+    Return[NN[x]];
 ]
 
 
 SetNN[x_,y_]:=Module[{temp},
-   If[DatabaseUsage>=3,
-        QPut[DataPathNN,x,ToString[y]]
-        ,
-        NN[x]=y;
-    ]
+    NN[x]=y;
 ]
 
 
@@ -568,25 +320,14 @@ ObtainNN[x_]:=Module[{s,temp}, (*gets a new number for a pair if needed*)
 ]
 
 SetII[x_,y_]:=Module[{temp},
-    If[DatabaseUsage>=3,
-        QPut[DataPathII,ToString[x],y]
-        ,
-        II[x]=y
-    ]
+    II[x]=y
 ]
 
 
 GetII[x_]:=Module[{temp},
-    If[DatabaseUsage>=3,
-        temp=QSafeGet[DataPathII,ToString[x]];
-        If[temp===False,
-            Return[II[x]],
-            Return[ToExpression[temp]]
-        ],
-        If[Head[II[x]]===II,
-            Return[II[x]],
-            Return[ToExpression[II[x]]]
-        ]
+    If[Head[II[x]]===II,
+        Return[II[x]],
+        Return[ToExpression[II[x]]]
     ]
 ]
 
@@ -595,104 +336,35 @@ ClearTables[]:=Module[{temp}, (*how did you guess? it clears the tables!*)
     Clear[TableD,TableC,TableIBP,TotalNumber,II,NN,NegativeNumber,TablesLoaded,UsedIBP,UsedIBPs,EL,ELMet,ELLength,ELcounter];
     Clear[INTERNALERROR,Done];
     TotalNumber=1;
-    If[And[DatabaseUsage>0,Not[Head[QLink]===Symbol]],
-        QClose[DataPathC];
-        RemoveDatabase[DataPathC];
-        QOpen[DataPathC];
-        If[DatabaseUsage>1,
-            QClose[DataPathIN];
-            RemoveDatabase[DataPathIN];
-            QOpen[DataPathIN];
-            If[DatabaseUsage>2,
-                QClose[DataPathII];
-                QClose[DataPathNN];
-                RemoveDatabase[DataPathII];
-                RemoveDatabase[DataPathNN];
-                QOpen[DataPathII];
-                QOpen[DataPathNN];
-                If[DatabaseUsage>3,
-                    QClose[DataPathD];
-                    RemoveDatabase[DataPathD];
-                    QOpen[DataPathD];
-                ]
-            ]
-        ]
-    ];
 ]
 
-SetTableD[x_,y_]:=If[DatabaseUsage>=4, (*stores TableC either in memory or in the database*)
-        QPut[DataPathD,MyToString[x],MyToString[y,InputForm]]
-        ,
-        TableD[x]=y
-    ];
+SetTableD[x_,y_]:=(TableD[x]=y)
 
+SetTableC[x_,y_]:=(TableC[x]=y)
 
-SetTableC[x_,y_]:=If[DatabaseUsage>=1, (*stores TableC either in memory or in the database*)
-        QPut[DataPathC,MyToString[x],MyToString[y,InputForm]]
-        ,
-        TableC[x]=y
-    ];
+ClearTableD[x_]:=(TableD[x]=.)
 
-ClearTableD[x_]:=If[DatabaseUsage>=1, (*removes TableC either from memory or from the database*)
-        QRemove[DataPathD,MyToString[x]]
-        ,
-        TableD[x]=.
-    ];
+GetDefinedTableD[]:=(DefinedFor[TableD])
 
-GetDefinedTableD[]:=If[DatabaseUsage>=4,
-    {ToExpression[##]}&/@QList[DataPathD]
-    ,
-    DefinedFor[TableD]
-]
-
-
-ClearTableC[x_]:=If[DatabaseUsage>=1, (*removes TableC either from memory or from the database*)
-        QRemove[DataPathC,MyToString[x]]
-        ,
-        TableC[x]=.
-    ];
+ClearTableC[x_]:=(TableC[x]=.)
 
 ClearTable[x_]:=Module[{temp,n},
     If[ELMet[x],ELMet[x]=.];
     temp=GetTableD[x];
     If[Not[temp==={}],
-        If[DatabaseUsage>=1,
-            QRemove[DataPathC,MyToString[x]]
-            ,
-            TableC[x]=.
-        ];
+        TableC[x]=.
     ];
-    If[DatabaseUsage>=2,
-        QRemove[DataPathIN,MyToString[x]]
-        ,
-        IntegralNumber[x]=.
-    ];
+    IntegralNumber[x]=.;
     temp=GetII[x];
-    If[DatabaseUsage>=3,
-        If[x>0,
-            QRemove[DataPathNN,MyToString[temp]];
-        ];
-        QRemove[DataPathII,MyToString[x]];
-        ,
-        If[x>0,
-            NN[MyToString[temp]]=.
-        ];
-        II[x]=.
+    If[x>0,
+        NN[MyToString[temp]]=.
     ];
-    If[DatabaseUsage>=4,
-        QRemove[DataPathD,MyToString[x]]
-        ,
-        TableD[x]=.
-    ];
+    II[x]=.;
+    TableD[x]=.;
 ]
 
 GetTableD[x_]:=Module[{temp}, (*inverse to SetTableC*)
-    If[DatabaseUsage>=4,
-        temp=ToExpression[QSafeGet[DataPathD,MyToString[x]]];
-        If[temp===False,temp=TableD[x]];
-        ,
-        temp=TableD[x]
-    ];
+    temp=TableD[x];
     temp
 ]
 
@@ -700,31 +372,17 @@ GetTableC[x_]:=Module[{temp}, (*inverse to SetTableC*)
     temp=GetTableD[x];
     If[Or[Head[temp]===TableD,temp==={x}],Return[{{x,"1"}}]];
     If[temp==={},Return[{}]];
-    If[DatabaseUsage>=1,
-        Return[ToExpression[QGet[DataPathC,MyToString[x]]]],
-        Return[TableC[x]]
-    ]
+    Return[TableC[x]]
 ]
 
-SetIntegralNumber[x_,y_]:=If[DatabaseUsage>=2,
-        QPut[DataPathIN,MyToString[x],MyToString[y,InputForm]]
-        ,
-        IntegralNumber[x]=y
-    ];
-
+SetIntegralNumber[x_,y_]:=(IntegralNumber[x]=y)
 
 GetIntegralNumber[x_]:=Module[{temp},
-    If[DatabaseUsage>=2,
-        Return[ToExpression[QGet[DataPathIN,MyToString[x]]]],
-        Return[IntegralNumber[x]]
-    ]
+    Return[IntegralNumber[x]]
 ]
 
 RemoveIntegralNumber[x_]:=Module[{temp},
-    If[DatabaseUsage>=2,
-        QRemove[DataPathIN,MyToString[x]],
-        IntegralNumber[x]=.
-    ]
+    IntegralNumber[x]=.
 ]
 
 
@@ -812,9 +470,7 @@ quit the kernel, then load the tables together.
 *)
 
 SaveTables[file_,temp_]:=SaveTables[file,temp,False]
-(*
-SaveTables[file_]:=SaveTables[file,ToExpression/@If[DatabaseUsage>=3,QList[DataPathNN],Flatten[DefinedFor[NN],1]],False];
-*)
+
 SaveTables[file_,temp_,SaveSymmetric_] := Module[{y,tt},
     y=ObtainNN/@temp;
 (*    If[SaveSymmetric,y=Union@@({##,(tt=LowestNumber[NOrbit[##]];If[GetTableD[##]==={},SetTableD[tt,{}]];tt)}&/@y)];*)
@@ -1333,8 +989,6 @@ to obtain proper expressions:
 TryRules - an attmpt to apply manually inserted rules
 TryRestrictions - boundary conditions
 TrySymmetries - use of symmetries
-TryReduction - use of s-bases
-TryIBP - direct application of IBPs
 Another function, MakeBackList is similar to EvaluateList,
 but it does not create any expressions. Instead, it takes
 the input integrals and simply forms a list of integrals,
@@ -1391,7 +1045,7 @@ LaportaConditions[xx_]:=Module[{pn,x,ssector,r,temp},
         If[And[Head[SBasisN[pn, ssector]] === List,Not[SBasisN[pn, ssector]==={}]], Return[False]];
         If[SBasisL[pn, ssector] > 0, Return[False]];
         If[SBasisR[pn, ssector], Return[False]];
-	If[Head[LRules[pn, ssector]]===List, Return[False]];
+	    If[Head[LRules[pn, ssector]]===List, Return[False]];
 
         temp=DoubleOrbit[{pn,ssector}];
         min=LowestNumber[ObtainNN[##[[1]]]&/@temp];
@@ -1497,7 +1151,7 @@ WorkInRealSector[SN_]:=Module[{temp,i,y,timecounter,BackList,ttt,tbd,LaportaSect
             If[TryRestrictions[integral],
                 ELcounter++;Continue[];
             ];
-            If[Or[TrySymmetries[integral],If[Head[IBPSector]===Symbol,Or[TryLRules[integral],False,TryReduction[integral],TryNewReduction[integral]],False]],
+            If[Or[TrySymmetries[integral],If[Head[IBPSector]===Symbol,TryLRules[integral],False]],
                 tbd=GetTableD[y];
                 ELAdd[tbd,True];
                 ELcounter++;Continue[];
@@ -1793,195 +1447,7 @@ TryRules[y_] := Module[{sector,nnn},
 ]
 
 
-TryNewReduction[yy_]:=Module[{pn,y,sector,k,eq,shift,rule,coeff,temp},
-    {pn,y}=yy;
-    sector=SSector[pn,y];
-    If[Head[SBasisN[pn,sector]]===SBasisN,Return[False]];
-    For[k=1,k<=Length[SBasisN[pn,sector]],k++,
-        eq=SBasisN[pn,sector][[k]];
-        If[MultiMore[pn,y*sector,eq[[1]][[1]][[2]]*sector],
-            shift=y-eq[[1]][[1]][[2]];
-            If[Or@@((SSector[pn,shift+##[[2]]]===sector)&/@eq[[2]]),Continue[]];
-            If[Expand[eq[[1]][[1]][[1]]/.AVRulesD[shift]]===0,Contninue[]];
-            eq=Join@@eq;
-            rule=AVRulesD[shift];
-            eq={Expand[##[[1]]/.rule],##[[2]]+shift}&/@eq;
-            coeff=eq[[1]][[1]];
-            eq=Drop[eq,1];
-            eq=DeleteCases[eq,{0,_}];
-            eq=Select[eq,(SBasisR[pn,SSector[pn,##[[2]]]]=!=True)&];
-            If[Length[eq]===0,
-                MakeZeroTable[ObtainNN[yy]]
-            ,
-                Clear[Coeff];
-                temp=Reap[
-                    (Coeff[Sow[ObtainNN[{pn,##[[2]]}]]]=MyToString[-##[[1]]/coeff,InputForm])&/@eq
-                ][[2]][[1]];
-                MakeTable[ObtainNN[yy],temp];
-            ];
-            Return[True];
-        ]
-    ];
-    Return[False];
-];
 
-TryReduction[yy_]:=Module[{sector,i,j,l,k,shiftlist,temp,y,c1,c2,iii,pn},
-    {pn,y}=yy;
-    sector=SSector[pn,y];
-    region=MaxRegion[pn,sector];
-    For[k=1,k<=2,k++,
-        If[k===1,
-            If[region===0,Continue[]];
-            If[SBasisL[pn,sector]===0,Continue[]];
-            If[Head[SBasisL[pn,sector]]===SBasisL,Continue[]];
-            If[Head[SBasisD[pn,sector,1]]===SBasisD,Continue[]];
-        ];
-
-        (*If[k===2,*)
-        If[region>0,sector=SBasisM[pn][[region]]];
-        (*];*)
-        l=SBasisL[pn,sector];
-        For[i=1,i<=l,i++,
-            If[SBasisH[pn,sector,i]===True,
-                If[Not[Or@@(MultiMore[pn,sector*y,sector*(##+SBasisD[pn,sector,i][[1]])]&/@SBasisA[pn,sector,i])],Continue[]]
-                ,
-                If[Or[SBasisRL[pn]===0,Not[SBasisH[pn,sector,i][[2]][[SBasisRL[pn]]]===0]],
-                    If[MatrixRank[{sector*sector*(y-SBasisH[pn,sector,i][[1]]),
-                                SBasisH[pn,sector,i][[2]]}]===2,Continue[]];
-                    If[ProportionalCoeff[y-SBasisH[pn,sector,i][[1]],
-                                    SBasisH[pn,sector,i][[2]]]<
-                            SBasisH[pn,sector,i][[3]],Continue[]];
-                ,
-                    If[MatrixRank[{sector*sector*(y-SBasisH[pn,sector,i][[1]]),
-                                SBasisH[pn,sector,i][[2]],
-                                Delta[SBasisRL[pn],ExampleDimension[pn]]}]===3,Continue[]];
-                    If[ProportionalCoeff[Delete[y-SBasisH[pn,sector,i][[1]],SBasisRL[pn]],
-                                    Delete[SBasisH[pn,sector,i][[2]],SBasisRL[pn]]]<
-                            SBasisH[pn,sector,i][[3]],Continue[]]
-                ]
-            ];
-            rules= AVRulesD[y - SBasisD[pn,sector,i][[1]]];
-            cc=Expand[SBasisC[pn,sector,i,SBasisD[pn,sector,i][[1]]] /. rules];
-            If[And[EpFinite,Expand[cc/.d->4]===0],Continue[]];
-            If[cc===0,Continue[]];
-            Clear[tempCoeff];
-            tempelement={yy};
-            tempCoeff[yy]=cc;
-            For[k=2,k<=Length[SBasisD[pn,sector,i]],k++,
-                dd1=SBasisD[pn,sector,i][[k]];
-                dd=dd1+y-SBasisD[pn,sector,i][[1]];
-                If[SBasisR[pn,SSector[pn,dd]],Continue[]];
-                cc=Expand[SBasisC[pn,sector,i,dd1] /. rules];
-                If[Not[cc===0],
-                    tempelement=Append[tempelement,{pn,dd}];
-                    tempCoeff[Last[tempelement]]=cc;
-                ];
-            ];
-            If[Times@@sector==0,
-                temp = ({##[[2]]*sector*sector, ##[[2]] - ##[[2]]*sector*sector}) & /@ tempelement;
-                last = {};temp2 = {};
-                For[j = 1, j <= Length[temp], j++,
-                  If[last === temp[[j]][[1]],
-                      temp2=ReplacePart[temp2, {Last[temp2][[1]], Append[Last[temp2][[2]], temp[[j]][[2]]]},Length[temp2]],
-                      AppendTo[temp2, {temp[[j]][[1]], {temp[[j]][[2]]}}];
-                      last = temp[[j]][[1]]
-                  ];
-                ];
-                If[Length[temp2[[1]][[2]]]==1,Goto[TheStep]];
-                If[Length[Union[subs[(##[[2]])] & /@ temp2]] > 1, Continue[]];
-                prop=True;
-                For[j=2,j<=Length[temp2],j++,
-                    For[k=2,k<=Length[temp2[[j]][[2]]],k++,
-                        If[Not[Together[tempCoeff[{pn,temp2[[j]][[2]][[k]]+temp2[[j]][[1]]}]/
-                                tempCoeff[{pn,temp2[[j]][[2]][[1]]+temp2[[j]][[1]]}]]==                            Together[tempCoeff[{pn,temp2[[1]][[2]][[k]]+temp2[[1]][[1]]}]/
-                               tempCoeff[{pn,temp2[[1]][[2]][[1]]+temp2[[1]][[1]]}]]]
-                        ,
-                            prop=False;Break[]
-                        ];
-                    ];
-                ];
-                If[Not[prop],Continue[]];
-                tempelement=({pn,##[[1]]+##[[2]][[1]]})&/@temp2;
-            ];
-            Label[TheStep];
-            If[tempelement[[1]]==yy,
-                MyPrint["Reducing (length: ",Length[tempelement],")"];
-                c2=tempCoeff[yy];
-                tempelement=Drop[tempelement,1];
-                Clear[Coeff];
-                nnn=ObtainNN/@tempelement;
-                If[And[Not[SBasisH[pn,sector,i]===True],Length[nnn]>0],
-                    If[Not[HigherNumber[ObtainNN[yy],(HighestNumber[nnn])]],
-                    (*Print[yy];
-                    Print[region];
-                    Print[SBasisH[pn,sector,i]];*)
-                    If[Not[SBasisM[yy[[1]]][[region]]*SBasisM[yy[[1]]][[region]]*yy[[2]]===SBasisH[pn,sector,i][[1]]],
-                        Print["UNEXPECTED MASTER INTEGRAL!!!"];
-                    ];
-                    Continue[]];
-                ];
-                (Coeff[ObtainNN[##]]=MyToString[-tempCoeff[##]/c2,InputForm])&/@tempelement;
-                MakeTable[ObtainNN[yy],nnn];
-                Return[True]
-            ,
-                Print["TryReductionError"];
-                Print[tempelement];
-                Print[sector];
-                Print[i];
-                Print[SBasisH[pn,sector,i]];
-                Abort[];
-            ];
-        ];
-    ];
-Return[False];
-]
-
-TryIBP[xx_]:=Module[{temp,x,i,ssector,pn},
-    {pn,x}=xx;
-    If[SBasisRL[pn]>0,Return[False]];
-    ssector=SSector[pn,x];
-    For[i=1,i<=Length[HPI[pn]],i++,
-        If[ssector[[HPI[pn][[i]]]]===-1,
-            Return[False];
-        ]
-    ];
-
-    r=MaxRegion[pn,ssector];
-    If[r>0,Return[False]];
-    For[i=1,i<=SBasis0L[pn],i++,
-        temp=ssector*SProjection[IBPShifts[pn,ssector,i][[1]],ssector];
-        If[MultiMore[pn,ssector*x-SPoint[ssector],temp],
-            temp=x-IBPShifts[pn,ssector,i][[1]];
-            rules= AVRulesD[temp];
-            Clear[tempCoeff];
-            tempelement={};
-            For[k=1,k<=Length[SBasis0D[pn,i]],k++,
-                dd=temp+SBasis0D[pn,i][[k]];
-                If[SBasisR[pn,SSector[pn,dd]],Continue[]];
-                cc=Expand[OldCoeffForm[SBasis0C[pn,i,SBasis0D[pn,i][[k]]]] /. rules];
-                If[Not[cc===0],
-                    tempelement=Append[tempelement,{pn,dd}];
-                    tempCoeff[Last[tempelement]]=cc;
-                ];
-            ];
-            pos=Flatten[Position[tempelement,xx]];
-            MyPrint["IBPReducing ",xx];
-            If[pos==={},Abort[]];
-            c2=tempCoeff[tempelement[[pos[[1]]]]];
-            tempelement=Delete[tempelement,pos];
-            Clear[Coeff];
-            Do[Coeff[ObtainNN[tempelement[[iii]]]]=MyToString[-tempCoeff[tempelement[[iii]]]/c2,InputForm],{iii,Length[tempelement]}];
-            MakeTable[ObtainNN[xx],ObtainNN/@tempelement];
-(*            If[Head[TableIBP[xx]] === TableIBP,
-                TableIBP[ObtainNN[xx]] = Table[0,{SBasis0L[xx[[1]]]}]
-            ];*)
-            UsedIBP[{ObtainNN[xx],i},SBasis0L[xx[[1]]]];
-            (*TableIBP[ObtainNN[xx]]=ReplacePart[TableIBP[ObtainNN[xx]],1,i];*)
-            Return[True]
-        ]
-    ];
-    Return[False];
-]
 
 
 (*the functions producing proper expressions have been described*)
@@ -2025,10 +1491,7 @@ MyClearCache[];
     temp=Reap[(SowMany[Coeff2[##],GetTableC[##]];)&/@list,_,List][[2]];
     temp={##[[1]], StringSum[##[[2]]]} & /@ temp;
    (* tc-=MyTimeUsed[];*)
-    If[UsingFermat,
-        temp={##[[1]], FEval[##[[2]]]} & /@ temp,
-        temp={##[[1]],MyToString[Together[ToExpression[##[[2]]]],InputForm]}&/@temp
-    ];
+    temp={##[[1]],MyToString[Together[ToExpression[##[[2]]]],InputForm]}&/@temp;
 (*    tc+=MyTimeUsed[];*)
     temp=Delete[temp,Position[(##[[2]])&/@temp,"0"]];
     (Coeff[##[[1]]]=##[[2]])&/@temp;
@@ -2968,12 +2431,12 @@ Label[restart1];
 
 
 (* the following functions come from SBases --- used for preparation and auto construction *)
-(* Prepare, SomeOrdering, AVRules, ASRules, InSectorOrLower, Orbit, tempfunction, SubSectors, Info, MaxDegrees, FindOrdering, TryInstant, BuildAll, TestSectorZero*)
+(* Prepare, SomeOrdering, AVRules, ASRules, InSectorOrLower, Orbit, tempfunction, SubSectors, Info, MaxDegrees, FindOrdering, TestSectorZero*)
 
 
 
 
-Prepare[]:=Prepare[AutoDetectRestrictions->False,Parallel->False]
+Prepare[]:=Prepare[AutoDetectRestrictions->True,Parallel->False]
 
 Prepare[options___Rule]:=Module[{temp,temp2,j},
     ProblemNumber=0;
@@ -3199,36 +2662,6 @@ FindOrdering[Sector_]:=Module[{temp,i,j,k},
     ];
 False
 ]
-
-
-
-TryInstant[Sector_]:=Module[{temp},
-    temp=FindOrdering[Sector];
-    If[temp==False,Print["Failed to find an ordering for ",Sector];Return[]];
-
-     SBasisO[0,Sector]=temp;
-     SBasisL[0,Sector]=1;
-     temp=(##+TheOnlyShift)&/@SBasis0D[0,TheOnlyElement];
-     If[Length[Position[temp,SPoint[Sector]]]==0,Print["Something went wrong"];Print[Sector];Abort[]];
-     SBasisD[0,Sector,1]=Prepend[DeleteCases[temp,SPoint[Sector]],SPoint[Sector]];
-     SBasisH[0,Sector,1]=True;
-     SBasisA[0,Sector,1]={Table[0,{Length[Sector]}]};
-     If[Length[SBasisD[0,Sector,1]]!=Length[temp],Print["Something went wrong"];Print[Sector];Abort[]];
-     (SBasisC[0,Sector,1,##+TheOnlyShift]=OldCoeffForm[SBasis0C[0,TheOnlyElement,##]]/.ASRules[TheOnlyShift])&/@SBasis0D[0,TheOnlyElement];
-      Print["Saving one-element basis for ",Sector];
-]
-
-BuildAll[x_]:=Module[{temp,i},
-    Info[x];
-    temp=(##[[1]])&/@points;
-    For[i=1,i<=Length[temp],i++,
-        TryInstant[temp[[i]]]
-    ];
-    Info[x,True];
-]
-
-
-
 
 TestSectorZero[sector_] :=
  Module[{dim, temp, here, func, mat, vars, i, startinglist2},

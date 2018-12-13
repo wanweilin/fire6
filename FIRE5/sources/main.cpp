@@ -76,7 +76,7 @@ int main(int argc, char *argv[]) {
     signal(SIGSEGV, handler);  //install handler to print errors
     signal(SIGBUS, handler);  //bus error, significant memory problems
 #endif
-    cout << "FIRE 5.9.1" << endl;
+    cout << "FIRE 5.9.dev" << endl;
     if ((argc == 2) && !strcmp(argv[1], "-test")) {
         printf("Ok\n");
         return 0;
