@@ -10,6 +10,8 @@
 #define MAX_COMMAND_SIZE 1035
 #define COEFF_BUF_SIZE 1024
 
+
+extern unsigned long long primes[128]; //comes from primes.cpp
 // folder other paths can use as relative
 string folder;
 // the following is used to invert the ordering matrix. called only during parsing
@@ -1836,12 +1838,20 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
 #ifdef PRIME
         if (str.substr(0, 6) == "#prime") {
             if (common::prime) {
-                cout << "Option #prime ignored: either duplicate line or provided as an option" << endl;
+                cout << "Option #prime ignored: either duplicate line or provided as an option" << endl
+                << "Current prime number: " << common::prime << ", by index " << common::prime_number << endl;
             } else {
                 int pos = 7;
                 while (str[pos] == ' ') pos++;
                 str = str.substr(pos);
-                sscanf(str.data(), "%llu", (long long unsigned *) &common::prime);
+                sscanf(str.data(), "%hu", &common::prime_number);
+                if (common::prime_number > 127) {
+                    cout << "Option #prime ignored: index for a prime should be in range from 0 to 127, refer to primes.cpp" << endl;
+                } else {
+                    common::prime = primes[common::prime_number];
+                    cout << "Prime index is: " << common::prime_number << endl
+                    << "Prime number is: " << common::prime << endl;
+                }
             }
         } else
 #endif
@@ -2124,14 +2134,14 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
                 cerr << "#start directive missing, exiting" << endl;
                 return 1;
             }
+
             if (str.substr(0, 7) == "#folder") {
                 size_t pos = 7;
                 while (str[pos] == ' ') pos++;
                 str = str.substr(pos);
                 str.erase(str.find('\n'));
                 folder = str;
-            }
-            if (str.substr(0, 8) == "#problem") {
+            } else if (str.substr(0, 8) == "#problem") {
                 // problem should be parsed even for substitutions, however coefficients should not be loaded
                 size_t pos = 8;
                 int pn;
@@ -2157,8 +2167,7 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
                         common::buckets[i] = bucket_value - 4;
                     }
                 }
-            }
-            if (str.substr(0, 5) == "#hint") {
+            } else if (str.substr(0, 5) == "#hint") {
                 size_t pos = 6;
                 while (str[pos] == ' ') pos++;
                 common::hint = true;
@@ -2168,8 +2177,7 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
                     common::hint_path = folder + common::hint_path;
                 }
                 if ((sector == 0) && (!common::silent)) { cout << "Using hint files " << common::hint_path << endl; }
-            }
-            if (str.substr(0, 6) == "#rules") {
+            } else if (str.substr(0, 6) == "#rules") {
                 if ((sector != 0) || (!common::remote_worker)) {
                     // we need to load preferred from rules anyway
                     size_t pos = 6;
@@ -2198,8 +2206,7 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
                     }
                     loaded_rules = true;
                 }
-            }
-            if (str.substr(0, 7) == "#lbases") {
+            } else if (str.substr(0, 7) == "#lbases") {
                 if ((sector > 0) || ((sector == 0) && (!common::remote_worker))) {  // only for particular sector work, but still for the main thread to produce warnings
                     size_t pos = 7;
                     while (str[pos] == ' ') pos++;
@@ -2226,8 +2233,7 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
                         closeCalc();
                     }
                 }
-            }
-            if (str.substr(0, 7) == "#output") {
+            } else if (str.substr(0, 7) == "#output") {
                 if ((sector == 0) && (!common::remote_worker)) {
                     size_t pos = 7;
                     while (str[pos] == ' ') pos++;
@@ -2256,8 +2262,7 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
                         cout << "Tables will be saved to " << output << endl;
                     }
                 }
-            }
-            if (str.substr(0, 8) == "#masters") {
+            } else if (str.substr(0, 8) == "#masters") {
                 if ((sector == 0) && (!common::remote_worker)) {
                     size_t pos = 8;
                     while (str[pos] == ' ') pos++;
@@ -2270,9 +2275,7 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
                     }
                 }
                 common::only_masters = true;
-            }
-            // parse preferred right here
-            if ((str.substr(0, 9) == "#prefered") || (str.substr(0, 10) == "#preferred")) {
+            } else if ((str.substr(0, 9) == "#prefered") || (str.substr(0, 10) == "#preferred")) { // parse preferred right here
                 if ((sector > 0) || ((sector == 0) && (!common::remote_worker))) { // on main for rules and in Laporta. it is needed for points creation
                     if (str.substr(0, 9) == "#prefered") {
                         cout << "WARNING: Please fix config file, this option should be named '#preferred'" << endl
@@ -2353,9 +2356,7 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
                         move++;
                     }
                 }
-            }
-            // parse integrals right here
-            if (str.substr(0, 10) == "#integrals") {
+            } else if (str.substr(0, 10) == "#integrals") { // parse integrals right here
                 for (int i = 2; i != common::abs_max_sector; ++i) {
                     if (point::preferred[i].empty()) {
                         // no preferred, have to add them
@@ -2463,6 +2464,8 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
                         move++;
                     }
                 }
+            } else if (str.length() > 1 && str[0] != '\n' && str[1] != '\n'){
+                cout << "Met strange option, ignoring it. Line:" << endl << str << endl;
             }
         }
     }

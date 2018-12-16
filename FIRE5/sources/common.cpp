@@ -29,7 +29,7 @@ string common::hint_path;
 t_compressor common::compressor = C_LZ4;
 
 uint64_t common::prime = 0; // the prime number for fast evaluations
-unsigned short common::prime_number = 0;
+unsigned short common::prime_number = (unsigned short)-1; //by default no prime is selected
 unsigned short common::d_value = 0;
 unsigned short common::x_value = 0;
 bool common::change_tables_name = false;
