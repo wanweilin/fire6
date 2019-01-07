@@ -2,7 +2,7 @@ box.nb - Mathematica example - massless box
 doublebox.nb - Mathematica example - massless doublebox
 v2.nb - Mathematica example non-planar two-loop planar diagram
 
-Run other examples from the FIRE5 folder like
+Run other examples from the FIRE6 folder like
 examples/box
 
 Each of those executable files launches the C++ FIRE with the corresponding config file

@@ -64,7 +64,7 @@ void handler(int sig) {
 #else
         char c = ' ';
 #endif
-        sprintf(syscom, "addr2line %p -f -p -i -e %sFIRE5%c", array[i], common::FIRE_folder.c_str(), c);
+        sprintf(syscom, "addr2line %p -f -p -i -e %sFIRE6%c", array[i], common::FIRE_folder.c_str(), c);
         if (system(syscom)) printf("Install addr2line for more details next time");
     }
     exit(2);
@@ -76,7 +76,7 @@ int main(int argc, char *argv[]) {
     signal(SIGSEGV, handler);  //install handler to print errors
     signal(SIGBUS, handler);  //bus error, significant memory problems
 #endif
-    cout << "FIRE 5.9.dev" << endl;
+    cout << "FIRE 6.beta" << endl;
     if ((argc == 2) && !strcmp(argv[1], "-test")) {
         printf("Ok\n");
         return 0;

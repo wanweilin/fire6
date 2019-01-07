@@ -41,7 +41,7 @@ void handler(int sig) {
 #else
         char c = ' ';
 #endif
-        sprintf(syscom, "addr2line %p -f -p -i -e %sFLAME5%c", array[i], common::FIRE_folder.c_str(), c);
+        sprintf(syscom, "addr2line %p -f -p -i -e %sFLAME6%c", array[i], common::FIRE_folder.c_str(), c);
         if (system(syscom)) {
             printf("Install addr2line for more details next time\n");
         }

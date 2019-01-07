@@ -2006,9 +2006,9 @@ void run_child(int *pipe_from_child, int *pipe_to_child, int test_sector, int th
     char *nargv[11];
     char par0[200];
 #ifdef PRIME
-    strcpy(par0, (common::FIRE_folder + "FLAME5p").c_str());
+    strcpy(par0, (common::FIRE_folder + "FLAME6p").c_str());
 #else
-    strcpy(par0, (common::FIRE_folder + "FLAME5").c_str());
+    strcpy(par0, (common::FIRE_folder + "FLAME6").c_str());
 #endif
     char par1[16];
     if (common::change_tables_name) {
