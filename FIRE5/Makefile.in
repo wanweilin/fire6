@@ -6,12 +6,6 @@ all:
 	$(MAKE) -C ./poly
 	$(MAKE) -C ./prime
 	$(MAKE) -C ./mpi
-	$(MAKE) -C ./KLink
-	$(MAKE) -C ./FLink
-
-math:
-	$(MAKE) -C ./KLink
-	$(MAKE) -C ./FLink
 
 .PHONY: mpi
 mpi:
@@ -19,8 +13,6 @@ mpi:
 
 test:
 	bin/FIRE5 -test
-	bin/FLink -test
-	bin/KLink -test
 
 .PHONY: cleanall
 cleanall: clean cleanbin cleanbak cleandep cleantemp cleanmake
@@ -34,19 +26,12 @@ clean:
 	rm -f mpi/*.o
 	rm -f poly/*.o
 	rm -f prime/*.o
-	rm -f ./KLink/*.o
-	rm -f ./KLink/MathSide.c
-	rm -f ./FLink/*.o
-	rm -f ./FLink/gateToMath.c
 
 .PHONY: cleanbin
 cleanbin:
 	cd mpi && $(MAKE) clean
 	rm -f poly/FIRE5 poly/FLAME5 poly/Ftool5
 	rm -f prime/FIRE5 prime/FLAME5 prime/Ftool5
-	rm -f ./KLink/KLink
-	rm -f ./FLink/FLink
-
 
 .PHONY: cleanbak
 cleanbak:
@@ -54,12 +39,6 @@ cleanbak:
 	rm -f sources/*backup
 	rm -f sources/*bak
 	rm -f sources/*kate-swp
-	rm -f KLink/*~
-	rm -f KLink/*backup
-	rm -f KLink/*bak
-	rm -f FLink/*~
-	rm -f FLink/*backup
-	rm -f FLink/*bak
 	rm -f *~
 	rm -f *backup
 	rm -f *bak

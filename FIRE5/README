@@ -22,8 +22,6 @@ extra - external packages such as kyotocabinet, snappy, LiteRed, fermat
 usr - the folder where the external libraries are installed
 temp - temporary folder, not included in git
 sources - the sources of c++ FIRE
-FLink - sources of FLink
-KLink - sources of KLink
 examples - examples
 
 --------------------------------------------------------------------------
