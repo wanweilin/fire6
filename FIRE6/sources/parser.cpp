@@ -250,8 +250,8 @@ int s2vvv(const char *digit, vector<vector<vector<t_index> > > &result) {
 
 COEFF generate_free_coeff_from_string(string cc, const unsigned short ssector) {
     for (const char &symb : cc) {
-        if (symb == '[' || symb == ']' || symb == 'x') {
-            cout << "strange symbol in internal symmetries coefficient";
+        if (symb == '[' || symb == ']') {
+            cout << "strange symbol in internal symmetries coefficient\n";
             throw 1;
         }
     }
@@ -452,10 +452,10 @@ bool add_lbases(const char *c, const unsigned short ssector) {
             for (char &sit : term.first) {
                 if (sit == '[') sit = '(';
                 if (sit == ']') sit = ')';
-                if (sit == 'x') sit = 'a';
             }
             term.first.erase(remove(term.first.begin(), term.first.end(), ' '), term.first.end());
             term.first = ReplaceAllVariables(term.first);
+            term.first = ReplaceAll(term.first, "xxx", "aaa");
             // cout << term.first << endl;
             // if you ever decide to rewrite lbases with common::prime, uncomment it and have a look at the v2l example
             // the coefficients here are rational functions of multiple a[i]
@@ -1505,7 +1505,7 @@ bool add_problem(const unsigned short problem_number, const char *cc, const unsi
             }
         }
     }
-    
+
     //virtual
     vector<t_index> *v;
     if (all.empty()) {
