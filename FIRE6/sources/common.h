@@ -130,7 +130,7 @@ private:
         int decompressed_bytes = LZ4_decompress_safe(((char *) buf) + 1, out, size - 1, lim);
         if (decompressed_bytes < 0) {
             delete[] out;
-            fprintf(stderr, "Can't decompress\n",);
+            fprintf(stderr, "Can't decompress\n");
             return nullptr;
         }
         *sp = static_cast<size_t>(decompressed_bytes);
