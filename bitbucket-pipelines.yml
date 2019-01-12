@@ -15,7 +15,7 @@ pipelines:
             - apt-get install -y zlib1g-dev
             - cd FIRE6
             - ./configure --enable-zlib --enable-snappy --enable-lthreads
-            - make dep
-            - make
+            - make dep -j 8
+            - make -j 8
             - make test
             - make -f tests.makefile
