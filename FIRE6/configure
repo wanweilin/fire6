@@ -74,9 +74,9 @@ if [ $enable_tcmalloc = 1 ]; then echo "Enabling tcmalloc"; else
     stext=${stext//"-ltcmalloc "/""};
     ptext=${ptext/"-fno-builtin-malloc -fno-builtin-calloc -fno-builtin-realloc -fno-builtin-free"/""};
     ptext=${ptext//"-ltcmalloc "/""};
-    text=${text/"cd extra/gperftools-2.5/ && ./configure --prefix=\`pwd\`/../../usr/ "/""};
-    text=${text/"\$(MAKE) -C ./extra/gperftools-2.5 install"/""};
-    text=${text/"\$(MAKE) -C ./extra/gperftools-2.5"/""};
+    text=${text/"cd extra/gperftools-2.7/ && ./configure --prefix=\`pwd\`/../../usr/ "/""};
+    text=${text/"\$(MAKE) -C ./extra/gperftools-2.7 install"/""};
+    text=${text/"\$(MAKE) -C ./extra/gperftools-2.7"/""};
 fi
 if [ $enable_lthreads = 1 ]; then
     echo "Enabling level threads";
