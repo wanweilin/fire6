@@ -27,8 +27,6 @@ compressors: clean_temp
 	diff ${TESTSDIR}/etalon/box.tables ${TESTSDIR}/outputs/c_lz4.tables
 	${EXEC} -c ${TESTSDIR}/c_lz4hc > /dev/null
 	diff ${TESTSDIR}/etalon/box.tables ${TESTSDIR}/outputs/c_lz4hc.tables
-	${EXEC} -c ${TESTSDIR}/c_lzo > /dev/null
-	diff ${TESTSDIR}/etalon/box.tables ${TESTSDIR}/outputs/c_lzo.tables
 	${EXEC} -c ${TESTSDIR}/c_snappy > /dev/null
 	diff ${TESTSDIR}/etalon/box.tables ${TESTSDIR}/outputs/c_snappy.tables
 	${EXEC} -c ${TESTSDIR}/c_zlib > /dev/null

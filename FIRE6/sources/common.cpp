@@ -366,7 +366,7 @@ void open_database(KCDB **db, int msiz, int number, bool reorganize) {
         throw 1;
     }
 
-    // no preprocessor instructions for zlib and lzo since it will be compiled properly anyway
+    // no preprocessor instructions for zlib since it will be compiled properly anyway
     // we do not allow the options at parser level
     if (common::memory_db) {
         auto *ldb = new kyotocabinet::CacheDB();
@@ -382,9 +382,6 @@ void open_database(KCDB **db, int msiz, int number, bool reorganize) {
                 break;
             case C_ZLIB:
                 ldb->tune_compressor(new kyotocabinet::ZLIBCompressor<kyotocabinet::ZLIB::RAW>);
-                break;
-            case C_LZO:
-                ldb->tune_compressor(new kyotocabinet::LZOCompressor<kyotocabinet::LZO::RAW>);
                 break;
             case C_LZ4:
                 ldb->tune_compressor(new LZ4Compressor);
@@ -420,9 +417,6 @@ void open_database(KCDB **db, int msiz, int number, bool reorganize) {
                 break;
             case C_ZLIB:
                 ldb->tune_compressor(new kyotocabinet::ZLIBCompressor<kyotocabinet::ZLIB::RAW>);
-                break;
-            case C_LZO:
-                ldb->tune_compressor(new kyotocabinet::LZOCompressor<kyotocabinet::LZO::RAW>);
                 break;
             case C_LZ4:
                 ldb->tune_compressor(new LZ4Compressor);
@@ -590,9 +584,6 @@ void *database_wrapper(void *) {
             break;
         case C_ZLIB:
             db.tune_compressor(new kyotocabinet::ZLIBCompressor<kyotocabinet::ZLIB::RAW>);
-            break;
-        case C_LZO:
-            db.tune_compressor(new kyotocabinet::LZOCompressor<kyotocabinet::LZO::RAW>);
             break;
         case C_LZ4:
             db.tune_compressor(new LZ4Compressor);

@@ -9,7 +9,6 @@ echo "Changes in some options require rebuilding of dependancy libraries (make c
 echo "The following options are valid:";
 echo "";
 echo "--enable_zlib: enables the zlib compressor shipped with kyotocabinet, requires the zlib/deflate library (zlib1g-dev)";
-echo "--enable_lzo: enables the lzo compressor shipped with kyotocabinet, requires the lzo library (liblzo2-dev)";
 echo "--enable_snappy: tries to build the snappy library shipped with FIRE (might require some automake magic)";
 echo "--enable_debug: add -g to compile options for debugging symbols";
 echo "--enable_tcmalloc: use tcmalloc from google perf tools instead of the libc malloc"
@@ -19,7 +18,6 @@ echo ""
 echo "Now creating Makefile";
 
 enable_zlib=0
-enable_lzo=0
 enable_snappy=0
 enable_debug=0
 enable_tcmalloc=0
@@ -27,13 +25,11 @@ enable_lthreads=0
 for var in "$@"
 do
     if [ $var = "--enable-zlib" ]; then enable_zlib=1; fi
-    if [ $var = "--enable-lzo" ]; then enable_lzo=1; fi
     if [ $var = "--enable-snappy" ]; then enable_snappy=1; fi
     if [ $var = "--enable-debug" ]; then enable_debug=1; fi
     if [ $var = "--enable-tcmalloc" ]; then enable_tcmalloc=1; fi
     if [ $var = "--enable-lthreads" ]; then enable_lthreads=1; fi
     if [ $var = "--enable_zlib" ]; then enable_zlib=1; fi
-    if [ $var = "--enable_lzo" ]; then enable_lzo=1; fi
     if [ $var = "--enable_snappy" ]; then enable_snappy=1; fi
     if [ $var = "--enable_debug" ]; then enable_debug=1; fi
     if [ $var = "--enable_tcmalloc" ]; then enable_tcmalloc=1; fi
@@ -50,7 +46,6 @@ if [ $enable_zlib = 1 ]; then echo "Enabling zlib compressor";
     stext=${stext/"-lz "/""};     stext=${stext/"-lz "/""};
     ptext=${ptext/"-lz "/""};    ptext=${ptext/"-lz "/""};
 fi
-if [ $enable_lzo = 1 ]; then echo "Enabling lzo compressor"; else text=${text/"--enable-lzo"/""};  ptext=${ptext/"-DWITH_LZO "/""}; stext=${stext/"-DWITH_LZO "/""}; fi
 if [ $enable_debug = 1 ]; then echo "Enabling debug symbols"; else
     stext=${stext/"-g "/""};
     ptext=${ptext/"-g "/""};
