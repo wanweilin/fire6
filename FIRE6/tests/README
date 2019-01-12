@@ -1,0 +1,11 @@
+Before running tests, you must configure FIRE using all compressors and lthreads!
+
+box - massless box
+doublebox - massless doublebox
+v2 - non-planar two-loop planar diagram
+
+All this configs are ran from makefile located in FIRE6 directory
+make -f tests.makefile
+
+This tests cover all mentioned configuration options
+
