@@ -610,11 +610,14 @@ void *database_wrapper(void *) {
         throw 1;
     }
 
-    pthread_mutex_lock(&common::wrapper_mutex);
+    pthread_mutex_lock(&common::wrapper_submitter_mutex); // to send signal
+    pthread_cond_signal(&common::wrapper_cond);  // that the database is ready
+    pthread_mutex_lock(&common::wrapper_mutex); // we will unlock it as signal wait
+    pthread_mutex_unlock(&common::wrapper_submitter_mutex); // main thread can continue with parsing
     while (true) {
         pthread_cond_wait(&common::wrapper_cond,
                           &common::wrapper_mutex);  //  wrapper_mutex is unlocked, sleeping on condition variable
-        // received signal, mutex is locked
+        // received signal, mutex is locked        
         if (common::database_request == 0) {
             common::wrapper_result = true;
             break; // request to stop
@@ -662,7 +665,11 @@ void *database_wrapper(void *) {
 // number|65536 to check
 bool database_to_file_or_back(int number, bool back) {
     if ((number == 0) && !back) {
+        pthread_mutex_lock(&common::wrapper_submitter_mutex);
         pthread_create(&common::wrapper_thread, nullptr, database_wrapper, nullptr); // start database_wrapper thread
+        pthread_cond_wait(&common::wrapper_cond,
+                          &common::wrapper_submitter_mutex);  // waiting for the indication that the database is ready
+        pthread_mutex_unlock(&common::wrapper_submitter_mutex);
         return true;
     }
 
