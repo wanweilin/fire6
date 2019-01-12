@@ -1,4 +1,5 @@
 Before running tests, you must configure FIRE using all compressors and lthreads!
+./configure --enable-zlib --enable-snappy --enable-lthreads
 
 box - massless box
 doublebox - massless doublebox
@@ -8,4 +9,3 @@ All this configs are ran from makefile located in FIRE6 directory
 make -f tests.makefile
 
 This tests cover all mentioned configuration options
-
