@@ -6,15 +6,16 @@
 image: atlassian/default-image:2
 
 pipelines:
-  default:
-    - step:
-        script: # Modify the commands below to build your repository.
-          - apt-get update
-          - apt-get install -y cmake
-          - apt-get install -y zlib1g-dev
-          - cd FIRE6
-          - ./configure --enable-zlib --enable-snappy --enable-lthreads
-          - make dep
-          - make
-          - make test
-          - make -f tests.makefile
+  custom: #run only manually or by a shedule
+    default: # the name
+      - step:
+          script: # Modify the commands below to build your repository.
+            - apt-get update
+            - apt-get install -y cmake
+            - apt-get install -y zlib1g-dev
+            - cd FIRE6
+            - ./configure --enable-zlib --enable-snappy --enable-lthreads
+            - make dep
+            - make
+            - make test
+            - make -f tests.makefile
