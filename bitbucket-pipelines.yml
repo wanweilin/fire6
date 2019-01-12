@@ -18,4 +18,3 @@ pipelines:
             - make dep -j 8
             - make -j 8
             - make test
-            - make -f tests.makefile
