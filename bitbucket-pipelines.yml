@@ -11,6 +11,7 @@ pipelines:
         script: # Modify the commands below to build your repository.
           - apt-get update
           - apt-get install -y cmake
+          - apt-get install -y zlib1g-dev
           - cd FIRE6
           - ./configure --enable-zlib --enable-snappy --enable-lthreads
           - make dep
