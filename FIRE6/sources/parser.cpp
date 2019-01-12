@@ -1663,9 +1663,6 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
             else if (!strcmp(compressor.c_str(),"zlib")) common::compressor = C_ZLIB;
 #endif
             else if (!strcmp(compressor.c_str(), "none")) common::compressor = C_NONE;
-#ifdef WITH_ZLIB
-            else if (!strcmp(compressor.c_str(),"lzo")) common::compressor = C_LZO;
-#endif
 #ifdef WITH_SNAPPY
             else if (!strcmp(compressor.c_str(),"snappy")) common::compressor = C_SNAPPY;
 #endif
@@ -1673,7 +1670,7 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
             else {
                 cerr << "Incorrect compressor!" << endl
                 << "Options that are are always valid are lz4 (default), lz4hc, none." << endl
-                << "Depending on the ./configure options one can also have lzo, zlib, snappy." << endl;
+                << "Depending on the ./configure options one can also have zlib, snappy." << endl;
                 throw 1;
             }
         } else if (str.substr(0, 8) == "#threads") {
@@ -1878,8 +1875,8 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
             common::small = true;
             if ((sector == 0) && (!common::silent)) { cout << "Using small point size in database" << endl; }
         } else if (str.substr(0, 5) == "#ksub") {
-            common::ksub = true;
-            if ((sector == 0) && (!common::silent)) { cout << "Using KIRA-inspired backward substitution technique" << endl; }
+            //common::ksub = true; // we ignore this option for this release
+            //if ((sector == 0) && (!common::silent)) { cout << "Using KIRA-inspired backward substitution technique" << endl; }
         } else if (str.substr(0, 7) == "#allIBP") {
             common::all_ibps = true;
             if ((sector == 0) && (!common::silent)) { cout << "Using all IBPs" << endl; }
@@ -1990,9 +1987,6 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
                     break;
                 case C_ZLIB:
                     if (sector == 0 && !common::silent) cout << "Compressor: zlib" << endl;
-                    break;
-                case C_LZO:
-                    if (sector == 0 && !common::silent) cout << "Compressor: lzo" << endl;
                     break;
                 case C_NONE:
                     if (sector == 0 && !common::silent) cout << "Compressor: none" << endl;

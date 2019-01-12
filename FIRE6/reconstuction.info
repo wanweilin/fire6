@@ -4,7 +4,7 @@ Rational reconstruction approach with 2 variables (d and x):
 All the denomimators are factored out into factors of d and separate factors of x.
 
 Then you are going to run your task with mpi to have multiple tables named TASK-d-x-p.tables
-This is achieved with the bin/FIRE5_MPI binary (see details in mpi/README)
+This is achieved with the bin/FIRE6_MPI binary (see details in mpi/README)
 d here stands for the value of d (for example 100...)
 x here stands for the value of x (for example 100...)
 p here stands for the big prime number (for example 1...)

@@ -128,7 +128,7 @@ private:
         auto lim = static_cast<unsigned int>(size * (((unsigned char *) buf)[0]));
         char *out = new char[lim];
         int decompressed_bytes = LZ4_decompress_safe(((char *) buf) + 1, out, size - 1, lim);
-        if (decompressed_bytes <= 0) {
+        if (decompressed_bytes < 0) {
             delete[] out;
             fprintf(stderr, "Can't decompress\n");
             return nullptr;
@@ -165,7 +165,7 @@ private:
         auto lim = static_cast<unsigned int>(size * (((unsigned char *) buf)[0]));
         char *out = new char[lim];
         int decompressed_bytes = LZ4_decompress_safe(((char *) buf) + 1, out, size - 1, lim);
-        if (decompressed_bytes <= 0) {
+        if (decompressed_bytes < 0) {
             delete[] out;
             fprintf(stderr, "Can't decompress\n");
             return nullptr;

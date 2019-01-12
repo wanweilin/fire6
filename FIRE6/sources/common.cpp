@@ -366,7 +366,7 @@ void open_database(KCDB **db, int msiz, int number, bool reorganize) {
         throw 1;
     }
 
-    // no preprocessor instructions for zlib and lzo since it will be compiled properly anyway
+    // no preprocessor instructions for zlib since it will be compiled properly anyway
     // we do not allow the options at parser level
     if (common::memory_db) {
         auto *ldb = new kyotocabinet::CacheDB();
@@ -382,9 +382,6 @@ void open_database(KCDB **db, int msiz, int number, bool reorganize) {
                 break;
             case C_ZLIB:
                 ldb->tune_compressor(new kyotocabinet::ZLIBCompressor<kyotocabinet::ZLIB::RAW>);
-                break;
-            case C_LZO:
-                ldb->tune_compressor(new kyotocabinet::LZOCompressor<kyotocabinet::LZO::RAW>);
                 break;
             case C_LZ4:
                 ldb->tune_compressor(new LZ4Compressor);
@@ -420,9 +417,6 @@ void open_database(KCDB **db, int msiz, int number, bool reorganize) {
                 break;
             case C_ZLIB:
                 ldb->tune_compressor(new kyotocabinet::ZLIBCompressor<kyotocabinet::ZLIB::RAW>);
-                break;
-            case C_LZO:
-                ldb->tune_compressor(new kyotocabinet::LZOCompressor<kyotocabinet::LZO::RAW>);
                 break;
             case C_LZ4:
                 ldb->tune_compressor(new LZ4Compressor);
@@ -591,9 +585,6 @@ void *database_wrapper(void *) {
         case C_ZLIB:
             db.tune_compressor(new kyotocabinet::ZLIBCompressor<kyotocabinet::ZLIB::RAW>);
             break;
-        case C_LZO:
-            db.tune_compressor(new kyotocabinet::LZOCompressor<kyotocabinet::LZO::RAW>);
-            break;
         case C_LZ4:
             db.tune_compressor(new LZ4Compressor);
             break;
@@ -610,11 +601,14 @@ void *database_wrapper(void *) {
         throw 1;
     }
 
-    pthread_mutex_lock(&common::wrapper_mutex);
+    pthread_mutex_lock(&common::wrapper_submitter_mutex); // to send signal
+    pthread_cond_signal(&common::wrapper_cond);  // that the database is ready
+    pthread_mutex_lock(&common::wrapper_mutex); // we will unlock it as signal wait
+    pthread_mutex_unlock(&common::wrapper_submitter_mutex); // main thread can continue with parsing
     while (true) {
         pthread_cond_wait(&common::wrapper_cond,
                           &common::wrapper_mutex);  //  wrapper_mutex is unlocked, sleeping on condition variable
-        // received signal, mutex is locked
+        // received signal, mutex is locked        
         if (common::database_request == 0) {
             common::wrapper_result = true;
             break; // request to stop
@@ -662,7 +656,11 @@ void *database_wrapper(void *) {
 // number|65536 to check
 bool database_to_file_or_back(int number, bool back) {
     if ((number == 0) && !back) {
+        pthread_mutex_lock(&common::wrapper_submitter_mutex);
         pthread_create(&common::wrapper_thread, nullptr, database_wrapper, nullptr); // start database_wrapper thread
+        pthread_cond_wait(&common::wrapper_cond,
+                          &common::wrapper_submitter_mutex);  // waiting for the indication that the database is ready
+        pthread_mutex_unlock(&common::wrapper_submitter_mutex);
         return true;
     }
 

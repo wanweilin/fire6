@@ -175,7 +175,7 @@ Cell[BoxData[{
     RowBox[{"NotebookDirectory", "[", "]"}], "<>", "\"\<../\>\""}], "]"}], 
   ";"}], "\[IndentingNewLine]", 
  RowBox[{
-  RowBox[{"Get", "[", "\"\<FIRE5.m\>\"", "]"}], ";"}], "\n", 
+  RowBox[{"Get", "[", "\"\<FIRE6.m\>\"", "]"}], ";"}], "\n", 
  RowBox[{
   RowBox[{"Internal", "=", " ", 
    RowBox[{"{", 
@@ -304,7 +304,7 @@ Cell[BoxData[{
     RowBox[{"NotebookDirectory", "[", "]"}], "<>", "\"\<../\>\""}], "]"}], 
   ";"}], "\[IndentingNewLine]", 
  RowBox[{
-  RowBox[{"Get", "[", "\"\<FIRE5.m\>\"", "]"}], 
+  RowBox[{"Get", "[", "\"\<FIRE6.m\>\"", "]"}], 
   ";"}], "\[IndentingNewLine]", 
  RowBox[{
   RowBox[{"LoadStart", "[", 
@@ -4997,7 +4997,7 @@ Cell[BoxData[{
     RowBox[{"NotebookDirectory", "[", "]"}], "<>", "\"\<../\>\""}], "]"}], 
   ";"}], "\[IndentingNewLine]", 
  RowBox[{
-  RowBox[{"Get", "[", "\"\<FIRE5.m\>\"", "]"}], 
+  RowBox[{"Get", "[", "\"\<FIRE6.m\>\"", "]"}], 
   ";"}], "\[IndentingNewLine]", 
  RowBox[{
   RowBox[{"LoadStart", "[", 
@@ -9086,7 +9086,7 @@ Cell[BoxData[{
   RowBox[{"SetDirectory", "[", "\"\<../../../\>\"", "]"}], 
   ";"}], "\[IndentingNewLine]", 
  RowBox[{
-  RowBox[{"Get", "[", "\"\<FIRE5.m\>\"", "]"}], 
+  RowBox[{"Get", "[", "\"\<FIRE6.m\>\"", "]"}], 
   ";"}], "\[IndentingNewLine]", 
  RowBox[{
   RowBox[{"Internal", "=", " ", 
@@ -9787,7 +9787,7 @@ Cell[BoxData[{
     RowBox[{"NotebookDirectory", "[", "]"}], "<>", "\"\<../\>\""}], "]"}], 
   ";"}], "\[IndentingNewLine]", 
  RowBox[{
-  RowBox[{"Get", "[", "\"\<FIRE5.m\>\"", "]"}], 
+  RowBox[{"Get", "[", "\"\<FIRE6.m\>\"", "]"}], 
   ";"}], "\[IndentingNewLine]", 
  RowBox[{
   RowBox[{"LoadStart", "[", 
@@ -10587,7 +10587,7 @@ Cell[BoxData[{
     RowBox[{"NotebookDirectory", "[", "]"}], "<>", "\"\<../\>\""}], "]"}], 
   ";"}], "\[IndentingNewLine]", 
  RowBox[{
-  RowBox[{"Get", "[", "\"\<FIRE5.m\>\"", "]"}], 
+  RowBox[{"Get", "[", "\"\<FIRE6.m\>\"", "]"}], 
   ";"}], "\[IndentingNewLine]", 
  RowBox[{
   RowBox[{"LoadStart", "[", "\"\<examples/v2\>\"", "]"}], ";", " ", 

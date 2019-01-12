@@ -12,7 +12,8 @@ mpi:
 	$(MAKE) -C ./mpi
 
 test:
-	bin/FIRE5 -test
+	echo "--enable-zlib --enable-snappy --enable-lthreads --enable_tcmalloc" | diff previous_options -
+	make -f tests.makefile
 
 .PHONY: cleanall
 cleanall: clean cleanbin cleanbak cleandep cleantemp cleanmake
@@ -30,8 +31,8 @@ clean:
 .PHONY: cleanbin
 cleanbin:
 	cd mpi && $(MAKE) clean
-	rm -f poly/FIRE5 poly/FLAME5 poly/Ftool5
-	rm -f prime/FIRE5 prime/FLAME5 prime/Ftool5
+	rm -f poly/FIRE6 poly/FLAME6 poly/Ftool6
+	rm -f prime/FIRE6 prime/FLAME6 prime/Ftool6
 
 .PHONY: cleanbak
 cleanbak:
@@ -53,14 +54,14 @@ depend:
 	cd extra/snappy-1.1.7/ && mkdir -p build && cd build && cmake ../
 	$(MAKE) -C ./extra/snappy-1.1.7/build
 	$(MAKE) -C ./extra/snappy-1.1.7/build DESTDIR=../../../ install
-	cd extra/kyotocabinet-1.2.76/ && ./configure --prefix=`pwd`/../../usr/ --disable-zlib --enable-lzo
+	cd extra/kyotocabinet-1.2.76/ && ./configure --prefix=`pwd`/../../usr/ --disable-zlib
 	$(MAKE) -C ./extra/kyotocabinet-1.2.76
 	$(MAKE) -C ./extra/kyotocabinet-1.2.76 install
 	$(MAKE) -C ./extra/lz4-r131
 	$(MAKE) -C ./extra/lz4-r131 PREFIX=`pwd`/usr/ install
-	cd extra/gperftools-2.5/ && ./configure --prefix=`pwd`/../../usr/
-	$(MAKE) -C ./extra/gperftools-2.5
-	$(MAKE) -C ./extra/gperftools-2.5 install
+	cd extra/gperftools-2.7/ && ./configure --prefix=`pwd`/../../usr/
+	$(MAKE) -C ./extra/gperftools-2.7
+	$(MAKE) -C ./extra/gperftools-2.7 install
 	cp extra/FSBAllocator.hh usr/include/
 
 

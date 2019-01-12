@@ -28,7 +28,7 @@ Cell[BoxData[{
   ";"}], "\[IndentingNewLine]", 
  RowBox[{
   RowBox[{"Get", "[", 
-   RowBox[{"FIREPath", "<>", "\"\<FIRE5.m\>\""}], "]"}], ";"}]}], "Input"],
+   RowBox[{"FIREPath", "<>", "\"\<FIRE6.m\>\""}], "]"}], ";"}]}], "Input"],
 
 Cell[BoxData["\<\"FIRE, version 5.8.dev\"\>"], "Print",
  CellChangeTimes->{

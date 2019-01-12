@@ -3,7 +3,7 @@ vpath %.h ../sources
 
 CC= g++
 cc= gcc
-CFLAGS = -O3 -g -std=c++11 -I../usr/include -DWITH_DEBUG -DWITH_SNAPPY -DWITH_LZO -DWITH_ZLIB -DFSBALLOCATOR_USE_THREAD_SAFE_LOCKING_PTHREAD -fno-builtin-malloc -fno-builtin-calloc -fno-builtin-realloc -fno-builtin-free
+CFLAGS = -O3 -g -std=c++11 -I../usr/include -DWITH_DEBUG -DWITH_SNAPPY -DWITH_ZLIB -DFSBALLOCATOR_USE_THREAD_SAFE_LOCKING_PTHREAD -fno-builtin-malloc -fno-builtin-calloc -fno-builtin-realloc -fno-builtin-free
 
 UNAME_S := $(shell uname -s)
 ifeq ($(UNAME_S),Darwin)
@@ -16,16 +16,16 @@ endif
 
 OBJ = point.o equation.o functions.o gateToFermat.o common.o parser.o
 
-default: FIRE5 FLAME5 Ftool5
+default: FIRE6 FLAME6 Ftool6
 
-FIRE5: $(OBJ) main.o
-	${CC} $(OBJ) main.o ${LFLAGS} -o FIRE5
+FIRE6: $(OBJ) main.o
+	${CC} $(OBJ) main.o ${LFLAGS} -o FIRE6
 
-FLAME5: $(OBJ) thread.o
-	${CC} $(OBJ) thread.o ${LFLAGS} -o FLAME5
+FLAME6: $(OBJ) thread.o
+	${CC} $(OBJ) thread.o ${LFLAGS} -o FLAME6
 
-Ftool5: $(OBJ) ftool.o
-	${CC} $(OBJ) ftool.o ${LFLAGS} -o Ftool5
+Ftool6: $(OBJ) ftool.o
+	${CC} $(OBJ) ftool.o ${LFLAGS} -o Ftool6
 
 
 .cpp.o:
