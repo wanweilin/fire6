@@ -12,7 +12,8 @@ mpi:
 	$(MAKE) -C ./mpi
 
 test:
-	bin/FIRE6 -test
+	echo "--enable-zlib --enable-snappy --enable-lthreads" | diff previous_options -
+	make -f tests.makefile
 
 .PHONY: cleanall
 cleanall: clean cleanbin cleanbak cleandep cleantemp cleanmake
