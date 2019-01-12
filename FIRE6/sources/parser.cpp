@@ -1878,8 +1878,8 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
             common::small = true;
             if ((sector == 0) && (!common::silent)) { cout << "Using small point size in database" << endl; }
         } else if (str.substr(0, 5) == "#ksub") {
-            common::ksub = true;
-            if ((sector == 0) && (!common::silent)) { cout << "Using KIRA-inspired backward substitution technique" << endl; }
+            //common::ksub = true; // we ignore this option for this release
+            //if ((sector == 0) && (!common::silent)) { cout << "Using KIRA-inspired backward substitution technique" << endl; }
         } else if (str.substr(0, 7) == "#allIBP") {
             common::all_ibps = true;
             if ((sector == 0) && (!common::silent)) { cout << "Using all IBPs" << endl; }
