@@ -12,7 +12,7 @@ mpi:
 	$(MAKE) -C ./mpi
 
 test:
-	bin/FIRE5 -test
+	bin/FIRE6 -test
 
 .PHONY: cleanall
 cleanall: clean cleanbin cleanbak cleandep cleantemp cleanmake
@@ -30,8 +30,8 @@ clean:
 .PHONY: cleanbin
 cleanbin:
 	cd mpi && $(MAKE) clean
-	rm -f poly/FIRE5 poly/FLAME5 poly/Ftool5
-	rm -f prime/FIRE5 prime/FLAME5 prime/Ftool5
+	rm -f poly/FIRE6 poly/FLAME6 poly/Ftool6
+	rm -f prime/FIRE6 prime/FLAME6 prime/Ftool6
 
 .PHONY: cleanbak
 cleanbak:

@@ -16,16 +16,16 @@ endif
 
 OBJ = point.o equation.o functions.o gateToFermat.o common.o parser.o primes.o
 
-default: FIRE5 FLAME5 Ftool5
+default: FIRE6 FLAME6 Ftool6
 
-FIRE5: $(OBJ) main.o
-	${CC} $(OBJ) main.o ${LFLAGS} -o FIRE5
+FIRE6: $(OBJ) main.o
+	${CC} $(OBJ) main.o ${LFLAGS} -o FIRE6
 
-FLAME5: $(OBJ) thread.o
-	${CC} $(OBJ) thread.o ${LFLAGS} -o FLAME5
+FLAME6: $(OBJ) thread.o
+	${CC} $(OBJ) thread.o ${LFLAGS} -o FLAME6
 
-Ftool5: $(OBJ) ftool.o
-	${CC} $(OBJ) ftool.o ${LFLAGS} -o Ftool5
+Ftool6: $(OBJ) ftool.o
+	${CC} $(OBJ) ftool.o ${LFLAGS} -o Ftool6
 
 
 .cpp.o:

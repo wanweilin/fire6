@@ -35,7 +35,7 @@ Cell[BoxData[{
     RowBox[{"NotebookDirectory", "[", "]"}], "<>", "\"\<../\>\""}], "]"}], 
   ";"}], "\[IndentingNewLine]", 
  RowBox[{
-  RowBox[{"Get", "[", "\"\<FIRE5.m\>\"", "]"}], ";"}], "\n", 
+  RowBox[{"Get", "[", "\"\<FIRE6.m\>\"", "]"}], ";"}], "\n", 
  RowBox[{
   RowBox[{"Internal", "=", 
    RowBox[{"{", 
@@ -190,7 +190,7 @@ Cell[BoxData[{
     RowBox[{"NotebookDirectory", "[", "]"}], "<>", "\"\<../\>\""}], "]"}], 
   ";"}], "\[IndentingNewLine]", 
  RowBox[{
-  RowBox[{"Get", "[", "\"\<FIRE5.m\>\"", "]"}], 
+  RowBox[{"Get", "[", "\"\<FIRE6.m\>\"", "]"}], 
   ";"}], "\[IndentingNewLine]", 
  RowBox[{
   RowBox[{"LoadStart", "[", 
@@ -1902,7 +1902,7 @@ Cell[BoxData[{
     RowBox[{"NotebookDirectory", "[", "]"}], "<>", "\"\<../\>\""}], "]"}], 
   ";"}], "\[IndentingNewLine]", 
  RowBox[{
-  RowBox[{"Get", "[", "\"\<FIRE5.m\>\"", "]"}], 
+  RowBox[{"Get", "[", "\"\<FIRE6.m\>\"", "]"}], 
   ";"}], "\[IndentingNewLine]", 
  RowBox[{
   RowBox[{"LoadStart", "[", 
@@ -15522,7 +15522,7 @@ Cell[BoxData[{
    RowBox[{
     RowBox[{"NotebookDirectory", "[", "]"}], "<>", "\"\<../\>\""}], "]"}], 
   ";"}], "\[IndentingNewLine]", 
- RowBox[{"Run", "[", "\"\<bin/FIRE5 -c examples/doubleboxrp\>\"", 
+ RowBox[{"Run", "[", "\"\<bin/FIRE6 -c examples/doubleboxrp\>\"", 
   "]"}]}], "Input",
  CellChangeTimes->{{3.752382968912122*^9, 3.7523829930430193`*^9}},
  CellLabel->"In[1]:=",ExpressionUUID->"4f50da29-05fb-4139-8824-cb52edbdd9bb"],
@@ -15552,7 +15552,7 @@ Cell[BoxData[{
     RowBox[{"NotebookDirectory", "[", "]"}], "<>", "\"\<../\>\""}], "]"}], 
   ";"}], "\[IndentingNewLine]", 
  RowBox[{
-  RowBox[{"Get", "[", "\"\<FIRE5.m\>\"", "]"}], 
+  RowBox[{"Get", "[", "\"\<FIRE6.m\>\"", "]"}], 
   ";"}], "\[IndentingNewLine]", 
  RowBox[{
   RowBox[{"LoadStart", "[", 
@@ -15765,7 +15765,7 @@ Cell[BoxData[{
   RowBox[{"SetDirectory", "[", "\"\<../../..\>\"", "]"}], 
   ";"}], "\[IndentingNewLine]", 
  RowBox[{
-  RowBox[{"Get", "[", "\"\<FIRE5.m\>\"", "]"}], 
+  RowBox[{"Get", "[", "\"\<FIRE6.m\>\"", "]"}], 
   ";"}], "\[IndentingNewLine]", 
  RowBox[{
   RowBox[{"Internal", "=", 
@@ -16102,7 +16102,7 @@ Cell[BoxData[{
     RowBox[{"NotebookDirectory", "[", "]"}], "<>", "\"\<../\>\""}], "]"}], 
   ";"}], "\n", 
  RowBox[{
-  RowBox[{"Get", "[", "\"\<FIRE5.m\>\"", "]"}], 
+  RowBox[{"Get", "[", "\"\<FIRE6.m\>\"", "]"}], 
   ";"}], "\[IndentingNewLine]", 
  RowBox[{
   RowBox[{"LoadStart", "[", "\"\<examples/doublebox\>\"", "]"}], 
@@ -16673,7 +16673,7 @@ Cell[BoxData[{
     RowBox[{"NotebookDirectory", "[", "]"}], "<>", "\"\<../\>\""}], "]"}], 
   ";"}], "\[IndentingNewLine]", 
  RowBox[{
-  RowBox[{"Run", "[", "\"\<bin/FIRE5 -c examples/doubleboxl\>\"", "]"}], 
+  RowBox[{"Run", "[", "\"\<bin/FIRE6 -c examples/doubleboxl\>\"", "]"}], 
   ";"}]}], "Input",
  CellChangeTimes->{{3.752397082816586*^9, 3.752397089161796*^9}},
  CellLabel->"In[1]:=",ExpressionUUID->"52b254ca-a653-408f-823d-f29e07a5e40d"],
@@ -16698,7 +16698,7 @@ Cell[BoxData[{
     RowBox[{"NotebookDirectory", "[", "]"}], "<>", "\"\<../\>\""}], "]"}], 
   ";"}], "\[IndentingNewLine]", 
  RowBox[{
-  RowBox[{"Get", "[", "\"\<FIRE5.m\>\"", "]"}], 
+  RowBox[{"Get", "[", "\"\<FIRE6.m\>\"", "]"}], 
   ";"}], "\[IndentingNewLine]", 
  RowBox[{
   RowBox[{"LoadStart", "[", 
