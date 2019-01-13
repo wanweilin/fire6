@@ -47,8 +47,9 @@ storage: clean_temp
 
 port: clean_temp
 	@echo "*** Testing #port option and connection from FLAME to FIRE"
-	bin/FLAME6 -c ${TESTSDIR}/port 0 > /dev/null & ${EXEC} -c ${TESTSDIR}/port > /dev/null
+	bin/FLAME6 -c ${TESTSDIR}/port 0 > /dev/null && echo "FLAME" > ${TESTSDIR}/outputs/test & ${EXEC} -c ${TESTSDIR}/port > /dev/null
 	diff ${TESTSDIR}/etalon/box.tables ${TESTSDIR}/outputs/port.tables
+	echo "FLAME" | diff ${TESTSDIR}/outputs/test -
 	@echo ""
 
 prime_hint_generator: clean_temp
