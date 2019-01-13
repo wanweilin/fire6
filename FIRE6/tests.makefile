@@ -5,7 +5,7 @@ EXEC= bin/FIRE6
 EXECp= ${EXEC}p
 TESTSDIR = ./tests
 
-all: | clean_temp build compressors storage hints modular lbases lthreads sep_fermat special preferred_rules
+all: | clean_temp build compressors storage port hints modular lbases lthreads sep_fermat special preferred_rules
 
 build:
 	make -f Makefile
@@ -43,6 +43,12 @@ storage: clean_temp
 	@echo "*** Testing #clean option"
 	${EXEC} -c ${TESTSDIR}/db_storage > /dev/null
 	diff ${TESTSDIR}/etalon/db_storage.tables ${TESTSDIR}/outputs/db_storage.tables
+	@echo ""
+
+port: clean_temp
+	@echo "*** Testing #port option and connection from FLAME to FIRE"
+	bin/FLAME6 -c ${TESTSDIR}/port 0 > /dev/null & ${EXEC} -c ${TESTSDIR}/port > /dev/null
+	diff ${TESTSDIR}/etalon/box.tables ${TESTSDIR}/outputs/port.tables
 	@echo ""
 
 prime_hint_generator: clean_temp
