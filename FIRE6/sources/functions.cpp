@@ -2254,7 +2254,7 @@ void *socket_reader_thread(void *par) {   // parent reading from child
         if (current_sector == 0) {
             break;
         }
-        cout << "!!!!!!!!! Child finished job " << current_sector << endl;
+        cout << ">>>>>>>> Child finished job " << current_sector << endl;
         if (worker_stop) {
             break;
         }
@@ -2303,7 +2303,7 @@ void *socket_writer_thread(void *par) {  // parent writing to child
         }
 
         pthread_mutex_lock(&worker_mutex); // lock again
-        cout << "!!!!!!!!! Going to send job to child" << endl;
+        cout << ">>>>>>>> Going to send job to child" << endl;
         set<int> temp;
         if (test_sector != 0) {
             //  we have to store the number
@@ -2314,12 +2314,12 @@ void *socket_writer_thread(void *par) {  // parent writing to child
         }
         sprintf(buffer, "%d\n", test_sector); // prepare sector number as a string
         n = write(current_socket, buffer, strlen(buffer)); // write it to the socket
-        cout << "!!!!!!!!! Sent job " << test_sector << " to child" << endl;
+        cout << ">>>>>>>> Sent job " << test_sector << " to child" << endl;
         if (temp.size() == common::threads_number) {
             auto itr = remote_signals.find(current_socket);
-            cout << "!!!!!!!!! Child cannot accept more jobs" << endl;
+            cout << ">>>>>>>> Child cannot accept more jobs" << endl;
             pthread_cond_wait(itr->second, &worker_mutex);  // we simultaneously unlock the mutex and start waiting on the signal, that will be produced by a reader on the first "done"
-            cout << "!!!!!!!!! Child ready to accept again" << endl;
+            cout << ">>>>>>>> Child ready to accept again" << endl;
         }   // upon receiving the signal we will lock the mutex again
         pthread_mutex_unlock(&worker_mutex); // we unlock it. other threads can pick up jobs
     }
@@ -2558,7 +2558,7 @@ void Evaluate() {
     common::eqs_max = 0;
 
     pthread_t socket_listen = 0;
-    
+
     if (common::port != 0) {
         pthread_create(&socket_listen, nullptr, socket_listen_thread, (void *) nullptr);
     }
