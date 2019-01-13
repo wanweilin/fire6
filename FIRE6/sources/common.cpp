@@ -66,7 +66,7 @@ FILE *common::child_stream_to_child;
 bool common::receive_from_child = false;
 bool common::send_to_parent = false;
 
-unsigned short common::port = 8080;
+unsigned short common::port = 0;
 
 bool common::remote_worker = false;
 bool common::small = false;
@@ -608,7 +608,7 @@ void *database_wrapper(void *) {
     while (true) {
         pthread_cond_wait(&common::wrapper_cond,
                           &common::wrapper_mutex);  //  wrapper_mutex is unlocked, sleeping on condition variable
-        // received signal, mutex is locked        
+        // received signal, mutex is locked
         if (common::database_request == 0) {
             common::wrapper_result = true;
             break; // request to stop
