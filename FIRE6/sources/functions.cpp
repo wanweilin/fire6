@@ -2469,8 +2469,6 @@ void work_with_master() {
     // connect to master process at another node
     int sockfd;
     struct sockaddr_in serv_addr{};
-    struct hostent *server;
-    struct in_addr ipv4addr{};
 
     sockfd = socket(AF_INET, SOCK_STREAM, 0);
     if (sockfd < 0) {
@@ -2492,8 +2490,8 @@ void work_with_master() {
             fclose(file);
             ifstream src(filename.c_str(), ios::binary);
             getline(src, fbuffer);
-            int result = inet_pton(AF_INET, fbuffer.c_str(), &ipv4addr);
-            if (result != 0) {
+            int result = inet_pton(AF_INET, fbuffer.c_str(), &serv_addr.sin_addr);
+            if (result == 1) {
                 break;
             } else {
                 cout << "Incorrect IP" << endl;
@@ -2504,17 +2502,8 @@ void work_with_master() {
         sleep(1);
     }
     cout << "Read from IP file: " << fbuffer << endl;
-    // "129.13.38.172"
 
-    server = gethostbyaddr(&ipv4addr, sizeof ipv4addr, AF_INET);
-    if (server == nullptr) {
-        fprintf(stderr, "ERROR, no such host\n");
-        throw 1;
-    }
-
-    bzero((char *) &serv_addr, sizeof(serv_addr));
     serv_addr.sin_family = AF_INET;
-    bcopy(server->h_addr, (char *) &serv_addr.sin_addr.s_addr, server->h_length);
     serv_addr.sin_port = htons(common::port);
 
     while (connect(sockfd, (struct sockaddr *) &serv_addr, sizeof(serv_addr)) < 0) {
@@ -2569,6 +2558,7 @@ void Evaluate() {
     common::eqs_max = 0;
 
     pthread_t socket_listen = 0;
+    
     if (common::port != 0) {
         pthread_create(&socket_listen, nullptr, socket_listen_thread, (void *) nullptr);
     }
