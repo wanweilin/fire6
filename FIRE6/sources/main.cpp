@@ -163,43 +163,48 @@ int main(int argc, char *argv[]) {
         return -1;
     }
 
-    struct ifaddrs *ifAddrStruct = nullptr;
-    struct ifaddrs *ifa = nullptr;
-    void *tmpAddrPtr = nullptr;
+    if (common::port) {
 
-    getifaddrs(&ifAddrStruct);
-    string address;
-    for (ifa = ifAddrStruct; ifa != nullptr; ifa = ifa->ifa_next) {
-        if (!ifa->ifa_addr) {
-            continue;
-        }
-        if (ifa->ifa_addr->sa_family == AF_INET) { // check it is IP4
-            // is a valid IP4 Address
-            tmpAddrPtr = &((struct sockaddr_in *) ifa->ifa_addr)->sin_addr;
-            char addressBuffer[INET_ADDRSTRLEN];
-            inet_ntop(AF_INET, tmpAddrPtr, addressBuffer, INET_ADDRSTRLEN);
-            if (strcmp(addressBuffer, "127.0.0.1") != 0) {
-                address = addressBuffer;
+        struct ifaddrs *ifAddrStruct = nullptr;
+        struct ifaddrs *ifa = nullptr;
+        void *tmpAddrPtr = nullptr;
+
+        getifaddrs(&ifAddrStruct);
+        string address;
+        for (ifa = ifAddrStruct; ifa != nullptr; ifa = ifa->ifa_next) {
+            if (!ifa->ifa_addr) {
+                continue;
             }
-        } // we don't work with IP6
-    }
-    if (ifAddrStruct != nullptr) freeifaddrs(ifAddrStruct);
-    if (address != "") {
-        if (!common::silent) {
-            cout << "Current IP: " << address << endl;
+            if (ifa->ifa_addr->sa_family == AF_INET) { // check it is IP4
+                // is a valid IP4 Address
+                tmpAddrPtr = &((struct sockaddr_in *) ifa->ifa_addr)->sin_addr;
+                char addressBuffer[INET_ADDRSTRLEN];
+                inet_ntop(AF_INET, tmpAddrPtr, addressBuffer, INET_ADDRSTRLEN);
+                if (strcmp(addressBuffer, "127.0.0.1") != 0) {
+                    address = addressBuffer;
+                }
+            } // we don't work with IP6
         }
+        if (ifAddrStruct != nullptr) freeifaddrs(ifAddrStruct);
+        if (!common::silent) {
+            if (address != "") {
+                cout << "Current IP: " << address << endl;
+            }
+        }
+
+        if (!common::mpi_series) {
+            ofstream write;
+            if (common::cpath != "") {
+                write.open((common::cpath + "IP").c_str(), ios::out | ios::binary);
+            } else {
+                write.open((common::path + "IP").c_str(), ios::out | ios::binary);
+            }
+            write << address << endl;
+            write.close();
+        }
+
     }
 
-    if (!common::mpi_series) {
-        ofstream write;
-        if (common::cpath != "") {
-            write.open((common::cpath + "IP").c_str(), ios::out | ios::binary);
-        } else {
-            write.open((common::path + "IP").c_str(), ios::out | ios::binary);
-        }
-        write << address << endl;
-        write.close();
-    }
 
     map<unsigned short, set<point> > needed;
     for (const auto &pnt : points) {
