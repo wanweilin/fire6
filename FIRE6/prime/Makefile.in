@@ -7,9 +7,9 @@ CFLAGS = -O3 -g -std=c++11 -I../usr/include -DWITH_DEBUG -DWITH_SNAPPY -DWITH_ZL
 
 UNAME_S := $(shell uname -s)
 ifeq ($(UNAME_S),Darwin)
-LFLAGS = -rdynamic -L../usr/lib/ -L../usr/lib64/ -ltcmalloc -lkyotocabinet -lsnappy -lz4 -lstdc++ -lpthread -lm -lz -lc
+LFLAGS = -rdynamic -L../usr/lib/ -L../usr/lib64/ -ltcmalloc_minimal -lkyotocabinet -lsnappy -lz4 -lstdc++ -lpthread -lm -lz -lc
 else
-LFLAGS = -rdynamic -L../usr/lib/ -L../usr/lib64/ -Wl,-Bstatic  -ltcmalloc -lkyotocabinet -lsnappy -l:liblz4.a -Wl,-Bdynamic -lstdc++ -lrt -lpthread -lm -lz -lc
+LFLAGS = -rdynamic -L../usr/lib/ -L../usr/lib64/ -Wl,-Bstatic -ltcmalloc_minimal -lkyotocabinet -lsnappy -l:liblz4.a -Wl,-Bdynamic -lstdc++ -lrt -lpthread -lm -lz -lc
 endif
 
 

@@ -71,10 +71,10 @@ if [ $enable_snappy = 1 ]; then echo "Enabling snappy compressor"; else
 fi
 if [ $enable_tcmalloc = 1 ]; then echo "Enabling tcmalloc"; else
     stext=${stext/"-fno-builtin-malloc -fno-builtin-calloc -fno-builtin-realloc -fno-builtin-free"/""};
-    stext=${stext//"-ltcmalloc "/""};
+    stext=${stext//"-ltcmalloc_minimal "/""};
     ptext=${ptext/"-fno-builtin-malloc -fno-builtin-calloc -fno-builtin-realloc -fno-builtin-free"/""};
-    ptext=${ptext//"-ltcmalloc "/""};
-    text=${text/"cd extra/gperftools-2.7/ && ./configure --prefix=\`pwd\`/../../usr/ "/""};
+    ptext=${ptext//"-ltcmalloc_minimal "/""};
+    text=${text/"cd extra/gperftools-2.7/ && ./configure --enable-minimal --prefix=\`pwd\`/../../usr/"/""};
     text=${text/"\$(MAKE) -C ./extra/gperftools-2.7 install"/""};
     text=${text/"\$(MAKE) -C ./extra/gperftools-2.7"/""};
 fi

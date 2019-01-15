@@ -59,7 +59,7 @@ depend:
 	$(MAKE) -C ./extra/kyotocabinet-1.2.76 install
 	$(MAKE) -C ./extra/lz4-r131
 	$(MAKE) -C ./extra/lz4-r131 PREFIX=`pwd`/usr/ install
-	cd extra/gperftools-2.7/ && ./configure --prefix=`pwd`/../../usr/
+	cd extra/gperftools-2.7/ && ./configure --enable-minimal --prefix=`pwd`/../../usr/
 	$(MAKE) -C ./extra/gperftools-2.7
 	$(MAKE) -C ./extra/gperftools-2.7 install
 	cp extra/FSBAllocator.hh usr/include/
