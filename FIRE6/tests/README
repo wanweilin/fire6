@@ -1,5 +1,5 @@
 Before running tests, you must configure FIRE using all compressors and lthreads!
-./configure --enable-zlib --enable-snappy --enable-lthreads
+./configure --enable-zlib --enable-snappy --enable-lthreads --enable-tcmalloc
 
 box - massless box
 doublebox - massless doublebox
