@@ -17,11 +17,12 @@ Either download a binary package, or
 * cd fire/FIRE6
 * ./configure
 * Now read the options provided by ./configure and reconfigure with desired options, for example
-* ./configure --enable-zlib --enable-snappy --enable-lthreads --enable-tcmalloc
+* ./configure --enable_zlib --enable_snappy --enable_lthreads --enable_tcmalloc
 * make dep
 * make
 
 In case of changes in ./configure options it is recommended to have a clean rebuild
+
 * make cleandep
 * make clean
 * make dep
