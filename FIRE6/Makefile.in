@@ -11,7 +11,7 @@ all:
 mpi:
 	$(MAKE) -C ./mpi
 
-test:	
+test:
 	make -f tests.makefile
 
 .PHONY: cleanall
