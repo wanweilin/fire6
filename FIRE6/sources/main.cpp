@@ -106,6 +106,7 @@ int main(int argc, char *argv[]) {
     }
 
     string in = (string) argv[0];
+    short ind_shift = 0;
     if ((argc > 1)) {
 #ifdef PRIME
         if (((string) argv[1]) != "-c") {
@@ -142,10 +143,14 @@ int main(int argc, char *argv[]) {
         }
 #endif
         in = (string) argv[2];
+        if (in == "-c") {
+            ++ind_shift;
+            in = (string) argv[3];
+        }
         common::config_file = in;
     }
-    if (argc >= 4) {
-        common::mpi_series = !(strcmp(argv[3], "-mpi"));
+    if (argc >= 4 + ind_shift) {
+        common::mpi_series = !(strcmp(argv[3 + ind_shift], "-mpi"));
     }
 
     if (common::mpi_series && (argv[1][0] != 'l')) {
