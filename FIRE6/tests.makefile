@@ -18,20 +18,36 @@ clean_temp:
 	rm -rf ${TESTSDIR}/storage/*
 	@echo ""
 
-compressors: clean_temp
-	@echo "*** Testing different compressors"
+compressors: | clean_temp basiccomp zlib snappy
+
+basiccomp:
 	@echo "*** Testing #memory option"
+	@echo "*** Testing different compressors"
 	${EXEC} -c ${TESTSDIR}/c_none > /dev/null
 	diff ${TESTSDIR}/etalon/box.tables ${TESTSDIR}/outputs/c_none.tables
 	${EXEC} -c ${TESTSDIR}/c_lz4 > /dev/null
 	diff ${TESTSDIR}/etalon/box.tables ${TESTSDIR}/outputs/c_lz4.tables
 	${EXEC} -c ${TESTSDIR}/c_lz4hc > /dev/null
 	diff ${TESTSDIR}/etalon/box.tables ${TESTSDIR}/outputs/c_lz4hc.tables
-	${EXEC} -c ${TESTSDIR}/c_snappy > /dev/null
-	diff ${TESTSDIR}/etalon/box.tables ${TESTSDIR}/outputs/c_snappy.tables
+	@echo ""
+
+ifeq ($(findstring --enable-zlib,$(shell cat previous_options)),--enable-zlib)
+zlib:
 	${EXEC} -c ${TESTSDIR}/c_zlib > /dev/null
 	diff ${TESTSDIR}/etalon/box.tables ${TESTSDIR}/outputs/c_zlib.tables
-	@echo ""
+else
+zlib:
+	@echo "*** zlib compressor options skipped"
+endif
+
+ifeq ($(findstring --enable-snappy,$(shell cat previous_options)),--enable-snappy)
+snappy:
+	${EXEC} -c ${TESTSDIR}/c_snappy > /dev/null
+	diff ${TESTSDIR}/etalon/box.tables ${TESTSDIR}/outputs/c_snappy.tables
+else
+snappy:
+	@echo "*** snappy compressor option skipped"
+endif
 
 storage: clean_temp
 	rm -rf ${TESTSDIR}/db/*
@@ -93,11 +109,16 @@ mix: | clean_temp prime_hint_generator
 	diff ${TESTSDIR}/etalon/preferred_rules.tables ${TESTSDIR}/outputs/mix.tables
 	@echo ""
 
+ifeq ($(findstring --enable-lthreads,$(shell cat previous_options)),--enable-lthreads)
 lthreads: clean_temp
 	@echo "*** Testing lthreads"
 	${EXEC} -c ${TESTSDIR}/lthreads > /dev/null
 	diff ${TESTSDIR}/etalon/db_storage.tables ${TESTSDIR}/outputs/lthreads.tables
 	@echo ""
+else
+lthreads:
+	@echo "*** Skipping lthreads test"
+endif
 
 sep_fermat: clean_temp
 	@echo "*** Testing separate fermat workers"

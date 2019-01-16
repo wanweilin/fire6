@@ -21,9 +21,15 @@ Either download a binary package, or
 * make dep
 * make
 
+In case of changes in ./configure options it is recommended to have a clean rebuild
+* make cleandep
+* make clean
+* make dep
+* make
+
 ### Usage ###
 
-* make test (works only if configured as above)
+* make test
 * Follow the instuctions in the articles
 * There are some examples in the examples folder
 

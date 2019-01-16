@@ -1,6 +1,6 @@
 #!/bin/bash
 
-echo "$*" > previous_options
+echo "$*" | tr _ - > previous_options
 
 echo "";
 echo "This script is not a classical configure script.";

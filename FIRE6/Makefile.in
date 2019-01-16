@@ -11,8 +11,7 @@ all:
 mpi:
 	$(MAKE) -C ./mpi
 
-test:
-	echo "--enable-zlib --enable-snappy --enable-lthreads --enable-tcmalloc" | diff previous_options -
+test:	
 	make -f tests.makefile
 
 .PHONY: cleanall
