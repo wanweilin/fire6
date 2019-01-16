@@ -1797,6 +1797,10 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
                     mode_right = true;
                 } else now++;
             }
+            if (count_replaced_vars < common::var_values_from_arv.size()) {
+                cout << "Too many variables in command line"<<endl;
+                throw 1;
+            }
         } else if (str.substr(0, 9) == "#database") {
             size_t pos = 9;
             while (str[pos] == ' ') pos++;

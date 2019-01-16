@@ -117,6 +117,10 @@ int main(int argc, char *argv[]) {
 
             const char *curpos = argvpos;
             while (true) {
+                if (*curpos == '-') {
+                    cout<< "Leading or double -"<<endl;
+                    throw 1;
+                }
                 const char *pos = curpos;
 
                 // going to accept any number of variables
@@ -133,6 +137,10 @@ int main(int argc, char *argv[]) {
                 }
                 else
                 break;
+            }
+            if (*curpos == '\0') {
+                cout<< "Trailing -"<<endl;
+                throw 1;
             }
             sscanf(curpos, "%hu", &common::prime_number);
             printf("Using prime number %d\n", common::prime_number);
