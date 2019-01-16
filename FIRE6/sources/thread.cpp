@@ -91,36 +91,37 @@ int main(int argc, char *argv[]) {
 
     string in = (string) argv[0];
     if ((argc > 1)) {
-#ifdef PRIME
-        if (((string) argv[1]) != "-c") {
-            const char *pos = argv[1];
-            while ((*pos != '\0') && (*pos != ' ')) {  // searching for a separator
-                if (*pos == '-') break;
-                ++pos;
-            }
-            if (*pos == '-') {
-                sscanf(argv[1], "%hu", &common::d_value);
-                common::change_tables_name_d = true;
-                ++pos; // position to start reading prime number or second variable value
-                const char *pos2 = pos;
-                while ((*pos2 != '\0') && (*pos2 != ' ')) {  // searching for a separator
-                    if (*pos2 == '-') break;
-                    ++pos2;
+        #ifdef PRIME
+            if (((string) argv[1]) != "-c") {
+                const char *argvpos = argv[1];
+                if ((*argvpos == 's') || (*argvpos == 'l')) ++argvpos;
+
+                common::tables_prefix = (string) argvpos;
+
+                const char *curpos = argvpos;
+                while (true) {
+                    const char *pos = curpos;
+
+                    // going to accept any number of variables
+                    while ((*pos != '\0') && (*pos != ' ')) {  // searching for a separator
+                        if (*pos == '-') break;
+                        ++pos;
+                    }
+                    if (*pos == '-') {
+                        // there will be more after
+                        unsigned short value;
+                        sscanf(curpos, "%hu", &value);
+                        common::var_values_from_arv.push_back(value);
+                        curpos = ++pos;
+                    }
+                    else
+                    break;
                 }
-                if (*pos2 == '-') {
-                    sscanf(pos, "%hu", &common::x_value); // read out value for second variable
-                    common::change_tables_name_x = true;
-                    pos = pos2;
-                    ++pos; // let's start reading prime number after the last -
-                }
-            } else {
-                pos = argv[1]; // moving to start to read prime number
+                sscanf(curpos, "%hu", &common::prime_number);
+                printf("Using prime number %d\n", common::prime_number);
+                common::prime = primes[common::prime_number];
             }
-            sscanf(pos, "%hu", &common::prime_number);
-            common::prime = primes[common::prime_number];
-            common::change_tables_name = true;
-        }
-#endif
+        #endif
         in = (string) argv[2];
         common::config_file = in;
     }
@@ -149,7 +150,6 @@ int main(int argc, char *argv[]) {
             common::mpi_series = (!(strcmp(argv[7], "-mpi"))) || (!(strcmp(argv[7], "-mpi_silent")));
             common::silent = (!(strcmp(argv[7], "-mpi_silent")));
         }
-
         // thread uses port only called with sector 0, but it does not happen with mpi
         if (parse_config((in + ".config").c_str(), points, output, sector, false)) {
             return -1;

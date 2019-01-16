@@ -113,33 +113,30 @@ int main(int argc, char *argv[]) {
             const char *argvpos = argv[1];
             if ((*argvpos == 's') || (*argvpos == 'l')) ++argvpos;
 
-            const char *pos = argvpos;
-            while ((*pos != '\0') && (*pos != ' ')) {  // searching for a separator
-                if (*pos == '-') break;
-                ++pos;
-            }
-            if (*pos == '-') {
-                sscanf(argvpos, "%hu", &common::d_value);
-                common::change_tables_name_d = true;
-                ++pos; // position to start reading prime number or second variable value
-                const char *pos2 = pos;
-                while ((*pos2 != '\0') && (*pos2 != ' ')) {  // searching for a separator
-                    if (*pos2 == '-') break;
-                    ++pos2;
+            common::tables_prefix = (string) argvpos;
+
+            const char *curpos = argvpos;
+            while (true) {
+                const char *pos = curpos;
+
+                // going to accept any number of variables
+                while ((*pos != '\0') && (*pos != ' ')) {  // searching for a separator
+                    if (*pos == '-') break;
+                    ++pos;
                 }
-                if (*pos2 == '-') {
-                    sscanf(pos, "%hu", &common::x_value); // read out value for second variable
-                    common::change_tables_name_x = true;
-                    pos = pos2;
-                    ++pos; // let's start reading prime number after the last -
+                if (*pos == '-') {
+                    // there will be more after
+                    unsigned short value;
+                    sscanf(curpos, "%hu", &value);
+                    common::var_values_from_arv.push_back(value);
+                    curpos = ++pos;
                 }
-            } else {
-                pos = argvpos; // moving to start to read prime number
+                else
+                break;
             }
-            sscanf(pos, "%hu", &common::prime_number);
+            sscanf(curpos, "%hu", &common::prime_number);
             printf("Using prime number %d\n", common::prime_number);
             common::prime = primes[common::prime_number];
-            common::change_tables_name = true;
         }
 #endif
         in = (string) argv[2];

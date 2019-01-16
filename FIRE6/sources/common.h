@@ -214,6 +214,10 @@ public:
 
     static bool ftool;
 
+
+    static string tables_prefix;
+    static vector<unsigned short> var_values_from_arv;
+
     // compressor for entries
     static t_compressor compressor;
 
@@ -382,11 +386,8 @@ public:
     static int print_step;
     static uint64_t prime;
     static unsigned short prime_number;
-    static unsigned short d_value;
-    static unsigned short x_value;
-    static bool change_tables_name_x;
-    static bool change_tables_name_d;
-    static bool change_tables_name;
+
+
     static map<string, string> variable_replacements;
     static bool small;
     static bool hint;

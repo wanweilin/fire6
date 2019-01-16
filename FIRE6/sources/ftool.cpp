@@ -43,21 +43,32 @@ int main(int argc, char *argv[]) {
     if ((argc > 1)) {
 #ifdef PRIME
         if (((string) argv[1]) != "-c") {
-            const char *pos = argv[1];
-            while ((*pos != '\0') && (*pos != ' ')) {  // searching for a separator
-                if (*pos == '-') break;
-                ++pos;
+            const char *argvpos = argv[1];
+            if ((*argvpos == 's') || (*argvpos == 'l')) ++argvpos;
+
+            common::tables_prefix = (string) argvpos;
+
+            const char *curpos = argvpos;
+            while (true) {
+                const char *pos = curpos;
+
+                // going to accept any number of variables
+                while ((*pos != '\0') && (*pos != ' ')) {  // searching for a separator
+                    if (*pos == '-') break;
+                    ++pos;
+                }
+                if (*pos == '-') {
+                    // there will be more after
+                    unsigned short value;
+                    sscanf(curpos, "%hu", &value);
+                    common::var_values_from_arv.push_back(value);
+                    curpos = ++pos;
+                }
+                else
+                break;
             }
-            if (*pos == '-') {
-                sscanf(argv[1], "%hu", &common::d_value);
-                common::change_tables_name_d = true;
-                ++pos; // position to start reading prime number
-            } else {
-                pos = argv[1]; // moving to start to read prime number
-            }
-            sscanf(pos, "%hu", &common::prime_number);
+            sscanf(curpos, "%hu", &common::prime_number);            
             common::prime = primes[common::prime_number];
-            common::change_tables_name = true;
         }
 #endif
         in = (string) argv[2];

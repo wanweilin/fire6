@@ -30,11 +30,7 @@ t_compressor common::compressor = C_LZ4;
 
 uint64_t common::prime = 0; // the prime number for fast evaluations
 unsigned short common::prime_number = (unsigned short)-1; //by default no prime is selected
-unsigned short common::d_value = 0;
-unsigned short common::x_value = 0;
-bool common::change_tables_name = false;
-bool common::change_tables_name_d = false;
-bool common::change_tables_name_x = false;
+
 
 map<string, string> common::variable_replacements; // while parsing
 
@@ -55,6 +51,9 @@ string common::cpath;
 bool common::cpath_on_substitutions = false;
 int common::buckets[MAX_SECTORS + 1];
 int64_t common::buckets_full[MAX_SECTORS + 1];
+
+string common::tables_prefix = "";
+vector<unsigned short> common::var_values_from_arv = {};
 
 
 bool common::only_masters = false;

@@ -2010,17 +2010,9 @@ void run_child(int *pipe_from_child, int *pipe_to_child, int test_sector, int th
 #else
     strcpy(par0, (common::FIRE_folder + "FLAME6").c_str());
 #endif
-    char par1[16];
-    if (common::change_tables_name) {
-        if (common::change_tables_name_d) {
-            if (common::change_tables_name_x) {
-                sprintf(par1, "%hu-%hu-%hu", common::d_value, common::x_value, common::prime_number);
-            } else {
-                sprintf(par1, "%hu-%hu", common::d_value, common::prime_number);
-            }
-        } else {
-            sprintf(par1, "%hu", common::prime_number);
-        }
+    char par1[128];
+    if (common::tables_prefix!="") {
+        sprintf(par1, "%s", common::tables_prefix.c_str());
     } else {
         sprintf(par1, "-c");
     }

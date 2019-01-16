@@ -1742,6 +1742,7 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
             char *now = variables_temp;
             bool mode_right = false;
             string left;
+            unsigned short count_replaced_vars = 0;
             while (*now != '\0') {
                 if (*now == '\n') { *now = ','; }
                 if (*now == ',') {
@@ -1749,43 +1750,37 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
                     if (mode_right) { // now making a variable replacement rule
                         string right = begin;
                         mode_right = false;
-                        if ((!strcmp(left.data(), "d")) && common::change_tables_name_d) {
-                            // d is set in command line, using it instead of config value
-                            char buf[16];
-                            sprintf(buf, "%hu", common::d_value);
-                            common::variable_replacements.emplace(left, (string) buf);
-                            if (sector == 0) {
-                                cout << "Value for d used in config file ignored, using " << buf << " instead" << endl;
-                            }
-                        } else if ((strcmp(left.data(), "d") != 0) && common::change_tables_name_x && (*begin == '/')) {
+                        if (count_replaced_vars >= common::var_values_from_arv.size()) {
+                            // untouched replacement
+                            if (sector == 0) cout << "Using config replacement " << right << " for " << left << endl;
+                            common::variable_replacements.emplace(left, right);
+                        } else if (*begin == '/') {
                             // a special case when #variables contains something like var->/??
                             // and a number is passed from command line
                             // then these parts get concatenated
                             char buf[16];
-                            sprintf(buf, "%hu%s", common::x_value, begin);
+                            sprintf(buf, "%hu%s", common::var_values_from_arv[count_replaced_vars], begin);
                             common::variable_replacements.emplace(left, (string) buf);
-                            if (sector == 0) cout << "Value for " << left << " joined to " << buf << endl;
-                        } else {// untouched replacement
-                            if (sector == 0) cout << "Using config replacement " << left << " to " << right << endl;
-                            common::variable_replacements.emplace(left, right);
+                            if (sector == 0) cout << "Using joined value " << buf << " for " << left << endl;
+                            ++count_replaced_vars;
+                        } else {
+                            char buf[16];
+                            sprintf(buf, "%hu", common::var_values_from_arv[count_replaced_vars]);
+                            common::variable_replacements.emplace(left, (string) buf);
+                            if (sector == 0) cout << "Using arg value (overwrite) " << buf << " for " << left << endl;
+                            ++count_replaced_vars;
                         }
                         left = "";
                     } else { // just adding a variable
-                        if ((!strcmp(begin, "d")) && common::change_tables_name_d) {
-                            // d is set in command line
-                            char buf[16];
-                            sprintf(buf, "%hu", common::d_value);
-                            common::variable_replacements.emplace(begin, (string) buf);
-                            if (sector == 0) { cout << "Using value " << buf << " for d" << endl; }
-                        } else if ((strcmp(begin, "d") != 0) && common::change_tables_name_x) {
-                            // there is a second variable set in command line. We do not support more, so we replace any
-                            char buf[16];
-                            sprintf(buf, "%hu", common::x_value);
-                            common::variable_replacements.emplace(begin, (string) buf);
-                            if (sector == 0) { cout << "Using value " << buf << " for " << begin << endl; }
-                        } else {
+                        if (count_replaced_vars >= common::var_values_from_arv.size()) {
                             variables += begin;
                             variables += '\n';
+                        } else {
+                            char buf[16];
+                            sprintf(buf, "%hu", common::var_values_from_arv[count_replaced_vars]);
+                            common::variable_replacements.emplace(begin, (string) buf);
+                            if (sector == 0) cout << "Using arg value " << buf << " for " << begin << endl;
+                            ++count_replaced_vars;
                         }
                     }
                     now++;
@@ -2239,22 +2234,11 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
                         output = folder + str;
                     }
                     common::only_masters = false;
-                    if (common::change_tables_name_d) { // this one comes first,
-                        char buf[32];
-                        sprintf(buf, "-%hu.tables", common::d_value);
-                        output = ReplaceAll(output, ".tables", (string) buf);
-                    }
-                    if (common::change_tables_name_x) { // second variable
-                        char buf[32];
-                        sprintf(buf, "-%hu.tables", common::x_value);
-                        output = ReplaceAll(output, ".tables", (string) buf);
-                    }
-                    if (common::change_tables_name) {
-                        char buf[32];
-                        sprintf(buf, "-%hu.tables", common::prime_number);
-                        output = ReplaceAll(output, ".tables", (string) buf);
+                    if (common::tables_prefix != "") {
+                        output = ReplaceAll(output, ".tables", "-" + common::tables_prefix + ".tables");
                         cout << "Tables will be saved to " << output << endl;
                     }
+
                 }
             } else if (str.substr(0, 8) == "#masters") {
                 if ((sector == 0) && (!common::remote_worker)) {
