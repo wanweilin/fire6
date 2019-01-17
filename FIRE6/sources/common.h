@@ -61,7 +61,6 @@ enum t_compressor {
     C_NONE = 0,
     C_SNAPPY = 1,
     C_ZLIB = 2,
-    C_LZO = 3,
     C_LZ4 = 4,
     C_LZ4HC = 5,
 };
