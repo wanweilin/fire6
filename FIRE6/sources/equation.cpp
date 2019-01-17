@@ -36,7 +36,7 @@ vector<point> p_get_monoms(const point &p, unsigned short fixed_database_sector)
     result.reserve(len);
     if (common::small) {
         unsigned char *poss = (unsigned char *) res + 3 - 1;
-        unsigned char *posp = (unsigned char *) res + 3 + (len >> 2) + ((len & 3) && 1); // the number of bytes needed to have 2 bit per point
+        unsigned char *posp = (unsigned char *) res + 3 + (len >> 2) + ((len & 3) ? 1 : 0); // the number of bytes needed to have 2 bit per point
         unsigned short i = 8; // cycles through the internal 4-loop
         for (unsigned int j = 0; j != len; ++j) {
             if (i == 8) {
