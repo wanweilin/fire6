@@ -2670,11 +2670,9 @@ void Evaluate() {
             uint64_t vsi_tot = 0;
             uint64_t rss_tot = 0;
 
-            for (size_t i = count - common::threads_number; i != count; ++i) {
-                if (i >= 0) {
-                    vsi_tot += vsi[i];
-                    rss_tot += rss[i];
-                }
+            for (size_t i = ((count < common::threads_number) ? 0 : (count - common::threads_number)); i != count; ++i) {
+                vsi_tot += vsi[i];
+                rss_tot += rss[i];
             }
 
             for (const auto &sector : needed_lower) {
