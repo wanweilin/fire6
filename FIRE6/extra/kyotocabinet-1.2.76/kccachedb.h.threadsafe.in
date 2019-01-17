@@ -196,25 +196,25 @@ class CacheDB : public BasicDB {
       Slot* slot = db_->slots_ + sidx;
       size_t bidx = hash % slot->bnum;
       Record* rec = slot->buckets[bidx];
-      Record** entp = slot->buckets + bidx;
+      //Record** entp = slot->buckets + bidx;
       uint32_t fhash = db_->fold_hash(hash) & ~KSIZMAX;
       while (rec) {
         uint32_t rhash = rec->ksiz & ~KSIZMAX;
         uint32_t rksiz = rec->ksiz & KSIZMAX;
         if (fhash > rhash) {
-          entp = &rec->left;
+          //entp = &rec->left;
           rec = rec->left;
         } else if (fhash < rhash) {
-          entp = &rec->right;
+          //entp = &rec->right;
           rec = rec->right;
         } else {
           char* dbuf = (char*)rec + sizeof(*rec);
           int32_t kcmp = db_->compare_keys(kbuf, ksiz, dbuf, rksiz);
           if (kcmp < 0) {
-            entp = &rec->left;
+            //entp = &rec->left;
             rec = rec->left;
           } else if (kcmp > 0) {
-            entp = &rec->right;
+            //entp = &rec->right;
             rec = rec->right;
           } else {
             sidx_ = sidx;

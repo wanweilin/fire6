@@ -1082,7 +1082,6 @@ void Laporta(unsigned short thread_number, unsigned short ssector_number) {
                         made_table = true;
                         p_set(p, mon, 2 * sector_level);
                         for (unsigned int j = 0; j != mon.size(); ++j) {
-                            point new_p = mon[j].first;
                             if (p.s_number() != mon[j].first.s_number()) {
                                 set_needed_lower.insert(mon[j].first);
                                 set_needed_lower_sector.insert(mon[j].first.s_number());
@@ -1225,7 +1224,6 @@ void Laporta(unsigned short thread_number, unsigned short ssector_number) {
 
                 p_set(p, mon, 2 * sector_level + 1);
                 for (unsigned int j = 0; j != mon.size(); ++j) {
-                    point new_p = mon[j].first;
                     if (p.s_number() != mon[j].first.s_number()) {
                         set_needed_lower.insert(mon[j].first);
                         set_needed_lower_sector.insert(mon[j].first.s_number());
@@ -2228,12 +2226,14 @@ void *socket_reader_thread(void *par) {   // parent reading from child
     char buffer[256];
     bzero(buffer, 256);
     int current_socket = *((int *) par);
-    ssize_t n = 0;
     while (true) {
         char *pos = buffer;
         bzero(buffer, 256);
         while (true) {
-            n = read(current_socket, pos, 1);
+            if (!read(current_socket, pos, 1)) {
+                    cout << "Child communication error "<<endl;
+                    throw 1;
+            }
             if (*pos == '\n') {
                 *pos = '\0';
                 break;
@@ -2272,7 +2272,6 @@ void *socket_writer_thread(void *par) {  // parent writing to child
     char buffer[256];
     bzero(buffer, 256);
     int current_socket = *((int *) par);
-    ssize_t n = 0;
     while (true) {
         sem_wait(worker_sem); // we wait until there is some job
         if (worker_stop || child_stop) { // time to stop
@@ -2280,7 +2279,9 @@ void *socket_writer_thread(void *par) {  // parent writing to child
                 sem_post(worker_sem); // if it is the child job it refuses the task and sends it further
             }
             sprintf(buffer, "0\n"); // indication to stop for the worker
-            n = write(current_socket, buffer, strlen(buffer)); // write it
+            if (!write(current_socket, buffer, strlen(buffer))) { // write it
+                cout << "Child communication error"<<endl;
+            }
             break;
         }
 
@@ -2304,7 +2305,9 @@ void *socket_writer_thread(void *par) {  // parent writing to child
             itr->second = temp;
         }
         sprintf(buffer, "%d\n", test_sector); // prepare sector number as a string
-        n = write(current_socket, buffer, strlen(buffer)); // write it to the socket
+        if (!write(current_socket, buffer, strlen(buffer))) {
+            cout << "Child communication error"<<endl;
+        }; // write it to the socket
         cout << ">>>>>>>> Sent job " << test_sector << " to child" << endl;
         if (temp.size() == common::threads_number) {
             auto itr = remote_signals.find(current_socket);
@@ -2351,7 +2354,7 @@ void *socket_listen_thread(void *par) {
     pthread_cond_t socket_signals[MAX_SOCKET_THREADS];
 
     int current_node = 0;
-    ssize_t n = 0;
+
     while (true) {
         clilen[current_node] = sizeof(cli_addr[current_node]);
         newsockfd[current_node] = accept(sockfd, (struct sockaddr *) cli_addr + current_node, clilen + current_node);
@@ -2362,7 +2365,10 @@ void *socket_listen_thread(void *par) {
 
         char buffer[256];
         bzero(buffer, 256);
-        n = read(newsockfd[current_node], buffer, 255);
+        if (!read(newsockfd[current_node], buffer, 255)) {
+            cout << "ERROR on read" << endl;
+            throw 1;
+        }
 
 
         if (!strcmp(buffer, "Stop")) {
@@ -2399,13 +2405,15 @@ void *socket_listen_thread(void *par) {
 
 void *master_receiver_thread(void *par) {   // child reads from parent
     int sockfd = *((int *) par);
-    ssize_t n = 0;
     while (true) {
         char buffer[256];
         bzero(buffer, 256);
         char *pos = buffer;
         while (true) {
-            n = read(sockfd, pos, 1);
+            if (!read(sockfd, pos, 1)) {
+                cout << "Connection with master lost"<<endl;
+                throw 1;
+            };
             if (*pos == '\n') {
                 *pos = '\0';
                 break;
@@ -2510,6 +2518,10 @@ void work_with_master() {
     bzero(buffer, sizeof(buffer));
     sprintf(buffer, "FIRE!!!");
     ssize_t n = write(sockfd, buffer, 8);
+    if (n!=8) {
+        cout<< "Cannot start connection" <<endl;
+        throw 1;
+    }
     while (true) {
         cout << "Waiting..." << endl;
         sem_wait(worker_done_sem);  // we wait while the worker says it's done

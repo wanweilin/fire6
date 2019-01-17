@@ -159,12 +159,20 @@ static pid_t initFermat(FILE **to, FILE **from, const char *pvars, int thread_nu
     readup("Elapsed", 7, thread_number);
     char *temp = nullptr;
     temp = fgets(g_fbuf[thread_number], FROMFERMATBUFSIZE, *from);
+    if (!temp) {
+        printf("Fermat init error\n");
+        throw 1;
+    }
 
     /*Switch off timing:*/
     fputs("&(t=0)\n", *to);
     fflush(*to);
     readup("0", 1, thread_number);
     temp = fgets(g_fbuf[thread_number], FROMFERMATBUFSIZE, *from);
+    if (!temp) {
+        printf("Fermat init error\n");
+        throw 1;
+    }
 
     /*Switch on "ugly" printing: no spaces in int integers;
     do not omit '*' for multiplication:*/
@@ -172,6 +180,10 @@ static pid_t initFermat(FILE **to, FILE **from, const char *pvars, int thread_nu
     fflush(*to);
     readup("0", 1, thread_number);
     temp = fgets(g_fbuf[thread_number], FROMFERMATBUFSIZE, *from);
+    if (!temp) {
+        printf("Fermat init error\n");
+        throw 1;
+    }
 
     /*NEW*/
     /*Switch off suppression of output to terminal of int polys.:*/
@@ -179,6 +191,10 @@ static pid_t initFermat(FILE **to, FILE **from, const char *pvars, int thread_nu
     fflush(*to);
     readup("0", 1, thread_number);
     temp = fgets(g_fbuf[thread_number], FROMFERMATBUFSIZE, *from);
+    if (!temp) {
+        printf("Fermat init error\n");
+        throw 1;
+    }
 
     /*Set polymomial variables:*/
     /*pvars looks like "a\nb\nc\n\n":*/
@@ -197,6 +213,10 @@ static pid_t initFermat(FILE **to, FILE **from, const char *pvars, int thread_nu
         fflush(*to);
         readup("0", 1, thread_number);
         temp = fgets(g_fbuf[thread_number], FROMFERMATBUFSIZE, *from);
+        if (!temp) {
+            printf("Fermat init error\n");
+            throw 1;
+        }
     }
 
     /*Switch off fastest shortcut polygcd method (it is buggy in fermat-3.6.4!):*/
@@ -213,6 +233,10 @@ static pid_t initFermat(FILE **to, FILE **from, const char *pvars, int thread_nu
     fflush(*to);
     readup("0", 1, thread_number);
     temp = fgets(g_fbuf[thread_number], FROMFERMATBUFSIZE, *from);
+    if (!temp) {
+        printf("Fermat init error\n");
+        throw 1;
+    }
     return childpid;
 }
 

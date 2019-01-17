@@ -2339,7 +2339,6 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
 
                         // the set of manually set preferred
                         add_single_preferred(v);
-                        point p = point_reference(v);
 
                         while (all[move] == ' ') move++;
                         if (all[move] != '}') {

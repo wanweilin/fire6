@@ -853,7 +853,7 @@ class HashDB : public BasicDB {
         file_.close();
         return false;
       }
-    } else if ((mode & OWRITER) && (mode & OREORGANIZE)) { // our piece of code 
+    } else if ((mode & OWRITER) && (mode & OREORGANIZE)) { // our piece of code
       if (!set_flag(FOPEN, true)) {
         file_.close();
         return false;
@@ -1147,7 +1147,7 @@ class HashDB : public BasicDB {
     if (!dump_meta()) err = true;
     if (!autotran_ && !set_flag(FOPEN, true)) err = true;
     trigger_meta(MetaTrigger::CLEAR, "clear");
-    return true;
+    return err;
   }
   /**
    * Get the number of records.
