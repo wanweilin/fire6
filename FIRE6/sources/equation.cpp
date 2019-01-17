@@ -139,7 +139,7 @@ void p_get(const point &p, vector<pair<point, COEFF> > &terms, unsigned short fi
     if (common::small) {
         // we have to calculate the coefficient shift
         unsigned char *poss = (unsigned char *) res + 3 - 1;
-        unsigned char *posp = (unsigned char *) res + 3 + (len >> 2) + ((len & 3) && 1); // the number of bytes needed to have 2 bit per point
+        unsigned char *posp = (unsigned char *) res + 3 + (len >> 2) + ((len & 3) ? 1 : 0); // the number of bytes needed to have 2 bit per point
         unsigned short i = 8; // cycles through the internal 4-loop
         for (unsigned int j = 0; j != len; ++j) {
             if (i == 8) {
@@ -162,7 +162,7 @@ void p_get(const point &p, vector<pair<point, COEFF> > &terms, unsigned short fi
     }
 
     unsigned char *poss = (unsigned char *) res + 3 - 1; // needed only in small
-    unsigned char *posp = (unsigned char *) res + 3 + (len >> 2) + ((len & 3) && 1); // the number of bytes needed to have 2 bit per point
+    unsigned char *posp = (unsigned char *) res + 3 + (len >> 2) + ((len & 3) ? 1 : 0); // the number of bytes needed to have 2 bit per point
     unsigned short i = 8; // cycles through the internal 4-loop
 
     for (unsigned int j = 0; j != len; ++j) {
@@ -314,7 +314,7 @@ void p_set(const point &p, unsigned int n, I termsB, I termsE, unsigned char lev
     unsigned int points_size;
     if (common::small) {
         unsigned char *poss = (unsigned char *) buf + 7 - 1;
-        unsigned char *posp = (unsigned char *) buf + 7 + (n >> 2) + ((n & 3) && 1); // the number of bytes needed to have 2 bit per point
+        unsigned char *posp = (unsigned char *) buf + 7 + (n >> 2) + ((n & 3) ? 1 : 0); // the number of bytes needed to have 2 bit per point
         unsigned short i = 8; // cycles through the internal 4-loop
         for (auto itr = termsB; itr != termsE; ++itr) {
             if (i == 8) {
