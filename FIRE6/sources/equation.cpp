@@ -471,7 +471,7 @@ point point_reference_fast(const point_fast &v, unsigned int n) {
             const vector<t_index> &permutation = values[0];
             point_fast p_new;
 
-            for (int i = 0; i != n; ++i) { p_new.buf[i] = v.buf[permutation[i] - 1]; }
+            for (unsigned int i = 0; i != n; ++i) { p_new.buf[i] = v.buf[permutation[i] - 1]; }
 
             // we only use the first part of symmetries, but I do not even know whether the other parts used to work properly
             // part 3 can be added only at parser time and means something related to part 2 = conditional symmetries

@@ -20,6 +20,7 @@ vector<COEFF> split_coeff(const string &s);
 vector<vector<COEFF> > split_coeffs(const string &s);
 
 int s2i(const char *digit, int &result);
+int s2u(const char *digit, unsigned int &result);
 
 int s2v(const char *digit, vector<t_index> &result);
 
@@ -28,4 +29,6 @@ int s2vv(const char *digit, vector<vector<t_index> > &result);
 int s2vvv(const char *digit, vector<vector<vector<t_index> > > &result);
 
 bool add_problem(const unsigned short problem_number, const char *cc, const unsigned short sector);
+
+
 #endif // PARSER_H_INCLUDED

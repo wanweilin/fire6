@@ -10,6 +10,7 @@
 #define MAX_COMMAND_SIZE 1035
 #define COEFF_BUF_SIZE 1024
 
+fermat_worker_params paramsF[MAX_THREADS];
 
 extern unsigned long long primes[128]; //comes from primes.cpp
 // folder other paths can use as relative
@@ -149,6 +150,23 @@ int s2i(const char *digit, int &result) {
         move++;
     }
     result = result * sign;
+    return move;
+}
+
+// unsigned int
+int s2u(const char *digit, unsigned int &result) {
+    result = 0;
+    int move = 0;
+    //--- Convert each digit char and add into result.
+    while ((*(digit + move) >= '0' && *(digit + move) <= '9') || *(digit + move) == '-') {
+        if (*(digit + move) == '-') {
+            cout << "Unexpected -"<<endl;
+            throw 1;
+        } else {
+            result = (result * 10) + (*(digit + move) - '0');
+        }
+        move++;
+    }
     return move;
 }
 
@@ -1265,7 +1283,7 @@ bool add_problem(const unsigned short problem_number, const char *cc, const unsi
                 common::sector_numbers_fast = (unsigned short *)malloc(sizeof(unsigned short) * max_sectors);
                 point::preferred.reserve(max_sectors);
                 point::preferred_fast.reserve(max_sectors);
-                for (int i = 0; i != max_sectors; ++i) {
+                for (unsigned int i = 0; i != max_sectors; ++i) {
                     point::preferred.emplace_back();
                     point::preferred_fast.emplace_back();
                 }
@@ -1284,7 +1302,7 @@ bool add_problem(const unsigned short problem_number, const char *cc, const unsi
                     found = str.find('=');
                     str = str.substr(found + 2);
                     s2i(str.data(), n);
-                    for (unsigned int i = 0; i < n; ++i) {
+                    for (int i = 0; i < n; ++i) {
                         is.emplace_back();
                         im.emplace_back();
                     }
@@ -1677,7 +1695,7 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
             size_t pos = 8;
             while (str[pos] == ' ') pos++;
             str = str.substr(pos);
-            s2i(str.data(), common::threads_number);
+            s2u(str.data(), common::threads_number);
             if (common::sthreads_number == 0) common::sthreads_number = common::threads_number;
             if (common::f_number == 0) common::f_number = common::threads_number;
             if (sector == 0 && !common::silent) cout << "Threads: " << common::threads_number << endl;
@@ -1685,14 +1703,14 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
             size_t pos = 9;
             while (str[pos] == ' ') pos++;
             str = str.substr(pos);
-            s2i(str.data(), common::sthreads_number);
+            s2u(str.data(), common::sthreads_number);
         } else
 #ifdef FSBALLOCATOR_USE_THREAD_SAFE_LOCKING_PTHREAD
         if (str.substr(0, 9) == "#lthreads") {
             size_t pos = 9;
             while (str[pos] == ' ') pos++;
             str = str.substr(pos);
-            s2i(str.data(), common::lthreads_number);
+            s2u(str.data(), common::lthreads_number);
             if (sector == 0 && !common::silent) cout << "Level threads: " << common::lthreads_number << endl;
         } else
 #endif
@@ -1725,7 +1743,7 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
                 pos++;
             }
             str = str.substr(pos);
-            s2i(str.data(), common::f_number);
+            s2u(str.data(), common::f_number);
             if ((sector == 0) && (!common::silent)) { cout << "Fermat: " << common::f_number; }
             if (fermat_separate) {
                 common::receive_from_child = false;
@@ -1931,7 +1949,7 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
                 char rname[32];
                 int pid = (int) getpid();
 
-                for (int i = 0; i != common::f_queues; ++i) {
+                for (unsigned int i = 0; i != common::f_queues; ++i) {
                     pthread_mutex_init(equation::f_submit_mutex + i, nullptr);
                     sprintf(sname, "%s:FIRE_fs%d:%d", common::username, i, pid);
 
@@ -1955,7 +1973,7 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
                 } else { //child calculating itself
                     rs = common::lthreads_number; // each level thread needs separate results;
                 }
-                for (int i = 0; i != rs; ++i) {
+                for (unsigned int i = 0; i != rs; ++i) {
                     pthread_mutex_init(equation::f_receive_mutex + i, nullptr);
                     sprintf(rname, "%s:FIRE_fr%d:%d", common::username, i, pid);
                     equation::f_receive_sem[i] = sem_open(rname, O_CREAT | O_EXCL, 0666, 0);
@@ -1972,7 +1990,7 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
                     }
                 }
 
-                for (int i = 0; i != common::f_number; ++i) {
+                for (unsigned int i = 0; i != common::f_number; ++i) {
                     paramsF[i].fermat_number = i;
                     paramsF[i].queue_number = i % common::f_queues;
                     pthread_create(&(equation::f_threads[i]), nullptr, f_worker, (void *)(&(paramsF[i])));
@@ -2287,10 +2305,10 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
                         contents += load_string;
                     }
                     contents = contents.substr(contents.find('{') + 1); //"}"
-                    for (int i = 0; i != contents.size(); ++i) {
+                    for (unsigned int i = 0; i != contents.size(); ++i) {
                         if (contents[i] == '\n') contents[i] = ' ';
                     }
-                    for (int i = 0; i != contents.size(); ++i) {
+                    for (unsigned int i = 0; i != contents.size(); ++i) {
                         if (contents[i] == '\r') contents[i] = ' ';
                     }
                     const char *all = contents.c_str();
@@ -2345,14 +2363,14 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
                         vector<t_index> v = common::ssectors[i];
                         vector<t_index> c = corner(v);
                         point Corner = point_reference(c);
-                        for (int j = 0; j != common::pos_pref + 1; ++j) {
+                        for (unsigned int j = 0; j != common::pos_pref + 1; ++j) {
                             set<point_fast> new_pref = level_points_fast(common::dimension, Corner, j, 0);
                             for (const auto &fast_pnt : new_pref) {
                                 point p = point(fast_pnt, common::dimension);
                                 vector<t_index> vec = p.get_vector();
                                 bool to_add = true;
                                 for (const t_index &index : vec) {
-                                    if (index > common::pos_pref) {
+                                    if (index > static_cast<t_index>(common::pos_pref)) {
                                         to_add = false;
                                         break;
                                     }
@@ -2388,10 +2406,10 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
                         contents += load_string;
                     }
                     contents = contents.substr(contents.find('{') + 1); //"}"
-                    for (int i = 0; i != contents.size(); ++i) {
+                    for (unsigned int i = 0; i != contents.size(); ++i) {
                         if (contents[i] == '\n') contents[i] = ' ';
                     }
-                    for (int i = 0; i != contents.size(); ++i) {
+                    for (unsigned int i = 0; i != contents.size(); ++i) {
                         if (contents[i] == '\r') contents[i] = ' ';
                     }
                     const char *all = contents.c_str();

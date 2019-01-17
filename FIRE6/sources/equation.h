@@ -119,7 +119,6 @@ struct fermat_worker_params {
     unsigned short fermat_number;
 };
 
-static fermat_worker_params paramsF[MAX_THREADS];
 
 void *f_worker(void *par);
 

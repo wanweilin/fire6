@@ -206,7 +206,7 @@ SECTOR sector_fast(const vector<t_index> &);
 // common class - only static members
 class common {
 public:
-    static int pos_pref;
+    static unsigned int pos_pref;
     static unsigned short *sector_numbers_fast;
     static t_index **orderings_fast; // now it will be an array of pointers to matrices, NULL initially
     static unsigned short dimension;
@@ -365,22 +365,22 @@ public:
     static unsigned short global_pn;
 
     // the number of threads
-    static int threads_number;
+    static unsigned int threads_number;
 
     // level workers inside a sector (threads_number)
-    static int lthreads_number;
+    static unsigned int lthreads_number;
 
     // substitution threads; should be decreased in case of
     // terminate called after throwing an instance of 'std::runtime_error'
     // what():  pthread_key_create
-    static int sthreads_number;
+    static unsigned int sthreads_number;
 
     // the number of fermat processes
-    static int f_number;
+    static unsigned int f_number;
 
     // the number of fermat separate queues
     // 1 by default which means all sectors use same fermat queue
-    static int f_queues;
+    static unsigned int f_queues;
 
     static int print_step;
     static uint64_t prime;

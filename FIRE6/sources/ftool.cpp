@@ -67,7 +67,7 @@ int main(int argc, char *argv[]) {
                 else
                 break;
             }
-            sscanf(curpos, "%hu", &common::prime_number);            
+            sscanf(curpos, "%hu", &common::prime_number);
             common::prime = primes[common::prime_number];
         }
 #endif
@@ -141,11 +141,11 @@ int main(int argc, char *argv[]) {
                 monoms.pop_back();
                 string c = coeffs.back();
                 coeffs.pop_back();
-                for (unsigned int i = 0; i != len - 1; ++i) {
+                for (unsigned int i = 0; i + 1 != len; ++i) {
                     cout << "(" << coeffs.front() << ")/(-(" << c << ")) " << monoms.front();
                     monoms.pop_front();
                     coeffs.pop_front();
-                    if (i != len - 2) {
+                    if (i + 2 != len) {
                         cout << " + ";
                     }
                 }

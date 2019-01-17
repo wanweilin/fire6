@@ -98,7 +98,7 @@ inline unsigned int char2digit(const char i) {
 // substitute indices into a coefficient string (no fermat call, just string operations!) (lee sbases)
 void subs2(string &str, const vector<t_index> &v) {
     size_t length = str.size();
-    for (int i = 0; i != length; ++i) {
+    for (unsigned int i = 0; i != length; ++i) {
         if ((i + 2) >= length) { continue; }
         if (!((str[i] == 'a') && (str[i + 1] == 'a'))) { continue; }
         unsigned int ind = 0;
@@ -523,7 +523,7 @@ point_fast lowest_in_sector_orbit_fast(const point_fast &p, unsigned int n, SECT
         const vector<t_index> &permutation = values[0];
         point_fast p_new;
 
-        for (int i = 0; i != n; ++i) { p_new.buf[i] = p.buf[permutation[i] - 1]; }
+        for (unsigned int i = 0; i != n; ++i) { p_new.buf[i] = p.buf[permutation[i] - 1]; }
 
         // we only use the first part of symmetries, but I do not even know whether the other parts used to work properly
         // part 3 can be added only at parser time and means something related to part 2 = conditional symmetries
@@ -1081,7 +1081,7 @@ void Laporta(unsigned short thread_number, unsigned short ssector_number) {
                         }
                         made_table = true;
                         p_set(p, mon, 2 * sector_level);
-                        for (int j = 0; j != mon.size(); ++j) {
+                        for (unsigned int j = 0; j != mon.size(); ++j) {
                             point new_p = mon[j].first;
                             if (p.s_number() != mon[j].first.s_number()) {
                                 set_needed_lower.insert(mon[j].first);
@@ -1116,7 +1116,7 @@ void Laporta(unsigned short thread_number, unsigned short ssector_number) {
                 point_fast y = point_fast(p);
                 list<vector<pair<COEFF, point_fast> > > product;
                 point_fast new_y;
-                for (int j = 0; j != n; j++) {
+                for (unsigned int j = 0; j != n; j++) {
                     if (dbasis.first[j] == 0) {
                         new_y.buf[j] = 0;
                     } else {
@@ -1224,7 +1224,7 @@ void Laporta(unsigned short thread_number, unsigned short ssector_number) {
                 }
 
                 p_set(p, mon, 2 * sector_level + 1);
-                for (int j = 0; j != mon.size(); ++j) {
+                for (unsigned int j = 0; j != mon.size(); ++j) {
                     point new_p = mon[j].first;
                     if (p.s_number() != mon[j].first.s_number()) {
                         set_needed_lower.insert(mon[j].first);
@@ -1319,7 +1319,7 @@ void Laporta(unsigned short thread_number, unsigned short ssector_number) {
 
         // creating threads for level reduction
         // the catch is that goto start will take us above
-        for (int i = 0; i != common::lthreads_number; ++i) {
+        for (unsigned int i = 0; i != common::lthreads_number; ++i) {
             level_params[i].Corner = Corner;
             level_params[i].IBPdegree = IBPdegree;
             level_params[i].IBPdegreeFull = IBPdegreeFull;
@@ -1336,12 +1336,12 @@ void Laporta(unsigned short thread_number, unsigned short ssector_number) {
         sprintf(level_done_sem_name, "%s:FIRE_level_done_%d", common::username, pid);
         level_done_sem = sem_open(level_done_sem_name, O_CREAT | O_EXCL, 0666, 0);
 
-        for (int i = 0; i != common::lthreads_number; ++i) {
+        for (unsigned int i = 0; i != common::lthreads_number; ++i) {
             pthread_create(level_worker + i, nullptr, reduce_in_level, (void *) (level_params + i));
         }
 
         auto itr = levels.begin();
-        for (int current_sum = 2; (itr != levels.end()); ++current_sum) {
+        for (unsigned int current_sum = 2; (itr != levels.end()); ++current_sum) {
             set<vector<unsigned int> > current_levels;
             while ((itr != levels.end()) && (((*itr)[0]) + ((*itr)[1]) <= current_sum)) {
                 vector<unsigned int> current_level = *itr;
@@ -1451,10 +1451,10 @@ void Laporta(unsigned short thread_number, unsigned short ssector_number) {
             if (done) {
                 // we can stop the level queues here
                 level_stop = true;
-                for (int i = 0; i != common::lthreads_number; ++i) {
+                for (unsigned int i = 0; i != common::lthreads_number; ++i) {
                     sem_post(level_sem); // signal level threads to get them out of waiting
                 }
-                for (int i = 0; i != common::lthreads_number; ++i) {
+                for (unsigned int i = 0; i != common::lthreads_number; ++i) {
                     pthread_join(level_worker[i], nullptr); // join all the level threads
                     // we do not use the retval
                 }
@@ -1515,10 +1515,10 @@ void Laporta(unsigned short thread_number, unsigned short ssector_number) {
 
         // we can stop the level queues here
         level_stop = true;
-        for (int i = 0; i != common::lthreads_number; ++i) {
+        for (unsigned int i = 0; i != common::lthreads_number; ++i) {
             sem_post(level_sem); // signal level threads to get them out of waiting
         }
-        for (int i = 0; i != common::lthreads_number; ++i) {
+        for (unsigned int i = 0; i != common::lthreads_number; ++i) {
             pthread_join(level_worker[i], nullptr); // join all the level threads
             // we do not use the retval
         }
@@ -1731,7 +1731,7 @@ void *reduce_in_level(void *par) {
                     point_fast &p = eqs[k]->source.first;
                     if (used_number) out << "," << endl;
                     out << "{{";
-                    for (unsigned j = 0; j != common::dimension - 1; ++j) {
+                    for (unsigned j = 0; j + 1 != common::dimension; ++j) {
                         out << (int) p.buf[j] << ",";
                     }
                     out << (int) p.buf[common::dimension - 1] << "}" << "," << i << "}";
@@ -1941,7 +1941,6 @@ void perform_substitution(unsigned short thread_number, unsigned short ssector_n
             if (ksiz < sizeof(point)) {
                 return NOP;
             }
-            const point test = *reinterpret_cast<const point *>(kbuf);
             if (((unsigned char *) vbuf)[2] <= level) {
                 ++removed;
                 return REMOVE;
@@ -2125,7 +2124,7 @@ void watch_child(int *pipe_from_child, int *pipe_to_child, int test_sector, int 
     free(buf);
 
     pid_t return_value = waitpid(pid, &status, 0);
-    if ((!WIFEXITED(status)) || (WEXITSTATUS(status))) {
+    if ((return_value == -1) || (!WIFEXITED(status)) || (WEXITSTATUS(status))) {
         cerr << "Child " << test_sector << " exited abnormally" << endl << "Status: " << status << endl;
         cout << "Signaled is " << WIFSIGNALED(status) << endl;
         cout << "Signal is " << WTERMSIG(status) << endl;
@@ -2451,10 +2450,10 @@ void work_with_master() {
     int just_i[MAX_THREADS];
 
     // we open the child threads like in evaluate
-    for (int i = 0; i != common::threads_number; ++i) {
+    for (unsigned int i = 0; i != common::threads_number; ++i) {
         just_i[i] = i;
     }
-    for (int i = 0; i != common::threads_number; ++i) {
+    for (unsigned int i = 0; i != common::threads_number; ++i) {
         pthread_create(worker + i, nullptr, worker_thread, (void *) (just_i + i));
     }
 
@@ -2534,10 +2533,10 @@ void work_with_master() {
     pthread_join(master_receiver, nullptr);
 
     // we close the child worker threads
-    for (int i = 0; i != common::threads_number; ++i) {
+    for (unsigned int i = 0; i != common::threads_number; ++i) {
         sem_post(worker_sem);
     }
-    for (int i = 0; i != common::threads_number; ++i) {
+    for (unsigned int i = 0; i != common::threads_number; ++i) {
         pthread_join(worker[i], nullptr);
     }
     sem_unlink(sname);
@@ -2564,10 +2563,10 @@ void Evaluate() {
     worker_done_sem = sem_open(rname, O_CREAT | O_EXCL, 0666, 0);
 
     int just_i[MAX_THREADS];
-    for (int i = 0; i != common::threads_number; ++i) {
+    for (unsigned int i = 0; i != common::threads_number; ++i) {
         just_i[i] = i;
     }
-    for (int i = 0; i != common::threads_number; ++i) {
+    for (unsigned int i = 0; i != common::threads_number; ++i) {
         pthread_create(worker + i, nullptr, worker_thread, (void *) (just_i + i));
     }
     int last_level = common::max_level;
@@ -2732,19 +2731,19 @@ void Evaluate() {
     if (common::sthreads_number != common::threads_number) {
         // stopping
         worker_stop = true;
-        for (int i = 0; i != common::threads_number; ++i) {
+        for (unsigned int i = 0; i != common::threads_number; ++i) {
             sem_post(worker_sem);
         }
-        for (int i = 0; i != common::threads_number; ++i) {
+        for (unsigned int i = 0; i != common::threads_number; ++i) {
             pthread_join(worker[i], nullptr);
         }
         worker_stop = false;
 
         // starting
-        for (int i = 0; i != common::sthreads_number; ++i) {
+        for (unsigned int i = 0; i != common::sthreads_number; ++i) {
             just_i[i] = i;
         }
-        for (int i = 0; i != common::sthreads_number; ++i) {
+        for (unsigned int i = 0; i != common::sthreads_number; ++i) {
             pthread_create(worker + i, nullptr, worker_thread, (void *) (just_i + i));
         }
     }
@@ -2905,7 +2904,7 @@ void Evaluate() {
     }
 
     worker_stop = true;
-    for (int i = 0; i != common::sthreads_number; ++i) {
+    for (unsigned int i = 0; i != common::sthreads_number; ++i) {
         sem_post(worker_sem);
     }
 
@@ -2936,9 +2935,12 @@ void Evaluate() {
         }
         char buffer[] = "Stop";
         ssize_t n = write(sockfd, buffer, 5);
+        if (n!=5) {
+            cout << "CANNOT STOP CHILD"<<endl;
+        }
     }
 
-    for (int i = 0; i != common::sthreads_number; ++i) {
+    for (unsigned int i = 0; i != common::sthreads_number; ++i) {
         pthread_join(worker[i], nullptr);
     }
 
@@ -3431,6 +3433,8 @@ void process_mem_usage(bool silent) {
     __int32_t page_size_kb = sysconf(_SC_PAGE_SIZE) / 1024; // in case x86-64 is configured to use 2MB pages
     rss *= page_size_kb;
 
+    __uint64_t urss = rss;
+
     if ((!silent) && (!common::silent)) {
         cout << "Memory (virtual|resident): ";
         print_memory(vsize, 0);
@@ -3440,7 +3444,7 @@ void process_mem_usage(bool silent) {
     }
 
     if (vsize > max_vsize) max_vsize = vsize;
-    if (rss > max_rss) max_rss = rss;
+    if (urss > max_rss) max_rss = urss;
     //   vm_usage     = vsize / 1024.0;
     //   resident_set = rss * page_size_kb;
 }

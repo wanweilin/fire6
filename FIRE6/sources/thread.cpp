@@ -33,7 +33,7 @@ void handler(int sig) {
     messages = backtrace_symbols(array, size);
     /* skip first stack frame (points here) */
     printf("[bt] Execution path:\n");
-    for (int i = 1; i < size; ++i) {
+    for (unsigned int i = 1; i < size; ++i) {
         printf("[bt] #%d %s\n", i, messages[i]);
         char syscom[256];
 #ifdef PRIME
@@ -179,10 +179,10 @@ int main(int argc, char *argv[]) {
         closeCalc();
         equation::f_stop = true;
 
-        for (int i = 0; i != common::f_number; ++i) {
+        for (unsigned int i = 0; i != common::f_number; ++i) {
             sem_post(equation::f_submit_sem[i % common::f_queues]);
         }
-        for (int i = 0; i != common::f_number; ++i) {
+        for (unsigned int i = 0; i != common::f_number; ++i) {
             pthread_join(equation::f_threads[i], nullptr);
         }
 
@@ -190,11 +190,11 @@ int main(int argc, char *argv[]) {
         char sname[32];
         char rname[32];
         int pid = (int) getpid();
-        for (int i = 0; i != common::f_queues; ++i) {
+        for (unsigned int i = 0; i != common::f_queues; ++i) {
             sprintf(sname, "%s:FIRE_fs%d:%d", common::username, i, pid);
             sem_unlink(sname);
         }
-        for (int i = 0; i != common::lthreads_number; ++i) {
+        for (unsigned int i = 0; i != common::lthreads_number; ++i) {
             sprintf(rname, "%s:FIRE_fr%d:%d", common::username, i, pid);
             sem_unlink(rname);
         }

@@ -15,7 +15,7 @@ unsigned short common::dimension;
 unsigned short *common::sector_numbers_fast;
 t_index **common::orderings_fast;
 
-int common::pos_pref = 1;
+unsigned int common::pos_pref = 1;
 
 bool common::silent = false;
 
@@ -89,11 +89,11 @@ unsigned long common::eqs_max = 0;
 int common::msiz = 26;
 
 unsigned short common::global_pn = 0;
-int common::threads_number = 0;
-int common::lthreads_number = 1;
-int common::sthreads_number = 0;
-int common::f_number = 0;
-int common::f_queues = 1;
+unsigned int common::threads_number = 0;
+unsigned int common::lthreads_number = 1;
+unsigned int common::sthreads_number = 0;
+unsigned int common::f_number = 0;
+unsigned int common::f_queues = 1;
 
 map<unsigned short, vector<pair<string, vector<vector<t_index> > > > > common::ibps;
 map<pair<unsigned short, vector<t_index> >, vector<pair<pair<pair<string, vector<vector<t_index> > >, vector<vector<t_index> > >, pair<vector<t_index>, vector<vector<t_index> > > > > > common::sbases;
@@ -199,18 +199,18 @@ void Orbit(const vector<t_index> &v, vector<vector<t_index> > &orbit, vector<vec
     for (const auto &values : sym) {
         if (values.size() == 4) {
             const vector<t_index> &restrictions = values[2];
-            for (int i = 0; i != v.size(); ++i) {
+            for (unsigned int i = 0; i != v.size(); ++i) {
                 if ((restrictions[i] == 1) && (v[i] <= 0)) continue;
                 if ((restrictions[i] == -1) && (v[i] > 0)) continue;
             }
         }
         const vector<t_index> &permutation = values[0];
         vector<t_index> result;
-        for (int i = 0; i != v.size(); ++i) {
+        for (unsigned int i = 0; i != v.size(); ++i) {
             result.push_back(v[permutation[i] - 1]);
         }
         bool to_add = true;
-        for (int i = (*(values.rbegin()))[0]; i != result.size(); ++i) {
+        for (unsigned int i = (*(values.rbegin()))[0]; i != result.size(); ++i) {
             if (result[i] > 0) {
                 to_add = false;
             }
@@ -275,13 +275,13 @@ void make_ordering(t_index *mat, const vector<t_index> &sector) {
             result.push_back(v);
         }
     } else {
-        if (l_pos == -1 || l_neg == -1) {
+        if (l_pos == static_cast<unsigned int>(-1) || l_neg == static_cast<unsigned int>(-1)) {
             cout << "Something wrong with make_ordering!" << endl;
             throw 1;
         }
         result.push_back(one_vector);
         result.push_back(neg);
-        for (int i = 0; i < sector.size() - 1; ++i) {
+        for (unsigned int i = 0; i < sector.size() - 1; ++i) {
             if (sector[i] == 1) {
                 if (i != l_pos) {
                     vector<t_index> v = zero_vector;
@@ -511,7 +511,7 @@ bool in_lsectors(unsigned short test_sector) {
 // the number of positive indices in a sector
 int positive_index(vector<t_index> v) {
     int res = 0;
-    for (int i = 0; i != v.size(); ++i) {
+    for (unsigned int i = 0; i != v.size(); ++i) {
         if (v[i] == 1) res++;
     }
     return res;
@@ -535,11 +535,11 @@ void read_from_stream(char **buf, int *buf_size, FILE *stream_from_child) {
     while (true) {
         pos[rem_size - 2] = '\r'; // just to check whether it will be overwritten
         char * temp = fgets(pos, rem_size, stream_from_child);
-        if (ferror(stream_from_child)) {
+        if (feof(stream_from_child)) return;
+        if (!temp || ferror(stream_from_child)) {
             cerr << "Error reading from stream" << endl;
             throw 1;
-        }
-        if (feof(stream_from_child)) return;
+        }        
         if (pos[rem_size - 2] == '\r')
             return; // we did not overwrite the prelast symbol, so we are done with reading the new line
 

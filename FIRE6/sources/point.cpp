@@ -138,7 +138,7 @@ point::point(const vector<t_index> &v, virt_t virt, SECTOR ssector) {
     memset(ww, 0, MAX_IND);
     unsigned int size = v.size();
     SECTOR s = ssector;
-    if (s == -1) s = sector_fast(v);
+    if (s == static_cast<SECTOR>(-1)) s = sector_fast(v);
     unsigned short sn = common::sector_numbers_fast[s];
     h1 = (((uint64_t) sn) << 1);
     if (sn == 0) {
@@ -193,7 +193,7 @@ point::point(const point_fast &pf, unsigned short n, virt_t virt, SECTOR ssector
     memset(ww, 0, MAX_IND);
     unsigned int size = n;
     SECTOR s = ssector;
-    if (s == -1) { s = pf.sector_fast(n); }
+    if (s == static_cast<SECTOR>(-1)) { s = pf.sector_fast(n); }
     unsigned short sn = common::sector_numbers_fast[s];
     h1 = (((uint64_t) sn) << 1);
     if (sn == 0) {

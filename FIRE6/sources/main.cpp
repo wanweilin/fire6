@@ -248,10 +248,10 @@ int main(int argc, char *argv[]) {
         closeCalc();
         equation::f_stop = true;
 
-        for (int i = 0; i != common::f_number; ++i) {
+        for (unsigned int i = 0; i != common::f_number; ++i) {
             sem_post(equation::f_submit_sem[i % common::f_queues]);
         }
-        for (int i = 0; i != common::f_number; ++i) {
+        for (unsigned int i = 0; i != common::f_number; ++i) {
             pthread_join(equation::f_threads[i], nullptr);
         }
 
@@ -259,11 +259,11 @@ int main(int argc, char *argv[]) {
         char sname[32];
         char rname[32];
         int pid = (int) getpid();
-        for (int i = 0; i != common::f_queues; ++i) {
+        for (unsigned int i = 0; i != common::f_queues; ++i) {
             sprintf(sname, "%s:FIRE_fs%d:%d", common::username, i, pid);
             sem_unlink(sname);
         }
-        for (int i = 0; i != common::threads_number; ++i) {
+        for (unsigned int i = 0; i != common::threads_number; ++i) {
             sprintf(rname, "%s:FIRE_fr%d:%d", common::username, i, pid);
             sem_unlink(rname);
         }
@@ -415,7 +415,7 @@ int main(int argc, char *argv[]) {
         if (terms.empty()) {
             out << "{" << itr->number() << ",\"1\"}}}";
         } else {
-            for (int i = 0; i != terms.size() - 1; ++i) {
+            for (unsigned int i = 0; i != terms.size() - 1; ++i) {
                 out << "                {" << terms[i].first.number() << "," << "\"";
 #ifdef PRIME
                 uint128_t num, denum;
@@ -430,7 +430,7 @@ int main(int argc, char *argv[]) {
                 out << "-(" << terms[i].second.s << ")/(" << terms.back().second.s << ")";
 #endif
                 out << "\"" << "}";
-                if (i != terms.size() - 2) {
+                if (i + 2 != terms.size()) {
                     out << ",";
                 }
                 out << endl;
