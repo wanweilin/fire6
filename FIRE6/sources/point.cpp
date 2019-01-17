@@ -110,9 +110,9 @@ bool over_fast(const point_fast &l, const point_fast &r) {
 
 
 point::point(const point &p) {
-    ((uint64_t * ) this)[2] = ((uint64_t *) p.ww)[2];
-    ((uint64_t * ) this)[1] = ((uint64_t *) p.ww)[1];
-    ((uint64_t * ) this)[0] = ((uint64_t *) p.ww)[0];
+    reinterpret_cast<uint64_t *>(this)[2] = reinterpret_cast<const uint64_t *>(p.ww)[2];
+    reinterpret_cast<uint64_t *>(this)[1] = reinterpret_cast<const uint64_t *>(p.ww)[1];
+    reinterpret_cast<uint64_t *>(this)[0] = reinterpret_cast<const uint64_t *>(p.ww)[0];
 }
 
 point &point::operator=(const point &p) {
@@ -262,9 +262,9 @@ string point::number() const {
 
 // equal points
 bool operator==(const point &p1, const point &p2) {
-    if (((uint64_t *) p1.ww)[2] ^ ((uint64_t *) p2.ww)[2]) return false;
-    if (((uint64_t *) p1.ww)[1] ^ ((uint64_t *) p2.ww)[1]) return false;
-    if (((uint64_t *) p1.ww)[0] ^ ((uint64_t *) p2.ww)[0]) return false;
+    if (reinterpret_cast<const uint64_t *>(p1.ww)[2] ^ reinterpret_cast<const uint64_t *>(p2.ww)[2]) return false;
+    if (reinterpret_cast<const uint64_t *>(p1.ww)[1] ^ reinterpret_cast<const uint64_t *>(p2.ww)[1]) return false;
+    if (reinterpret_cast<const uint64_t *>(p1.ww)[0] ^ reinterpret_cast<const uint64_t *>(p2.ww)[0]) return false;
     return true;
 }
 
@@ -280,13 +280,13 @@ bool operator<(const point &p1, const point &p2) {
     // vectors are interpreted by ints, so direction is backwards to agree with memory orderings
     // h1 that used to be in compare stands in memory after buf[22], so plays the role of top 2 bytes.
     // MAX_IND = 22 it principally important now
-    if (((uint64_t *) p1.ww)[2] ^ ((uint64_t *) p2.ww)[2]) {
-        return ((uint64_t *) p1.ww)[2] < ((uint64_t *) p2.ww)[2];
+    if (reinterpret_cast<const uint64_t *>(p1.ww)[2] ^ reinterpret_cast<const uint64_t *>(p2.ww)[2]) {
+        return reinterpret_cast<const uint64_t *>(p1.ww)[2] < reinterpret_cast<const uint64_t *>(p2.ww)[2];
     }
-    if (((uint64_t *) p1.ww)[1] ^ ((uint64_t *) p2.ww)[1]) {
-        return ((uint64_t *) p1.ww)[1] < ((uint64_t *) p2.ww)[1];
+    if (reinterpret_cast<const uint64_t *>(p1.ww)[1] ^ reinterpret_cast<const uint64_t *>(p2.ww)[1]) {
+        return reinterpret_cast<const uint64_t *>(p1.ww)[1] < reinterpret_cast<const uint64_t *>(p2.ww)[1];
     }
-    return ((uint64_t *) p1.ww)[0] < ((uint64_t *) p2.ww)[0];
+    return reinterpret_cast<const uint64_t *>(p1.ww)[0] < reinterpret_cast<const uint64_t *>(p2.ww)[0];
 }
 
 bool operator<=(const point &p1, const point &p2) {

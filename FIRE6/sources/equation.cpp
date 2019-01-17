@@ -45,9 +45,9 @@ vector<point> p_get_monoms(const point &p, unsigned short fixed_database_sector)
             }
             unsigned char type = ((*poss) >> i) & 3;
             unsigned char pbuf[sizeof(point)];
-            ((uint64_t *) pbuf)[0] = 0;
-            ((uint64_t *) pbuf)[1] = 0;
-            ((uint64_t *) pbuf)[2] = 0;
+            reinterpret_cast<uint64_t *>(pbuf)[0] = 0;
+            reinterpret_cast<uint64_t *>(pbuf)[1] = 0;
+            reinterpret_cast<uint64_t *>(pbuf)[2] = 0;
 
             if (type == 3) {
                 // point in a lower sector
@@ -185,9 +185,9 @@ void p_get(const point &p, vector<pair<point, COEFF> > &terms, unsigned short fi
             }
             unsigned char type = ((*poss) >> i) & 3;
             unsigned char pbuf[sizeof(point)];
-            ((uint64_t *) pbuf)[0] = 0;
-            ((uint64_t *) pbuf)[1] = 0;
-            ((uint64_t *) pbuf)[2] = 0;
+            reinterpret_cast<uint64_t *>(pbuf)[0] = 0;
+            reinterpret_cast<uint64_t *>(pbuf)[1] = 0;
+            reinterpret_cast<uint64_t *>(pbuf)[2] = 0;
 
             if (type == 3) {
                 // point in a lower sector
