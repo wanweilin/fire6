@@ -49,11 +49,18 @@ cleantemp:
 
 dep: depend
 
+UNAME_S := $(shell uname -s)
+ifeq ($(UNAME_S),Darwin)
+KFLAGS = && CFLAGS=-Wa,-q CXXFLAGS=-Wa,-q
+else
+KFLAGS =
+endif
+
 depend:
 	cd extra/snappy-1.1.7/ && mkdir -p build && cd build && cmake ../
 	$(MAKE) -C ./extra/snappy-1.1.7/build
 	$(MAKE) -C ./extra/snappy-1.1.7/build DESTDIR=../../../ install
-	cd extra/kyotocabinet-1.2.76/ && ./configure --prefix=`pwd`/../../usr/ --disable-zlib
+	cd extra/kyotocabinet-1.2.76/ ${KFLAGS} && ./configure --prefix=`pwd`/../../usr/ --disable-zlib
 	$(MAKE) -C ./extra/kyotocabinet-1.2.76
 	$(MAKE) -C ./extra/kyotocabinet-1.2.76 install
 	$(MAKE) -C ./extra/lz4-r131
