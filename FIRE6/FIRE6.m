@@ -2373,7 +2373,7 @@ PairNumber[x_] := Module[{temp, pn, ssector, r, ordering, sn, dd, i,l,result},
         pn = x[[1]];
         ssector = SSector[pn, x[[2]]];
         r = MaxRegion[pn, ssector];
-        Sow[NewToDigits[If[pn===0,1,1000 - pn], 3]];
+        Sow[NewToDigits[If[pn===0,1,100000 - pn], 5]];
         Sow[NewToDigits[99-r, 2]];
         dd = Pair2Degree[{pn, x[[2]]}];
         r = RealRegion[pn, r];
