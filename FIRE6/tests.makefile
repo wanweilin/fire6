@@ -63,7 +63,7 @@ storage: clean_temp
 
 port: clean_temp
 	@echo "*** Testing #port option and connection from FLAME to FIRE"
-	bin/FLAME6 -c ${TESTSDIR}/port 0 > /dev/null && echo "FLAME" > ${TESTSDIR}/outputs/test & ${EXEC} -c ${TESTSDIR}/port > /dev/null
+	bin/FLAME6 -c ${TESTSDIR}/port > /dev/null && echo "FLAME" > ${TESTSDIR}/outputs/test & ${EXEC} -c ${TESTSDIR}/port > /dev/null
 	diff ${TESTSDIR}/etalon/box.tables ${TESTSDIR}/outputs/port.tables
 	echo "FLAME" | diff ${TESTSDIR}/outputs/test -
 	@echo ""
@@ -128,6 +128,6 @@ sep_fermat: clean_temp
 
 modular: clean_temp
 	@echo "*** Testing modular calculations"
-	${EXECp} 100-100-1 ${TESTSDIR}/modular > /dev/null
+	${EXECp} -variables 100-100-1 -c ${TESTSDIR}/modular > /dev/null
 	diff ${TESTSDIR}/etalon/modular.tables ${TESTSDIR}/outputs/modular-100-100-1.tables
 	@echo ""

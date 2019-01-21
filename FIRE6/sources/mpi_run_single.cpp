@@ -492,27 +492,33 @@ new_table:
             result[0] = args[0]; // x value
             result[1] = args[1]; // d value
             result[2] = args[2]; // p_index
-            char silent;
-            if (NET_SIZE == 2) silent = 'l'; else silent = 's';
+
             if (argc <= 6) {
-                printf("%s %c%d-%d %s %s\n", EXEC_PATH, silent, args[1], args[2], ARG_PATH, "-mpi");
+                printf("%s -m %d-%d -c %s %s\n", EXEC_PATH, args[1], args[2], ARG_PATH, "-mpi");
             } else {
-                printf("%s %c%d-%d-%d %s %s\n", EXEC_PATH, silent, args[1], args[0], args[2], ARG_PATH, "-mpi");
+                printf("%s -m %d-%d-%d -c %s %s\n", EXEC_PATH, args[1], args[0], args[2], ARG_PATH, "-mpi");
             }
 
             char *run_args[16];
-            char par1[32];
+            char par1[16] = "-variables";
+            char par2[32];
             if (argc <= 6) {
-                sprintf(par1, "%c%d-%d", silent, args[1], args[2]);
+                sprintf(par2, "%d-%d", args[1], args[2]);
             } else {
-                sprintf(par1, "%c%d-%d-%d", silent, args[1], args[0], args[2]);
+                sprintf(par2, "%d-%d-%d", args[1], args[0], args[2]);
             }
+            char par3[8] = "-c";
+            char par4[8] = "-mpi";
+            char par5[8] = "-silent";
+            if (NET_SIZE == 2) par5[0] = '\0';
             run_args[0] = EXEC_PATH;
             run_args[1] = par1;
-            run_args[2] = ARG_PATH;
-            char par3[8] = "-mpi";
+            run_args[2] = par2;
             run_args[3] = par3;
-            run_args[4] = (char *) 0;
+            run_args[4] = ARG_PATH;
+            run_args[5] = par4;
+            run_args[6] = par5;
+            run_args[7] = (char *) 0;
 
             printf("STARTING A TASK - %d-TH PROCESS\n", RANK);
             pid_t pid = fork();

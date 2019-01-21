@@ -8,8 +8,6 @@
 string common::FIRE_folder;
 string common::config_file;
 
-extern unsigned long long primes[128];
-
 #ifdef WITH_DEBUG
 
 #include <execinfo.h>
@@ -33,7 +31,7 @@ void handler(int sig) {
     messages = backtrace_symbols(array, size);
     /* skip first stack frame (points here) */
     printf("[bt] Execution path:\n");
-    for (unsigned int i = 1; i < size; ++i) {
+    for (int i = 1; i < size; ++i) {
         printf("[bt] #%d %s\n", i, messages[i]);
         char syscom[256];
 #ifdef PRIME
@@ -89,77 +87,19 @@ int main(int argc, char *argv[]) {
         common::FIRE_folder = scurrent + "/" + srun;
     }
 
-    string in = (string) argv[0];
-    if ((argc > 1)) {
-        #ifdef PRIME
-            if (((string) argv[1]) != "-c") {
-                const char *argvpos = argv[1];
-                if ((*argvpos == 's') || (*argvpos == 'l')) ++argvpos;
+    pair<int,int> temp = parseArgcArgv(argc, argv, false);
+    thread_number = temp.first;
+    sector = temp.second;
 
-                common::tables_prefix = (string) argvpos;
-
-                const char *curpos = argvpos;
-                while (true) {
-                    const char *pos = curpos;
-
-                    // going to accept any number of variables
-                    while ((*pos != '\0') && (*pos != ' ')) {  // searching for a separator
-                        if (*pos == '-') break;
-                        ++pos;
-                    }
-                    if (*pos == '-') {
-                        // there will be more after
-                        unsigned short value;
-                        sscanf(curpos, "%hu", &value);
-                        common::var_values_from_arv.push_back(value);
-                        curpos = ++pos;
-                    }
-                    else
-                    break;
-                }
-                sscanf(curpos, "%hu", &common::prime_number);
-                printf("Using prime number %d\n", common::prime_number);
-                common::prime = primes[common::prime_number];
-            }
-        #endif
-        in = (string) argv[2];
-        common::config_file = in;
-    }
-
-    if ((argc != 3) && (argc != 4) && (argc != 7) && (argc != 8)) {
-        cerr << "Incorrect arguments (" << argc << ")" << endl;
-        cerr << "Syntax is " << endl << "-c CONFIGNAME sector" << endl << "or" << endl
-             << "-c CONFIGNAME sector thread_number pipe_out pipe_in -mpi(optional)" << endl;
-        throw 1;
-    }
-
-    if (argc == 3) {
-        sector = 0;
-    } else {
-        s2i(argv[3], sector);
-    }
-
-    if (argc > 5) {
-        s2i(argv[4], thread_number);
-        int fd;
-        s2i(argv[5], fd);
-        common::child_stream_from_child = fdopen(fd, "w");
-        s2i(argv[6], fd);
-        common::child_stream_to_child = fdopen(fd, "r");
-        if (argc >= 8) {
-            common::mpi_series = (!(strcmp(argv[7], "-mpi"))) || (!(strcmp(argv[7], "-mpi_silent")));
-            common::silent = (!(strcmp(argv[7], "-mpi_silent")));
-        }
-        // thread uses port only called with sector 0, but it does not happen with mpi
-        if (parse_config((in + ".config").c_str(), points, output, sector, false)) {
-            return -1;
-        }
-    } else {
-        thread_number = 0;
+    bool with_fire = true;
+    if (thread_number == -1) {
         cout << "Forcing no send to parent" << endl;
-        if (parse_config((in + ".config").c_str(), points, output, sector, true)) {
-            return -1;
-        }
+        with_fire = false;
+        thread_number = 0;
+    }
+
+    if (parse_config((common::config_file + ".config").c_str(), points, output, sector, with_fire)) {
+        return -1;
     }
 
     if (sector > 0) { // forward or just the one pass in case of reverse mode!
@@ -170,7 +110,7 @@ int main(int argc, char *argv[]) {
         work_with_master();
     }
 
-    if (argc > 5) {
+    if (common::send_to_parent) {
         fclose(common::child_stream_from_child);
         fclose(common::child_stream_to_child);
     }

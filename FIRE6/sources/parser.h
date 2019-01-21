@@ -30,5 +30,6 @@ int s2vvv(const char *digit, vector<vector<vector<t_index> > > &result);
 
 bool add_problem(const unsigned short problem_number, const char *cc, const unsigned short sector);
 
+pair<int,int> parseArgcArgv(int argc, char *argv[], bool main);
 
 #endif // PARSER_H_INCLUDED

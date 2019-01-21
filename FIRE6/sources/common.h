@@ -428,4 +428,5 @@ string ReplaceAllVariables(string str);
 
 void getUserName(char *buf);
 
+
 #endif // COMMON_H_INCLUDED

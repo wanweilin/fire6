@@ -2000,53 +2000,70 @@ void run_child(int *pipe_from_child, int *pipe_to_child, int test_sector, int th
     close(pipe_from_child[0]);
     close(pipe_to_child[1]);
 
-    char *nargv[11];
-    char par0[200];
-#ifdef PRIME
-    strcpy(par0, (common::FIRE_folder + "FLAME6p").c_str());
-#else
-    strcpy(par0, (common::FIRE_folder + "FLAME6").c_str());
-#endif
-    char par1[128];
+
+    char par[32][256];
+    unsigned short count = 0;
+
+    #ifdef PRIME
+        strcpy(par[count], (common::FIRE_folder + "FLAME6p").c_str());
+    #else
+        strcpy(par[count], (common::FIRE_folder + "FLAME6").c_str());
+    #endif
+
+    ++count;
+    sprintf(par[count], "-c");
+    ++count;
+    strcpy(par[count], common::config_file.c_str());
+    ++count;
+
     if (common::tables_prefix!="") {
-        sprintf(par1, "%s", common::tables_prefix.c_str());
-    } else {
-        sprintf(par1, "-c");
+        sprintf(par[count], "-variables");
+        ++count;
+        sprintf(par[count], "%s", common::tables_prefix.c_str());
+        ++count;
     }
-    char par2[200];
-    strcpy(par2, common::config_file.c_str());
-    char par3[10];
-    sprintf(par3, "%d", test_sector);
-    char par4[10];
-    sprintf(par4, "%d", thread_ready);
-    char par5[10];
-    sprintf(par5, "%d", pipe_from_child[1]);
-    char par6[10];
-    sprintf(par6, "%d", pipe_to_child[0]);
 
-    nargv[0] = par0;
-    nargv[1] = par1;
-    nargv[2] = par2;
-    nargv[3] = par3;
-    nargv[4] = par4;
-    nargv[5] = par5;
-    nargv[6] = par6;
+    sprintf(par[count], "-sector");
+    ++count;
+    sprintf(par[count], "%d", test_sector);
+    ++count;
 
-    int rc;
     if (common::mpi_series) {
-        char par7[16] = "-mpi";
-        if (common::silent) {
-            strcpy(par7, "-mpi_silent");
-        }
-        char *par8 = nullptr;
-        nargv[7] = par7;
-        nargv[8] = par8;
-        rc = execv(par0, nargv);
-    } else {
-        char *par7 = nullptr;
-        nargv[7] = par7;
-        rc = execv(par0, nargv);
+        sprintf(par[count], "-mpi");
+        ++count;
     }
+
+    if (common::silent) {
+        sprintf(par[count], "-silent");
+        ++count;
+    }
+
+    sprintf(par[count], "-thread");
+    ++count;
+    sprintf(par[count], "%d", thread_ready);
+    ++count;
+
+    sprintf(par[count], "-out");
+    ++count;
+    sprintf(par[count], "%d", pipe_from_child[1]);
+    ++count;
+
+    sprintf(par[count], "-in");
+    ++count;
+    sprintf(par[count], "%d", pipe_to_child[0]);
+    ++count;
+
+    par[count][0] = '\0';
+    ++count;
+
+    char *nargv[32];
+    for (int i=0; i!= count; ++i) {
+        nargv[i] = (char*)par + (256*i);
+        //cout<<(string)(nargv[i])<<endl;
+    }
+
+    int rc = execv(par[0], nargv);
+
     printf("CHILD LAUNCH ERROR: rc = %d, errno = %d\n", rc, errno);
     perror("execve");
     throw 1;

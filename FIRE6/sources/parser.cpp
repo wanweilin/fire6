@@ -20,6 +20,8 @@ int gaus_ostatok;
 long gaus_deter;
 double gaus_minved;
 
+extern unsigned long long primes[128];
+
 template<int M>
 inline static void invers(double m[M][M], const int N) {
     int rn[N], cn[N];
@@ -2547,4 +2549,85 @@ vector<vector<COEFF> > split_coeffs(const string &s) {
         if (*pos == '|') ++pos;
     }
     return scc;
+}
+
+pair<int,int> parseArgcArgv(int argc, char *argv[], bool main) {
+    int thread_number = 0;
+    int sector = 0;
+    for (int i = 1; i < argc; ++i) {
+        if ((i + 1 != argc) && (!strcmp(argv[i],"-c"))) {
+            common::config_file = (string) argv[i + 1];
+        }
+        if ((i + 1 != argc) && (!strcmp(argv[i],"-out"))) {
+            int fd;
+            s2i(argv[i+1], fd);
+            common::child_stream_from_child = fdopen(fd, "w");
+            common::send_to_parent = true;
+        }
+        if ((i + 1 != argc) && (!strcmp(argv[i],"-in"))) {
+            int fd;
+            s2i(argv[i+1], fd);
+            common::child_stream_to_child = fdopen(fd, "w");
+            common::send_to_parent = true;
+        }
+        if ((i + 1 != argc) && (!strcmp(argv[i],"-thread"))) {
+            s2i(argv[i+1], thread_number);
+        }
+        if ((i + 1 != argc) && (!strcmp(argv[i],"-sector"))) {
+            s2i(argv[i+1], sector);
+        }
+        if (!strcmp(argv[i],"-mpi")) {
+            common::mpi_series = true;
+        }
+        if (!strcmp(argv[i],"-silent")) {
+            common::silent = true;
+        }
+        #ifdef PRIME
+            if ((i + 1 != argc) && (!strcmp(argv[i],"-variables"))) {
+                const char *argvpos = argv[i + 1];
+                common::tables_prefix = (string) argvpos;
+
+                const char *curpos = argvpos;
+                while (true) {
+                    if (*curpos == '-') {
+                        cout<< "Leading or double -"<<endl;
+                        throw 1;
+                    }
+                    const char *pos = curpos;
+
+                    // going to accept any number of variables
+                    while ((*pos != '\0') && (*pos != ' ')) {  // searching for a separator
+                        if (*pos == '-') break;
+                        ++pos;
+                    }
+                    if (*pos == '-') {
+                        // there will be more after
+                        unsigned short value;
+                        sscanf(curpos, "%hu", &value);
+                        common::var_values_from_arv.push_back(value);
+                        curpos = ++pos;
+                    }
+                    else
+                    break;
+                }
+                if (*curpos == '\0') {
+                    cout<< "Trailing -"<<endl;
+                    throw 1;
+                }
+                sscanf(curpos, "%hu", &common::prime_number);
+                if (main) printf("Using prime number %d\n", common::prime_number);
+                common::prime = primes[common::prime_number];
+            }
+        #endif
+    }
+    if (common::config_file == "") {
+        cout << "Config file not specified"<<endl;
+        throw 1;
+    }
+
+    if (common::mpi_series) {
+        common::port = 0;
+    }
+
+    return make_pair(thread_number,sector);
 }
