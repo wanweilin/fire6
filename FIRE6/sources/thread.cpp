@@ -1,0 +1,210 @@
+/* thread.cpp by Alexander Smirnov
+* This file is a part of the FIRE package
+*/
+
+#include "functions.h"
+#include "parser.h"
+
+string common::FIRE_folder;
+string common::config_file;
+
+extern unsigned long long primes[128];
+
+#ifdef WITH_DEBUG
+
+#include <execinfo.h>
+#include <csignal>
+
+void handler(int sig) {
+    void *array[32];
+    char **messages = nullptr;
+    int size;
+
+    // get void*'s for all entries on the stack
+    size = backtrace(array, 32);
+
+    // print out all the frames to stderr
+    fprintf(stderr, "Error: signal %d:\n", sig);
+
+    cerr << "Quick backtrace summary" << endl;
+    backtrace_symbols_fd(array, size, STDERR_FILENO);
+
+    cout << "Detailed backtrace summary" << endl;
+    messages = backtrace_symbols(array, size);
+    /* skip first stack frame (points here) */
+    printf("[bt] Execution path:\n");
+    for (unsigned int i = 1; i < size; ++i) {
+        printf("[bt] #%d %s\n", i, messages[i]);
+        char syscom[256];
+#ifdef PRIME
+        char c = 'p';
+#else
+        char c = ' ';
+#endif
+        sprintf(syscom, "addr2line %p -f -p -i -e %sFLAME6%c", array[i], common::FIRE_folder.c_str(), c);
+        if (system(syscom)) {
+            printf("Install addr2line for more details next time\n");
+        }
+    }
+    exit(2);
+}
+#endif
+
+int main(int argc, char *argv[]) {
+#ifdef WITH_DEBUG
+    signal(SIGSEGV, handler);  //install handler to print errors
+    signal(SIGBUS, handler);   //bus error, significant memory problems
+    signal(SIGABRT, handler);  // comes from abort()
+#endif
+    common::remote_worker = true;
+    int sector;
+    int thread_number;
+    string output;
+    set<point, indirect_more> points;
+
+    if ((argc == 2) && !strcmp(argv[1], "-test")) {
+        printf("Ok\n");
+        return 0;
+    }
+
+    char current[PATH_MAX];
+    if (!getcwd(current, PATH_MAX)) {
+        cerr << "Can't get current dir name" << endl;
+        return 1;
+    }
+    string scurrent = (string) current;
+    string srun = (string) argv[0];
+
+    // this is important, there's the length of program name here!
+#ifdef PRIME
+    srun = srun.substr(0, srun.length() - 7);
+#else
+    srun = srun.substr(0, srun.length() - 6);
+#endif
+
+    getUserName(common::username);
+    if (srun[0] == '/') {  // running with full path
+        common::FIRE_folder = srun;
+    } else { //relative path, using current dir
+        common::FIRE_folder = scurrent + "/" + srun;
+    }
+
+    string in = (string) argv[0];
+    if ((argc > 1)) {
+        #ifdef PRIME
+            if (((string) argv[1]) != "-c") {
+                const char *argvpos = argv[1];
+                if ((*argvpos == 's') || (*argvpos == 'l')) ++argvpos;
+
+                common::tables_prefix = (string) argvpos;
+
+                const char *curpos = argvpos;
+                while (true) {
+                    const char *pos = curpos;
+
+                    // going to accept any number of variables
+                    while ((*pos != '\0') && (*pos != ' ')) {  // searching for a separator
+                        if (*pos == '-') break;
+                        ++pos;
+                    }
+                    if (*pos == '-') {
+                        // there will be more after
+                        unsigned short value;
+                        sscanf(curpos, "%hu", &value);
+                        common::var_values_from_arv.push_back(value);
+                        curpos = ++pos;
+                    }
+                    else
+                    break;
+                }
+                sscanf(curpos, "%hu", &common::prime_number);
+                printf("Using prime number %d\n", common::prime_number);
+                common::prime = primes[common::prime_number];
+            }
+        #endif
+        in = (string) argv[2];
+        common::config_file = in;
+    }
+
+    if ((argc != 3) && (argc != 4) && (argc != 7) && (argc != 8)) {
+        cerr << "Incorrect arguments (" << argc << ")" << endl;
+        cerr << "Syntax is " << endl << "-c CONFIGNAME sector" << endl << "or" << endl
+             << "-c CONFIGNAME sector thread_number pipe_out pipe_in -mpi(optional)" << endl;
+        throw 1;
+    }
+
+    if (argc == 3) {
+        sector = 0;
+    } else {
+        s2i(argv[3], sector);
+    }
+
+    if (argc > 5) {
+        s2i(argv[4], thread_number);
+        int fd;
+        s2i(argv[5], fd);
+        common::child_stream_from_child = fdopen(fd, "w");
+        s2i(argv[6], fd);
+        common::child_stream_to_child = fdopen(fd, "r");
+        if (argc >= 8) {
+            common::mpi_series = (!(strcmp(argv[7], "-mpi"))) || (!(strcmp(argv[7], "-mpi_silent")));
+            common::silent = (!(strcmp(argv[7], "-mpi_silent")));
+        }
+        // thread uses port only called with sector 0, but it does not happen with mpi
+        if (parse_config((in + ".config").c_str(), points, output, sector, false)) {
+            return -1;
+        }
+    } else {
+        thread_number = 0;
+        cout << "Forcing no send to parent" << endl;
+        if (parse_config((in + ".config").c_str(), points, output, sector, true)) {
+            return -1;
+        }
+    }
+
+    if (sector > 0) { // forward or just the one pass in case of reverse mode!
+        Laporta(thread_number, sector);
+    } else if (sector < 0) {// backward
+        perform_substitution(thread_number, -sector);
+    } else { // receive tasks from master
+        work_with_master();
+    }
+
+    if (argc > 5) {
+        fclose(common::child_stream_from_child);
+        fclose(common::child_stream_to_child);
+    }
+
+    if ((!common::send_to_parent) || (common::receive_from_child)) {
+        closeCalc();
+        equation::f_stop = true;
+
+        for (unsigned int i = 0; i != common::f_number; ++i) {
+            sem_post(equation::f_submit_sem[i % common::f_queues]);
+        }
+        for (unsigned int i = 0; i != common::f_number; ++i) {
+            pthread_join(equation::f_threads[i], nullptr);
+        }
+
+        // clean up semaphores
+        char sname[32];
+        char rname[32];
+        int pid = (int) getpid();
+        for (unsigned int i = 0; i != common::f_queues; ++i) {
+            sprintf(sname, "%s:FIRE_fs%d:%d", common::username, i, pid);
+            sem_unlink(sname);
+        }
+        for (unsigned int i = 0; i != common::lthreads_number; ++i) {
+            sprintf(rname, "%s:FIRE_fr%d:%d", common::username, i, pid);
+            sem_unlink(rname);
+        }
+    }
+    free(common::sector_numbers_fast);
+    for (unsigned int i = 0; i != (1u << (common::dimension)); ++i) {
+        if (common::orderings_fast != nullptr) {
+            free(common::orderings_fast[i]);
+        }
+    }
+    free(common::orderings_fast);
+    return 0;
+}

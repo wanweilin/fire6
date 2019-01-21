@@ -1,0 +1,75 @@
+default:
+	$(MAKE) -C ./poly
+	$(MAKE) -C ./prime
+
+all:
+	$(MAKE) -C ./poly
+	$(MAKE) -C ./prime
+	$(MAKE) -C ./mpi
+
+.PHONY: mpi
+mpi:
+	$(MAKE) -C ./mpi
+
+test:
+	make -f tests.makefile
+
+.PHONY: cleanall
+cleanall: clean cleanbin cleanbak cleandep cleantemp cleanmake
+
+.PHONY: cleanmake
+cleanmake:
+	rm -f Makefile mpi/Makefile poly/Makefile prime/Makefile
+
+.PHONY: clean
+clean:
+	rm -f mpi/*.o
+	rm -f poly/*.o
+	rm -f prime/*.o
+
+.PHONY: cleanbin
+cleanbin:
+	cd mpi && $(MAKE) clean
+	rm -f poly/FIRE6 poly/FLAME6 poly/Ftool6
+	rm -f prime/FIRE6 prime/FLAME6 prime/Ftool6
+
+.PHONY: cleanbak
+cleanbak:
+	rm -f sources/*~
+	rm -f sources/*backup
+	rm -f sources/*bak
+	rm -f sources/*kate-swp
+	rm -f *~
+	rm -f *backup
+	rm -f *bak
+
+.PHONY: cleantemp
+cleantemp:
+	rm -rf temp/*
+
+dep: depend
+
+depend:
+	cd extra/snappy-1.1.7/ && mkdir -p build && cd build && cmake ../
+	$(MAKE) -C ./extra/snappy-1.1.7/build
+	$(MAKE) -C ./extra/snappy-1.1.7/build DESTDIR=../../../ install
+	cd extra/kyotocabinet-1.2.76/ && ./configure --prefix=`pwd`/../../usr/ --disable-zlib
+	$(MAKE) -C ./extra/kyotocabinet-1.2.76
+	$(MAKE) -C ./extra/kyotocabinet-1.2.76 install
+	$(MAKE) -C ./extra/lz4-r131
+	$(MAKE) -C ./extra/lz4-r131 PREFIX=`pwd`/usr/ install
+	cd extra/gperftools-2.7/ && ./configure --enable-minimal --prefix=`pwd`/../../usr/
+	$(MAKE) -C ./extra/gperftools-2.7
+	$(MAKE) -C ./extra/gperftools-2.7 install
+	cp extra/FSBAllocator.hh usr/include/
+
+
+cleandep:
+	rm -rf usr/include/*
+	rm -rf usr/lib/*
+	rm -rf usr/share/*
+	rm -rf usr/lib64/*
+	rm -rf usr/bin/*
+	if [ -f extra/kyotocabinet-1.2.76/Makefile ]; then $(MAKE) -C ./extra/kyotocabinet-1.2.76 distclean; fi;
+	rm -rf extra/snappy-1.1.7/build
+	$(MAKE) -C ./extra/lz4-r131 PREFIX=`pwd`/usr/ clean
