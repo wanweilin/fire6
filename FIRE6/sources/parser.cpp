@@ -1665,7 +1665,9 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
 
     while (fgets(finput, sizeof(finput), config_file)) {
         string str = finput;
-        if (str.substr(0, 7) == "#fermat") {
+        if (str.substr(0, 2) == "##") {
+            continue; // comment
+        } else if (str.substr(0, 7) == "#fermat") {
             size_t pos = 7;
             while (str[pos] == ' ') pos++;
             fermat = str.substr(pos);
