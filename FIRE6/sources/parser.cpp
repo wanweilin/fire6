@@ -2580,7 +2580,7 @@ pair<int,int> parseArgcArgv(int argc, char *argv[], bool main) {
         if ((i + 1 != argc) && (!strcmp(argv[i],"-sector"))) {
             s2i(argv[i+1], sector);
         }
-        if (!strcmp(argv[i],"-mpi")) {
+        if (!strcmp(argv[i],"-parallel")) {
             common::mpi_series = true;
         }
         if (!strcmp(argv[i],"-silent")) {

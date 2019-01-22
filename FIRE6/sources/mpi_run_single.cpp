@@ -494,9 +494,9 @@ new_table:
             result[2] = args[2]; // p_index
 
             if (argc <= 6) {
-                printf("%s -m %d-%d -c %s %s\n", EXEC_PATH, args[1], args[2], ARG_PATH, "-mpi");
+                printf("%s -m %d-%d -c %s %s\n", EXEC_PATH, args[1], args[2], ARG_PATH, "-parallel");
             } else {
-                printf("%s -m %d-%d-%d -c %s %s\n", EXEC_PATH, args[1], args[0], args[2], ARG_PATH, "-mpi");
+                printf("%s -m %d-%d-%d -c %s %s\n", EXEC_PATH, args[1], args[0], args[2], ARG_PATH, "-parallel");
             }
 
             char *run_args[16];
@@ -508,7 +508,7 @@ new_table:
                 sprintf(par2, "%d-%d-%d", args[1], args[0], args[2]);
             }
             char par3[8] = "-c";
-            char par4[8] = "-mpi";
+            char par4[16] = "-parallel";
             char par5[8] = "-silent";
             if (NET_SIZE == 2) par5[0] = '\0';
             run_args[0] = EXEC_PATH;

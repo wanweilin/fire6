@@ -2034,7 +2034,7 @@ void run_child(int *pipe_from_child, int *pipe_to_child, int test_sector, int th
     ++count;
 
     if (common::mpi_series) {
-        sprintf(par[count], "-mpi");
+        sprintf(par[count], "-parallel");
         ++count;
     }
 
