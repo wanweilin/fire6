@@ -47,7 +47,7 @@ int common::virtual_sector = 0;
 
 bool common::mpi_series = false;
 
-string common::path;
+string common::path = "temp/db";
 string common::cpath;
 
 bool common::cpath_on_substitutions = false;

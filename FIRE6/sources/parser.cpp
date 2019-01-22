@@ -1640,7 +1640,8 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
 
     string fermat;
     string variables;
-    string database = "temp/db/";
+
+
     string pid_folder;
 
     char hostname[64];
@@ -1826,8 +1827,8 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
         } else if (str.substr(0, 9) == "#database") {
             size_t pos = 9;
             while (str[pos] == ' ') pos++;
-            database = str.substr(pos);
-            database.erase(database.find('\n'));
+            common::path = str.substr(pos);
+            common::path.erase(common::path.find('\n'));
         } else if (str.substr(0, 8) == "#storage") {
             size_t pos = 8;
             if (str[pos] == '!') {
@@ -1867,7 +1868,7 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
                     cout << "Option #prime ignored: index for a prime should be in range from 0 to 127, refer to primes.cpp" << endl;
                 } else {
                     common::prime = primes[common::prime_number];
-                    cout << "Prime index is: " << common::prime_number << endl
+                    if (sector == 0) cout << "Prime index is: " << common::prime_number << endl
                     << "Prime number is: " << common::prime << endl;
                 }
             }
@@ -1919,7 +1920,7 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
                 cerr << "No proper #fermat setting, exiting" << endl;
                 return 1;
             }
-            if (database == "") {
+            if (common::path == "") {
                 cerr << "No proper #database setting, exiting" << endl;
                 return 1;
             }
@@ -2023,34 +2024,33 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
                     throw 1;
             }
 
-            if (database[database.size() - 1] == '/') { database = database.substr(0, database.size() - 1); }
+            if (common::path[common::path.size() - 1] == '/') { common::path = common::path.substr(0, common::path.size() - 1); }
             if (cdatabase[cdatabase.size() - 1] == '/') { cdatabase = cdatabase.substr(0, cdatabase.size() - 1); }
 
             // pid folder is this process pid in case of FIRE and parent pid in case of FLAME
             if (common::mpi_series) {
-                database += pid_folder;
+                common::path += pid_folder;
                 cdatabase += pid_folder;
             }
-            common::path = database + "/";
             common::cpath = cdatabase + "/";
             if (cdatabase == "" || cdatabase == pid_folder) { common::cpath = ""; }
 
             if (sector == 0) {
                 umask(0);
-                if (!common::silent) cout << "Database path: " << database << endl;
-                if (access(database.c_str(), 0) == 0) {
+                if (!common::silent) cout << "Database path: " << common::path << endl;
+                if (access(common::path.c_str(), 0) == 0) {
                     struct stat status{};
-                    stat(database.c_str(), &status);
+                    stat(common::path.c_str(), &status);
                     if (status.st_mode & S_IFDIR) {
                         if (!common::silent) { cout << "Temporary directory exists" << endl; }
                     } else {
                         if (!common::silent) { cout << "The specified path is a file, trying to remove." << endl; }
-                        if (remove(database.c_str()) != 0) {
+                        if (remove(common::path.c_str()) != 0) {
                             cerr << "Error removing" << endl;
                             throw 1;
                         }
                         if (!common::silent) { cout << "Removed, creating a directory" << endl; }
-                        if (mkpath(database, 0777) != 0) {
+                        if (mkpath(common::path, 0777) != 0) {
                             cerr << "Error creating directory" << endl;
                             throw 1;
                         }
@@ -2058,21 +2058,21 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
                     }
                 } else {
                     if (!common::silent) { cout << "Creating temporary directory" << endl; }
-                    int res = mkpath(database, 0777);
+                    int res = mkpath(common::path, 0777);
                     if (res != 0) {
-                        cerr << "Error creating directory " << database << " with code " << res << endl;
+                        cerr << "Error creating directory " << common::path << " with code " << res << endl;
                         throw 1;
                     }
                     if (!common::silent) { cout << "Created" << endl; }
                 }
                 if (!common::remote_worker) {
-                    FILE *f = fopen((database + "/test").c_str(), "w");
+                    FILE *f = fopen((common::path + "/test").c_str(), "w");
                     if (f == nullptr) {
                         cerr << "Error creating temporary file" << endl;
                         throw 1;
                     }
                     fclose(f);
-                    if (remove((database + "/test").c_str()) != 0) {
+                    if (remove((common::path + "/test").c_str()) != 0) {
                         cerr << "Error removing temporary file" << endl;
                         throw 1;
                     }
@@ -2083,13 +2083,13 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
                 struct stat st{};
 
                 if ((!common::remote_worker) || (cdatabase != "" && cdatabase != pid_folder)) {
-                    dp = opendir(common::path.c_str());
+                    dp = opendir((common::path + "/").c_str());
                     if (dp != nullptr) {
                         while ((ep = readdir(dp)) != nullptr) {
-                            stat((common::path + ep->d_name).c_str(), &st);
+                            stat((common::path + "/" + ep->d_name).c_str(), &st);
                             if (S_ISDIR(st.st_mode) == 0) {
                                 if (!common::silent) { cout << "Deleting file \"" << ep->d_name << "\"" << endl; }
-                                remove((common::path + ep->d_name).c_str());
+                                remove((common::path + "/" + ep->d_name).c_str());
                             }
                         }
                         closedir(dp);
@@ -2126,7 +2126,7 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
                             if (S_ISDIR(st.st_mode) == 0) {
                                 if (!common::silent) { cout << "Copying file \"" << ep->d_name << "\"" << endl; }
                                 ifstream src((common::cpath + ep->d_name).c_str(), ios::binary);
-                                ofstream dst((common::path + ep->d_name).c_str(), ios::binary);
+                                ofstream dst((common::path + "/" + ep->d_name).c_str(), ios::binary);
                                 dst << src.rdbuf();
                             }
                         }
@@ -2137,6 +2137,7 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
                     }
                 }
             }
+            common::path = common::path + "/";
 
             if ((sector == 0) && common::wrap_databases) {
                 if (!common::silent) { cout << "Using database wrapping to a single file" << endl; }
@@ -2569,6 +2570,9 @@ pair<int,int> parseArgcArgv(int argc, char *argv[], bool main) {
             s2i(argv[i+1], fd);
             common::child_stream_to_child = fdopen(fd, "w");
             common::send_to_parent = true;
+        }
+        if ((i + 1 != argc) && (!strcmp(argv[i],"-database"))) {
+            common::path = (string) argv[i+1];
         }
         if ((i + 1 != argc) && (!strcmp(argv[i],"-thread"))) {
             s2i(argv[i+1], thread_number);

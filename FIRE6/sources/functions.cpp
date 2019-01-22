@@ -2028,6 +2028,11 @@ void run_child(int *pipe_from_child, int *pipe_to_child, int test_sector, int th
     sprintf(par[count], "%d", test_sector);
     ++count;
 
+    sprintf(par[count], "-database");
+    ++count;
+    sprintf(par[count], "%s", common::path.c_str());
+    ++count;
+
     if (common::mpi_series) {
         sprintf(par[count], "-mpi");
         ++count;
