@@ -1362,7 +1362,7 @@ void Laporta(unsigned short thread_number, unsigned short ssector_number) {
             }
 
             if (!common::silent) {
-                cout << "Thread " << thread_number << ": ";
+                cout << "Thread " << thread_number << " (sector " << ssector_number << "): ";
                 for (const auto &current_level : current_levels) {
                     cout << "(" << current_level[0] << "," << current_level[1] << ") ";
                 }
@@ -1407,7 +1407,7 @@ void Laporta(unsigned short thread_number, unsigned short ssector_number) {
             timeval diff_time{};
             timeval_subtract(&diff_time, &stop_time, &start_time);
             if (!common::silent) {
-                cout << "Thread " << thread_number << ": ";
+                cout << "Thread " << thread_number << " (sector " << ssector_number << "): ";
                 cout << "Equations: " << eqs_number_global << ", ";
                 cout << "used: " << used_number_global << ", ";
                 cout << "reduction time: " << (double) diff_time.tv_sec + ((double) diff_time.tv_usec / 1000000.0)
