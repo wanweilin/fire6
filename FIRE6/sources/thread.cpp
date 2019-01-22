@@ -107,6 +107,14 @@ int main(int argc, char *argv[]) {
     } else if (sector < 0) {// backward
         perform_substitution(thread_number, -sector);
     } else { // receive tasks from master
+        if (!common::port) {
+            cout << "Port not set, won't be able to connect to FIRE"<<endl;
+            return 1;
+        }
+        if (common::cpath == "") {
+            cout << "Storage folder not set, won't be able to exchange databases with FIRE"<<endl;
+            return 1;
+        }
         work_with_master();
     }
 
