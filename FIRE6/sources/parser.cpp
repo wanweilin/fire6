@@ -1825,10 +1825,14 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
                 throw 1;
             }
         } else if (str.substr(0, 9) == "#database") {
-            size_t pos = 9;
-            while (str[pos] == ' ') pos++;
-            common::path = str.substr(pos);
-            common::path.erase(common::path.find('\n'));
+            if (common::path == "") {
+                size_t pos = 9;
+                while (str[pos] == ' ') pos++;
+                common::path = str.substr(pos);
+                common::path.erase(common::path.find('\n'));
+            } else {
+                if (!sector) cout<<"#database setting ignored"<<endl;
+            }
         } else if (str.substr(0, 8) == "#storage") {
             size_t pos = 8;
             if (str[pos] == '!') {
@@ -1921,8 +1925,7 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
                 return 1;
             }
             if (common::path == "") {
-                cerr << "No proper #database setting, exiting" << endl;
-                return 1;
+                common::path = "temp/db";
             }
             if (bucket_value <= 0) {
                 cerr << "No proper #bucket setting, exiting" << endl;
