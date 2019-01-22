@@ -450,7 +450,7 @@ void file_not_needed(string path) {
     int fd;
     fd = open(path.c_str(), O_RDONLY);
     if (fd == -1) {
-        cout << "File open error";
+        cout << "File open error: "<< path;
         throw 1;
     }
 #ifdef F_FULLFSYNC
