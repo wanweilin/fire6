@@ -2043,7 +2043,7 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
 
             // pid folder is this process pid in case of FIRE and parent pid in case of FLAME
             if (common::mpi_series) {
-                common::path += pid_folder;
+                if (!sector) common::path += pid_folder;
                 cdatabase += pid_folder;
             }
             common::cpath = cdatabase + "/";
