@@ -253,8 +253,12 @@ void point::safe_string(char *buf) const {
 string point::number() const {
     stringstream ss(stringstream::out);
     ss << h1;
+    unsigned short sn = this->s_number();
     for (int i = 0; i != common::dimension; ++i) {
-        ss << std::setfill('0') << std::setw(3) << ((int) ((unsigned char *) ww)[MAX_IND - i - 1] - 1); //128
+        if (common::small && ((sn == 1) || (sn == common::virtual_sector)))
+            ss << std::setfill('0') << std::setw(3) << ((int) ((unsigned char *) ww)[MAX_IND - i - 1] - 1 + 128 - 8);
+        else
+            ss << std::setfill('0') << std::setw(3) << ((int) ((unsigned char *) ww)[MAX_IND - i - 1] - 1);
     }
     return ss.str();
 }
@@ -322,7 +326,7 @@ vector<t_index> point::get_vector() const {
     vector<t_index> result;
     if ((sn == 1) || (sn == common::virtual_sector)) {
         for (int i = 0; i != common::dimension; i++) {
-            result.push_back((t_index)(ww[MAX_IND - i - 1] + (common::small ? 8 : 128)));
+            result.push_back((t_index)(ww[MAX_IND - i - 1] - (common::small ? 8 : 128)));
         }
     } else {
         vector<vector<t_index> > &iordering = common::iorderings.find(
