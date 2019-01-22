@@ -115,6 +115,10 @@ int main(int argc, char *argv[]) {
             cout << "Storage folder not set, won't be able to exchange databases with FIRE"<<endl;
             return 1;
         }
+        if (common::cpath_on_substitutions && (common::threads_number != common::sthreads_number)) {
+            cout << "The number of threads and substitution threads should be equal in case of FLAME and storage on substitutions"<<endl;
+            return 1;
+        }
         work_with_master();
     }
 

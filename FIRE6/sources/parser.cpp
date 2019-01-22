@@ -1838,11 +1838,11 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
             }
         } else if (str.substr(0, 8) == "#storage") {
             size_t pos = 8;
+            while (str[pos] == ' ') pos++;
             if (str[pos] == '!') {
                 common::cpath_on_substitutions = true;
                 ++pos;
             }
-            while (str[pos] == ' ') pos++;
             cdatabase = str.substr(pos);
             cdatabase.erase(cdatabase.find('\n'));
         } else if (str.substr(0, 7) == "#bucket") {

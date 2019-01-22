@@ -2782,7 +2782,7 @@ void Evaluate() {
 
     // backward substitutions level by level
     if (not common::only_masters) {
-        child_stop = true;
+        if (!common::cpath_on_substitutions) child_stop = true; // no storage on substitutions means no child communication
         while (last_level <= common::max_level) {
             int inlsectors = 0;
             while (inlsectors != 2) {
