@@ -1919,6 +1919,11 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
                 cerr << "no proper #prime setting, exiting" << endl;
                 return 1;
             }
+            if (variables!="") {
+                cerr << "not all variables have values, exiting" << endl;
+                cout<<variables<<endl;
+                return 1;
+            }
 #endif
             if (fermat == "") {
                 cerr << "No proper #fermat setting, exiting" << endl;
