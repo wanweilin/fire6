@@ -1710,15 +1710,18 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
             str = str.substr(pos);
             s2u(str.data(), common::sthreads_number);
         } else
-#ifdef FSBALLOCATOR_USE_THREAD_SAFE_LOCKING_PTHREAD
         if (str.substr(0, 9) == "#lthreads") {
-            size_t pos = 9;
-            while (str[pos] == ' ') pos++;
-            str = str.substr(pos);
-            s2u(str.data(), common::lthreads_number);
-            if (sector == 0 && !common::silent) cout << "Level threads: " << common::lthreads_number << endl;
+            #ifdef FSBALLOCATOR_USE_THREAD_SAFE_LOCKING_PTHREAD
+                size_t pos = 9;
+                while (str[pos] == ' ') pos++;
+                str = str.substr(pos);
+                s2u(str.data(), common::lthreads_number);
+                if (sector == 0 && !common::silent) cout << "Level threads: " << common::lthreads_number << endl;
+            #else
+                cerr << "FIRE6 compiled without lthreads support, ignoring #lthreads parameter." << endl;
+                continue;
+            #endif
         } else
-#endif
         if (str.substr(0, 5) == "#port") {
             if (sector == 0) {  // it's either FIRE or slave FLAME job, but it ignores it anyway
                 size_t pos = 9;
@@ -1858,26 +1861,29 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
         } else if (str.substr(0, 5) == "#wrap") {
             common::wrap_databases = true;
         } else
-#ifdef PRIME
         if (str.substr(0, 6) == "#prime") {
-            if (common::prime) {
-                cout << "Option #prime ignored: either duplicate line or provided as an option" << endl
-                << "Current prime number: " << common::prime << ", by index " << common::prime_number << endl;
-            } else {
-                int pos = 7;
-                while (str[pos] == ' ') pos++;
-                str = str.substr(pos);
-                sscanf(str.data(), "%hu", &common::prime_number);
-                if (common::prime_number > 127) {
-                    cout << "Option #prime ignored: index for a prime should be in range from 0 to 127, refer to primes.cpp" << endl;
+            #ifdef PRIME
+                if (common::prime) {
+                    cout << "Option #prime ignored: either duplicate line or provided as an option" << endl
+                    << "Current prime number: " << common::prime << ", by index " << common::prime_number << endl;
                 } else {
-                    common::prime = primes[common::prime_number];
-                    if (sector == 0) cout << "Prime index is: " << common::prime_number << endl
-                    << "Prime number is: " << common::prime << endl;
+                    int pos = 7;
+                    while (str[pos] == ' ') pos++;
+                    str = str.substr(pos);
+                    sscanf(str.data(), "%hu", &common::prime_number);
+                    if (common::prime_number > 127) {
+                        cout << "Option #prime ignored: index for a prime should be in range from 0 to 127, refer to primes.cpp" << endl;
+                    } else {
+                        common::prime = primes[common::prime_number];
+                        if (sector == 0) cout << "Prime index is: " << common::prime_number << endl
+                        << "Prime number is: " << common::prime << endl;
+                    }
                 }
-            }
+            #else
+                cerr << "FIRE6 is not running prime mode, ignoring #prime parameter." << endl;
+                continue;
+            #endif
         } else
-#endif
         if (str.substr(0, 7) == "#memory") {
             common::memory_db = true;
             if ((sector == 0) && (!common::silent)) { cout << "Active databases will be stored in RAM" << endl; }
@@ -2594,8 +2600,8 @@ pair<int,int> parseArgcArgv(int argc, char *argv[], bool main) {
         if (!strcmp(argv[i],"-silent")) {
             common::silent = true;
         }
-        #ifdef PRIME
-            if ((i + 1 != argc) && (!strcmp(argv[i],"-variables"))) {
+        if ((i + 1 != argc) && (!strcmp(argv[i],"-variables"))) {
+            #ifdef PRIME
                 const char *argvpos = argv[i + 1];
                 common::tables_prefix = (string) argvpos;
 
@@ -2629,8 +2635,11 @@ pair<int,int> parseArgcArgv(int argc, char *argv[], bool main) {
                 sscanf(curpos, "%hu", &common::prime_number);
                 if (main) printf("Using prime number %d\n", common::prime_number);
                 common::prime = primes[common::prime_number];
-            }
-        #endif
+            #else
+                cerr << "FIRE6 is not running in prime mode: -variables option unexpected." << endl;
+                throw 1;
+            #endif
+        }
     }
     if (common::config_file == "") {
         cout << "Config file not specified"<<endl;
