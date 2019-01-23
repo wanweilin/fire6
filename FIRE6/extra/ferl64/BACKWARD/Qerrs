@@ -343,7 +343,7 @@ sparse-column for-loop not allowed here.
  With Mfact, the monomial can't have negative exponents.                     
 Specified poly variable is part of the coefficient field.              
  argument to Content corresponds to no poly variable.                            
- input must be >= 0 and < 1230.
+ input must be >= 0 and <= 15000.                          
  This function makes no sense under the finite field of 256. 
 EGCD of base field values makes no sense.    
 for EGCD, polynomials must involve same variable.   
@@ -375,7 +375,7 @@ no such file name; all reading stopped.
 can't use this algorithm, matrix has too many rows.               
 can't use heuristic 6; matrix is not invertible.                  
 must be at top level to do this.                                  
-too many mono warnings.  Restart with a larger monolength.        
+too many mono warnings. Restart with a larger monolength.         
 109
 Array
 0
@@ -501,7 +501,7 @@ PDivides
 60
 PRoot
 61
-Phash
+Pfunc
 62
 Poly
 63
