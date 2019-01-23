@@ -20,6 +20,8 @@ int gaus_ostatok;
 long gaus_deter;
 double gaus_minved;
 
+extern unsigned long long primes[128];
+
 template<int M>
 inline static void invers(double m[M][M], const int N) {
     int rn[N], cn[N];
@@ -1638,7 +1640,8 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
 
     string fermat;
     string variables;
-    string database = "temp/db/";
+
+
     string pid_folder;
 
     char hostname[64];
@@ -1665,7 +1668,9 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
 
     while (fgets(finput, sizeof(finput), config_file)) {
         string str = finput;
-        if (str.substr(0, 7) == "#fermat") {
+        if (str.substr(0, 2) == "##") {
+            continue; // comment
+        } else if (str.substr(0, 7) == "#fermat") {
             size_t pos = 7;
             while (str[pos] == ' ') pos++;
             fermat = str.substr(pos);
@@ -1705,15 +1710,18 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
             str = str.substr(pos);
             s2u(str.data(), common::sthreads_number);
         } else
-#ifdef FSBALLOCATOR_USE_THREAD_SAFE_LOCKING_PTHREAD
         if (str.substr(0, 9) == "#lthreads") {
-            size_t pos = 9;
-            while (str[pos] == ' ') pos++;
-            str = str.substr(pos);
-            s2u(str.data(), common::lthreads_number);
-            if (sector == 0 && !common::silent) cout << "Level threads: " << common::lthreads_number << endl;
+            #ifdef FSBALLOCATOR_USE_THREAD_SAFE_LOCKING_PTHREAD
+                size_t pos = 9;
+                while (str[pos] == ' ') pos++;
+                str = str.substr(pos);
+                s2u(str.data(), common::lthreads_number);
+                if (sector == 0 && !common::silent) cout << "Level threads: " << common::lthreads_number << endl;
+            #else
+                cerr << "FIRE6 compiled without lthreads support, ignoring #lthreads parameter." << endl;
+                continue;
+            #endif
         } else
-#endif
         if (str.substr(0, 5) == "#port") {
             if (sector == 0) {  // it's either FIRE or slave FLAME job, but it ignores it anyway
                 size_t pos = 9;
@@ -1820,17 +1828,21 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
                 throw 1;
             }
         } else if (str.substr(0, 9) == "#database") {
-            size_t pos = 9;
-            while (str[pos] == ' ') pos++;
-            database = str.substr(pos);
-            database.erase(database.find('\n'));
+            if (common::path == "") {
+                size_t pos = 9;
+                while (str[pos] == ' ') pos++;
+                common::path = str.substr(pos);
+                common::path.erase(common::path.find('\n'));
+            } else {
+                if (!sector) cout<<"#database setting ignored"<<endl;
+            }
         } else if (str.substr(0, 8) == "#storage") {
             size_t pos = 8;
+            while (str[pos] == ' ') pos++;
             if (str[pos] == '!') {
                 common::cpath_on_substitutions = true;
                 ++pos;
             }
-            while (str[pos] == ' ') pos++;
             cdatabase = str.substr(pos);
             cdatabase.erase(cdatabase.find('\n'));
         } else if (str.substr(0, 7) == "#bucket") {
@@ -1849,26 +1861,29 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
         } else if (str.substr(0, 5) == "#wrap") {
             common::wrap_databases = true;
         } else
-#ifdef PRIME
         if (str.substr(0, 6) == "#prime") {
-            if (common::prime) {
-                cout << "Option #prime ignored: either duplicate line or provided as an option" << endl
-                << "Current prime number: " << common::prime << ", by index " << common::prime_number << endl;
-            } else {
-                int pos = 7;
-                while (str[pos] == ' ') pos++;
-                str = str.substr(pos);
-                sscanf(str.data(), "%hu", &common::prime_number);
-                if (common::prime_number > 127) {
-                    cout << "Option #prime ignored: index for a prime should be in range from 0 to 127, refer to primes.cpp" << endl;
+            #ifdef PRIME
+                if (common::prime) {
+                    cout << "Option #prime ignored: either duplicate line or provided as an option" << endl
+                    << "Current prime number: " << common::prime << ", by index " << common::prime_number << endl;
                 } else {
-                    common::prime = primes[common::prime_number];
-                    cout << "Prime index is: " << common::prime_number << endl
-                    << "Prime number is: " << common::prime << endl;
+                    int pos = 7;
+                    while (str[pos] == ' ') pos++;
+                    str = str.substr(pos);
+                    sscanf(str.data(), "%hu", &common::prime_number);
+                    if (common::prime_number > 127) {
+                        cout << "Option #prime ignored: index for a prime should be in range from 0 to 127, refer to primes.cpp" << endl;
+                    } else {
+                        common::prime = primes[common::prime_number];
+                        if (sector == 0) cout << "Prime index is: " << common::prime_number << endl
+                        << "Prime number is: " << common::prime << endl;
+                    }
                 }
-            }
+            #else
+                cerr << "FIRE6 is not running prime mode, ignoring #prime parameter." << endl;
+                continue;
+            #endif
         } else
-#endif
         if (str.substr(0, 7) == "#memory") {
             common::memory_db = true;
             if ((sector == 0) && (!common::silent)) { cout << "Active databases will be stored in RAM" << endl; }
@@ -1910,14 +1925,18 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
                 cerr << "no proper #prime setting, exiting" << endl;
                 return 1;
             }
+            if (variables!="") {
+                cerr << "not all variables have values, exiting" << endl;
+                cout<<variables<<endl;
+                return 1;
+            }
 #endif
             if (fermat == "") {
                 cerr << "No proper #fermat setting, exiting" << endl;
                 return 1;
             }
-            if (database == "") {
-                cerr << "No proper #database setting, exiting" << endl;
-                return 1;
+            if (common::path == "") {
+                common::path = "temp/db";
             }
             if (bucket_value <= 0) {
                 cerr << "No proper #bucket setting, exiting" << endl;
@@ -2019,34 +2038,33 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
                     throw 1;
             }
 
-            if (database[database.size() - 1] == '/') { database = database.substr(0, database.size() - 1); }
+            if (common::path[common::path.size() - 1] == '/') { common::path = common::path.substr(0, common::path.size() - 1); }
             if (cdatabase[cdatabase.size() - 1] == '/') { cdatabase = cdatabase.substr(0, cdatabase.size() - 1); }
 
             // pid folder is this process pid in case of FIRE and parent pid in case of FLAME
             if (common::mpi_series) {
-                database += pid_folder;
+                if (!sector) common::path += pid_folder;
                 cdatabase += pid_folder;
             }
-            common::path = database + "/";
             common::cpath = cdatabase + "/";
             if (cdatabase == "" || cdatabase == pid_folder) { common::cpath = ""; }
 
             if (sector == 0) {
                 umask(0);
-                if (!common::silent) cout << "Database path: " << database << endl;
-                if (access(database.c_str(), 0) == 0) {
+                if (!common::silent) cout << "Database path: " << common::path << endl;
+                if (access(common::path.c_str(), 0) == 0) {
                     struct stat status{};
-                    stat(database.c_str(), &status);
+                    stat(common::path.c_str(), &status);
                     if (status.st_mode & S_IFDIR) {
                         if (!common::silent) { cout << "Temporary directory exists" << endl; }
                     } else {
                         if (!common::silent) { cout << "The specified path is a file, trying to remove." << endl; }
-                        if (remove(database.c_str()) != 0) {
+                        if (remove(common::path.c_str()) != 0) {
                             cerr << "Error removing" << endl;
                             throw 1;
                         }
                         if (!common::silent) { cout << "Removed, creating a directory" << endl; }
-                        if (mkpath(database, 0777) != 0) {
+                        if (mkpath(common::path, 0777) != 0) {
                             cerr << "Error creating directory" << endl;
                             throw 1;
                         }
@@ -2054,21 +2072,21 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
                     }
                 } else {
                     if (!common::silent) { cout << "Creating temporary directory" << endl; }
-                    int res = mkpath(database, 0777);
+                    int res = mkpath(common::path, 0777);
                     if (res != 0) {
-                        cerr << "Error creating directory " << database << " with code " << res << endl;
+                        cerr << "Error creating directory " << common::path << " with code " << res << endl;
                         throw 1;
                     }
                     if (!common::silent) { cout << "Created" << endl; }
                 }
                 if (!common::remote_worker) {
-                    FILE *f = fopen((database + "/test").c_str(), "w");
+                    FILE *f = fopen((common::path + "/test").c_str(), "w");
                     if (f == nullptr) {
                         cerr << "Error creating temporary file" << endl;
                         throw 1;
                     }
                     fclose(f);
-                    if (remove((database + "/test").c_str()) != 0) {
+                    if (remove((common::path + "/test").c_str()) != 0) {
                         cerr << "Error removing temporary file" << endl;
                         throw 1;
                     }
@@ -2079,13 +2097,13 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
                 struct stat st{};
 
                 if ((!common::remote_worker) || (cdatabase != "" && cdatabase != pid_folder)) {
-                    dp = opendir(common::path.c_str());
+                    dp = opendir((common::path + "/").c_str());
                     if (dp != nullptr) {
                         while ((ep = readdir(dp)) != nullptr) {
-                            stat((common::path + ep->d_name).c_str(), &st);
+                            stat((common::path + "/" + ep->d_name).c_str(), &st);
                             if (S_ISDIR(st.st_mode) == 0) {
                                 if (!common::silent) { cout << "Deleting file \"" << ep->d_name << "\"" << endl; }
-                                remove((common::path + ep->d_name).c_str());
+                                remove((common::path + "/" + ep->d_name).c_str());
                             }
                         }
                         closedir(dp);
@@ -2122,7 +2140,7 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
                             if (S_ISDIR(st.st_mode) == 0) {
                                 if (!common::silent) { cout << "Copying file \"" << ep->d_name << "\"" << endl; }
                                 ifstream src((common::cpath + ep->d_name).c_str(), ios::binary);
-                                ofstream dst((common::path + ep->d_name).c_str(), ios::binary);
+                                ofstream dst((common::path + "/" + ep->d_name).c_str(), ios::binary);
                                 dst << src.rdbuf();
                             }
                         }
@@ -2133,6 +2151,7 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
                     }
                 }
             }
+            common::path = common::path + "/";
 
             if ((sector == 0) && common::wrap_databases) {
                 if (!common::silent) { cout << "Using database wrapping to a single file" << endl; }
@@ -2545,4 +2564,91 @@ vector<vector<COEFF> > split_coeffs(const string &s) {
         if (*pos == '|') ++pos;
     }
     return scc;
+}
+
+pair<int,int> parseArgcArgv(int argc, char *argv[], bool main) {
+    int thread_number = 0;
+    int sector = 0;
+    for (int i = 1; i < argc; ++i) {
+        if ((i + 1 != argc) && (!strcmp(argv[i],"-c"))) {
+            common::config_file = (string) argv[i + 1];
+        }
+        if ((i + 1 != argc) && (!strcmp(argv[i],"-out"))) {
+            int fd;
+            s2i(argv[i+1], fd);
+            common::child_stream_from_child = fdopen(fd, "w");
+            common::send_to_parent = true;
+        }
+        if ((i + 1 != argc) && (!strcmp(argv[i],"-in"))) {
+            int fd;
+            s2i(argv[i+1], fd);
+            common::child_stream_to_child = fdopen(fd, "w");
+            common::send_to_parent = true;
+        }
+        if ((i + 1 != argc) && (!strcmp(argv[i],"-database"))) {
+            common::path = (string) argv[i+1];
+        }
+        if ((i + 1 != argc) && (!strcmp(argv[i],"-thread"))) {
+            s2i(argv[i+1], thread_number);
+        }
+        if ((i + 1 != argc) && (!strcmp(argv[i],"-sector"))) {
+            s2i(argv[i+1], sector);
+        }
+        if (!strcmp(argv[i],"-parallel")) {
+            common::mpi_series = true;
+        }
+        if (!strcmp(argv[i],"-silent")) {
+            common::silent = true;
+        }
+        if ((i + 1 != argc) && (!strcmp(argv[i],"-variables"))) {
+            #ifdef PRIME
+                const char *argvpos = argv[i + 1];
+                common::tables_prefix = (string) argvpos;
+
+                const char *curpos = argvpos;
+                while (true) {
+                    if (*curpos == '-') {
+                        cout<< "Leading or double -"<<endl;
+                        throw 1;
+                    }
+                    const char *pos = curpos;
+
+                    // going to accept any number of variables
+                    while ((*pos != '\0') && (*pos != ' ')) {  // searching for a separator
+                        if (*pos == '-') break;
+                        ++pos;
+                    }
+                    if (*pos == '-') {
+                        // there will be more after
+                        unsigned short value;
+                        sscanf(curpos, "%hu", &value);
+                        common::var_values_from_arv.push_back(value);
+                        curpos = ++pos;
+                    }
+                    else
+                    break;
+                }
+                if (*curpos == '\0') {
+                    cout<< "Trailing -"<<endl;
+                    throw 1;
+                }
+                sscanf(curpos, "%hu", &common::prime_number);
+                if (main) printf("Using prime number %d\n", common::prime_number);
+                common::prime = primes[common::prime_number];
+            #else
+                cerr << "FIRE6 is not running in prime mode: -variables option unexpected." << endl;
+                throw 1;
+            #endif
+        }
+    }
+    if (common::config_file == "") {
+        cout << "Config file not specified"<<endl;
+        throw 1;
+    }
+
+    if (common::mpi_series) {
+        common::port = 0;
+    }
+
+    return make_pair(thread_number,sector);
 }

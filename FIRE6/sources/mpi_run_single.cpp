@@ -136,7 +136,13 @@ int main(int argc, char *argv[]) {
     EXEC_PATH[strlen(EXEC_PATH) - 4] = 'p';
     EXEC_PATH[strlen(EXEC_PATH) - 3] = '\0';
 
-    strncpy(ARG_PATH, argv[1], STR_SIZE);
+    if (strcmp("-c",argv[1])) {
+        printf("Syntax is -c config options!\n");
+        MPI_Finalize();
+        return 0;
+    }
+
+    strncpy(ARG_PATH, argv[2], STR_SIZE);
     if (RANK == 0) {
         if (NET_SIZE < 2) {
             printf("At least 2 processes are needed!\n");
@@ -147,7 +153,7 @@ int main(int argc, char *argv[]) {
         clock_gettime(CLOCK_MONOTONIC, &start);
         printf("Total %d worker-processes!\n\n", NET_SIZE - 1);
 
-        int p_index = strtol(argv[2], NULL, 10);
+        int p_index = strtol(argv[3], NULL, 10);
         if (p_index < 0 || p_index > MAX_P_INDEX) {
             printf("Invalid prime number index - resetting it to 1...\n");
             p_index = 1;
@@ -155,21 +161,21 @@ int main(int argc, char *argv[]) {
         int P_INDEX = p_index;
         int d_start, d_end;
         int x_start, x_end;
-        d_start = strtol(argv[3], NULL, 10);
-        d_end = strtol(argv[4], NULL, 10);
+        d_start = strtol(argv[4], NULL, 10);
+        d_end = strtol(argv[5], NULL, 10);
         int lim = 0; // maximal number of runs, 0 will lead to infinity
 
-        if (argc <= 6) {
+        if (argc <= 7) {
             x_start = 1;
             x_end = 1;
-            if (argc == 6) {
-                lim = strtol(argv[5], NULL, 10);
+            if (argc == 7) {
+                lim = strtol(argv[6], NULL, 10);
             }
         } else {
-            x_start = strtol(argv[5], NULL, 10);
-            x_end = strtol(argv[6], NULL, 10);
-            if (argc == 8) {
-                lim = strtol(argv[7], NULL, 10);
+            x_start = strtol(argv[6], NULL, 10);
+            x_end = strtol(argv[7], NULL, 10);
+            if (argc == 9) {
+                lim = strtol(argv[8], NULL, 10);
             }
         }
         if (lim != 0) {
@@ -257,7 +263,7 @@ int main(int argc, char *argv[]) {
             for (int k = x_start; k != x_start + X_RANGE; ++k) {
                 for (int j = d_start; j != d_start + D_RANGE; ++j) {
                     char buf[128];
-                    if (argc <= 6) {// no x-variable
+                    if (argc <= 7) {// no x-variable
                         sprintf(buf, "%s-%d-%d.tables", output_buf, j, i);
                     } else {
                         sprintf(buf, "%s-%d-%d-%d.tables", output_buf, j, k, i);
@@ -293,7 +299,7 @@ int main(int argc, char *argv[]) {
             args[2] = 1 + tables_off % P_INDEX;
 
             char buf[256];
-            if (argc <= 6) // no x-variable
+            if (argc <= 7) // no x-variable
                 sprintf(buf, "touch %s-%d-%d.tables", output_buf, args[1], args[2]);
             else
                 sprintf(buf, "touch %s-%d-%d-%d.tables", output_buf, args[1], args[0], args[2]);
@@ -355,7 +361,7 @@ new_table:
                 args[2] = 1 + tables_off % P_INDEX;
 
                 char buf[256];
-                if (argc <= 6) {// no x-variable
+                if (argc <= 7) {// no x-variable
                     sprintf(buf, "%s-%d-%d.tables", output_buf, args[1], args[2]);
                 } else {
                     sprintf(buf, "%s-%d-%d-%d.tables", output_buf, args[1], args[0], args[2]);
@@ -376,7 +382,7 @@ new_table:
                 }
 
 
-                if (argc <= 6) { // no x-variable
+                if (argc <= 7) { // no x-variable
                     sprintf(buf, "touch %s-%d-%d.tables", output_buf, args[1], args[2]);
                 } else {
                     sprintf(buf, "touch %s-%d-%d-%d.tables", output_buf, args[1], args[0], args[2]);
@@ -492,27 +498,30 @@ new_table:
             result[0] = args[0]; // x value
             result[1] = args[1]; // d value
             result[2] = args[2]; // p_index
-            char silent;
-            if (NET_SIZE == 2) silent = 'l'; else silent = 's';
-            if (argc <= 6) {
-                printf("%s %c%d-%d %s %s\n", EXEC_PATH, silent, args[1], args[2], ARG_PATH, "-mpi");
-            } else {
-                printf("%s %c%d-%d-%d %s %s\n", EXEC_PATH, silent, args[1], args[0], args[2], ARG_PATH, "-mpi");
-            }
 
             char *run_args[16];
-            char par1[32];
-            if (argc <= 6) {
-                sprintf(par1, "%c%d-%d", silent, args[1], args[2]);
+            char par1[16] = "-variables";
+            char par2[32];
+            if (argc <= 7) {
+                sprintf(par2, "%d-%d", args[1], args[2]);
             } else {
-                sprintf(par1, "%c%d-%d-%d", silent, args[1], args[0], args[2]);
+                sprintf(par2, "%d-%d-%d", args[1], args[0], args[2]);
             }
+            char par3[8] = "-c";
+            char par4[16] = "-parallel";
+            char par5[8] = "-silent";
+            if (NET_SIZE == 2) par5[0] = '\0';
             run_args[0] = EXEC_PATH;
             run_args[1] = par1;
-            run_args[2] = ARG_PATH;
-            char par3[8] = "-mpi";
+            run_args[2] = par2;
             run_args[3] = par3;
-            run_args[4] = (char *) 0;
+            run_args[4] = ARG_PATH;
+            run_args[5] = par4;
+            run_args[6] = par5;
+            run_args[7] = (char *) 0;
+
+            for (int i = 0; run_args[i] != (char *) 0; ++i) printf("%s ",run_args[i]);
+            printf("\n");
 
             printf("STARTING A TASK - %d-TH PROCESS\n", RANK);
             pid_t pid = fork();
@@ -542,7 +551,7 @@ new_table:
                 char buf[256];
                 // check if tables are empty
 
-                if (argc <= 6) {// no x-variable
+                if (argc <= 7) {// no x-variable
                     sprintf(buf, "%s-%d-%d.tables", output_buf, args[1], args[2]);
                 } else {
                     sprintf(buf, "%s-%d-%d-%d.tables", output_buf, args[1], args[0], args[2]);

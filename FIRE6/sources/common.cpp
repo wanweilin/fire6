@@ -11,6 +11,8 @@
 * refer to common.h for details
 */
 
+
+
 unsigned short common::dimension;
 unsigned short *common::sector_numbers_fast;
 t_index **common::orderings_fast;
@@ -45,7 +47,7 @@ int common::virtual_sector = 0;
 
 bool common::mpi_series = false;
 
-string common::path;
+string common::path = "";
 string common::cpath;
 
 bool common::cpath_on_substitutions = false;
@@ -60,8 +62,8 @@ bool common::only_masters = false;
 bool common::keep_all = false;
 
 // pipes for expression communication
-FILE *common::child_stream_from_child;
-FILE *common::child_stream_to_child;
+FILE *common::child_stream_from_child = nullptr;
+FILE *common::child_stream_to_child = nullptr;
 bool common::receive_from_child = false;
 bool common::send_to_parent = false;
 
@@ -448,7 +450,7 @@ void file_not_needed(string path) {
     int fd;
     fd = open(path.c_str(), O_RDONLY);
     if (fd == -1) {
-        cout << "File open error";
+        cout << "File open error: "<< path;
         throw 1;
     }
 #ifdef F_FULLFSYNC
@@ -539,7 +541,7 @@ void read_from_stream(char **buf, int *buf_size, FILE *stream_from_child) {
         if (!temp || ferror(stream_from_child)) {
             cerr << "Error reading from stream" << endl;
             throw 1;
-        }        
+        }
         if (pos[rem_size - 2] == '\r')
             return; // we did not overwrite the prelast symbol, so we are done with reading the new line
 

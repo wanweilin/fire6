@@ -31,8 +31,6 @@ void p_get_temp(const point &p, vector<pair<point, COEFF> > &terms) {
 string common::FIRE_folder;
 string common::config_file;
 
-extern unsigned long long primes[128];
-
 #ifdef WITH_DEBUG
 
 #include <execinfo.h>
@@ -76,7 +74,7 @@ int main(int argc, char *argv[]) {
     signal(SIGSEGV, handler);  //install handler to print errors
     signal(SIGBUS, handler);  //bus error, significant memory problems
 #endif
-    cout << "FIRE 6.beta" << endl;
+    cout << "FIRE 6.0" << endl;
     if ((argc == 2) && !strcmp(argv[1], "-test")) {
         printf("Ok\n");
         return 0;
@@ -105,71 +103,12 @@ int main(int argc, char *argv[]) {
         throw 1;
     }
 
-    string in = (string) argv[0];
-    short ind_shift = 0;
-    if ((argc > 1)) {
-#ifdef PRIME
-        if (((string) argv[1]) != "-c") {
-            const char *argvpos = argv[1];
-            if ((*argvpos == 's') || (*argvpos == 'l')) ++argvpos;
-
-            common::tables_prefix = (string) argvpos;
-
-            const char *curpos = argvpos;
-            while (true) {
-                if (*curpos == '-') {
-                    cout<< "Leading or double -"<<endl;
-                    throw 1;
-                }
-                const char *pos = curpos;
-
-                // going to accept any number of variables
-                while ((*pos != '\0') && (*pos != ' ')) {  // searching for a separator
-                    if (*pos == '-') break;
-                    ++pos;
-                }
-                if (*pos == '-') {
-                    // there will be more after
-                    unsigned short value;
-                    sscanf(curpos, "%hu", &value);
-                    common::var_values_from_arv.push_back(value);
-                    curpos = ++pos;
-                }
-                else
-                break;
-            }
-            if (*curpos == '\0') {
-                cout<< "Trailing -"<<endl;
-                throw 1;
-            }
-            sscanf(curpos, "%hu", &common::prime_number);
-            printf("Using prime number %d\n", common::prime_number);
-            common::prime = primes[common::prime_number];
-        }
-#endif
-        in = (string) argv[2];
-        if (in == "-c") {
-            ++ind_shift;
-            in = (string) argv[3];
-        }
-        common::config_file = in;
-    }
-    if (argc >= 4 + ind_shift) {
-        common::mpi_series = !(strcmp(argv[3 + ind_shift], "-mpi"));
-    }
-
-    if (common::mpi_series && (argv[1][0] != 'l')) {
-        common::silent = true;
-    }
-
-    if (common::mpi_series) {
-        common::port = 0;
-    }
+    parseArgcArgv(argc, argv, true);
 
     set<point, indirect_more> points;
 
     string output;
-    if (parse_config((in + ".config").c_str(), points, output, 0) != 0) {
+    if (parse_config((common::config_file + ".config").c_str(), points, output, 0) != 0) {
         return -1;
     }
 

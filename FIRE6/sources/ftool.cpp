@@ -7,8 +7,6 @@
 string common::FIRE_folder;
 string common::config_file;
 
-extern unsigned long long primes[128];
-
 int main(int argc, char *argv[]) {
     common::remote_worker = true;
     int sector;
@@ -39,59 +37,16 @@ int main(int argc, char *argv[]) {
     } else { //relative path, using current dir
         common::FIRE_folder = scurrent + "/" + srun;
     }
-    string in = (string) argv[0];
-    if ((argc > 1)) {
-#ifdef PRIME
-        if (((string) argv[1]) != "-c") {
-            const char *argvpos = argv[1];
-            if ((*argvpos == 's') || (*argvpos == 'l')) ++argvpos;
 
-            common::tables_prefix = (string) argvpos;
-
-            const char *curpos = argvpos;
-            while (true) {
-                const char *pos = curpos;
-
-                // going to accept any number of variables
-                while ((*pos != '\0') && (*pos != ' ')) {  // searching for a separator
-                    if (*pos == '-') break;
-                    ++pos;
-                }
-                if (*pos == '-') {
-                    // there will be more after
-                    unsigned short value;
-                    sscanf(curpos, "%hu", &value);
-                    common::var_values_from_arv.push_back(value);
-                    curpos = ++pos;
-                }
-                else
-                break;
-            }
-            sscanf(curpos, "%hu", &common::prime_number);
-            common::prime = primes[common::prime_number];
-        }
-#endif
-        in = (string) argv[2];
-        common::config_file = in;
-    }
-    if ((argc != 3) && (argc != 4) && (argc != 7)) {
-        cerr << "Incorrect arguments (" << argc << ")" << endl;
-        cerr << "Syntax is " << endl << "-c CONFIGNAME sector" << endl << "or" << endl
-             << "-c CONFIGNAME sector thread_number pipe_out pipe_in" << endl;
-        throw 1;
-    }
-    if (argc == 3) {
-        sector = 0;
-    } else {
-        s2i(argv[3], sector);
-    }
+    pair<int,int> temp = parseArgcArgv(argc, argv, false);
+    sector = temp.second;
 
     if (sector <= 0) {
         cout << "Wrong sector" << endl;
         return -1;
     }
     common::ftool = true;
-    if (parse_config((in + ".config").c_str(), points, output, sector, true)) {
+    if (parse_config((common::config_file + ".config").c_str(), points, output, sector, true)) {
         return -1;
     }
     if (common::cpath != "") {   // we need the file here locally
