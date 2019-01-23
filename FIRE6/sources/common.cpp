@@ -11,7 +11,7 @@
 * refer to common.h for details
 */
 
-
+pthread_t common::socket_listen = 0;
 
 unsigned short common::dimension;
 unsigned short *common::sector_numbers_fast;

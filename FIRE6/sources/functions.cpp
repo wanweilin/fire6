@@ -2582,10 +2582,8 @@ void work_with_master() {
 void Evaluate() {
     common::eqs_max = 0;
 
-    pthread_t socket_listen = 0;
-
     if (common::port != 0) {
-        pthread_create(&socket_listen, nullptr, socket_listen_thread, (void *) nullptr);
+        pthread_create(&common::socket_listen, nullptr, socket_listen_thread, (void *) nullptr);
     }
 
     int pid = (int) getpid();
@@ -2935,49 +2933,13 @@ void Evaluate() {
         cout << "Maximum total size of databases: " << GBsize(total_size) << endl;
     }
 
+    child_stop = true; 
     worker_stop = true;
     for (unsigned int i = 0; i != common::sthreads_number; ++i) {
         sem_post(worker_sem);
     }
-
-    if (common::port != 0) {
-        // we connect to ourself to make the socket_listen_thread stop
-        int sockfd;
-        struct sockaddr_in serv_addr{};
-        struct hostent *server;
-
-        sockfd = socket(AF_INET, SOCK_STREAM, 0);
-        if (sockfd < 0) {
-            cout << "ERROR opening socket" << endl;
-            throw 1;
-        }
-
-        server = gethostbyname("localhost");
-        if (server == nullptr) {
-            fprintf(stderr, "ERROR, no such host\n");
-            throw 1;
-        }
-        bzero((char *) &serv_addr, sizeof(serv_addr));
-        serv_addr.sin_family = AF_INET;
-        bcopy(server->h_addr, (char *) &serv_addr.sin_addr.s_addr, server->h_length);
-        serv_addr.sin_port = htons(common::port);
-        if (connect(sockfd, (struct sockaddr *) &serv_addr, sizeof(serv_addr)) < 0) {
-            cout << "Error connecting" << endl;
-            throw 1;
-        }
-        char buffer[] = "Stop";
-        ssize_t n = write(sockfd, buffer, 5);
-        if (n!=5) {
-            cout << "CANNOT STOP CHILD"<<endl;
-        }
-    }
-
     for (unsigned int i = 0; i != common::sthreads_number; ++i) {
         pthread_join(worker[i], nullptr);
-    }
-
-    if (common::port != 0) {
-        pthread_join(socket_listen, nullptr);
     }
 
     sem_unlink(sname);

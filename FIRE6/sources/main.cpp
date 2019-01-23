@@ -11,6 +11,12 @@
 #include <netinet/in.h>
 #include <cstring>
 #include <arpa/inet.h>
+#include <sys/stat.h>
+#include <sys/wait.h>
+#include <sys/socket.h>
+#include <netinet/in.h>
+#include <netdb.h>
+
 
 // routines to save and load temporary tables
 map<point, vector<pair<point, COEFF> > > temp;
@@ -417,5 +423,40 @@ int main(int argc, char *argv[]) {
             printf("Could not clean up database after MPI");
         }
     }
+
+    if (common::port != 0) {
+        // we connect to ourself to make the socket_listen_thread stop
+        int sockfd;
+        struct sockaddr_in serv_addr{};
+        struct hostent *server;
+
+        sockfd = socket(AF_INET, SOCK_STREAM, 0);
+        if (sockfd < 0) {
+            cout << "ERROR opening socket" << endl;
+            throw 1;
+        }
+
+        server = gethostbyname("localhost");
+        if (server == nullptr) {
+            fprintf(stderr, "ERROR, no such host\n");
+            throw 1;
+        }
+        bzero((char *) &serv_addr, sizeof(serv_addr));
+        serv_addr.sin_family = AF_INET;
+        bcopy(server->h_addr, (char *) &serv_addr.sin_addr.s_addr, server->h_length);
+        serv_addr.sin_port = htons(common::port);
+        if (connect(sockfd, (struct sockaddr *) &serv_addr, sizeof(serv_addr)) < 0) {
+            cout << "Error connecting" << endl;
+            throw 1;
+        }
+        char buffer[] = "Stop";
+        ssize_t n = write(sockfd, buffer, 5);
+        if (n!=5) {
+            cout << "CANNOT STOP CHILD"<<endl;
+        }
+        pthread_join(common::socket_listen, nullptr);
+    }
+
+
     return 0;
 }

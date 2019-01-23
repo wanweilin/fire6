@@ -391,6 +391,8 @@ public:
     static bool small;
     static bool hint;
     static string hint_path;
+
+    static pthread_t socket_listen;
 };
 
 
