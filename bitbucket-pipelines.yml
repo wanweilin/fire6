@@ -14,7 +14,7 @@ pipelines:
             - apt-get install -y cmake
             - apt-get install -y zlib1g-dev
             - cd FIRE6
-            - ./configure --enable-zlib --enable-snappy --enable-lthreads --enable-tcmalloc
+            - ./configure --enable-zlib --enable-snappy --enable-lthreads --enable-tcmalloc --enable-debug
             - make dep -j 8
             - make -j 8
             - make test
