@@ -2434,7 +2434,8 @@ void *master_receiver_thread(void *par) {   // child reads from parent
         while (true) {
             if (!read(sockfd, pos, 1)) {
                 cout << "Connection with master lost"<<endl;
-                throw 1;
+                sprintf(buffer,"%s","0");
+                break;
             };
             if (*pos == '\n') {
                 *pos = '\0';
@@ -2933,7 +2934,7 @@ void Evaluate() {
         cout << "Maximum total size of databases: " << GBsize(total_size) << endl;
     }
 
-    child_stop = true; 
+    child_stop = true;
     worker_stop = true;
     for (unsigned int i = 0; i != common::sthreads_number; ++i) {
         sem_post(worker_sem);
