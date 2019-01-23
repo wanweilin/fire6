@@ -5,7 +5,7 @@ EXEC= bin/FIRE6
 EXECp= ${EXEC}p
 TESTSDIR = ./tests
 
-all: | clean_temp build compressors storage hints modular lbases lthreads sep_fermat special preferred_rules
+all: | clean_temp build port compressors storage hints modular lbases lthreads sep_fermat special preferred_rules
 
 build:
 	make -f Makefile
@@ -63,7 +63,7 @@ storage: clean_temp
 
 port: clean_temp
 	@echo "*** Testing #port option and connection from FLAME to FIRE"
-	- timeout 10 bin/FLAME6 -c ${TESTSDIR}/port >/dev/null && echo "FLAME" > ${TESTSDIR}/outputs/test & timeout 10 ${EXEC} -c ${TESTSDIR}/port
+	timeout 40 bin/FLAME6 -c ${TESTSDIR}/port >/dev/null && echo "FLAME" > ${TESTSDIR}/outputs/test & timeout 40 ${EXEC} -c ${TESTSDIR}/port
 	diff ${TESTSDIR}/etalon/box.tables ${TESTSDIR}/outputs/port.tables
 	echo "FLAME" | diff ${TESTSDIR}/outputs/test -
 	@echo ""
