@@ -1,9 +1,9 @@
  matching ')' expected.
  expected scalar variable, function, or other factor.               
- expected variable name ( start with 'a' - 'z' ).                   
- '=' expected.                                              
+ expected variable name ( start with 'a' - 'z' ).                     
+ '=' expected.                                                      
  illegal formal parameter.                                         
-error in parameter list. ',' or ')' expected.                       
+error in parameter list. ',' or ')' expected.                        
 error in function definition. '=' expected.                     
 function must have right hand side.                        
 error in function definition. '('  expected.                     
@@ -15,7 +15,7 @@ function name must start with capital letter.
  ')' expected. too many arguments?                                      
 attempt to reference undefined function.                            
 _m,_p,_P,_o,_M,A,e,E,H,P,p,n,N,m,M,t,T,>,},],a,x,s,S,g,q,h,o,U,|,l. 
- illegal command symbol, or command is too long.                 
+ illegal command symbol, or command is too long.                
  no variable by that name exists.                               
  no such function name.                                         
  after @, expected a variable or function name.                 
@@ -242,7 +242,7 @@ in n!, n is too large (>13) for supressed modular arithmetic.
  can't do this to a Sparse array.                               
  can't change the system variable or system array.              
  can't use [set] subarray with [to] a Sparse array.             
- matrix has too many rows for Minpoly (limit 65536).            
+ matrix has too many rows for Minpoly (limit 5000).             
  expected integer for array coordinate.                         
  can't Compile an array parameter bound to a Sparse array.      
  must enter a genuine name for file.                            
@@ -322,16 +322,16 @@ Sparse minors method needs a square array of side <= 10001.
  array must have only polys or numbers, not quolynomials.       
  must supply first two arguments (L and A) for FFLU.              
  last two arguments only make sense with FFLUC.                   
- at most two auxiliary matrices with Redrowech.
- rank of maximal minor is too large; can't store the indices.
- syntax is Minors([old], [rows], [cols], [new]).                 
-arrays giving row and col coords cannot be sparse arrays.          
+ at most two auxiliary matrices with Redrowech.                 
+ rank of maximal minor is too large; can't store the indices.   
+ must provide exactly four matrix names with Minors.              
+arrays giving row and col coords cannot be sparse arrays.            
  with Minors, array giving row or col coords is empty!          
  first array argument to Minors must be sparse.                  
- arrays giving row and col coords must contain only integers.    
+ arrays giving row and col coords must contain only integers.   
 row or col coord is out of bounds for first argument to Minors.   
 This function is only for sparse matrices.                          
- expected 'char' after a colon ':' after array input.             
+ expected 'char' after a colon ':' after array input.           
  in sparse-column for-loop, array must be sparse.                       
 sparse-column for-loop not allowed here.                        
  after * to signal use of storage, must have variable name.                        
@@ -339,13 +339,13 @@ sparse-column for-loop not allowed here.
  */, +/, -/ are not supported.                                                    
  second / makes no sense in integer mode.                                 
  expected digits for decimal constant.                                     
- Sparse was applied to a matrix with array parameter alias.                   
+ Sparse was applied to a matrix with array parameter alias.                       
  With Mfact, the monomial can't have negative exponents.                     
 Specified poly variable is part of the coefficient field.              
- argument to Content corresponds to no poly variable.                      
- input must be >= 1 and <= 15000.                                             
- This function makes no sense under the finite field of 256.     
-EGCD of base field values makes no sense.                  
+ argument to Content corresponds to no poly variable.                            
+ input must be >= 0 and <= 15000.                          
+ This function makes no sense under the finite field of 256. 
+EGCD of base field values makes no sense.    
 for EGCD, polynomials must involve same variable.   
 &_m(..) cannot begin an expression.  Use _(..) or (&_m(..)).   
 fourth argument to Det (the power) must be >= 2 in abs. value.     
@@ -356,10 +356,10 @@ expected 'P' to signal modding polynomial.
 after cancelling, makes no sense to mod out.                       
 with combined &J,P, modding poly must be of new var just attached. 
 expected ',' while processing change of ring, local.               
-illegal number found while reading sparse array.                   
-can't adjoin at bottom while poly-modding.                         
-can't use combined &J,P if adjoining at bottom.                    
-must use imperative form to adjoin at bottom.                      
+illegal number found while reading sparse array.                  
+can't adjoin at bottom while poly-modding.                        
+can't use combined &J,P if adjoining at bottom.                   
+must use imperative form to adjoin at bottom.                     
 after * to signal use of storage, can't have poly variable name.  
 number of primes must be at least 2.                              
 an entry in a sparse matrix would become 0. It is now 1.          
@@ -370,15 +370,13 @@ with Sort, uninitialized entrys not allowed in first column.
 in Sort or Synth of sparse array, first column must be nonzero.   
 can't Sort this sparse array, a sort is already in progress.      
 can't Sort this sparse array, too many rows (> 2048*5000).        
-expected 0, 1, 2, 3, or 4 for this integer.                       
+expected 0, 1, or 2 for this integer.                             
 no such file name; all reading stopped.                           
 can't use this algorithm, matrix has too many rows.               
 can't use heuristic 6; matrix is not invertible.                  
 must be at top level to do this.                                  
-too many mono warnings.  Restart with a larger monolength.        
-can't have more than one auxiliary array with Zcol.               
-can't call Zcol, it's already in use.                             
-113
+too many mono warnings. Restart with a larger monolength.         
+109
 Array
 0
 Bin
@@ -503,7 +501,7 @@ PDivides
 60
 PRoot
 61
-Phash
+Pfunc
 62
 Poly
 63
@@ -537,73 +535,65 @@ Rname
 77
 Rowreduce
 78
-Rows
-*79
 SDet
-*80
+*79
 SDivide
-81
+80
 STrans
-82
+81
 Sigma
-*83
+*82
 Smith
-84
+83
 Sort
-85
+84
 Sparse
-86
+85
 Splice
-87
+86
 Split
-88
+87
 Sqfree
-89
+88
 Sqrt
-*90
+*89
 Sumup
-91
+90
 Swap
-92
+91
 Switchcol
-93
+92
 Switchrow
-94
+93
 Synth
-95
+94
 Terms
-96
+95
 Termsf
-97
+96
 Time
-98
+97
 Toot
-99
+98
 Totdeg
-100
+99
 Trace
-101
+100
 Trans
-*102
+*101
 True
-103
+102
 Var
-*104
+*103
 Vars
-105
-What
-106
+104
 X
-107
-ZD
-108
+105
 ZZ1
-109
+106
 ZZ2
-110
+107
 ZZ3
-111
-Zcol
-112
+108
 Zncoef
-113
+109
