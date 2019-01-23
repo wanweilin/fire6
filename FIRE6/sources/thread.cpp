@@ -120,6 +120,7 @@ int main(int argc, char *argv[]) {
             return 1;
         }
         work_with_master();
+        cout << "Master communication closed" << endl;
     }
 
     if (common::send_to_parent) {
@@ -158,5 +159,6 @@ int main(int argc, char *argv[]) {
         }
     }
     free(common::orderings_fast);
+    if (!sector) cout<<"Done"<<endl;
     return 0;
 }
