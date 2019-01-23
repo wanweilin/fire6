@@ -9,12 +9,17 @@ pipelines:
   branches: #run only on specified branch
     dev: # the development branch
       - step:
+          caches:
+            - usr
           script: # Modify the commands below to build your repository.
             - apt-get update
             - apt-get install -y cmake
             - apt-get install -y zlib1g-dev
             - cd FIRE6
             - ./configure --enable-zlib --enable-snappy --enable-lthreads --enable-tcmalloc --enable-debug
-            - make dep -j 8
+            - (ls usr/lib/liblz4.a >> /dev/null 2>&1) || make dep -j 8
             - make -j 8
             - make test
+definitions:
+  caches:
+    usr: FIRE6/usr/
