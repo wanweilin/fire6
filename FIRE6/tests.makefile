@@ -63,7 +63,7 @@ storage: clean_temp
 
 port: clean_temp
 	@echo "*** Testing #port option and connection from FLAME to FIRE"
-	timeout 30 bin/FLAME6 -c ${TESTSDIR}/port > /dev/null && echo "FLAME" > ${TESTSDIR}/outputs/test & timeout 30 ${EXEC} -c ${TESTSDIR}/port > /dev/null
+	timeout 30 bin/FLAME6 -c ${TESTSDIR}/port && echo "FLAME" > ${TESTSDIR}/outputs/test & timeout 30 ${EXEC} -c ${TESTSDIR}/port > /dev/null
 	diff ${TESTSDIR}/etalon/box.tables ${TESTSDIR}/outputs/port.tables
 	echo "FLAME" | diff ${TESTSDIR}/outputs/test -
 	@echo ""
