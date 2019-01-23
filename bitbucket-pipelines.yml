@@ -1,0 +1,20 @@
+# This is a sample build configuration for C++ – Make.
+# Check our guides at https://confluence.atlassian.com/x/5Q4SMw for more examples.
+# Only use spaces to indent your .yml configuration.
+# -----
+# You can specify a custom docker image from Docker Hub as your build environment.
+image: atlassian/default-image:2
+
+pipelines:
+  custom: #run only manually or by a shedule
+    default: # the name
+      - step:
+          script: # Modify the commands below to build your repository.
+            - apt-get update
+            - apt-get install -y cmake
+            - apt-get install -y zlib1g-dev
+            - cd FIRE6
+            - ./configure --enable-zlib --enable-snappy --enable-lthreads --enable-tcmalloc
+            - make dep -j 8
+            - make -j 8
+            - make test
