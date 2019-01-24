@@ -662,6 +662,10 @@ void make_master(const point &p) {
         cout << "New master integral: " << p << endl;
     }
 
+    if (common::one_pass_mode == USING_ONE_PASS_FOLDER) {
+        return;
+    }
+
     vector<t_index> v2 = p.get_vector();
     v2.insert(v2.begin(), 1); // sector 1
     point p2 = point_reference(v2);
@@ -3056,7 +3060,19 @@ void apply_table(const vector<pair<point, COEFF> > &terms, bool forward_mode, bo
             split(rterms, fixed_database_sector); // classical split with vectors
         }
     } else {
-        p_set(rterms.back().first, rterms, 2 * sector_level, fixed_database_sector);
+        //cout<<rterms.back().first<<endl;
+        if (rterms.back().first.s_number() == fixed_database_sector)
+            p_set(rterms.back().first, rterms, 2 * sector_level, fixed_database_sector);
+        else {
+            /*
+            cout<<"--------"<<endl;
+            for (const auto &term : rterms) {
+                cout<<term.second.s << " | "<<term.first<<" ("<<term.first.s_number()<<")"<<endl;
+            }
+            cout<<"--------"<<endl;
+            */
+            p_set(rterms.back().first, rterms, 2 * sector_level, fixed_database_sector);
+        }
     }
 #endif
 }
@@ -3340,6 +3356,7 @@ void Evaluate_one_pass(const map<unsigned short,set<vector<unsigned short> > >& 
             timeval start_timeP,stop_timeP;
             gettimeofday(&start_timeP,NULL);
 
+            cout<<"Copying results from lower sectors (start)"<<endl;
 
             for (sector_set_this_level_itr=sector_set_this_level.begin();sector_set_this_level_itr!=sector_set_this_level.end();++sector_set_this_level_itr) {
 
@@ -3468,7 +3485,7 @@ void Evaluate_one_pass(const map<unsigned short,set<vector<unsigned short> > >& 
 
             gettimeofday(&stop_timeP,NULL);
 
-            cout<<"Copying results from lower sectors";
+            cout<<"Copying results from lower sectors (end)";
             cout<<": "<<((stop_timeP.tv_sec-start_timeP.tv_sec)+(double)(stop_timeP.tv_usec-start_timeP.tv_usec)/1000000.0)<<" seconds."<<endl;
 
 
