@@ -3489,23 +3489,90 @@ void Evaluate_one_pass(const map<unsigned short,set<vector<unsigned short> > >& 
 
             if (inlsectorsbool) cout<<"STARTING HIGHER SECTORS OF SAME LEVEL"<<endl;
 
+
+            //process_mem_usage();
+
+            // let's estimate memory usage during level
+            uint64_t vsi[1024];
+            uint64_t rss[1024];
+            size_t count = 0;
+
+            for (auto sector_set_this_level_itr = sector_set_this_level.rbegin(); sector_set_this_level_itr != sector_set_this_level.rend(); ++sector_set_this_level_itr) {
+                unsigned short test_sector = (*sector_set_this_level_itr);
+
+                // first we need the needed list from each higher level database and add it to the map
+                if (common::wrap_databases) {
+                    database_to_file_or_back(test_sector, false);
+                }
+                open_database(common::points + test_sector, common::msiz, test_sector);
+                common::eqs_max += kcdbincrint(common::points[test_sector], "eqs_max", 7, 0, INT64_MIN);
+                common::eqs_total += kcdbincrint(common::points[test_sector], "eqs_tot", 7, 0, INT64_MIN);
+                vsi[count] = 0;
+                rss[count] = 0;
+                vsi[count] += kcdbincrint(common::points[test_sector], "mem_vsi", 7, 0, INT64_MIN);
+                rss[count] += kcdbincrint(common::points[test_sector], "mem_rss", 7, 0, INT64_MIN);
+                ++count;
+
+                close_database(common::points + test_sector, test_sector);
+                if (common::wrap_databases) {
+                    database_to_file_or_back(test_sector, true);
+                }
+            }
+
+            qsort(vsi, count, sizeof(uint64_t),
+                  [](const void *p1, const void *p2) -> int { return *static_cast<const uint64_t *>(p1) - *static_cast<const uint64_t *>(p2); });
+            qsort(rss, count, sizeof(uint64_t),
+                  [](const void *p1, const void *p2) -> int { return *static_cast<const uint64_t *>(p1) - *static_cast<const uint64_t *>(p2); });
+
+            uint64_t vsi_tot = 0;
+            uint64_t rss_tot = 0;
+
+            for (size_t i = ((count < common::threads_number) ? 0 : (count - common::threads_number)); i != count; ++i) {
+                vsi_tot += vsi[i];
+                rss_tot += rss[i];
+            }
+
+
+            if (count) {
+                process_mem_usage(true);
+                if (!common::silent) cout << "Memory by main thread (virtual|resident): ";
+                print_memory(max_vsize, 0);
+                if (!common::silent) cout << " | ";
+                print_memory(max_rss, 1);
+                if (!common::silent) cout << endl;
+                if (!common::silent) {
+                    cout << "Thread memory usage estimation (forward) by top " << common::threads_number
+                         << " sectors (virtual|resident): ";
+                }
+                print_memory(vsi_tot, 0);
+                if (!common::silent) cout << " | ";
+                print_memory(rss_tot, 1);
+                if (!common::silent) cout << endl;
+
+                if (max_vsize > max_vsi_main) max_vsi_main = max_vsize;
+                if (max_rss > max_rss_main)   max_rss_main = max_rss;
+                if (vsi_tot > max_vsi_est)    max_vsi_est = vsi_tot;
+                if (rss_tot > max_rss_est)    max_rss_est = rss_tot;
+            }
+
+
         }  //while (inlsectors!=2)
 
 
         cout<<"FINISHED LEVEL "<<last_level<<endl;
-        process_mem_usage();
-
-
         last_level++;
+
     } //while (level<=common::max_level)
 
 
     double thread_time_here=((double)round(common::thread_time/1000))/1000;
 
 
+
     gettimeofday(&stop_time,NULL);
 
     cout<<"STATISTICS"<<endl;
+
 
     cout<<"Total time: "<<((stop_time.tv_sec-start_time.tv_sec)+(double)(stop_time.tv_usec-start_time.tv_usec)/1000000.0)<<endl;
 
@@ -3518,11 +3585,6 @@ void Evaluate_one_pass(const map<unsigned short,set<vector<unsigned short> > >& 
     cout<<" | ";
     print_memory(max_rss,1);
     cout<<endl;
-
-    if (!common::memory_db) {
-        //  cout<<"Maximum total size of databases: "<<GBsize(total_size)<<endl;
-    }
-
 
 
     worker_stop = true;
