@@ -2780,7 +2780,7 @@ bool express_and_pass_back(map<point, vector<pair<point, COEFF> >, indirect_more
     for (auto itr = ritr; itr != to_test.rend(); ++itr) {
         vector<pair<point, COEFF> > &terms = itr->second;
         if (!terms.empty()) {
-            apply_table(terms, true, true, sector, 0, thread_number, false);
+            apply_table(terms, common::one_pass_mode != USING_ONE_PASS_FOLDER, true, sector, 0, thread_number, false);
         }
     }
     return true;
@@ -3970,7 +3970,7 @@ void *reduce_in_level(void *par) {
                     terms.emplace_back(eqs[k]->terms[i]->p, eqs[k]->terms[i]->c);
                 }
 
-                apply_table(terms, true, false, ssector_number, sector_level, thread_number, false);
+                apply_table(terms, common::one_pass_mode != USING_ONE_PASS_FOLDER, false, ssector_number, sector_level, thread_number, false);
                 delete eqs[k];
             }
             if (!hint_exists) {
