@@ -3070,6 +3070,7 @@ bool apply_table(const vector<pair<point, COEFF> > &terms, bool forward_mode, bo
             p_set(rterms.back().first, rterms, 2 * sector_level, fixed_database_sector);
             return true;
         } else {
+            // this should not happen in case hints are used, and they are really recommended
             /*
             cout<<"--------"<<endl;
             for (const auto &term : rterms) {
