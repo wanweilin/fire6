@@ -3480,3 +3480,264 @@ vector<pair<point, COEFF> > group_equal_in_sorted(const vector<pair<point, COEFF
     }
     return terms;
 }
+
+void Evaluate_one_pass(map<unsigned short,set<vector<unsigned int> > > global_levels) {
+    // the one-pass version
+    // global_levels is a map from the set of sectors to the set of levels in this sector
+
+    // do we need them?
+    common::eqs_max = 0;
+
+    pthread_t socket_listen;
+
+    // that's the thread that accepts connections from children
+    if (common::port!=0) {
+        pthread_create(&socket_listen, NULL, socket_listen_thread, (void*) NULL);
+    }
+
+    // semaphores, we need them in the reverse version too
+    int pid = (int) getpid();
+    char sname[128];
+    char rname[128];
+    sprintf(sname,"%s:FIRE_w%d",common::username,pid);
+    worker_sem = sem_open(sname, O_CREAT|O_EXCL, 0666, 0);
+    sprintf(rname,"%s:FIRE_d%d",common::username,pid);
+    worker_done_sem = sem_open(rname, O_CREAT|O_EXCL, 0666, 0);
+
+
+
+    int just_i[MAX_THREADS];
+
+    for (unsigned int i=0;i!=common::threads_number;++i) just_i[i] = i;
+    // now we start the reverse worker thread
+    for (unsigned int i=0;i!=common::threads_number;++i) pthread_create(worker+i, NULL, worker_thread, (void*) (just_i+i));
+
+
+    int last_level=1;  // or should it be some other number ???
+
+    // measure time anyway
+    timeval start_time,stop_time;
+    gettimeofday(&start_time,NULL);
+
+    while (last_level<=common::max_level) {
+        int inlsectors=0;
+        while (inlsectors!=2) {
+            bool inlsectorsbool=(inlsectors==0);
+
+            // list of sectors of this level
+            set<unsigned short> sector_set_this_level;
+            set<unsigned short>::iterator sector_set_this_level_itr;
+
+
+
+
+            for (int i=common::abs_min_sector;i!=common::max_sector+1;i++) {
+                // the new check version - we work in the sectors needed according to global_levels of the current level
+                if ((global_levels.find(i)!=global_levels.end()) && (positive_index(common::ssectors[i])==last_level) && (in_lsectors(i)==inlsectorsbool)) {
+                    sector_set_this_level.insert(i);
+                }
+            }
+
+            inlsectors++;
+            if (sector_set_this_level.empty()) continue;
+
+            fflush(stdout);
+
+            timeval start_timeP,stop_timeP;
+            gettimeofday(&start_timeP,NULL);
+
+
+            for (sector_set_this_level_itr=sector_set_this_level.begin();sector_set_this_level_itr!=sector_set_this_level.end();++sector_set_this_level_itr) {
+
+                unsigned short test_sector=*sector_set_this_level_itr;
+
+                open_database(common::points+test_sector,common::msiz,test_sector);
+
+                map<unsigned short,set<vector<unsigned int> > >::iterator gitr = global_levels.find(test_sector);
+                set<vector<unsigned int> > levels = gitr->second;
+
+
+                map<unsigned short,pair<set<vector<unsigned int> >,unsigned short> > needed_lower;
+                // maps needed sectors (lower) to pairs: set of levels and coordinate that has to be zero
+
+                vector<t_index> svector = common::ssectors[test_sector];
+                for (unsigned int i =0;i!=svector.size();++i) {
+                    vector<t_index> nvector = svector;
+                    if (svector[i]==1) {
+                        nvector[i]=-1;
+                        unsigned short new_sector = sector_number(nvector);
+                        if (new_sector!=0) {
+                            // moving down there
+                            set<vector<unsigned int> > levels_lower;
+                            for (set<vector<unsigned int> >::iterator litr = levels.begin(); litr != levels.end(); ++litr) {
+                                vector<unsigned int> llevel = *litr;
+                                levels_lower.insert(llevel);
+                                llevel[0]++;
+                                levels_lower.insert(llevel);
+                                //I think those are not needed here
+                                //llevel[0]--;
+                                //llevel[1]++;
+                                //levels_lower.insert(llevel);
+                            }
+
+                            needed_lower.insert(make_pair(new_sector,make_pair(levels_lower,i)));
+                        }
+                    }
+                }
+
+
+                // we are moving entries from lower database to higher
+                for (map<unsigned short,pair<set<vector<unsigned int> >,unsigned short> >::iterator itr=needed_lower.begin();itr!=needed_lower.end();++itr) {
+                    open_database(common::points+itr->first,common::msiz,itr->first);
+
+                    kyotocabinet::PolyDB* pdb = (kyotocabinet::PolyDB*)common::points[itr->first];
+
+                    class VisitorImpl : public kyotocabinet::DB::Visitor {
+                        // call back function for an existing record
+                        const char* visit_full(const char* kbuf, size_t ksiz, const char* vbuf, size_t vsiz, size_t *sp) {
+                            if (ksiz<24) return NOP;
+                            point test= *((point *) kbuf);
+                            unsigned short l = ((unsigned char *)vbuf)[0]; // length
+                            bool to_copy = false;
+                            if (l==0) {
+                                to_copy = true; // we copy all masters for consistency
+                            } else if (test.s_number() == sector_from) {
+                                vector<t_index> v=test.get_vector();
+                                if (v[coordinate]==0) { // only those should go up
+                                    vector<unsigned int> lev=level(v);
+                                    if (lev[0]==0) lev[0]=1;
+                                    if (lev[1]==0) lev[1]=1;
+                                    if (levels.find(lev)!=levels.end()) {
+                                        to_copy = true;
+                                    }
+                                }
+                            }
+
+
+                            if (to_copy) {
+                                if (!kcdbset(common::points[sector],kbuf,ksiz,vbuf,vsiz)) {
+                                    cerr<<"Can't write on point transfer"<<endl;
+                                    throw 1;
+                                }
+                                //cout<<test<<" | "<<l<<endl;
+                            }
+
+                            return NOP;
+                        }
+                        // call back function for an empty record space
+                        const char* visit_empty(const char* kbuf, size_t ksiz, size_t *sp) {
+                            return NOP;
+                        }
+                    public:
+                        set<vector<unsigned int> > levels;
+                        unsigned short coordinate;
+                        unsigned short sector;
+                        unsigned short sector_from;
+
+                    } visitor;  //class
+
+                    visitor.levels = itr->second.first;
+                    visitor.coordinate = itr->second.second;
+                    visitor.sector = test_sector;
+                    visitor.sector_from = itr->first;
+
+                    //cout<<visitor.sector_from<<endl;
+
+                    if (!pdb->iterate(&visitor, false)) {
+                        cerr << "Iterate error on point move: " << itr->first << endl;
+                        throw 1;
+                    }
+
+                    close_database(common::points+itr->first,itr->first);
+
+                } // we are moving entries from lower database to higher
+
+                char* vbuf = (char*) malloc(2*sizeof(unsigned int)*levels.size());
+                unsigned int* write = (unsigned int*) vbuf;
+                for (set<vector<unsigned int> >::iterator litr = levels.begin(); litr!=levels.end(); ++litr) {
+                    *write = (*litr)[0];
+                    write++;
+                    *write = (*litr)[1];
+                    write++;
+                }
+
+                if (!kcdbset(common::points[test_sector],"needed_levels",13,vbuf,2*sizeof(unsigned int)*levels.size())) {
+                    cout<< "Cannot set levels list"<<endl;
+                    throw 1;
+                }
+
+
+                close_database(common::points+test_sector,test_sector);
+                if (common::cpath!="") copy_database(test_sector,false);
+            }// for (sector_set_this_level_itr=sector_set_this_level.begin();sector_set_this_level_itr!=sector_set_this_level.end();++sector_set_this_level)
+
+
+            gettimeofday(&stop_timeP,NULL);
+
+            cout<<"Copying results from lower sectors";
+            cout<<": "<<((stop_timeP.tv_sec-start_timeP.tv_sec)+(double)(stop_timeP.tv_usec-start_timeP.tv_usec)/1000000.0)<<" seconds."<<endl;
+
+
+            pthread_mutex_lock(&worker_mutex);
+            for (sector_set_this_level_itr = sector_set_this_level.begin();sector_set_this_level_itr!=sector_set_this_level.end();++sector_set_this_level_itr) {
+                worker_tasks.push_back((*sector_set_this_level_itr));  // we created the list of jobs
+            }
+            pthread_mutex_unlock(&worker_mutex);
+
+            for (sector_set_this_level_itr = sector_set_this_level.begin();sector_set_this_level_itr!=sector_set_this_level.end();++sector_set_this_level_itr) {
+                sem_post(worker_sem); // we told the workers they can start
+            }
+
+            for (sector_set_this_level_itr = sector_set_this_level.begin();sector_set_this_level_itr!=sector_set_this_level.end();++sector_set_this_level_itr) {
+                sem_wait(worker_done_sem); // we need to wait untill all are ready
+            }
+
+
+            if (inlsectorsbool) cout<<"STARTING HIGHER SECTORS OF SAME LEVEL"<<endl;
+
+        }  //while (inlsectors!=2)
+
+
+        cout<<"FINISHED LEVEL "<<last_level<<endl;
+        process_mem_usage();
+
+
+        last_level++;
+    } //while (level<=common::max_level)
+
+
+    double thread_time_here=((double)round(common::thread_time/1000))/1000;
+
+
+    gettimeofday(&stop_time,NULL);
+
+    cout<<"STATISTICS"<<endl;
+
+    cout<<"Total time: "<<((stop_time.tv_sec-start_time.tv_sec)+(double)(stop_time.tv_usec-start_time.tv_usec)/1000000.0)<<endl;
+
+    cout<<"Thread time: "<< thread_time_here<<endl;
+    //cout<<"Points with eqs: "<<common::eqs_max<<endl;
+    // not counting now
+
+    cout<<"Maximal memory by the main process (virtual|resident): ";
+    print_memory(max_vsize,0);
+    cout<<" | ";
+    print_memory(max_rss,1);
+    cout<<endl;
+
+    if (!common::memory_db) {
+        //  cout<<"Maximum total size of databases: "<<GBsize(total_size)<<endl;
+    }
+
+
+
+    worker_stop = true;
+    child_stop = true;
+
+    for (unsigned int i=0;i!=common::threads_number;++i) sem_post(worker_sem);
+    for (unsigned int i=0;i!=common::threads_number;++i) pthread_join( worker[i], NULL);
+
+    sem_unlink(sname);
+    sem_unlink(rname);
+
+} // Evaluate_reverse
