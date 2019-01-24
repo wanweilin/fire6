@@ -2980,7 +2980,7 @@ bool apply_table(const vector<pair<point, COEFF> > &terms, bool forward_mode, bo
             return true;
         } else return false;
     } else {
-        if (rterms.back().first.s_number() == fixed_database_sector) {
+        if (result.back().first.s_number() == fixed_database_sector) {
             p_set(result.back().first, result, 2 * sector_level, fixed_database_sector);
             return true;
         } else return false;
