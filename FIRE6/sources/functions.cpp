@@ -943,11 +943,11 @@ void Laporta(unsigned short thread_number, unsigned short ssector_number) {
                 return;
             }
         }
-        set<vector<unsigned int> > input_levels;
-        set<vector<unsigned int> > real_input_levels;
+        set<vector<unsigned short> > input_levels;
+        set<vector<unsigned short> > real_input_levels;
         for (const auto &read : *needed) {
             const vector<t_index> v = read.get_vector();
-            vector<unsigned int> l = level(v);
+            vector<unsigned short> l = level(v);
             if (l[0] == 0) {
                 l[0] = 1;
             }
@@ -3498,7 +3498,7 @@ vector<pair<point, COEFF> > group_equal_in_sorted(const vector<pair<point, COEFF
     return terms;
 }
 
-void Evaluate_one_pass(map<unsigned short,set<vector<unsigned int> > > global_levels) {
+void Evaluate_one_pass(const map<unsigned short,set<vector<unsigned short> > >& global_levels) {
     // the one-pass version
     // global_levels is a map from the set of sectors to the set of levels in this sector
 
@@ -3570,11 +3570,11 @@ void Evaluate_one_pass(map<unsigned short,set<vector<unsigned int> > > global_le
 
                 open_database(common::points+test_sector,common::msiz,test_sector);
 
-                map<unsigned short,set<vector<unsigned int> > >::iterator gitr = global_levels.find(test_sector);
-                set<vector<unsigned int> > levels = gitr->second;
+                auto gitr = global_levels.find(test_sector);
+                auto levels = gitr->second;
 
 
-                map<unsigned short,pair<set<vector<unsigned int> >,unsigned short> > needed_lower;
+                map<unsigned short,pair<set<vector<unsigned short> >,unsigned short> > needed_lower;
                 // maps needed sectors (lower) to pairs: set of levels and coordinate that has to be zero
 
                 vector<t_index> svector = common::ssectors[test_sector];
@@ -3585,9 +3585,9 @@ void Evaluate_one_pass(map<unsigned short,set<vector<unsigned int> > > global_le
                         unsigned short new_sector = sector_number(nvector);
                         if (new_sector!=0) {
                             // moving down there
-                            set<vector<unsigned int> > levels_lower;
-                            for (set<vector<unsigned int> >::iterator litr = levels.begin(); litr != levels.end(); ++litr) {
-                                vector<unsigned int> llevel = *litr;
+                            set<vector<unsigned short> > levels_lower;
+                            for (auto litr = levels.begin(); litr != levels.end(); ++litr) {
+                                auto llevel = *litr;
                                 levels_lower.insert(llevel);
                                 llevel[0]++;
                                 levels_lower.insert(llevel);
@@ -3604,7 +3604,7 @@ void Evaluate_one_pass(map<unsigned short,set<vector<unsigned int> > > global_le
 
 
                 // we are moving entries from lower database to higher
-                for (map<unsigned short,pair<set<vector<unsigned int> >,unsigned short> >::iterator itr=needed_lower.begin();itr!=needed_lower.end();++itr) {
+                for (auto itr=needed_lower.begin();itr!=needed_lower.end();++itr) {
                     open_database(common::points+itr->first,common::msiz,itr->first);
 
                     kyotocabinet::PolyDB* pdb = (kyotocabinet::PolyDB*)common::points[itr->first];
@@ -3621,7 +3621,7 @@ void Evaluate_one_pass(map<unsigned short,set<vector<unsigned int> > > global_le
                             } else if (test.s_number() == sector_from) {
                                 vector<t_index> v=test.get_vector();
                                 if (v[coordinate]==0) { // only those should go up
-                                    vector<unsigned int> lev=level(v);
+                                    vector<unsigned short> lev=level(v);
                                     if (lev[0]==0) lev[0]=1;
                                     if (lev[1]==0) lev[1]=1;
                                     if (levels.find(lev)!=levels.end()) {
@@ -3646,7 +3646,7 @@ void Evaluate_one_pass(map<unsigned short,set<vector<unsigned int> > > global_le
                             return NOP;
                         }
                     public:
-                        set<vector<unsigned int> > levels;
+                        set<vector<unsigned short> > levels;
                         unsigned short coordinate;
                         unsigned short sector;
                         unsigned short sector_from;
@@ -3671,7 +3671,7 @@ void Evaluate_one_pass(map<unsigned short,set<vector<unsigned int> > > global_le
 
                 char* vbuf = (char*) malloc(2*sizeof(unsigned int)*levels.size());
                 unsigned int* write = (unsigned int*) vbuf;
-                for (set<vector<unsigned int> >::iterator litr = levels.begin(); litr!=levels.end(); ++litr) {
+                for (auto litr = levels.begin(); litr!=levels.end(); ++litr) {
                     *write = (*litr)[0];
                     write++;
                     *write = (*litr)[1];
