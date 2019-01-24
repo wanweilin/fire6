@@ -2924,7 +2924,7 @@ void add(const vector<pair<point, COEFF> > &terms1, const vector<pair<point, COE
 #endif
 
 // this is a substitution of lower table values into a given table expression
-void apply_table(const vector<pair<point, COEFF> > &terms, bool forward_mode, bool fixed_last,
+bool apply_table(const vector<pair<point, COEFF> > &terms, bool forward_mode, bool fixed_last,
                  unsigned short fixed_database_sector, unsigned short sector_level, unsigned int thread_number,
                  bool kira_norm) {
 
@@ -2968,17 +2968,20 @@ void apply_table(const vector<pair<point, COEFF> > &terms, bool forward_mode, bo
             point &after = result.back().first;
             if ((after.s_number() >= fixed_database_sector) && (!after.virt())) {
                 p_set(after, result, 2 * sector_level, fixed_database_sector);  // p_set_list
+                return true;
             }
         }
-        return;
+        return false;
     }
 
     if (forward_mode) {
         if ((result.back().first.s_number() == fixed_database_sector) && (!(result.back().first.virt()))) {
             split(result, fixed_database_sector);      // split should work with a list
-        }
+            return true;
+        } else return false;
     } else {
         p_set(result.back().first, result, 2 * sector_level, fixed_database_sector);
+        return true; // should be fixed!
     }
 #else
     vector<pair<point, COEFF> > rterms1;
@@ -3034,7 +3037,7 @@ void apply_table(const vector<pair<point, COEFF> > &terms, bool forward_mode, bo
 
     vector<pair<point, COEFF> > &rterms = *rterms_p;
 
-    if (rterms.empty()) return;
+    if (rterms.empty()) return false;
 
     if (!changed) {
         if (!fixed_last) {
@@ -3042,9 +3045,10 @@ void apply_table(const vector<pair<point, COEFF> > &terms, bool forward_mode, bo
             point &after = rterms.back().first;
             if ((after.s_number() >= fixed_database_sector) && (!after.virt())) {
                 p_set(after, rterms, 2 * sector_level, fixed_database_sector);
+                return true;
             }
         }
-        return;
+        return false;
     }
 
     if (kira_norm) {
@@ -3053,17 +3057,19 @@ void apply_table(const vector<pair<point, COEFF> > &terms, bool forward_mode, bo
         normalize(rterms, thread_number);
     }
 
-    if (rterms.empty()) return;
+    if (rterms.empty()) return false;
 
     if (forward_mode) {
         if ((rterms.back().first.s_number() == fixed_database_sector) && (!(rterms.back().first.virt()))) {
             split(rterms, fixed_database_sector); // classical split with vectors
-        }
+            return true;
+        } else return false;
     } else {
         //cout<<rterms.back().first<<endl;
-        if (rterms.back().first.s_number() == fixed_database_sector)
+        if (rterms.back().first.s_number() == fixed_database_sector) {
             p_set(rterms.back().first, rterms, 2 * sector_level, fixed_database_sector);
-        else {
+            return true;
+        } else {
             /*
             cout<<"--------"<<endl;
             for (const auto &term : rterms) {
@@ -3072,9 +3078,11 @@ void apply_table(const vector<pair<point, COEFF> > &terms, bool forward_mode, bo
             cout<<"--------"<<endl;
             */
             //p_set(rterms.back().first, rterms, 2 * sector_level, fixed_database_sector);
+            return false;
         }
     }
 #endif
+return false; // should not get here
 }
 
 
@@ -4030,25 +4038,27 @@ void *reduce_in_level(void *par) {
                     continue;
                 }
 
-                if (common::hint && !hint_exists) {
-                    unsigned short i = eqs[k]->source.second;
-                    point_fast &p = eqs[k]->source.first;
-                    if (used_number) out << "," << endl;
-                    out << "{{";
-                    for (unsigned j = 0; j + 1 != common::dimension; ++j) {
-                        out << (int) p.buf[j] << ",";
-                    }
-                    out << (int) p.buf[common::dimension - 1] << "}" << "," << i << "}";
-                }
 
-                ++used_number;
                 vector<pair<point, COEFF> > terms;
                 terms.reserve(eqs[k]->length);
                 for (unsigned int i = 0; i != eqs[k]->length; ++i) {
                     terms.emplace_back(eqs[k]->terms[i]->p, eqs[k]->terms[i]->c);
                 }
 
-                apply_table(terms, common::one_pass_mode != USING_ONE_PASS_FOLDER, false, ssector_number, sector_level, thread_number, false);
+                if (apply_table(terms, common::one_pass_mode != USING_ONE_PASS_FOLDER, false, ssector_number, sector_level, thread_number, false)) {
+
+                    if (common::hint && !hint_exists) {
+                        unsigned short i = eqs[k]->source.second;
+                        point_fast &p = eqs[k]->source.first;
+                        if (used_number) out << "," << endl;
+                        out << "{{";
+                        for (unsigned j = 0; j + 1 != common::dimension; ++j) {
+                            out << (int) p.buf[j] << ",";
+                        }
+                        out << (int) p.buf[common::dimension - 1] << "}" << "," << i << "}";
+                    }
+                    ++used_number;
+                }
                 delete eqs[k];
             }
             if (!hint_exists) {

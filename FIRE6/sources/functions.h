@@ -26,7 +26,7 @@ void print_memory(__uint64_t mem, int power_level, int silent = 0);
 
 string mem_symbol(int power_level);
 
-void apply_table(const vector<pair<point, COEFF> > &terms, bool forward_mode, bool fixed_last,
+bool apply_table(const vector<pair<point, COEFF> > &terms, bool forward_mode, bool fixed_last,
                  unsigned short fixed_database_sector, unsigned short sector_level, unsigned int thread_number,
                  bool kira_norm);
 
