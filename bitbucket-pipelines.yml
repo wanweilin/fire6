@@ -7,7 +7,7 @@ image: atlassian/default-image:2
 
 pipelines:
   pull-requests: #run only on specified branch
-    dev: # the development branch
+    '**': # all pull requests
       - step:
           caches:
             - usr
