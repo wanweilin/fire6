@@ -11,6 +11,9 @@
 * refer to common.h for details
 */
 
+string common::one_pass_folder;
+t_one_pass_mode common::one_pass_mode = NO_ONE_PASS;
+
 pthread_t common::socket_listen = 0;
 
 unsigned short common::dimension;

@@ -1915,6 +1915,64 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
         } else if (str.substr(0, 7) == "#nolock") {
             common::nolock = true;
             if ((sector == 0) && (!common::silent)) { cout << "The database will not be locked" << endl; }
+        } else if (str.substr(0, 9) == "#one_pass") {
+            size_t pos = 10;
+            while (str[pos] == ' ') pos++;
+            if (str[pos] == '!') {
+                // request to create the one-pass folder
+                ++pos;
+                common::one_pass_folder = str.substr(pos);
+                common::one_pass_folder.erase(common::one_pass_folder.find('\n'));
+                common::one_pass_mode = CREATING_ONE_PASS_FOLDER;
+                if (common::one_pass_folder[common::one_pass_folder.size() - 1] == '/') { common::one_pass_folder = common::one_pass_folder.substr(0, common::one_pass_folder.size() - 1); }
+                if (!sector) {
+                    // only main thread has to prepare the folder
+                    struct stat status{};
+                    stat(common::one_pass_folder.c_str(), &status);
+                    if (status.st_mode & S_IFDIR) {
+                        if (!common::silent) {
+                            DIR *dp;
+                            struct dirent *ep;
+                            struct stat st{};
+                            cout << "One pass folder found, clearing"<<endl;
+                            dp = opendir((common::one_pass_folder + "/").c_str());
+                            if (dp != nullptr) {
+                                while ((ep = readdir(dp)) != nullptr) {
+                                    stat((common::one_pass_folder + "/" + ep->d_name).c_str(), &st);
+                                    if (S_ISDIR(st.st_mode) == 0) {
+                                        if (!common::silent) { cout << "Deleting file \"" << ep->d_name << "\"" << endl; }
+                                        remove((common::one_pass_folder + "/" + ep->d_name).c_str());
+                                    }
+                                }
+                                closedir(dp);
+                            } else {
+                                cerr << "Couldn't open the one-pass folder." << endl;
+                                throw 1;
+                            }
+                        }
+                    } else {
+                        if (mkpath(common::one_pass_folder, 0777) != 0) {
+                            cerr << "Error creating one pass folder" << endl;
+                            throw 1;
+                        }
+                        if (!common::silent) cout << "One pass folder created"<<endl;
+                    }
+                }
+            } else {
+                // going to use the one-pass folder
+                common::one_pass_folder = str.substr(pos);
+                common::one_pass_folder.erase(common::one_pass_folder.find('\n'));
+                common::one_pass_mode = USING_ONE_PASS_FOLDER;
+                if (common::one_pass_folder[common::one_pass_folder.size() - 1] == '/') { common::one_pass_folder = common::one_pass_folder.substr(0, common::one_pass_folder.size() - 1); }
+                struct stat status{};
+                stat(common::one_pass_folder.c_str(), &status);
+                if (status.st_mode & S_IFDIR) {
+                    if (!sector && !common::silent) cout<<"One-pass fodler found"<<endl;
+                } else {
+                    cerr << "One pass folder not found" << endl;
+                    throw 1;
+                }
+            }
         } else if (str.substr(0, 6) == "#start") {
             if (started) {
                 cerr << "extra #start directive, exiting" << endl;
