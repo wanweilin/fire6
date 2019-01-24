@@ -3071,7 +3071,7 @@ void apply_table(const vector<pair<point, COEFF> > &terms, bool forward_mode, bo
             }
             cout<<"--------"<<endl;
             */
-            p_set(rterms.back().first, rterms, 2 * sector_level, fixed_database_sector);
+            //p_set(rterms.back().first, rterms, 2 * sector_level, fixed_database_sector);
         }
     }
 #endif
@@ -3385,10 +3385,9 @@ void Evaluate_one_pass(const map<unsigned short,set<vector<unsigned short> > >& 
                                 levels_lower.insert(llevel);
                                 llevel[0]++;
                                 levels_lower.insert(llevel);
-                                //I think those are not needed here
-                                //llevel[0]--;
-                                //llevel[1]++;
-                                //levels_lower.insert(llevel);
+                                llevel[0]--;
+                                llevel[1]++;
+                                levels_lower.insert(llevel);
                             }
 
                             needed_lower.insert(make_pair(new_sector,make_pair(levels_lower,i)));
