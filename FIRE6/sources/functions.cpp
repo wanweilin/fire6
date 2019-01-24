@@ -891,6 +891,8 @@ void Laporta(unsigned short thread_number, unsigned short ssector_number) {
     unsigned int n = ssector.size();
     bool first_pass = true;
 
+    set<vector<unsigned int> > finished_levels;
+
     while (!needed->empty()) {
         set<point, indirect_more> ivpl;
         set<point>::iterator ivpl_counter;
@@ -1365,6 +1367,7 @@ void Laporta(unsigned short thread_number, unsigned short ssector_number) {
                 cout << "Thread " << thread_number << " (sector " << ssector_number << "): ";
                 for (const auto &current_level : current_levels) {
                     cout << "(" << current_level[0] << "," << current_level[1] << ") ";
+                    finished_levels.insert(current_level);
                 }
                 cout << endl;
             }
@@ -1483,6 +1486,20 @@ void Laporta(unsigned short thread_number, unsigned short ssector_number) {
                 }
                 clear_sector(ssector_number, &ivpl);
                 finish_sector(set_needed_lower, ssector_number);
+
+                if (common::one_pass_mode) {
+                    fstream one_pass_file;
+                    char buf[256];
+                    sprintf(buf,"%s/%04hu.levels",common::one_pass_folder.c_str(),ssector_number);
+                    one_pass_file.open(buf, fstream::out);
+                    one_pass_file << "{" << endl;
+                    for (const auto &level : finished_levels) {
+                        one_pass_file << "{" << level[0] <<"," << level[1] << "}"<< "," <<endl;
+                    }
+                    one_pass_file << "{0,0}" << endl << "}" << endl;
+                    one_pass_file.close();
+                }
+
                 return;
             }
         }
