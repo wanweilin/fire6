@@ -30,7 +30,7 @@ list<int> worker_tasks; // protected by the worker_mutex
 
 pthread_mutex_t level_mutex = PTHREAD_MUTEX_INITIALIZER;
 pthread_t level_worker[MAX_THREADS];
-list<vector<unsigned int> > level_tasks;
+list<vector<unsigned short> > level_tasks;
 bool level_stop = false;
 sem_t *level_sem; // when there is some level to work with
 sem_t *level_done_sem; // level is done
@@ -549,7 +549,7 @@ struct ibp_comparator {
 } ibpcompare;
 
 
-unsigned int sort_ibps(const point &p, const set<vector<unsigned int> > &current_levels,
+unsigned int sort_ibps(const point &p, const set<vector<unsigned short> > &current_levels,
                        vector<pair<point, pair<point_fast, unsigned short> > > &ibps,
                        const vector<point_fast> &IBPdegree,
                        const vector<point_fast> &IBPdegreeFull) {
@@ -624,13 +624,13 @@ unsigned int sort_ibps(const point &p, const set<vector<unsigned int> > &current
 
 
 // complexity levels less than the current one
-vector<vector<unsigned int> > under_levels(const unsigned int p0, const unsigned int m0) {
+vector<vector<unsigned short> > under_levels(const unsigned short p0, const unsigned short m0) {
     unsigned int p = p0;
     unsigned int m = m0;
-    vector<vector<unsigned int> > result;
+    vector<vector<unsigned short> > result;
     while ((m > 0) || (p > 0)) {
         while (p > 0) {
-            vector<unsigned int> now;
+            vector<unsigned short> now;
             now.push_back(p);
             now.push_back(m);
             if ((p <= p0) && (m <= m0) && (p > 0) && (m > 0)) {
@@ -639,7 +639,7 @@ vector<vector<unsigned int> > under_levels(const unsigned int p0, const unsigned
             p--;
             m++;
         }
-        vector<unsigned int> now;
+        vector<unsigned short> now;
         now.push_back(p);
         now.push_back(m);
         if ((p <= p0) && (m <= m0) && (p > 0) && (m > 0)) {
@@ -648,7 +648,7 @@ vector<vector<unsigned int> > under_levels(const unsigned int p0, const unsigned
         p = m - 1;
         m = 0;
     }
-    vector<unsigned int> now;
+    vector<unsigned short> now;
     now.push_back(p);
     now.push_back(m);
     if ((p <= p0) && (m <= m0) && (p > 0) && (m > 0)) {
@@ -711,7 +711,7 @@ void mark_master_integrals(const point &Corner, const unsigned int pos, const un
 
 // compare levels of points (dots and numerators)
 struct level_smaller {
-    bool operator()(const vector<unsigned int> &lhs, const vector<unsigned int> &rhs) const {
+    bool operator()(const vector<unsigned short> &lhs, const vector<unsigned short> &rhs) const {
         if (lhs[0] + lhs[1] < rhs[0] + rhs[1]) return true;
         if (lhs[0] + lhs[1] > rhs[0] + rhs[1]) return false;
         return lhs[0] < rhs[0];
@@ -891,7 +891,7 @@ void Laporta(unsigned short thread_number, unsigned short ssector_number) {
     unsigned int n = ssector.size();
     bool first_pass = true;
 
-    set<vector<unsigned int> > finished_levels;
+    set<vector<unsigned short> > finished_levels;
 
     while (!needed->empty()) {
         set<point, indirect_more> ivpl;
@@ -1249,9 +1249,9 @@ void Laporta(unsigned short thread_number, unsigned short ssector_number) {
             cout << endl;
         }
 
-        set<vector<unsigned int>, level_smaller> levels;
+        set<vector<unsigned short>, level_smaller> levels;
         for (const auto &input_level : input_levels) {
-            vector<vector<unsigned int> > here_levels = under_levels(input_level[0], input_level[1]);
+            vector<vector<unsigned short> > here_levels = under_levels(input_level[0], input_level[1]);
             for (const auto &current_level : here_levels) {
                 char buf[128];
                 sprintf(buf, "$USED_%d_%d", current_level[0], current_level[1]);
@@ -1342,9 +1342,9 @@ void Laporta(unsigned short thread_number, unsigned short ssector_number) {
 
         auto itr = levels.begin();
         for (unsigned int current_sum = 2; (itr != levels.end()); ++current_sum) {
-            set<vector<unsigned int> > current_levels;
+            set<vector<unsigned short> > current_levels;
             while ((itr != levels.end()) && (((*itr)[0]) + ((*itr)[1]) <= current_sum)) {
-                vector<unsigned int> current_level = *itr;
+                vector<unsigned short> current_level = *itr;
                 pair<pair<unsigned short, vector<t_index> >, pair<int, int> > triple = pair<pair<unsigned short, vector<t_index> >, pair<int, int> >
                         (pair<unsigned short, vector<t_index> >(common::global_pn, ssector),
                          pair<int, int>(current_level[0], current_level[1]));
@@ -1367,9 +1367,11 @@ void Laporta(unsigned short thread_number, unsigned short ssector_number) {
                 cout << "Thread " << thread_number << " (sector " << ssector_number << "): ";
                 for (const auto &current_level : current_levels) {
                     cout << "(" << current_level[0] << "," << current_level[1] << ") ";
-                    finished_levels.insert(current_level);
                 }
                 cout << endl;
+            }
+            for (const auto &current_level : current_levels) {
+                finished_levels.insert(current_level);
             }
 
             // current_levels is a list of different levels
@@ -1487,7 +1489,7 @@ void Laporta(unsigned short thread_number, unsigned short ssector_number) {
                 clear_sector(ssector_number, &ivpl);
                 finish_sector(set_needed_lower, ssector_number);
 
-                if (common::one_pass_mode) {
+                if (common::one_pass_mode == CREATING_ONE_PASS_FOLDER) {
                     fstream one_pass_file;
                     char buf[256];
                     sprintf(buf,"%s/%04hu.levels",common::one_pass_folder.c_str(),ssector_number);
@@ -1563,231 +1565,6 @@ bool Smaller2(const equation *lhs, const equation *rhs) {
 }
 
 
-// actually it only writes to database and can change virts_number
-void *reduce_in_level(void *par) {
-    auto *params = reinterpret_cast<reduce_in_level_params *>(par);
-    point &Corner = params->Corner;
-    vector<point_fast> &IBPdegree = params->IBPdegree;
-    vector<point_fast> &IBPdegreeFull = params->IBPdegreeFull;
-    vector<vector<vector<COEFF> > > &sscc = params->sscc;
-    vector<vector<point_fast> > &mm = params->mm;
-    unsigned int thread_number = params->thread_number;
-    unsigned short ssector_number = Corner.s_number();
-    unsigned short sector_level = 0;
-    unsigned short n = common::dimension;
-    vector<t_index> v = Corner.get_vector();
-    point_fast p_fast(Corner);
-    SECTOR sector_fast = p_fast.sector_fast(n);
-
-    sector_level = static_cast<unsigned short>(std::count_if(v.begin(), v.end(),
-            [&](const t_index& elem) {
-                    return elem == 1;
-                }));
-
-    while (true) {
-        // waiting for tasks
-        sem_wait(level_sem);
-        if (level_stop) {
-            // no more levels in this sector
-            pthread_exit(nullptr); // thread returns
-        }
-
-        pthread_mutex_lock(&level_mutex); // to be safe. we lock the mutex to access the std list
-        set<vector<unsigned int> > current_levels;
-        current_levels.insert(level_tasks.front()); // we take the first task from the queue
-        level_tasks.pop_front(); // and pop it from the queue
-        pthread_mutex_unlock(&level_mutex); // and unlock the mutex; now we can start working
-
-        fstream out;
-        fstream in;
-        char readbuf[128];
-        bool hint_exists = false;
-        char buf[64];
-        // we are expecting length 1 in current_levels now, keeping multiple for easy checks
-        if (common::hint) {
-            sprintf(buf, "%s-%d-{%d,%d}.m", common::hint_path.data(), (int) ssector_number,
-                    (int) (*current_levels.begin()->begin()), (int) (current_levels.begin()->back()));
-            in.open(buf, fstream::in);
-            if (in.good()) {
-                hint_exists = true;
-                in.getline(readbuf, 64);
-                if (strcmp(readbuf, "{") != 0) {
-                    cout << "incorrect hint" << endl;
-                    throw 1;
-                }//}
-            } else {
-                in.close();
-                out.open(buf, fstream::out);
-                out << "{" << endl;//}
-            }
-        }
-
-        vector<pair<point, pair<point_fast, unsigned short> > > ibps_vector; // the first point is just for sorting by sort_ibps; when loaded from file it can be filled with empty
-        unsigned int eqs_number;
-
-        if (common::hint && hint_exists) {
-            // using the hint file to create lists of ibps
-            eqs_number = 0;
-            ibps_vector.reserve(std::count(std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>(), '\n'));
-            in.close();
-            in.open(buf, fstream::in);
-            in.getline(readbuf, 64);
-            while (true) {
-                in.getline(readbuf, 64);
-                point_fast p;
-                const char *pos = readbuf;
-                if (*pos != '{') {
-                    cout << "Wrong line start in hint;";
-                    throw 1;
-                } //}
-                ++pos;
-                if (*pos != '{') {
-                    cout << "Wrong line start in hint;";
-                    throw 1;
-                } //}
-                ++pos;
-                int number;
-                int i = 0;
-                while (true) {
-                    int move = s2i(pos, number);
-                    p.buf[i] = number;
-                    pos += move; //{
-                    if (*pos == '}') {
-                        ++pos;
-                        break;
-                    }
-                    ++pos; // passing the comma
-                    ++i;
-                }
-                if (*pos != ',') {
-                    cout << "Wrong line middle in hint;";
-                    throw 1;
-                }
-                ++pos;
-                int move = s2i(pos, number);
-                pos += move; //{
-                if (*pos != '}') {
-                    cout << "Wrong line end in hint;";
-                    throw 1;
-                }
-                ++pos; //{
-                ibps_vector.emplace_back(make_pair(point(), make_pair(p, number)));
-                ++eqs_number;
-                if (*pos == '}') break; // final closing bracket
-            }
-        } else {
-            // preparing ibp lists
-            eqs_number = sort_ibps(Corner, current_levels, ibps_vector, IBPdegree, IBPdegreeFull);
-        }
-
-        unsigned int used_number = 0;
-        int print_counter = 0;
-        equation **eqs = nullptr;
-
-        if (hint_exists) {
-            eqs = (equation **) malloc(sizeof(equation *)); // no need to all this sorting if we already have a hint
-        }
-        for (vector<pair<point, pair<point_fast, unsigned short> > >::const_iterator ibps_itr = ibps_vector.begin(); ibps_itr != ibps_vector.end(); ++ibps_itr) {
-            if (common::print_step != 0) {
-                ++print_counter;
-                if (print_counter % common::print_step == 0) {
-                    if (!common::silent) {
-                        cout << "Sector " << ssector_number << ": " << print_counter << "/" << eqs_number << endl;
-                    }
-                }
-            }
-            auto itr2 = ibps_itr;
-            int k;
-            int write;
-
-            if (hint_exists) {
-                // just generating the first equation from hint
-                unsigned short i = (ibps_itr)->second.second;
-                const point_fast &p = (ibps_itr)->second.first;
-                apply(sscc[i], mm[i], p, sector_fast, n, eqs, thread_number);
-                write = 1; //there is just one equation
-            } else { // moving until the highest member is changed
-                int dist = 0;
-                write = 0;
-                while ((itr2 != ibps_vector.end()) && (itr2->first == ibps_itr->first)) {
-                    ++itr2;
-                    ++dist;
-                }
-                eqs = (equation **) malloc(sizeof(equation *) * dist); // with same highest member
-                for (k = 0; k != dist; ++k) {
-                    unsigned short i = (ibps_itr + k)->second.second;
-                    const point_fast &p = (ibps_itr + k)->second.first;
-                    eqs[write] = nullptr;
-                    // apply will call new
-                    apply(sscc[i], mm[i], p, sector_fast, n, eqs + write, thread_number);
-                    // generating
-                    if (eqs[write]) {
-                        eqs[write]->source = (ibps_itr + k)->second;
-                        ++write;
-                    }
-                }
-                sort(eqs, eqs + write, Smaller2); // sorting those with same highest member
-            }
-
-            for (k = 0; k != write; ++k) {  //cycle of same starting point
-                map<point, vector<pair<point, COEFF> >, indirect_more, ALLOCATOR1> to_test;
-                for (unsigned int i = 0; i != eqs[k]->length; ++i) {
-                    vector<pair<point, COEFF> > v;
-                    to_test.emplace(eqs[k]->terms[i]->p, v);
-                }
-                bool has_high = express_and_pass_back(to_test, ssector_number, thread_number);
-                if (!has_high) {
-                    delete eqs[k];
-                    continue;
-                }
-
-                if (common::hint && !hint_exists) {
-                    unsigned short i = eqs[k]->source.second;
-                    point_fast &p = eqs[k]->source.first;
-                    if (used_number) out << "," << endl;
-                    out << "{{";
-                    for (unsigned j = 0; j + 1 != common::dimension; ++j) {
-                        out << (int) p.buf[j] << ",";
-                    }
-                    out << (int) p.buf[common::dimension - 1] << "}" << "," << i << "}";
-                }
-
-                ++used_number;
-                vector<pair<point, COEFF> > terms;
-                terms.reserve(eqs[k]->length);
-                for (unsigned int i = 0; i != eqs[k]->length; ++i) {
-                    terms.emplace_back(eqs[k]->terms[i]->p, eqs[k]->terms[i]->c);
-                }
-
-                apply_table(terms, true, false, ssector_number, sector_level, thread_number, false);
-                delete eqs[k];
-            }
-            if (!hint_exists) {
-                free(eqs);
-                ibps_itr = itr2;
-                --ibps_itr;
-            }
-        } //equation cycle
-
-        if (hint_exists) {
-            free(eqs);
-        }
-
-        if (common::hint) {
-            if (hint_exists) {
-                in.close();
-            } else { //{
-                out << "}" << endl;
-                out.close();
-            }
-        }
-
-        __sync_fetch_and_add_8(&eqs_number_global, eqs_number);
-        __sync_fetch_and_add_8(&used_number_global, used_number);
-
-        sem_post(level_done_sem);
-    }
-}
 
 
 // remove unneeded integrals after the sector is over
@@ -3758,3 +3535,467 @@ void Evaluate_one_pass(const map<unsigned short,set<vector<unsigned short> > >& 
     sem_unlink(rname);
 
 } // Evaluate_reverse
+
+
+void Laporta_one_pass(unsigned short thread_number, unsigned short ssector_number) {
+    if (!common::silent) {
+        cout << "STARTING THREAD " << thread_number << " for {" << common::global_pn << ",";
+    }
+    print_vector(common::ssectors[ssector_number]);
+    if (!common::silent) {
+        cout << "} " << ssector_number << endl;
+    }
+
+    //  thread number is now purely for printing information
+    common::c_time = 0; // track fermat
+    gettimeofday(&thread_start_time, nullptr); // laporta in sector
+    open_database(common::points + ssector_number, common::msiz, ssector_number);
+
+    if (common::wrap_databases) {
+        remove((common::path + int2string(ssector_number) + ".tmp").c_str());
+    }
+
+    vector<t_index> ssector = common::ssectors[ssector_number];
+    unsigned short sector_level = static_cast<unsigned short>(std::count_if(ssector.begin(), ssector.end(),
+            [&](const t_index &elem) {
+                return elem == 1;
+            }));
+
+    // we read the needed levels
+    fstream one_pass_file;
+    char buf[256];
+    sprintf(buf,"%s/%04hu.levels",common::one_pass_folder.c_str(),ssector_number);
+    //cout<<buf<<endl;
+    one_pass_file.open(buf, fstream::in);
+    string line;
+    set<vector<unsigned short> > levels;
+    while (getline(one_pass_file,line)) {
+        //cout<<line<<endl;
+        // reading levels line by line
+        if (line.size()>2) {
+            unsigned short first,second;
+            sscanf(line.c_str(),"{%hu,%hu},",&first,&second);
+            if (first && second) {
+                vector<unsigned short> level;
+                level.push_back(first);
+                level.push_back(second);
+                //cout<<first<<"|"<<second<<endl;
+                levels.insert(level);
+            }
+        }
+    }
+    one_pass_file.close();
+
+    point Corner = point_reference(corner(ssector));
+    unsigned int n = ssector.size();
+
+    // only laporta now
+    if (!common::silent) {
+        cout << "Thread " << thread_number << " going to use levels: ";
+        for (const auto &current_level : levels) {
+            cout << "(" << current_level[0] << "," << current_level[1] << ") ";
+        }
+        cout << endl;
+    }
+
+    // ----------------------          ibp (without indices) preparation start
+    point_fast p_fast(Corner);
+    SECTOR sector_fast = p_fast.sector_fast(n);
+
+    vector<pair<string, vector<vector<t_index> > > > ibps = common::ibps.find(common::global_pn)->second;
+
+    //sort ibps in a high point
+    ibpcompare.s = sector_fast;
+    sort(ibps.begin(), ibps.end(), ibpcompare);
+
+    vector<point_fast> IBPdegree;
+    vector<point_fast> IBPdegreeFull;
+    vector<vector<vector<COEFF> > > sscc;
+    vector<vector<point_fast> > mm;
+
+    for (const auto &ibp : ibps) {
+        // we fill IBPdegree, sscc and mm based of ibps
+        point_fast p;
+        vector<t_index> ah = apply_find_highest(ibp.second, sector_fast);
+        SECTOR bit = 1u << (n - 1);
+        for (unsigned int i = 0; i < n; ++i, bit >>= 1)
+            if (sector_fast & bit) {
+                p.buf[i] = max(ah[i], (char) 0);
+            } else {
+                p.buf[i] = max(-ah[i], 0);
+            }
+
+        IBPdegreeFull.emplace_back(ah);
+        IBPdegree.push_back(p);
+
+        vector<point_fast> m;
+        m.resize(ibp.second.size());
+        std::copy(ibp.second.begin(), ibp.second.end(), m.begin()); //should be faster than lots of push_back
+
+        // now splitting the string coeff into a vector of strings
+        vector<vector<COEFF> > scc = split_coeffs(ibp.first); // with individual coeffs at a[i]
+        sscc.push_back(scc);
+        mm.push_back(m);
+    }
+    // ----------------------          ibp (without indices) preparation done
+
+    // creating threads for level reduction
+    // the catch is that goto start will take us above
+    for (unsigned int i = 0; i != common::lthreads_number; ++i) {
+        level_params[i].Corner = Corner;
+        level_params[i].IBPdegree = IBPdegree;
+        level_params[i].IBPdegreeFull = IBPdegreeFull;
+        level_params[i].sscc = sscc;
+        level_params[i].mm = mm;
+        level_params[i].thread_number = i;
+    }
+
+    int pid = (int) getpid();
+    char level_sem_name[128];
+    char level_done_sem_name[128];
+    sprintf(level_sem_name, "%s:FIRE_level_%d", common::username, pid);
+    level_sem = sem_open(level_sem_name, O_CREAT | O_EXCL, 0666, 0);
+    sprintf(level_done_sem_name, "%s:FIRE_level_done_%d", common::username, pid);
+    level_done_sem = sem_open(level_done_sem_name, O_CREAT | O_EXCL, 0666, 0);
+
+    for (unsigned int i = 0; i != common::lthreads_number; ++i) {
+        pthread_create(level_worker + i, nullptr, reduce_in_level, (void *) (level_params + i));
+    }
+
+    auto itr = levels.begin();
+    for (unsigned int current_sum = 2; (itr != levels.end()); ++current_sum) {
+        set<vector<unsigned short> > current_levels;
+        while ((itr != levels.end()) && (((*itr)[0]) + ((*itr)[1]) <= current_sum)) {
+            auto current_level = *itr;
+            pair<pair<unsigned short, vector<t_index> >, pair<int, int> > triple = pair<pair<unsigned short, vector<t_index> >, pair<int, int> >
+                    (pair<unsigned short, vector<t_index> >(common::global_pn, ssector),
+                     pair<int, int>(current_level[0], current_level[1]));
+
+            current_levels.insert(current_level);
+            ++itr;
+        }
+        if (current_levels.empty()) {
+            continue;
+        }
+
+        // time to check if database reopen is needed
+        int64_t entries = kcdbcount(common::points[ssector_number]);
+        if (2 * entries > common::buckets_full[ssector_number]) {
+            common::buckets[ssector_number]++;
+            reopen_database(common::points + ssector_number, common::msiz, ssector_number);
+        }
+
+        if (!common::silent) {
+            cout << "Thread " << thread_number << " (sector " << ssector_number << "): ";
+            for (const auto &current_level : current_levels) {
+                cout << "(" << current_level[0] << "," << current_level[1] << ") ";
+            }
+            cout << endl;
+        }
+
+        // current_levels is a list of different levels
+        // (1,1) is minimal and unique at level 1
+        timeval start_time{};
+        gettimeofday(&start_time, nullptr);
+
+        int symmetries = 0;
+        for (const auto &current_level : current_levels) {
+            if ((current_level[0] <= common::pos_pref) && (current_level[1] == 1)) {
+                symmetries += write_symmetries(Corner, current_level[0], current_level[1], sector_level);
+            }
+        }
+        if (symmetries != 0) {
+            if (!common::silent)
+                cout << "Thread " << thread_number << ", sector " << ssector_number << ": wrote " << symmetries
+                     << " symmetries." << endl;
+        }
+
+        // finished writing symmetries --- directly to database
+
+        eqs_number_global = 0;
+        used_number_global = 0;
+
+        pthread_mutex_lock(&level_mutex); // we will be putting tasks
+        for (auto level_itr = current_levels.rbegin(); level_itr != current_levels.rend(); ++level_itr) {
+            level_tasks.push_back(*level_itr);
+            sem_post(level_sem);
+        }
+        pthread_mutex_unlock(&level_mutex); // mutex released, now we can start signalling
+
+        for (auto level_itr = current_levels.rbegin(); level_itr != current_levels.rend(); ++level_itr) {
+            sem_wait(level_done_sem); // waiting for all work to be done
+        }
+
+        timeval stop_time{};
+        gettimeofday(&stop_time, nullptr);
+        timeval diff_time{};
+        timeval_subtract(&diff_time, &stop_time, &start_time);
+        if (!common::silent) {
+            cout << "Thread " << thread_number << " (sector " << ssector_number << "): ";
+            cout << "Equations: " << eqs_number_global << ", ";
+            cout << "used: " << used_number_global << ", ";
+            cout << "reduction time: " << (double) diff_time.tv_sec + ((double) diff_time.tv_usec / 1000000.0)
+                 << endl;
+        }
+
+        eqs_number_global_total += eqs_number_global;
+        used_number_global_total += used_number_global;
+
+        for (const auto &current_level : current_levels) {
+            if (common::keep_all) {
+                char buf[128];
+                sprintf(buf, "$USED_%d_%d", current_level[0], current_level[1]);
+                kcdbset(common::points[ssector_number], buf, strlen(buf), "True", 4);
+            }
+            mark_master_integrals(Corner, current_level[0], current_level[1]);
+        }
+
+    }
+
+    // we can stop the level queues here
+    level_stop = true;
+    for (unsigned int i = 0; i != common::lthreads_number; ++i) {
+        sem_post(level_sem); // signal level threads to get them out of waiting
+    }
+    for (unsigned int i = 0; i != common::lthreads_number; ++i) {
+        pthread_join(level_worker[i], nullptr); // join all the level threads
+        // we do not use the retval
+    }
+
+    sem_unlink(level_sem_name);
+    sem_unlink(level_done_sem_name);
+
+    const set<point> nothing;
+    finish_sector(nothing, ssector_number);
+
+    return;
+
+}
+
+
+
+// actually it only writes to database and can change virts_number
+void *reduce_in_level(void *par) {
+    auto *params = reinterpret_cast<reduce_in_level_params *>(par);
+    point &Corner = params->Corner;
+    vector<point_fast> &IBPdegree = params->IBPdegree;
+    vector<point_fast> &IBPdegreeFull = params->IBPdegreeFull;
+    vector<vector<vector<COEFF> > > &sscc = params->sscc;
+    vector<vector<point_fast> > &mm = params->mm;
+    unsigned int thread_number = params->thread_number;
+    unsigned short ssector_number = Corner.s_number();
+    unsigned short sector_level = 0;
+    unsigned short n = common::dimension;
+    vector<t_index> v = Corner.get_vector();
+    point_fast p_fast(Corner);
+    SECTOR sector_fast = p_fast.sector_fast(n);
+
+    sector_level = static_cast<unsigned short>(std::count_if(v.begin(), v.end(),
+            [&](const t_index& elem) {
+                    return elem == 1;
+                }));
+
+    while (true) {
+        // waiting for tasks
+        sem_wait(level_sem);
+        if (level_stop) {
+            // no more levels in this sector
+            pthread_exit(nullptr); // thread returns
+        }
+
+        pthread_mutex_lock(&level_mutex); // to be safe. we lock the mutex to access the std list
+        set<vector<unsigned short> > current_levels;
+        current_levels.insert(level_tasks.front()); // we take the first task from the queue
+        level_tasks.pop_front(); // and pop it from the queue
+        pthread_mutex_unlock(&level_mutex); // and unlock the mutex; now we can start working
+
+        fstream out;
+        fstream in;
+        char readbuf[128];
+        bool hint_exists = false;
+        char buf[64];
+        // we are expecting length 1 in current_levels now, keeping multiple for easy checks
+        if (common::hint) {
+            sprintf(buf, "%s-%d-{%d,%d}.m", common::hint_path.data(), (int) ssector_number,
+                    (int) (*current_levels.begin()->begin()), (int) (current_levels.begin()->back()));
+            in.open(buf, fstream::in);
+            if (in.good()) {
+                hint_exists = true;
+                in.getline(readbuf, 64);
+                if (strcmp(readbuf, "{") != 0) {
+                    cout << "incorrect hint" << endl;
+                    throw 1;
+                }//}
+            } else {
+                in.close();
+                out.open(buf, fstream::out);
+                out << "{" << endl;//}
+            }
+        }
+
+        vector<pair<point, pair<point_fast, unsigned short> > > ibps_vector; // the first point is just for sorting by sort_ibps; when loaded from file it can be filled with empty
+        unsigned int eqs_number;
+
+        if (common::hint && hint_exists) {
+            // using the hint file to create lists of ibps
+            eqs_number = 0;
+            ibps_vector.reserve(std::count(std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>(), '\n'));
+            in.close();
+            in.open(buf, fstream::in);
+            in.getline(readbuf, 64);
+            while (true) {
+                in.getline(readbuf, 64);
+                point_fast p;
+                const char *pos = readbuf;
+                if (*pos != '{') {
+                    cout << "Wrong line start in hint;";
+                    throw 1;
+                } //}
+                ++pos;
+                if (*pos != '{') {
+                    cout << "Wrong line start in hint;";
+                    throw 1;
+                } //}
+                ++pos;
+                int number;
+                int i = 0;
+                while (true) {
+                    int move = s2i(pos, number);
+                    p.buf[i] = number;
+                    pos += move; //{
+                    if (*pos == '}') {
+                        ++pos;
+                        break;
+                    }
+                    ++pos; // passing the comma
+                    ++i;
+                }
+                if (*pos != ',') {
+                    cout << "Wrong line middle in hint;";
+                    throw 1;
+                }
+                ++pos;
+                int move = s2i(pos, number);
+                pos += move; //{
+                if (*pos != '}') {
+                    cout << "Wrong line end in hint;";
+                    throw 1;
+                }
+                ++pos; //{
+                ibps_vector.emplace_back(make_pair(point(), make_pair(p, number)));
+                ++eqs_number;
+                if (*pos == '}') break; // final closing bracket
+            }
+        } else {
+            // preparing ibp lists
+            eqs_number = sort_ibps(Corner, current_levels, ibps_vector, IBPdegree, IBPdegreeFull);
+        }
+
+        unsigned int used_number = 0;
+        int print_counter = 0;
+        equation **eqs = nullptr;
+
+        if (hint_exists) {
+            eqs = (equation **) malloc(sizeof(equation *)); // no need to all this sorting if we already have a hint
+        }
+        for (vector<pair<point, pair<point_fast, unsigned short> > >::const_iterator ibps_itr = ibps_vector.begin(); ibps_itr != ibps_vector.end(); ++ibps_itr) {
+            if (common::print_step != 0) {
+                ++print_counter;
+                if (print_counter % common::print_step == 0) {
+                    if (!common::silent) {
+                        cout << "Sector " << ssector_number << ": " << print_counter << "/" << eqs_number << endl;
+                    }
+                }
+            }
+            auto itr2 = ibps_itr;
+            int k;
+            int write;
+
+            if (hint_exists) {
+                // just generating the first equation from hint
+                unsigned short i = (ibps_itr)->second.second;
+                const point_fast &p = (ibps_itr)->second.first;
+                apply(sscc[i], mm[i], p, sector_fast, n, eqs, thread_number);
+                write = 1; //there is just one equation
+            } else { // moving until the highest member is changed
+                int dist = 0;
+                write = 0;
+                while ((itr2 != ibps_vector.end()) && (itr2->first == ibps_itr->first)) {
+                    ++itr2;
+                    ++dist;
+                }
+                eqs = (equation **) malloc(sizeof(equation *) * dist); // with same highest member
+                for (k = 0; k != dist; ++k) {
+                    unsigned short i = (ibps_itr + k)->second.second;
+                    const point_fast &p = (ibps_itr + k)->second.first;
+                    eqs[write] = nullptr;
+                    // apply will call new
+                    apply(sscc[i], mm[i], p, sector_fast, n, eqs + write, thread_number);
+                    // generating
+                    if (eqs[write]) {
+                        eqs[write]->source = (ibps_itr + k)->second;
+                        ++write;
+                    }
+                }
+                sort(eqs, eqs + write, Smaller2); // sorting those with same highest member
+            }
+
+            for (k = 0; k != write; ++k) {  //cycle of same starting point
+                map<point, vector<pair<point, COEFF> >, indirect_more, ALLOCATOR1> to_test;
+                for (unsigned int i = 0; i != eqs[k]->length; ++i) {
+                    vector<pair<point, COEFF> > v;
+                    to_test.emplace(eqs[k]->terms[i]->p, v);
+                }
+                bool has_high = express_and_pass_back(to_test, ssector_number, thread_number);
+                if (!has_high) {
+                    delete eqs[k];
+                    continue;
+                }
+
+                if (common::hint && !hint_exists) {
+                    unsigned short i = eqs[k]->source.second;
+                    point_fast &p = eqs[k]->source.first;
+                    if (used_number) out << "," << endl;
+                    out << "{{";
+                    for (unsigned j = 0; j + 1 != common::dimension; ++j) {
+                        out << (int) p.buf[j] << ",";
+                    }
+                    out << (int) p.buf[common::dimension - 1] << "}" << "," << i << "}";
+                }
+
+                ++used_number;
+                vector<pair<point, COEFF> > terms;
+                terms.reserve(eqs[k]->length);
+                for (unsigned int i = 0; i != eqs[k]->length; ++i) {
+                    terms.emplace_back(eqs[k]->terms[i]->p, eqs[k]->terms[i]->c);
+                }
+
+                apply_table(terms, true, false, ssector_number, sector_level, thread_number, false);
+                delete eqs[k];
+            }
+            if (!hint_exists) {
+                free(eqs);
+                ibps_itr = itr2;
+                --ibps_itr;
+            }
+        } //equation cycle
+
+        if (hint_exists) {
+            free(eqs);
+        }
+
+        if (common::hint) {
+            if (hint_exists) {
+                in.close();
+            } else { //{
+                out << "}" << endl;
+                out.close();
+            }
+        }
+
+        __sync_fetch_and_add_8(&eqs_number_global, eqs_number);
+        __sync_fetch_and_add_8(&used_number_global, used_number);
+
+        sem_post(level_done_sem);
+    }
+}

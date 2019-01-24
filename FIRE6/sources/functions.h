@@ -9,6 +9,8 @@
 #include "equation.h"
 #include "FSBAllocator.hh"
 
+void Evaluate_one_pass(const map<unsigned short,set<vector<unsigned short> > >& global_levels);
+
 // for function implementations see functions.cpp
 void run_child(int *pipe_from_child, int *pipe_to_child, int test_sector, int thread_ready);
 
@@ -61,13 +63,15 @@ point_fast lowest_in_sector_orbit_fast(const point_fast &p, unsigned int n, SECT
 
 void Laporta(unsigned short thread_number, unsigned short ssector_number);
 
+void Laporta_one_pass(unsigned short thread_number, unsigned short ssector_number);
+
 void perform_substitution(unsigned short thread_number, unsigned short ssector_number);
 
 void Evaluate();
 
 void work_with_master();
 
-unsigned int sort_ibps(const point &, const set<vector<unsigned int> > &current_levels,
+unsigned int sort_ibps(const point &, const set<vector<unsigned short> > &current_levels,
                        vector<pair<point, pair<point_fast, unsigned short> > > &ibps,
                        const vector<point_fast> &IBPdegree,
                        const vector<point_fast> &IBPdegreeFull);
@@ -87,7 +91,7 @@ void *reduce_in_level(void *par);
 
 void mark_master_integrals(const point &, const unsigned int, const unsigned int);
 
-vector<vector<unsigned int> > under_levels(const unsigned int, const unsigned int);
+vector<vector<unsigned short> > under_levels(const unsigned short, const unsigned short);
 
 void add_needed(map<unsigned short, set<point> > &needed_lower, const point &p);
 

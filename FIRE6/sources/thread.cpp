@@ -103,7 +103,10 @@ int main(int argc, char *argv[]) {
     }
 
     if (sector > 0) { // forward or just the one pass in case of reverse mode!
-        Laporta(thread_number, sector);
+        if (common::one_pass_mode == USING_ONE_PASS_FOLDER)
+            Laporta_one_pass(thread_number, sector);
+        else
+            Laporta(thread_number, sector);
     } else if (sector < 0) {// backward
         perform_substitution(thread_number, -sector);
     } else { // receive tasks from master

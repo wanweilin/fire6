@@ -225,14 +225,19 @@ int main(int argc, char *argv[]) {
             throw 1;
         }
 
+        if (!points.empty()) {
+            Evaluate_one_pass(global_levels);
+        }
+
+    } else {
+        // the main call to reduction in functions.cpp
+        // the data to be evaluated is already in tables
+        if (!points.empty()) {
+            Evaluate();
+        }
+
     }
 
-
-    // the main call to reduction in functions.cpp
-    // the data to be evaluated is already in tables
-    if (!points.empty()) {
-        Evaluate();
-    }
 
     if (common::receive_from_child) {
         closeCalc();
