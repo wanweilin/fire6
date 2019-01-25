@@ -3980,47 +3980,40 @@ void *reduce_in_level_one_pass(void *par) {
 
 
         unsigned int used_number = 0;
-        int print_counter = 0;
         equation **eqs = nullptr;
 
         eqs = (equation **) malloc(sizeof(equation *)); // no need to all this sorting if we already have a hint
 
-        for (vector<pair<point, pair<point_fast, unsigned short> > >::const_iterator ibps_itr = ibps_vector.begin(); ibps_itr != ibps_vector.end(); ++ibps_itr) {
-            if (common::print_step != 0) {
-                ++print_counter;
-                if (print_counter % common::print_step == 0) {
-                    if (!common::silent) {
-                        cout << "Sector " << ssector_number << ": " << print_counter << "/" << eqs_number << endl;
-                    }
-                }
-            }
+        for (const auto& ibp : ibps_vector) {
             int k;
             int write;
 
             // just generating the first equation from hint
-            unsigned short i = (ibps_itr)->second.second;
-            const point_fast &p = (ibps_itr)->second.first;
+            unsigned short i = ibp.second.second;
+            const point_fast &p = ibp.second.first;
             apply(sscc[i], mm[i], p, sector_fast, n, eqs, thread_number);
             write = 1; //there is just one equation
 
             for (k = 0; k != write; ++k) {  //cycle of same starting point
-                map<point, vector<pair<point, COEFF> >, indirect_more, ALLOCATOR1> to_test;
-                for (unsigned int i = 0; i != eqs[k]->length; ++i) {
-                    vector<pair<point, COEFF> > v;
-                    to_test.emplace(eqs[k]->terms[i]->p, v);
-                }
-                bool has_high = express_and_pass_back(to_test, ssector_number, thread_number);
-                if (!has_high) {
-                    delete eqs[k];
-                    continue;
-                }
-
 
                 vector<pair<point, COEFF> > terms;
                 terms.reserve(eqs[k]->length);
                 for (unsigned int i = 0; i != eqs[k]->length; ++i) {
                     terms.emplace_back(eqs[k]->terms[i]->p, eqs[k]->terms[i]->c);
                 }
+
+                map<point, vector<pair<point, COEFF> >, indirect_more, ALLOCATOR1> to_test;
+                for (const auto& term : terms) {
+                    vector<pair<point, COEFF> > v;
+                    to_test.emplace(term.first, v);
+                }
+
+                bool has_high = express_and_pass_back(to_test, ssector_number, thread_number);
+                if (!has_high) {
+                    delete eqs[k];
+                    continue;
+                }
+
 
                 if (apply_table(terms, common::one_pass_mode != USING_ONE_PASS_FOLDER, false, ssector_number, sector_level, thread_number, false)) {
                     ++used_number;
