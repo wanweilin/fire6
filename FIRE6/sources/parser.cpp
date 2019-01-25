@@ -174,6 +174,7 @@ int s2u(const char *digit, unsigned int &result) {
 
 int s2v(const char *digit, vector<t_index> &result) {
     result.clear();
+    result.reserve(common::dimension);
     int move = 0;
     while (*(digit + move) == ' ') { move++; }
     if (*(digit + move) != '{') {
