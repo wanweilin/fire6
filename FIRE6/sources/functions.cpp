@@ -3753,7 +3753,7 @@ void Laporta_one_pass(unsigned short thread_number, unsigned short ssector_numbe
     level_done_sem = sem_open(level_done_sem_name, O_CREAT | O_EXCL, 0666, 0);
 
     for (unsigned int i = 0; i != common::lthreads_number; ++i) {
-        pthread_create(level_worker + i, nullptr, reduce_in_level, (void *) (level_params + i));
+        pthread_create(level_worker + i, nullptr, reduce_in_level_one_pass, (void *) (level_params + i));
     }
 
     auto itr = levels.begin();
@@ -3866,6 +3866,179 @@ void Laporta_one_pass(unsigned short thread_number, unsigned short ssector_numbe
 
 }
 
+
+
+// actually it only writes to database and can change virts_number
+void *reduce_in_level_one_pass(void *par) {
+    auto *params = reinterpret_cast<reduce_in_level_params *>(par);
+    point &Corner = params->Corner;
+
+
+    vector<vector<vector<COEFF> > > &sscc = params->sscc;
+    vector<vector<point_fast> > &mm = params->mm;
+    unsigned int thread_number = params->thread_number;
+    unsigned short ssector_number = Corner.s_number();
+    unsigned short sector_level = 0;
+    unsigned short n = common::dimension;
+    vector<t_index> v = Corner.get_vector();
+    point_fast p_fast(Corner);
+    SECTOR sector_fast = p_fast.sector_fast(n);
+
+    sector_level = static_cast<unsigned short>(std::count_if(v.begin(), v.end(),
+            [&](const t_index& elem) {
+                    return elem == 1;
+                }));
+
+    while (true) {
+        // waiting for tasks
+        sem_wait(level_sem);
+        if (level_stop) {
+            // no more levels in this sector
+            pthread_exit(nullptr); // thread returns
+        }
+
+        pthread_mutex_lock(&level_mutex); // to be safe. we lock the mutex to access the std list
+        set<vector<unsigned short> > current_levels;
+        current_levels.insert(level_tasks.front()); // we take the first task from the queue
+        level_tasks.pop_front(); // and pop it from the queue
+        pthread_mutex_unlock(&level_mutex); // and unlock the mutex; now we can start working
+
+        fstream out;
+        fstream in;
+        char readbuf[128];
+        char buf[64];
+        // we are expecting length 1 in current_levels now, keeping multiple for easy checks
+
+        sprintf(buf, "%s-%d-{%d,%d}.m", common::hint_path.data(), (int) ssector_number,
+                (int) (*current_levels.begin()->begin()), (int) (current_levels.begin()->back()));
+        in.open(buf, fstream::in);
+        if (in.good()) {
+            in.getline(readbuf, 64);
+            if (strcmp(readbuf, "{") != 0) {
+                cout << "incorrect hint" << endl;
+                throw 1;
+            }//}
+        } else {
+            in.close();
+            cout << "Hint does not exist in one_pass mode "<<endl;
+            throw 1;
+        }
+
+
+        vector<pair<point, pair<point_fast, unsigned short> > > ibps_vector; // the first point is just for sorting by sort_ibps; when loaded from file it can be filled with empty
+        unsigned int eqs_number;
+
+        // using the hint file to create lists of ibps
+        eqs_number = 0;
+        ibps_vector.reserve(std::count(std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>(), '\n'));
+        in.close();
+        in.open(buf, fstream::in);
+        in.getline(readbuf, 64);
+        while (true) {
+            in.getline(readbuf, 64);
+            point_fast p;
+            const char *pos = readbuf;
+            if (*pos != '{') {
+                cout << "Wrong line start in hint;";
+                throw 1;
+            } //}
+            ++pos;
+            if (*pos != '{') {
+                cout << "Wrong line start in hint;";
+                throw 1;
+            } //}
+            ++pos;
+            int number;
+            int i = 0;
+            while (true) {
+                int move = s2i(pos, number);
+                p.buf[i] = number;
+                pos += move; //{
+                if (*pos == '}') {
+                    ++pos;
+                    break;
+                }
+                ++pos; // passing the comma
+                ++i;
+            }
+            if (*pos != ',') {
+                cout << "Wrong line middle in hint;";
+                throw 1;
+            }
+            ++pos;
+            int move = s2i(pos, number);
+            pos += move; //{
+            if (*pos != '}') {
+                cout << "Wrong line end in hint;";
+                throw 1;
+            }
+            ++pos; //{
+            ibps_vector.emplace_back(make_pair(point(), make_pair(p, number)));
+            ++eqs_number;
+            if (*pos == '}') break; // final closing bracket
+        }
+
+
+        unsigned int used_number = 0;
+        int print_counter = 0;
+        equation **eqs = nullptr;
+
+        eqs = (equation **) malloc(sizeof(equation *)); // no need to all this sorting if we already have a hint
+
+        for (vector<pair<point, pair<point_fast, unsigned short> > >::const_iterator ibps_itr = ibps_vector.begin(); ibps_itr != ibps_vector.end(); ++ibps_itr) {
+            if (common::print_step != 0) {
+                ++print_counter;
+                if (print_counter % common::print_step == 0) {
+                    if (!common::silent) {
+                        cout << "Sector " << ssector_number << ": " << print_counter << "/" << eqs_number << endl;
+                    }
+                }
+            }
+            int k;
+            int write;
+
+            // just generating the first equation from hint
+            unsigned short i = (ibps_itr)->second.second;
+            const point_fast &p = (ibps_itr)->second.first;
+            apply(sscc[i], mm[i], p, sector_fast, n, eqs, thread_number);
+            write = 1; //there is just one equation
+
+            for (k = 0; k != write; ++k) {  //cycle of same starting point
+                map<point, vector<pair<point, COEFF> >, indirect_more, ALLOCATOR1> to_test;
+                for (unsigned int i = 0; i != eqs[k]->length; ++i) {
+                    vector<pair<point, COEFF> > v;
+                    to_test.emplace(eqs[k]->terms[i]->p, v);
+                }
+                bool has_high = express_and_pass_back(to_test, ssector_number, thread_number);
+                if (!has_high) {
+                    delete eqs[k];
+                    continue;
+                }
+
+
+                vector<pair<point, COEFF> > terms;
+                terms.reserve(eqs[k]->length);
+                for (unsigned int i = 0; i != eqs[k]->length; ++i) {
+                    terms.emplace_back(eqs[k]->terms[i]->p, eqs[k]->terms[i]->c);
+                }
+
+                if (apply_table(terms, common::one_pass_mode != USING_ONE_PASS_FOLDER, false, ssector_number, sector_level, thread_number, false)) {
+                    ++used_number;
+                }
+                delete eqs[k];
+            }
+        } //equation cycle
+
+        free(eqs);
+
+        in.close();
+
+        __sync_fetch_and_add_8(&eqs_number_global, eqs_number);
+        __sync_fetch_and_add_8(&used_number_global, used_number);
+
+        sem_post(level_done_sem);
+    }
+}
 
 
 // actually it only writes to database and can change virts_number

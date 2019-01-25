@@ -88,6 +88,7 @@ struct reduce_in_level_params {
 };
 
 void *reduce_in_level(void *par);
+void *reduce_in_level_one_pass(void *par);
 
 void mark_master_integrals(const point &, const unsigned int, const unsigned int);
 
