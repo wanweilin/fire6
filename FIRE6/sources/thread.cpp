@@ -49,6 +49,11 @@ void handler(int sig) {
 #endif
 
 int main(int argc, char *argv[]) {
+
+    timeval start_time{};
+    gettimeofday(&start_time, nullptr);
+
+
 #ifdef WITH_DEBUG
     signal(SIGSEGV, handler);  //install handler to print errors
     signal(SIGBUS, handler);   //bus error, significant memory problems
@@ -160,5 +165,15 @@ int main(int argc, char *argv[]) {
     }
     free(common::orderings_fast);
     if (!sector) cout<<"Done"<<endl;
+
+
+    timeval stop_time{};
+    gettimeofday(&stop_time, nullptr);
+    timeval diff_time{};
+    timeval_subtract(&diff_time, &stop_time, &start_time);
+    if (!common::silent) {
+        cout << "FLAME time ("<<sector<<"): " << (double) diff_time.tv_sec + ((double) diff_time.tv_usec / 1000000.0) << endl;
+    }
+
     return 0;
 }
