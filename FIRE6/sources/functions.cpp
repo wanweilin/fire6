@@ -2252,9 +2252,11 @@ void *socket_reader_thread(void *par) {   // parent reading from child
         char *pos = buffer;
         bzero(buffer, 256);
         while (true) {
+            //if (!recv(current_socket, buffer, sizeof(buffer), MSG_PEEK | MSG_DONTWAIT) == 0) {
             if (!read(current_socket, pos, 1)) {
-                    cout << "Child communication error "<<endl;
-                    throw 1;
+                cout << "Child communication closed on socket reader"<<endl;
+                pthread_exit(nullptr);
+                    //throw 1;
             }
             if (*pos == '\n') {
                 *pos = '\0';
@@ -2286,6 +2288,7 @@ void *socket_reader_thread(void *par) {   // parent reading from child
         itr->second = temp;
         pthread_mutex_unlock(&worker_mutex);
     }
+    cout<<"Socket reader thread received 0 and finished"<<endl;
     pthread_exit(nullptr);
 }
 
@@ -2339,6 +2342,7 @@ void *socket_writer_thread(void *par) {  // parent writing to child
         }   // upon receiving the signal we will lock the mutex again
         pthread_mutex_unlock(&worker_mutex); // we unlock it. other threads can pick up jobs
     }
+    cout<<"Socket writer thread finished"<<endl;
     pthread_exit(nullptr);
 }
 
@@ -2392,7 +2396,6 @@ void *socket_listen_thread(void *par) {
             throw 1;
         }
 
-
         if (!strcmp(buffer, "Stop")) {
             break;
         } else if (strcmp(buffer, "FIRE!!!") != 0) {
@@ -2415,10 +2418,12 @@ void *socket_listen_thread(void *par) {
     }
 
     for (int i = 0; i != current_node; ++i) {
-        close(newsockfd[i]);
-        sleep(1);
         pthread_join(socket_writer[i], nullptr);
         pthread_join(socket_reader[i], nullptr);
+    }
+
+    for (int i = 0; i != current_node; ++i) {
+        close(newsockfd[i]);
     }
     close(sockfd);
     return nullptr;
