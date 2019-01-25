@@ -4083,7 +4083,11 @@ void *reduce_in_level_one_pass(void *par) {
 
         while (true) {
 
-            sort(equations.begin(),equations.end(),[](const pair<point,vector<pair<point, COEFF> > > & first, const pair<point,vector<pair<point, COEFF> > > & second) -> bool {return first.first < second.first;});
+            sort(equations.begin(),equations.end(),[](const pair<point,vector<pair<point, COEFF> > > & first, const pair<point,vector<pair<point, COEFF> > > & second) ->
+             bool {if (first.first < second.first) return true;
+                if (second.first < first.first) return false;
+            return (first.second.size() < second.second.size());
+        });
 
             vector<pair<point,vector<pair<point, COEFF> > > > equations2;
             equations2.reserve(equations.size());
@@ -4103,7 +4107,8 @@ void *reduce_in_level_one_pass(void *par) {
 #ifndef PRIME
                     COEFF c;
                     c.s = "-(" + equation2->second.back().second.s + ")/(" + equation->second.back().second.s + ")";
-                    add(equation2->second, equation->second, result, c, false, false);
+                    equation2->second.pop_back();
+                    add(equation2->second, equation->second, result, c, true, false);
                     normalize(result,thread_number);
 #endif
                     //cout<<"after: "<<result.back().first<<endl;
