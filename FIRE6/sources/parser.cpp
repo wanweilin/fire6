@@ -690,7 +690,7 @@ bool add_lbases(const char *c, const unsigned short ssector) {
                 *itw = '\0';
 
                 string cc = (string) it;
-                term.first = generate_free_coeff_from_string(cc, ssector);
+                if (sn == ssector) term.first = generate_free_coeff_from_string(cc, ssector);
 
                 it += move;
                 it++;
@@ -749,7 +749,7 @@ bool add_lbases(const char *c, const unsigned short ssector) {
                 cout << "Repeated delayed rule!!!";
                 throw 1;
             }
-            point::dbases.emplace(pair<unsigned short, unsigned short>(common::global_pn, sn), right);
+            if (sn == ssector) point::dbases.emplace(pair<unsigned short, unsigned short>(common::global_pn, sn), right);
         }
         it++;
         while (*it == ' ') it++;
@@ -890,7 +890,7 @@ bool add_lbases(const char *c, const unsigned short ssector) {
                     *itw = '\0';
 
                     string cc = (string) it;
-                    term.first = generate_free_coeff_from_string(cc, ssector);
+                    if (sn == ssector) term.first = generate_free_coeff_from_string(cc, ssector);
 
                     it += move;
                     it++;
@@ -955,7 +955,7 @@ bool add_lbases(const char *c, const unsigned short ssector) {
                 if (it0 != point::ibases.end()) {
                     it0->second = irules;
                 } else {
-                    point::ibases.emplace(pair<unsigned short, unsigned short>(common::global_pn, sn), irules);
+                    if (sn == ssector) point::ibases.emplace(pair<unsigned short, unsigned short>(common::global_pn, sn), irules);
                 }
             }
 
