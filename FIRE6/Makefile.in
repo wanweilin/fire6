@@ -7,7 +7,13 @@ all:
 	$(MAKE) -C ./prime
 	$(MAKE) -C ./mpi
 
-.PHONY: mpi
+poly:
+	$(MAKE) -C ./poly
+
+prime:
+	$(MAKE) -C ./prime
+
+.PHONY: mpi poly prime
 mpi:
 	$(MAKE) -C ./mpi
 
@@ -16,9 +22,13 @@ test:
 
 pvs:
 	make clean
-	pvs-studio-analyzer trace -- make
-	pvs-studio-analyzer analyze -o temp/project.log -e usr/
-	plog-converter -a GA:1,2 -t tasklist -o temp/project.tasks temp/project.log
+	make cleanbin
+	pvs-studio-analyzer trace -- make poly
+	pvs-studio-analyzer analyze -o temp/poly.log -e usr/
+	plog-converter -a GA:1,2 -t tasklist -o temp/poly.tasks temp/poly.log
+	pvs-studio-analyzer trace -- make prime
+	pvs-studio-analyzer analyze -o temp/prime.log -e usr/
+	plog-converter -a GA:1,2 -t tasklist -o temp/prime.tasks temp/prime.log
 
 .PHONY: cleanall
 cleanall: clean cleanbin cleanbak cleandep cleantemp cleanmake
