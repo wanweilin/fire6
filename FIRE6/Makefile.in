@@ -14,6 +14,12 @@ mpi:
 test:
 	make -f tests.makefile
 
+pvs:
+	make clean
+	pvs-studio-analyzer trace -- make
+	pvs-studio-analyzer analyze -o temp/project.log -e usr/
+	plog-converter -a GA:1,2 -t tasklist -o temp/project.tasks temp/project.log
+
 .PHONY: cleanall
 cleanall: clean cleanbin cleanbak cleandep cleantemp cleanmake
 
