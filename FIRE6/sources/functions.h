@@ -102,4 +102,8 @@ bool sort_pair_point_coeff_by_point(const pair<point, COEFF> &lhs, const pair<po
 
 vector<pair<point, COEFF> > group_equal_in_sorted(const vector<pair<point, COEFF> > &mon);
 
+
+bool substitute_table(vector<pair<point, COEFF> > &terms, unsigned short fixed_database_sector, unsigned short sector_level, unsigned int thread_number);
+
+
 #endif // FUNCTIONS_H_INCLUDED
