@@ -250,3 +250,4 @@ previous_options
 mpi/FIRE_MPI
 .tags
 tests/db
+strace_out
