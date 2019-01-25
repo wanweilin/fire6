@@ -2582,7 +2582,7 @@ pair<int,int> parseArgcArgv(int argc, char *argv[], bool main) {
         if ((i + 1 != argc) && (!strcmp(argv[i],"-in"))) {
             int fd;
             s2i(argv[i+1], fd);
-            common::child_stream_to_child = fdopen(fd, "w");
+            common::child_stream_to_child = fdopen(fd, "r");
             common::send_to_parent = true;
         }
         if ((i + 1 != argc) && (!strcmp(argv[i],"-database"))) {
