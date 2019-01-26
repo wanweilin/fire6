@@ -112,8 +112,8 @@ bool sector_sort_function(const vector<t_index> &v1, const vector<t_index> &v2) 
     if (c < 0) return true;
     if (c > 0) return false;
 
-    auto it1 = common::lsectors.find(v1);
-    auto it2 = common::lsectors.find(v2);
+    auto it1 = common::lsectors.find(sector_fast(v1));
+    auto it2 = common::lsectors.find(sector_fast(v2));
 
     if ((it1 == common::lsectors.end()) && (it2 != common::lsectors.end())) return false;
     if ((it2 == common::lsectors.end()) && (it1 != common::lsectors.end())) return true;
@@ -196,6 +196,44 @@ int s2v(const char *digit, vector<t_index> &result) {
     }
     return move;
 }
+
+int s2sf(const char *digit, SECTOR &result) {
+    result = 0;
+    int move = 0;
+    while (*(digit + move) == ' ') { move++; }
+    if (*(digit + move) != '{') {
+        cerr << "!error in s2v" << (string) (digit) << "!" << endl;
+        cerr << endl;
+        throw 1;
+    }
+    move++;
+    while (*(digit + move) == ' ') { move++; }
+    while (*digit != '}') {
+        int number;
+        int move_now = s2i(digit + move, number);
+        if (number > 0) {
+            result = ((result << 1) ^ 1);
+        } else {
+            result = result << 1;
+        }
+        move += move_now;
+
+        while (*(digit + move) == ' ') { move++; }
+        if (*(digit + move) == '}') {
+            move++;
+            break;
+        }
+        if (*(digit + move) != ',') {
+            cerr << "!error in s2sf" << (string) (digit) << "!" << endl;
+            cerr << endl;
+            throw 1;
+        }
+        move++;
+        while (*(digit + move) == ' ') { move++; }
+    }
+    return move;
+}
+
 
 int s2vv(const char *digit, vector<vector<t_index> > &result) {
     result.clear();
@@ -354,12 +392,13 @@ bool add_lbases(const char *c, const unsigned short ssector) {
             cout << "wrong start of sector" << endl;
             throw 1;
         }
-        move = s2v(it, v);
+        SECTOR sf;
+        move = s2sf(it, sf);
         it += move;
-        unsigned short sn = common::sector_numbers_fast[sector_fast(v)];
+        unsigned short sn = common::sector_numbers_fast[sf];
         if ((sn == 0) && (ssector == 0)) {
             cout << "Undefined sector: {" << n << ", ";
-            print_vector(v);
+            print_sector_fast(sf);
             cout << "}" << endl;
         }
         if (*it != '}') {
@@ -577,7 +616,7 @@ bool add_lbases(const char *c, const unsigned short ssector) {
         }
         it++;
         while (*it == ' ') { it++; }
-        vector<t_index> sector;
+
         int here_pn;
         if (*it != '{') {
             cout << "wrong start of a point in delayed rule" << *it << endl;
@@ -601,7 +640,8 @@ bool add_lbases(const char *c, const unsigned short ssector) {
             cout << "wrong start of a sector" << *it << endl;
             throw 1;
         }
-        move = s2v(it, sector);
+        SECTOR sf;
+        move = s2sf(it, sf);
         it += move;
         while (*it == ' ') it++;
         if (*it != '}') {
@@ -615,11 +655,11 @@ bool add_lbases(const char *c, const unsigned short ssector) {
             throw 1;
         }
         it++;
-        unsigned short sn = common::sector_numbers_fast[sector_fast(sector)];
+        unsigned short sn = common::sector_numbers_fast[sf];
         if (((sn == 0) || (sn == 1) || (sn == common::virtual_sector))
                 && (ssector == 0)) {  // printing only in main thread
             cout << "Ignoring rule for sector: {" << common::global_pn << ", ";
-            print_vector(sector);
+            print_sector_fast(sf);
             cout << "}, reason: ";
             if (sn == 0) { cout << "zero sector"; }
             if (sn == 1) { cout << "sector does not exist"; }
@@ -777,7 +817,6 @@ bool add_lbases(const char *c, const unsigned short ssector) {
             }
             it++;
             while (*it == ' ') it++;
-            vector<t_index> sector;
             int here_pn;
             if (*it != '{') {
                 cout << "wrong start of a point in symmetry rule" << *it << endl;
@@ -801,7 +840,8 @@ bool add_lbases(const char *c, const unsigned short ssector) {
                 cout << "wrong start of a sector" << *it << endl;
                 throw 1;
             }
-            move = s2v(it, sector);
+            SECTOR sf;
+            move = s2sf(it, sf);
             it += move;
             while (*it == ' ') it++;
             if (*it != '}') {
@@ -815,11 +855,11 @@ bool add_lbases(const char *c, const unsigned short ssector) {
                 throw 1;
             }
             it++;
-            unsigned short sn = common::sector_numbers_fast[sector_fast(sector)];
+            unsigned short sn = common::sector_numbers_fast[sf];
             if (((sn == 0) || (sn == 1) || (sn == common::virtual_sector)) &&
                 (ssector == 0)) {  // printing only in main thread
                 cout << "Ignoring rule for sector: {" << common::global_pn << ", ";
-                print_vector(sector);
+                print_sector_fast(sf);
                 cout << "}, reason: ";
                 if (sn == 0) cout << "zero sector";
                 if (sn == 1) cout << "sector does not exist";
@@ -1319,10 +1359,10 @@ bool add_problem(const unsigned short problem_number, const char *cc, const unsi
                 if (found != string::npos) {
                     found = str.find(',');
                     str_p = str.substr(found + 2);
-                    vector<t_index> v;
-                    s2v(str_p.data(), v);
+                    SECTOR sf;
+                    s2sf(str_p.data(), sf);
 
-                    common::sector_numbers_fast[sector_fast(v)] = 0; // needed, unnumbered are -1
+                    common::sector_numbers_fast[sf] = 0; // needed, unnumbered are -1
                 }
                 str = "";
                 continue;
@@ -1405,10 +1445,10 @@ bool add_problem(const unsigned short problem_number, const char *cc, const unsi
                 found = str.find(',');
                 str = str.substr(found + 1);
                 const char *pos = str.c_str();
-                vector<t_index> sec;
-                s2v(pos, sec);
-                if (common::sector_numbers_fast[sector_fast(sec)]) {
-                    common::lsectors.emplace(sec); // only if this is a non-zero sector (actually -1 at this point);
+                SECTOR sf;
+                s2sf(pos, sf);
+                if (common::sector_numbers_fast[sf]) {
+                    common::lsectors.emplace(sf); // only if this is a non-zero sector (actually -1 at this point);
                 }
                 str = "";
                 continue;

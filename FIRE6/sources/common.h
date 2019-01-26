@@ -187,6 +187,7 @@ vector<t_index> degree(const vector<t_index> &);
 vector<unsigned int> level(const vector<t_index> &);
 
 void print_vector(const vector<t_index> &v);
+void print_sector_fast(const SECTOR &sf);
 
 void Orbit(const vector<t_index> &v, vector<vector<t_index> > &orbit, vector<vector<vector<t_index> > > &);
 
@@ -315,7 +316,7 @@ public:
     static map<unsigned short, vector<vector<vector<t_index> > > > symmetries;
 
     //lower than others in their level
-    static set<vector<t_index> > lsectors;
+    static set<SECTOR> lsectors;
 
     // Lee bases
     static map<pair<unsigned short, unsigned short>,
