@@ -1204,9 +1204,7 @@ void Laporta(unsigned short thread_number, unsigned short ssector_number) {
                                 throw 1;
                             }
                             if (new_p.level() == p.level()) {
-                                if (common::lsectors.find(pair<unsigned short, vector<t_index> >(common::global_pn,
-                                                                                                 sector(new_p.get_vector()))) ==
-                                    common::lsectors.end()) {
+                                if (common::lsectors.find(sector_fast(new_p.get_vector())) == common::lsectors.end()) {
                                     cout << "Incorrect l-rule for " << p << endl;
                                     cout << "Sending to " << new_p << endl;
                                     throw 1;
@@ -1580,8 +1578,8 @@ void clear_sector(unsigned short sn, set<point, indirect_more> *ivpl) {
     records2 = kcdbcount(common::points[sn]);
     double records2log;
     records2log = log2(records2);
-    if (common::memory_db && !common::silent) {
-        cout << "Database " << sn << " has size " << GBsize(realsize(common::points[sn])) << " and " << records2
+    if (!common::silent) {
+        cout << "Database " << sn << " has size " << GBsize(common::memory_db ? kcdbsize(common::points[sn]) : realsize(common::points[sn])) << " and " << records2
              << " entries (log = " << records2log << ")" << endl;
     }
     if (common::keep_all) {
@@ -3462,7 +3460,7 @@ void Evaluate_one_pass(const map<unsigned short,set<vector<unsigned short> > >& 
                     vector<t_index> nvector = svector;
                     if (svector[i]==1) {
                         nvector[i]=-1;
-                        unsigned short new_sector = sector_number(nvector);
+                        unsigned short new_sector = common::sector_numbers_fast[sector_fast(nvector)];
                         if (new_sector!=0) {
                             // moving down there
                             set<vector<unsigned short> > levels_lower;

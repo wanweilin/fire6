@@ -101,14 +101,13 @@ unsigned int common::f_number = 0;
 unsigned int common::f_queues = 1;
 
 map<unsigned short, vector<pair<string, vector<vector<t_index> > > > > common::ibps;
-map<pair<unsigned short, vector<t_index> >, vector<pair<pair<pair<string, vector<vector<t_index> > >, vector<vector<t_index> > >, pair<vector<t_index>, vector<vector<t_index> > > > > > common::sbases;
 
 map<pair<unsigned short, unsigned short>, vector<vector<t_index> > > common::iorderings;
-map<pair<unsigned short, vector<t_index> >, unsigned short> common::sector_numbers;
+
 map<unsigned short, vector<vector<vector<t_index> > > > common::symmetries;
 
 vector<vector<t_index> > common::ssectors;
-set<pair<unsigned short, vector<t_index> > > common::lsectors;
+set<SECTOR> common::lsectors;
 
 map<pair<unsigned short, unsigned short>, vector<pair<vector<pair<vector<t_index>, pair<short, bool> > >, vector<pair<string, vector<pair<vector<t_index>, short> > > > > > > common::lbases;
 //           pn             sector    condition+result        coefficients  free term   eq                 coeff     indices:   coefficients and free term
@@ -199,6 +198,19 @@ void print_vector(const vector<t_index> &v) {
     cout << "}";
 }
 
+// output routines for vectors and double vectors
+void print_sector_fast(const SECTOR &sf) {
+    if (common::silent) return;
+    SECTOR i = 1;
+    i <<= (common::dimension -1);
+    cout << "{" << (i&sf ? 1 : -1);
+    for (i>>=1; i; i>>=1) {
+        cout << "," << (i&sf ? 1 : -1);
+    }
+    cout << "}";
+}
+
+
 // symmetry orbit of a point
 void Orbit(const vector<t_index> &v, vector<vector<t_index> > &orbit, vector<vector<vector<t_index> > > &sym) {
     for (const auto &values : sym) {
@@ -223,17 +235,6 @@ void Orbit(const vector<t_index> &v, vector<vector<t_index> > &orbit, vector<vec
         if (to_add) orbit.push_back(result);
     }
 }
-
-
-// sector number (all sectors are enumerated)
-unsigned short sector_number(const vector<t_index> &v) {
-    auto iter = common::sector_numbers.find(pair<unsigned short, vector<t_index> >(common::global_pn, v));
-    if (iter == common::sector_numbers.end()) {
-        return 1;
-    }
-    return (iter->second);
-}
-
 
 // creates an ordering for the sector (called in the initialization stage)
 void make_ordering(t_index *mat, const vector<t_index> &sector) {
@@ -508,8 +509,7 @@ void close_database(KCDB **db, int number) {
 
 // whether a sector is in the list of sectors with Lee rules
 bool in_lsectors(unsigned short test_sector) {
-    return (common::lsectors.find(pair<unsigned short, vector<t_index> >(common::global_pn, common::ssectors[test_sector]))
-            != common::lsectors.end());
+    return (common::lsectors.find(sector_fast(common::ssectors[test_sector]))!= common::lsectors.end());
 }
 
 
