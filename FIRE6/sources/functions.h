@@ -97,4 +97,6 @@ bool sort_pair_point_coeff_by_point(const pair<point, COEFF> &lhs, const pair<po
 
 vector<pair<point, COEFF> > group_equal_in_sorted(const vector<pair<point, COEFF> > &mon);
 
+int timeval_subtract(timeval *result, timeval *x, timeval *y);
+
 #endif // FUNCTIONS_H_INCLUDED

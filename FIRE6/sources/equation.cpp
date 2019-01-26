@@ -396,8 +396,8 @@ bool Sort7(const vector<t_index> &lhs, const vector<t_index> &rhs) {
     vector<t_index> s1 = sector(lhs);
     vector<t_index> s2 = sector(rhs);
     if (s1 != s2) {
-        unsigned short sn1 = sector_number(s1);
-        unsigned short sn2 = sector_number(s2);
+        unsigned short sn1 = common::sector_numbers_fast[sector_fast(s1)];
+        unsigned short sn2 = common::sector_numbers_fast[sector_fast(s2)];
         if (sn1 < sn2) return (true);
         if (sn1 > sn2) return (false);
     }

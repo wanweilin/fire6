@@ -187,6 +187,7 @@ vector<t_index> degree(const vector<t_index> &);
 vector<unsigned int> level(const vector<t_index> &);
 
 void print_vector(const vector<t_index> &v);
+void print_sector_fast(const SECTOR &sf);
 
 void Orbit(const vector<t_index> &v, vector<vector<t_index> > &orbit, vector<vector<vector<t_index> > > &);
 
@@ -195,8 +196,6 @@ void make_ordering(t_index *, const vector<t_index> &);
 vector<vector<t_index> > all_sectors(unsigned int d, int positive, int positive_start);
 
 vector<vector<t_index> > &ordering(vector<t_index> &);
-
-unsigned short sector_number(const vector<t_index> &);
 
 string int2string(int);
 
@@ -307,37 +306,17 @@ public:
     // integration by part relations (without substituting indices)
     static map<unsigned short, vector<pair<string, vector<vector<t_index> > > > > ibps;
 
-    // sbases (the groebner approach)
-    static map< pair<unsigned short, vector<t_index> >,
-            vector<
-                    pair<
-                            pair<
-                                    pair<
-                                            string,
-                                            vector<vector<t_index> >
-                                    >,
-                                    vector<vector<t_index> >
-                            >,
-                            pair<
-                                    vector<t_index>,
-                                    vector<vector<t_index> >
-                            >
-                    >
-            >
-    > sbases;
-
     // orderings in sectors and their inverse
     static map<pair<unsigned short, unsigned short>, vector<vector<t_index> > > iorderings;
 
     // maps sectors (as vectors) to numbers) and backwards
-    static map<pair<unsigned short, vector<t_index> >, unsigned short> sector_numbers;
     static vector<vector<t_index> > ssectors;
 
     // global symmetries
     static map<unsigned short, vector<vector<vector<t_index> > > > symmetries;
 
     //lower than others in their level
-    static set<pair<unsigned short, vector<t_index> > > lsectors;
+    static set<SECTOR> lsectors;
 
     // Lee bases
     static map<pair<unsigned short, unsigned short>,

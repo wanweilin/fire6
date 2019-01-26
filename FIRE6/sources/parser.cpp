@@ -112,17 +112,8 @@ bool sector_sort_function(const vector<t_index> &v1, const vector<t_index> &v2) 
     if (c < 0) return true;
     if (c > 0) return false;
 
-    unsigned long l1 = 0;
-    unsigned long l2 = 0;
-    if (common::sbases.find(pair<unsigned short, vector<t_index> >(common::global_pn, v1)) != common::sbases.end())
-        l1 = common::sbases.find(pair<unsigned short, vector<t_index> >(common::global_pn, v1))->second.size();
-    if (common::sbases.find(pair<unsigned short, vector<t_index> >(common::global_pn, v2)) != common::sbases.end())
-        l2 = common::sbases.find(pair<unsigned short, vector<t_index> >(common::global_pn, v2))->second.size();
-    if (l1 < l2) return false;
-    if (l2 < l1) return true;
-
-    auto it1 = common::lsectors.find(pair<unsigned short, vector<t_index> >(common::global_pn, v1));
-    auto it2 = common::lsectors.find(pair<unsigned short, vector<t_index> >(common::global_pn, v2));
+    auto it1 = common::lsectors.find(sector_fast(v1));
+    auto it2 = common::lsectors.find(sector_fast(v2));
 
     if ((it1 == common::lsectors.end()) && (it2 != common::lsectors.end())) return false;
     if ((it2 == common::lsectors.end()) && (it1 != common::lsectors.end())) return true;
@@ -174,6 +165,7 @@ int s2u(const char *digit, unsigned int &result) {
 
 int s2v(const char *digit, vector<t_index> &result) {
     result.clear();
+    result.reserve(common::dimension);
     int move = 0;
     while (*(digit + move) == ' ') { move++; }
     if (*(digit + move) != '{') {
@@ -204,6 +196,44 @@ int s2v(const char *digit, vector<t_index> &result) {
     }
     return move;
 }
+
+int s2sf(const char *digit, SECTOR &result) {
+    result = 0;
+    int move = 0;
+    while (*(digit + move) == ' ') { move++; }
+    if (*(digit + move) != '{') {
+        cerr << "!error in s2v" << (string) (digit) << "!" << endl;
+        cerr << endl;
+        throw 1;
+    }
+    move++;
+    while (*(digit + move) == ' ') { move++; }
+    while (*digit != '}') {
+        int number;
+        int move_now = s2i(digit + move, number);
+        if (number > 0) {
+            result = ((result << 1) ^ 1);
+        } else {
+            result = result << 1;
+        }
+        move += move_now;
+
+        while (*(digit + move) == ' ') { move++; }
+        if (*(digit + move) == '}') {
+            move++;
+            break;
+        }
+        if (*(digit + move) != ',') {
+            cerr << "!error in s2sf" << (string) (digit) << "!" << endl;
+            cerr << endl;
+            throw 1;
+        }
+        move++;
+        while (*(digit + move) == ' ') { move++; }
+    }
+    return move;
+}
+
 
 int s2vv(const char *digit, vector<vector<t_index> > &result) {
     result.clear();
@@ -362,12 +392,13 @@ bool add_lbases(const char *c, const unsigned short ssector) {
             cout << "wrong start of sector" << endl;
             throw 1;
         }
-        move = s2v(it, v);
+        SECTOR sf;
+        move = s2sf(it, sf);
         it += move;
-        unsigned short sn = sector_number(v);
+        unsigned short sn = common::sector_numbers_fast[sf];
         if ((sn == 0) && (ssector == 0)) {
             cout << "Undefined sector: {" << n << ", ";
-            print_vector(v);
+            print_sector_fast(sf);
             cout << "}" << endl;
         }
         if (*it != '}') {
@@ -585,7 +616,7 @@ bool add_lbases(const char *c, const unsigned short ssector) {
         }
         it++;
         while (*it == ' ') { it++; }
-        vector<t_index> sector;
+
         int here_pn;
         if (*it != '{') {
             cout << "wrong start of a point in delayed rule" << *it << endl;
@@ -609,7 +640,8 @@ bool add_lbases(const char *c, const unsigned short ssector) {
             cout << "wrong start of a sector" << *it << endl;
             throw 1;
         }
-        move = s2v(it, sector);
+        SECTOR sf;
+        move = s2sf(it, sf);
         it += move;
         while (*it == ' ') it++;
         if (*it != '}') {
@@ -623,11 +655,11 @@ bool add_lbases(const char *c, const unsigned short ssector) {
             throw 1;
         }
         it++;
-        unsigned short sn = sector_number(sector);
+        unsigned short sn = common::sector_numbers_fast[sf];
         if (((sn == 0) || (sn == 1) || (sn == common::virtual_sector))
                 && (ssector == 0)) {  // printing only in main thread
             cout << "Ignoring rule for sector: {" << common::global_pn << ", ";
-            print_vector(sector);
+            print_sector_fast(sf);
             cout << "}, reason: ";
             if (sn == 0) { cout << "zero sector"; }
             if (sn == 1) { cout << "sector does not exist"; }
@@ -690,7 +722,7 @@ bool add_lbases(const char *c, const unsigned short ssector) {
                 *itw = '\0';
 
                 string cc = (string) it;
-                term.first = generate_free_coeff_from_string(cc, ssector);
+                if (sn == ssector) term.first = generate_free_coeff_from_string(cc, ssector);
 
                 it += move;
                 it++;
@@ -749,7 +781,7 @@ bool add_lbases(const char *c, const unsigned short ssector) {
                 cout << "Repeated delayed rule!!!";
                 throw 1;
             }
-            point::dbases.emplace(pair<unsigned short, unsigned short>(common::global_pn, sn), right);
+            if (sn == ssector) point::dbases.emplace(pair<unsigned short, unsigned short>(common::global_pn, sn), right);
         }
         it++;
         while (*it == ' ') it++;
@@ -785,7 +817,6 @@ bool add_lbases(const char *c, const unsigned short ssector) {
             }
             it++;
             while (*it == ' ') it++;
-            vector<t_index> sector;
             int here_pn;
             if (*it != '{') {
                 cout << "wrong start of a point in symmetry rule" << *it << endl;
@@ -809,7 +840,8 @@ bool add_lbases(const char *c, const unsigned short ssector) {
                 cout << "wrong start of a sector" << *it << endl;
                 throw 1;
             }
-            move = s2v(it, sector);
+            SECTOR sf;
+            move = s2sf(it, sf);
             it += move;
             while (*it == ' ') it++;
             if (*it != '}') {
@@ -823,11 +855,11 @@ bool add_lbases(const char *c, const unsigned short ssector) {
                 throw 1;
             }
             it++;
-            unsigned short sn = sector_number(sector);
+            unsigned short sn = common::sector_numbers_fast[sf];
             if (((sn == 0) || (sn == 1) || (sn == common::virtual_sector)) &&
                 (ssector == 0)) {  // printing only in main thread
                 cout << "Ignoring rule for sector: {" << common::global_pn << ", ";
-                print_vector(sector);
+                print_sector_fast(sf);
                 cout << "}, reason: ";
                 if (sn == 0) cout << "zero sector";
                 if (sn == 1) cout << "sector does not exist";
@@ -890,7 +922,7 @@ bool add_lbases(const char *c, const unsigned short ssector) {
                     *itw = '\0';
 
                     string cc = (string) it;
-                    term.first = generate_free_coeff_from_string(cc, ssector);
+                    if (sn == ssector) term.first = generate_free_coeff_from_string(cc, ssector);
 
                     it += move;
                     it++;
@@ -955,7 +987,7 @@ bool add_lbases(const char *c, const unsigned short ssector) {
                 if (it0 != point::ibases.end()) {
                     it0->second = irules;
                 } else {
-                    point::ibases.emplace(pair<unsigned short, unsigned short>(common::global_pn, sn), irules);
+                    if (sn == ssector) point::ibases.emplace(pair<unsigned short, unsigned short>(common::global_pn, sn), irules);
                 }
             }
 
@@ -1291,9 +1323,18 @@ bool add_problem(const unsigned short problem_number, const char *cc, const unsi
                 }
 
                 // for fast getting sector numbers
-                // we fill it with zeros now, and the high part with 1 (sector 1 everywhere for longer points)
+                // we fill it with -1 now, and the high part with 1 (sector 1 everywhere for longer points)
                 for (uint32_t i = 0; i != max_sectors; ++i) {
-                    common::sector_numbers_fast[i] = (i >> n);
+                    if ((i >> n) == 1)
+                        common::sector_numbers_fast[i] = 1;
+                    else if (i >> (n - positive_start +1))  {
+                        // highest bits correspond to first indices
+                        common::sector_numbers_fast[i] = 0;
+                    }
+                    else if (i & ((1 << (n - positive)) - 1))  {
+                        common::sector_numbers_fast[i] = 0;
+                    }
+                    else common::sector_numbers_fast[i] = static_cast<unsigned short>(-1); // number will be given later
                 }
                 str = "";
                 continue;
@@ -1318,11 +1359,10 @@ bool add_problem(const unsigned short problem_number, const char *cc, const unsi
                 if (found != string::npos) {
                     found = str.find(',');
                     str_p = str.substr(found + 2);
-                    vector<t_index> v;
-                    s2v(str_p.data(), v);
+                    SECTOR sf;
+                    s2sf(str_p.data(), sf);
 
-                    common::sector_numbers.emplace(pair<unsigned short, vector<t_index> >(problem_number, v), 0);
-                    common::sector_numbers_fast[sector_fast(v)] = 0; // probably not needed, it should be already 0
+                    common::sector_numbers_fast[sf] = 0; // needed, unnumbered are -1
                 }
                 str = "";
                 continue;
@@ -1405,9 +1445,11 @@ bool add_problem(const unsigned short problem_number, const char *cc, const unsi
                 found = str.find(',');
                 str = str.substr(found + 1);
                 const char *pos = str.c_str();
-                vector<t_index> sec;
-                s2v(pos, sec);
-                common::lsectors.emplace(problem_number, sec);
+                SECTOR sf;
+                s2sf(pos, sf);
+                if (common::sector_numbers_fast[sf]) {
+                    common::lsectors.emplace(sf); // only if this is a non-zero sector (actually -1 at this point);
+                }
                 str = "";
                 continue;
             }
@@ -1472,7 +1514,7 @@ bool add_problem(const unsigned short problem_number, const char *cc, const unsi
     all.reserve(all0.size());
 
     for (const auto & sector_in_all : all0) {
-        if (common::sector_numbers.find(pair<unsigned short, vector<t_index> >(common::global_pn, sector_in_all)) == common::sector_numbers.end()) {
+        if (common::sector_numbers_fast[sector_fast(sector_in_all)] == static_cast<unsigned short>(-1)) {
             all.push_back(sector_in_all);
         }
         // non-zero sectors
@@ -1498,15 +1540,14 @@ bool add_problem(const unsigned short problem_number, const char *cc, const unsi
                 itr++;
             }
 
-            if (common::sector_numbers.find(pair<unsigned short, vector<t_index> >(problem_number, *lowest)) == common::sector_numbers.end()) {
-                common::sector_numbers.emplace(pair<unsigned short, vector<t_index> >(problem_number, *lowest), current_sector);
+            if (common::sector_numbers_fast[sector_fast(*lowest)] == static_cast<unsigned short>(-1)) {
                 common::sector_numbers_fast[sector_fast(*lowest)] = current_sector;
                 common::ssectors.push_back(*lowest);
                 if (positive_index(*lowest) > common::abs_max_level) { common::abs_max_level = positive_index(*lowest); }
                 if (positive_index(*lowest) < common::abs_min_level) { common::abs_min_level = positive_index(*lowest); }
 
                 ++current_sector;
-                if (current_sector == MAX_SECTORS - 1) {
+                if (current_sector == MAX_SECTORS - 2) {
                     cerr << "Too many non-zero sectors!";
                     return false;
                 }
@@ -1518,8 +1559,7 @@ bool add_problem(const unsigned short problem_number, const char *cc, const unsi
     for (const auto &l_sector : all) {
         // we do not enumerate sectors with level 16+
         if (positive_index(l_sector) <= 15) {
-            if (common::sector_numbers.find(pair<unsigned short, vector<t_index> >(problem_number, l_sector)) == common::sector_numbers.end()) {
-                common::sector_numbers.emplace(pair<unsigned short, vector<t_index> >(problem_number, l_sector), common::virtual_sector);
+            if (common::sector_numbers_fast[sector_fast(l_sector)] == static_cast<unsigned short>(-1)) {
                 common::sector_numbers_fast[sector_fast(l_sector)] = common::virtual_sector;
                 // all sectors in higher symmetry orbits are marked as common::virtual_sector for faster comparing
             }
@@ -1542,41 +1582,40 @@ bool add_problem(const unsigned short problem_number, const char *cc, const unsi
     }
 
     // invert orderings
-    for (const auto &sector_number : common::sector_numbers) {
-        if (sector_number.first.first == problem_number) {
-            int sn = sector_number.second;
-            if (sn != 0) {
-                if (common::orderings_fast[sector_fast(sector_number.first.second)] == nullptr) {
-                    common::orderings_fast[sector_fast(sector_number.first.second)] = (t_index*) malloc(common::dimension * common::dimension);
-                    make_ordering(common::orderings_fast[sector_fast(sector_number.first.second)], sector_number.first.second);
-                }
-                if (dimension == -1) {
-                    cout << "Something weird in add_problem - dimension wasn't set!" << endl;
-                    throw 1;
-                }
-                double matrix[MAX_IND][MAX_IND];
-                for (int i = 0; i != dimension; ++i) {
-                    for (int j = 0; j != dimension; ++j) {
-                        matrix[i][j] = (common::orderings_fast[sector_fast(sector_number.first.second)][i * common::dimension + j]);
-                    }
-                }
-
-                invers(matrix, dimension);
-                vector<vector<t_index> > iord;
-                for (int i = 0; i != dimension; ++i) {
-                    vector<t_index> temp;
-                    for (int j = 0; j != dimension; ++j) {
-                        if ((double) (t_index) matrix[i][j] != matrix[i][j]) {
-                            cout << "Bad inverse!" << endl;
-                            throw 1;
-                        }
-                        temp.push_back((t_index) matrix[i][j]);
-                    }
-                    iord.push_back(temp);
-                }
-                common::iorderings.emplace(pair<unsigned short, unsigned short>(sector_number.first.first, sn), iord);
+    int sn = 0;
+    for (const auto &ssector : common::ssectors) {
+        if (sn > 1) {
+            if (common::orderings_fast[sector_fast(ssector)] == nullptr) {
+                common::orderings_fast[sector_fast(ssector)] = (t_index*) malloc(common::dimension * common::dimension);
+                make_ordering(common::orderings_fast[sector_fast(ssector)], ssector);
             }
+            if (dimension == -1) {
+                cout << "Something weird in add_problem - dimension wasn't set!" << endl;
+                throw 1;
+            }
+            double matrix[MAX_IND][MAX_IND];
+            for (int i = 0; i != dimension; ++i) {
+                for (int j = 0; j != dimension; ++j) {
+                    matrix[i][j] = (common::orderings_fast[sector_fast(ssector)][i * common::dimension + j]);
+                }
+            }
+
+            invers(matrix, dimension);
+            vector<vector<t_index> > iord;
+            for (int i = 0; i != dimension; ++i) {
+                vector<t_index> temp;
+                for (int j = 0; j != dimension; ++j) {
+                    if ((double) (t_index) matrix[i][j] != matrix[i][j]) {
+                        cout << "Bad inverse!" << endl;
+                        throw 1;
+                    }
+                    temp.push_back((t_index) matrix[i][j]);
+                }
+                iord.push_back(temp);
+            }
+            common::iorderings.emplace(pair<unsigned short, unsigned short>(common::global_pn, sn), iord);
         }
+        ++sn;
     }
     fclose(file);
     return true;

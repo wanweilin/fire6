@@ -1198,9 +1198,7 @@ void Laporta(unsigned short thread_number, unsigned short ssector_number) {
                                 throw 1;
                             }
                             if (new_p.level() == p.level()) {
-                                if (common::lsectors.find(pair<unsigned short, vector<t_index> >(common::global_pn,
-                                                                                                 sector(new_p.get_vector()))) ==
-                                    common::lsectors.end()) {
+                                if (common::lsectors.find(sector_fast(new_p.get_vector())) == common::lsectors.end()) {
                                     cout << "Incorrect l-rule for " << p << endl;
                                     cout << "Sending to " << new_p << endl;
                                     throw 1;
