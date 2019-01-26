@@ -2606,7 +2606,7 @@ vector<vector<COEFF> > split_coeffs(const string &s) {
 }
 
 pair<int,int> parseArgcArgv(int argc, char *argv[], bool main) {
-    int thread_number = 0;
+    int thread_number = -1;
     int sector = 0;
     for (int i = 1; i < argc; ++i) {
         if ((i + 1 != argc) && (!strcmp(argv[i],"-c"))) {
