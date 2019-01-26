@@ -98,14 +98,13 @@ unsigned int common::f_number = 0;
 unsigned int common::f_queues = 1;
 
 map<unsigned short, vector<pair<string, vector<vector<t_index> > > > > common::ibps;
-map<pair<unsigned short, vector<t_index> >, vector<pair<pair<pair<string, vector<vector<t_index> > >, vector<vector<t_index> > >, pair<vector<t_index>, vector<vector<t_index> > > > > > common::sbases;
 
 map<pair<unsigned short, unsigned short>, vector<vector<t_index> > > common::iorderings;
-map<pair<unsigned short, vector<t_index> >, unsigned short> common::sector_numbers;
+map<vector<t_index>, unsigned short> common::sector_numbers;
 map<unsigned short, vector<vector<vector<t_index> > > > common::symmetries;
 
 vector<vector<t_index> > common::ssectors;
-set<pair<unsigned short, vector<t_index> > > common::lsectors;
+set<vector<t_index> > common::lsectors;
 
 map<pair<unsigned short, unsigned short>, vector<pair<vector<pair<vector<t_index>, pair<short, bool> > >, vector<pair<string, vector<pair<vector<t_index>, short> > > > > > > common::lbases;
 //           pn             sector    condition+result        coefficients  free term   eq                 coeff     indices:   coefficients and free term
@@ -224,7 +223,7 @@ void Orbit(const vector<t_index> &v, vector<vector<t_index> > &orbit, vector<vec
 
 // sector number (all sectors are enumerated)
 unsigned short sector_number(const vector<t_index> &v) {
-    auto iter = common::sector_numbers.find(pair<unsigned short, vector<t_index> >(common::global_pn, v));
+    auto iter = common::sector_numbers.find(v);
     if (iter == common::sector_numbers.end()) {
         return 1;
     }
@@ -505,8 +504,7 @@ void close_database(KCDB **db, int number) {
 
 // whether a sector is in the list of sectors with Lee rules
 bool in_lsectors(unsigned short test_sector) {
-    return (common::lsectors.find(pair<unsigned short, vector<t_index> >(common::global_pn, common::ssectors[test_sector]))
-            != common::lsectors.end());
+    return (common::lsectors.find(common::ssectors[test_sector])!= common::lsectors.end());
 }
 
 

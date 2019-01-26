@@ -307,37 +307,18 @@ public:
     // integration by part relations (without substituting indices)
     static map<unsigned short, vector<pair<string, vector<vector<t_index> > > > > ibps;
 
-    // sbases (the groebner approach)
-    static map< pair<unsigned short, vector<t_index> >,
-            vector<
-                    pair<
-                            pair<
-                                    pair<
-                                            string,
-                                            vector<vector<t_index> >
-                                    >,
-                                    vector<vector<t_index> >
-                            >,
-                            pair<
-                                    vector<t_index>,
-                                    vector<vector<t_index> >
-                            >
-                    >
-            >
-    > sbases;
-
     // orderings in sectors and their inverse
     static map<pair<unsigned short, unsigned short>, vector<vector<t_index> > > iorderings;
 
     // maps sectors (as vectors) to numbers) and backwards
-    static map<pair<unsigned short, vector<t_index> >, unsigned short> sector_numbers;
+    static map<vector<t_index>, unsigned short> sector_numbers;
     static vector<vector<t_index> > ssectors;
 
     // global symmetries
     static map<unsigned short, vector<vector<vector<t_index> > > > symmetries;
 
     //lower than others in their level
-    static set<pair<unsigned short, vector<t_index> > > lsectors;
+    static set<vector<t_index> > lsectors;
 
     // Lee bases
     static map<pair<unsigned short, unsigned short>,
