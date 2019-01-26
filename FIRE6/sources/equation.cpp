@@ -680,6 +680,9 @@ void normalize(vector<pair<point, COEFF> > &terms, unsigned short thread_number)
     mon.reserve(terms.size());
 
     if (common::send_to_parent) {
+        timeval start_time{}, stop_time{};
+        gettimeofday(&start_time, nullptr);
+
         char lbuf[10];
         sprintf(lbuf, "%d\n", (int) terms.size());
         fputs(lbuf, common::child_stream_from_child);
@@ -687,6 +690,7 @@ void normalize(vector<pair<point, COEFF> > &terms, unsigned short thread_number)
         char buf[sizeof(point) * 2 + 1];
         buf[sizeof(point) * 2] = '\0';
         int submitted = 0;
+
 
         auto itr = terms.begin();
         while (itr != terms.end()) {
@@ -717,6 +721,10 @@ void normalize(vector<pair<point, COEFF> > &terms, unsigned short thread_number)
             submitted--;
             free(bbuf);
         }
+        gettimeofday(&stop_time, nullptr);
+        __sync_fetch_and_add_8(&common::c_time, 1000000 * (stop_time.tv_sec - start_time.tv_sec) +
+                                                (stop_time.tv_usec - start_time.tv_usec));
+
     } else {
         list<pair<int, pair<point, string> > > to_submit;
         int submitted = 0;
@@ -765,6 +773,8 @@ void normalize(vector<pair<point, COEFF> > &terms, unsigned short thread_number)
 
 void normalize_eq(equation *eq, unsigned short thread_number) {
     if (common::send_to_parent) {
+        timeval start_time{}, stop_time{};
+        gettimeofday(&start_time, nullptr);
         char lbuf[10];
         sprintf(lbuf, "%d\n", (int) eq->length);
         fputs(lbuf, common::child_stream_from_child);
@@ -803,6 +813,10 @@ void normalize_eq(equation *eq, unsigned short thread_number) {
             free(bbuf);
         }
         eq->length = new_length;
+        gettimeofday(&stop_time, nullptr);
+        __sync_fetch_and_add_8(&common::c_time, 1000000 * (stop_time.tv_sec - start_time.tv_sec) +
+                                                (stop_time.tv_usec - start_time.tv_usec));
+
     } else {
         list<pair<int, pair<point, string> > > to_submit;
         int submitted = 0;
