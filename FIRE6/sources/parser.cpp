@@ -1285,7 +1285,16 @@ bool add_problem(const unsigned short problem_number, const char *cc, const unsi
                 // for fast getting sector numbers
                 // we fill it with -1 now, and the high part with 1 (sector 1 everywhere for longer points)
                 for (uint32_t i = 0; i != max_sectors; ++i) {
-                    common::sector_numbers_fast[i] = (((i >> n) == 1) ? 1 : static_cast<unsigned short>(-1));
+                    if ((i >> n) == 1)
+                        common::sector_numbers_fast[i] = 1;
+                    else if (i >> (n - positive_start +1))  {
+                        // highest bits correspond to first indices
+                        common::sector_numbers_fast[i] = 0;
+                    }
+                    else if (i & ((1 << (n - positive)) - 1))  {
+                        common::sector_numbers_fast[i] = 0;
+                    }
+                    else common::sector_numbers_fast[i] = static_cast<unsigned short>(-1); // number will be given later
                 }
                 str = "";
                 continue;
@@ -1398,7 +1407,9 @@ bool add_problem(const unsigned short problem_number, const char *cc, const unsi
                 const char *pos = str.c_str();
                 vector<t_index> sec;
                 s2v(pos, sec);
-                common::lsectors.emplace(sec);
+                if (common::sector_numbers_fast[sector_fast(sec)]) {
+                    common::lsectors.emplace(sec); // only if this is a non-zero sector (actually -1 at this point);
+                }
                 str = "";
                 continue;
             }
