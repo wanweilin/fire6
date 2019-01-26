@@ -220,17 +220,6 @@ void Orbit(const vector<t_index> &v, vector<vector<t_index> > &orbit, vector<vec
     }
 }
 
-
-// sector number (all sectors are enumerated)
-unsigned short sector_number(const vector<t_index> &v) {
-    auto iter = common::sector_numbers.find(v);
-    if (iter == common::sector_numbers.end()) {
-        return 1;
-    }
-    return (iter->second);
-}
-
-
 // creates an ordering for the sector (called in the initialization stage)
 void make_ordering(t_index *mat, const vector<t_index> &sector) {
     vector<vector<t_index> > result;

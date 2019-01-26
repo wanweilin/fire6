@@ -356,7 +356,7 @@ bool add_lbases(const char *c, const unsigned short ssector) {
         }
         move = s2v(it, v);
         it += move;
-        unsigned short sn = sector_number(v);
+        unsigned short sn = common::sector_numbers_fast[sector_fast(v)];
         if ((sn == 0) && (ssector == 0)) {
             cout << "Undefined sector: {" << n << ", ";
             print_vector(v);
@@ -615,7 +615,7 @@ bool add_lbases(const char *c, const unsigned short ssector) {
             throw 1;
         }
         it++;
-        unsigned short sn = sector_number(sector);
+        unsigned short sn = common::sector_numbers_fast[sector_fast(sector)];
         if (((sn == 0) || (sn == 1) || (sn == common::virtual_sector))
                 && (ssector == 0)) {  // printing only in main thread
             cout << "Ignoring rule for sector: {" << common::global_pn << ", ";
@@ -815,7 +815,7 @@ bool add_lbases(const char *c, const unsigned short ssector) {
                 throw 1;
             }
             it++;
-            unsigned short sn = sector_number(sector);
+            unsigned short sn = common::sector_numbers_fast[sector_fast(sector)];
             if (((sn == 0) || (sn == 1) || (sn == common::virtual_sector)) &&
                 (ssector == 0)) {  // printing only in main thread
                 cout << "Ignoring rule for sector: {" << common::global_pn << ", ";

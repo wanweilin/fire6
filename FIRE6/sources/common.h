@@ -196,8 +196,6 @@ vector<vector<t_index> > all_sectors(unsigned int d, int positive, int positive_
 
 vector<vector<t_index> > &ordering(vector<t_index> &);
 
-unsigned short sector_number(const vector<t_index> &);
-
 string int2string(int);
 
 // fast versions
