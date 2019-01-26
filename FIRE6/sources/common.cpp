@@ -100,7 +100,7 @@ unsigned int common::f_queues = 1;
 map<unsigned short, vector<pair<string, vector<vector<t_index> > > > > common::ibps;
 
 map<pair<unsigned short, unsigned short>, vector<vector<t_index> > > common::iorderings;
-map<vector<t_index>, unsigned short> common::sector_numbers;
+
 map<unsigned short, vector<vector<vector<t_index> > > > common::symmetries;
 
 vector<vector<t_index> > common::ssectors;

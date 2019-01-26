@@ -309,7 +309,6 @@ public:
     static map<pair<unsigned short, unsigned short>, vector<vector<t_index> > > iorderings;
 
     // maps sectors (as vectors) to numbers) and backwards
-    static map<vector<t_index>, unsigned short> sector_numbers;
     static vector<vector<t_index> > ssectors;
 
     // global symmetries

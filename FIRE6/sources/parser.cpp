@@ -1283,9 +1283,9 @@ bool add_problem(const unsigned short problem_number, const char *cc, const unsi
                 }
 
                 // for fast getting sector numbers
-                // we fill it with zeros now, and the high part with 1 (sector 1 everywhere for longer points)
+                // we fill it with -1 now, and the high part with 1 (sector 1 everywhere for longer points)
                 for (uint32_t i = 0; i != max_sectors; ++i) {
-                    common::sector_numbers_fast[i] = (i >> n);
+                    common::sector_numbers_fast[i] = (((i >> n) == 1) ? 1 : static_cast<unsigned short>(-1));
                 }
                 str = "";
                 continue;
@@ -1313,8 +1313,7 @@ bool add_problem(const unsigned short problem_number, const char *cc, const unsi
                     vector<t_index> v;
                     s2v(str_p.data(), v);
 
-                    common::sector_numbers.emplace(v, 0);
-                    common::sector_numbers_fast[sector_fast(v)] = 0; // probably not needed, it should be already 0
+                    common::sector_numbers_fast[sector_fast(v)] = 0; // needed, unnumbered are -1
                 }
                 str = "";
                 continue;
@@ -1464,7 +1463,7 @@ bool add_problem(const unsigned short problem_number, const char *cc, const unsi
     all.reserve(all0.size());
 
     for (const auto & sector_in_all : all0) {
-        if (common::sector_numbers.find(sector_in_all) == common::sector_numbers.end()) {
+        if (common::sector_numbers_fast[sector_fast(sector_in_all)] == static_cast<unsigned short>(-1)) {
             all.push_back(sector_in_all);
         }
         // non-zero sectors
@@ -1490,15 +1489,14 @@ bool add_problem(const unsigned short problem_number, const char *cc, const unsi
                 itr++;
             }
 
-            if (common::sector_numbers.find(*lowest) == common::sector_numbers.end()) {
-                common::sector_numbers.emplace(*lowest, current_sector);
+            if (common::sector_numbers_fast[sector_fast(*lowest)] == static_cast<unsigned short>(-1)) {
                 common::sector_numbers_fast[sector_fast(*lowest)] = current_sector;
                 common::ssectors.push_back(*lowest);
                 if (positive_index(*lowest) > common::abs_max_level) { common::abs_max_level = positive_index(*lowest); }
                 if (positive_index(*lowest) < common::abs_min_level) { common::abs_min_level = positive_index(*lowest); }
 
                 ++current_sector;
-                if (current_sector == MAX_SECTORS - 1) {
+                if (current_sector == MAX_SECTORS - 2) {
                     cerr << "Too many non-zero sectors!";
                     return false;
                 }
@@ -1510,8 +1508,7 @@ bool add_problem(const unsigned short problem_number, const char *cc, const unsi
     for (const auto &l_sector : all) {
         // we do not enumerate sectors with level 16+
         if (positive_index(l_sector) <= 15) {
-            if (common::sector_numbers.find(l_sector) == common::sector_numbers.end()) {
-                common::sector_numbers.emplace(l_sector, common::virtual_sector);
+            if (common::sector_numbers_fast[sector_fast(l_sector)] == static_cast<unsigned short>(-1)) {
                 common::sector_numbers_fast[sector_fast(l_sector)] = common::virtual_sector;
                 // all sectors in higher symmetry orbits are marked as common::virtual_sector for faster comparing
             }
@@ -1534,12 +1531,12 @@ bool add_problem(const unsigned short problem_number, const char *cc, const unsi
     }
 
     // invert orderings
-    for (const auto &sector_number : common::sector_numbers) {
-        int sn = sector_number.second;
-        if (sn != 0) {
-            if (common::orderings_fast[sector_fast(sector_number.first)] == nullptr) {
-                common::orderings_fast[sector_fast(sector_number.first)] = (t_index*) malloc(common::dimension * common::dimension);
-                make_ordering(common::orderings_fast[sector_fast(sector_number.first)], sector_number.first);
+    int sn = 0;
+    for (const auto &ssector : common::ssectors) {
+        if (sn > 1) {
+            if (common::orderings_fast[sector_fast(ssector)] == nullptr) {
+                common::orderings_fast[sector_fast(ssector)] = (t_index*) malloc(common::dimension * common::dimension);
+                make_ordering(common::orderings_fast[sector_fast(ssector)], ssector);
             }
             if (dimension == -1) {
                 cout << "Something weird in add_problem - dimension wasn't set!" << endl;
@@ -1548,7 +1545,7 @@ bool add_problem(const unsigned short problem_number, const char *cc, const unsi
             double matrix[MAX_IND][MAX_IND];
             for (int i = 0; i != dimension; ++i) {
                 for (int j = 0; j != dimension; ++j) {
-                    matrix[i][j] = (common::orderings_fast[sector_fast(sector_number.first)][i * common::dimension + j]);
+                    matrix[i][j] = (common::orderings_fast[sector_fast(ssector)][i * common::dimension + j]);
                 }
             }
 
@@ -1567,6 +1564,7 @@ bool add_problem(const unsigned short problem_number, const char *cc, const unsi
             }
             common::iorderings.emplace(pair<unsigned short, unsigned short>(common::global_pn, sn), iord);
         }
+        ++sn;
     }
     fclose(file);
     return true;
