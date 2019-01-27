@@ -1338,7 +1338,7 @@ void Laporta(unsigned short thread_number, unsigned short ssector_number) {
 
         auto itr = levels.begin();
         for (unsigned int current_sum = 2; (itr != levels.end()); ++current_sum) {
-            point::masked_level = current_sum - 2;
+            point::masked_level = ((current_sum > 3) ? (current_sum - 3) : 0);
             set<vector<unsigned int> > current_levels;
             while ((itr != levels.end()) && (((*itr)[0]) + ((*itr)[1]) <= current_sum)) {
                 vector<unsigned int> current_level = *itr;
@@ -1712,6 +1712,7 @@ void *reduce_in_level(void *par) {
             }
 
             for (k = 0; k != write; ++k) {  //cycle of same starting point
+
                 map<point, vector<pair<point, COEFF> >, indirect_more, ALLOCATOR1> to_test;
                 for (unsigned int i = 0; i != eqs[k]->length; ++i) {
                     vector<pair<point, COEFF> > v;
@@ -3143,7 +3144,9 @@ void apply_table(const vector<pair<point, COEFF> > &terms, bool forward_mode, bo
     list<pair<point, COEFF>, ALLOCATOR2 > result;
     for (auto itr = terms.cbegin(); itr != end; ++itr) {
         const point &p = itr->first;
-        if ((forward_mode && ((p.s_number() < fixed_database_sector) || p.virt() || (point::masked_level && (p.level_in_sector() <= point::masked_level)))) || (p.s_number() == 1)) {
+        if ((forward_mode && ((p.s_number() < fixed_database_sector) ||
+            (p.virt() && (p.level_in_sector() <= point::masked_level + 1)) ||
+            (point::masked_level && (p.level_in_sector() <= point::masked_level)))) || (p.s_number() == 1)) {
             result.emplace_back(*itr);
         } else {
             vector<pair<point, COEFF> > terms2;
@@ -3195,7 +3198,9 @@ void apply_table(const vector<pair<point, COEFF> > &terms, bool forward_mode, bo
     vector<pair<point, COEFF> > rterms2;
     for (auto itr = terms.cbegin(); itr != end; ++itr) {
         const point &p = itr->first;
-        if ((forward_mode && ((p.s_number() < fixed_database_sector) || p.virt() || (point::masked_level && (p.level_in_sector() <= point::masked_level)))) || (p.s_number() == 1)) {
+        if ((forward_mode && ((p.s_number() < fixed_database_sector) ||
+            (p.virt() && (p.level_in_sector() <= point::masked_level + 1)) ||
+            (point::masked_level && (p.level_in_sector() <= point::masked_level)))) || (p.s_number() == 1)) {
             if (first) {
                 rterms1.push_back(*itr);
             } else {
