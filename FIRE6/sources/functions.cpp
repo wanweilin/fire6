@@ -1337,8 +1337,15 @@ void Laporta(unsigned short thread_number, unsigned short ssector_number) {
         }
 
         auto itr = levels.begin();
+
+        unsigned int max_pref_level_in_sector = 0;
+        for (const auto& pf: point::preferred_fast[ssector_number]) {
+            point p(pf,common::dimension);
+            if (p.level_in_sector() > max_pref_level_in_sector) max_pref_level_in_sector = p.level_in_sector();
+        }
+
         for (unsigned int current_sum = 2; (itr != levels.end()); ++current_sum) {
-            point::masked_level = ((current_sum > 3) ? (current_sum - 3) : 0);
+            point::masked_level = ((current_sum > max_pref_level_in_sector + 3) ? (current_sum - 3) : 0);
             set<vector<unsigned int> > current_levels;
             while ((itr != levels.end()) && (((*itr)[0]) + ((*itr)[1]) <= current_sum)) {
                 vector<unsigned int> current_level = *itr;
