@@ -1562,17 +1562,19 @@ void *reduce_in_level(void *par) {
     vector<vector<point_fast> > &mm = params->mm;
     unsigned int thread_number = params->thread_number;
     unsigned short ssector_number = Corner.s_number();
+#ifndef PRIME
     unsigned short sector_level = 0;
+#endif
     unsigned short n = common::dimension;
     vector<t_index> v = Corner.get_vector();
     point_fast p_fast(Corner);
     SECTOR sector_fast = p_fast.sector_fast(n);
-
+#ifndef PRIME
     sector_level = static_cast<unsigned short>(std::count_if(v.begin(), v.end(),
             [&](const t_index& elem) {
                     return elem == 1;
                 }));
-
+#endif
     while (true) {
         // waiting for tasks
         sem_wait(level_sem);
@@ -1720,6 +1722,56 @@ void *reduce_in_level(void *par) {
 
             for (k = 0; k != write; ++k) {  //cycle of same starting point
 
+#ifdef PRIME
+
+                list<pair<point, COEFF>, ALLOCATOR2 > result;
+                for (unsigned int i = 0; i != eqs[k]->length; ++i) {
+                    result.emplace_back(make_pair(eqs[k]->terms[i]->p, eqs[k]->terms[i]->c));
+                }
+
+                for (auto itr = result.rbegin(); itr != result.rend(); ++itr) {
+                    const point &p = itr->first;
+                    if ((p.s_number() < ssector_number) ||
+                        (p.virt()) ||
+                        (point::masked_level && (p.level_in_sector() <= point::masked_level)) || (p.s_number() == 1)) {
+                        break; // no need to touch lower
+                    } else {
+                        vector<pair<point, COEFF> > terms2;
+                        p_get(p, terms2, ssector_number);
+                        if (terms2.empty()) {
+                            continue;
+                        } else {
+                            uint128_t num, denum;
+                            num = itr->second.n;
+                            denum = terms2.back().second.n;
+                            num = common::prime - num;
+                            denum = mul_inv(denum, common::prime);
+                            num = (num * denum) % common::prime;
+                            COEFF c;
+                            c.n = num;
+                            add_to(result, terms2, c, true); // last term still stays here
+                            result.erase(next(itr--).base());
+                        }
+                    }
+                }
+
+                if (result.empty()) {
+                    delete eqs[k];
+                    continue;
+                }
+
+                const point &p = result.rbegin()->first;
+                if ((p.s_number() < ssector_number) ||
+                    (p.virt()) ||
+                    (point::masked_level && (p.level_in_sector() <= point::masked_level)) || (p.s_number() == 1)) {
+                    delete eqs[k];
+                    continue; // reduced out
+                }
+
+                split(result, ssector_number);
+                delete eqs[k];
+                ++used_number;
+#else
                 map<point, vector<pair<point, COEFF> >, indirect_more, ALLOCATOR1> to_test;
                 for (unsigned int i = 0; i != eqs[k]->length; ++i) {
                     vector<pair<point, COEFF> > v;
@@ -1751,6 +1803,7 @@ void *reduce_in_level(void *par) {
 
                 apply_table(terms, true, false, ssector_number, sector_level, thread_number, false);
                 delete eqs[k];
+#endif
             }
             if (!hint_exists) {
                 free(eqs);
