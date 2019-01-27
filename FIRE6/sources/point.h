@@ -22,6 +22,7 @@ public:
     static vector<set<vector<t_index> > > preferred;
     static vector<set<point_fast> > preferred_fast;
     static bool print_g;
+    static unsigned char masked_level;
 
     point();
 
@@ -55,6 +56,8 @@ public:
 
     // output number for tables
     string number() const;
+
+    unsigned char level_in_sector() const { return ww[MAX_IND - 1]; }
 
     // retrieve the sector number from h1
     unsigned short s_number() const { return (h1 >> 1); }

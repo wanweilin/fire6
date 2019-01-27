@@ -11,7 +11,7 @@ vector<set<point_fast> > point::preferred_fast;
 // numbered with sector numbers
 
 bool point::print_g = false;
-
+unsigned char point::masked_level = 0;
 
 // we had to move them here to avoid circular dependencies
 map<pair<unsigned short, unsigned short>, vector<pair<vector<t_index>, vector<pair<vector<pair<COEFF, point_fast> >, t_index> > > > > point::ibases;
@@ -148,9 +148,12 @@ point::point(const vector<t_index> &v, virt_t virt, SECTOR ssector) {
     }
 
     if (virt != 0) {
-        ww[MAX_IND - 1] = 0;
         ww[MAX_IND - 2] = 0;
         *((virt_t * )(ww + MAX_IND - 6)) = (virt);
+        if (point::masked_level) {
+            h1 |= ((unsigned short) 1);
+            ww[MAX_IND - 1] = point::masked_level + 1;
+        } else ww[MAX_IND - 1] = 0;
         return;
     }
 
@@ -208,9 +211,13 @@ point::point(const point_fast &pf, unsigned short n, virt_t virt, SECTOR ssector
     }
 
     if (virt != 0) {
-        ww[MAX_IND - 1] = 0;
+        ww[MAX_IND - 1] = point::masked_level;
         ww[MAX_IND - 2] = 0; // it should be 0 since virt should be smaller than other. for other we will add at least 1
         *((virt_t * )(ww + MAX_IND - 6)) = (virt);
+        if (point::masked_level) {
+            h1 |= ((unsigned short) 1);
+            ww[MAX_IND - 1] = point::masked_level + 1;
+        } else ww[MAX_IND - 1] = 0;
         return;
     }
 
