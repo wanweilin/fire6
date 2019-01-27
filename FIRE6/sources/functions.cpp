@@ -2957,7 +2957,7 @@ bool express_and_pass_back(map<point, vector<pair<point, COEFF> >, indirect_more
     auto ritr = to_test.rbegin();
     for (auto itr = to_test.begin(); itr != to_test.end();) {
         const point &p = itr->first;
-        if ((p.s_number() != sector) || (p.virt()) || (point::masked_level && (p.level_in_sector() <= point::masked_level))) {
+        if ((p.s_number() != sector) || (p.virt() && (p.level_in_sector() <= point::masked_level + 1)) || (point::masked_level && (p.level_in_sector() <= point::masked_level))) {
             ritr = map<point, vector<pair<point, COEFF> >, indirect_more, ALLOCATOR1 >::reverse_iterator(itr);
             break;
         }
@@ -2967,7 +2967,7 @@ bool express_and_pass_back(map<point, vector<pair<point, COEFF> >, indirect_more
             vector<pair<point, COEFF> >::const_reverse_iterator mitr = itr->second.rbegin(); // the highest, that will be skipped
             for (++mitr; mitr != itr->second.rend(); ++mitr) {
                 // last is equal to p. not to check it all the time
-                if ((mitr->first.s_number() == sector) && (!mitr->first.virt())) {
+                if ((mitr->first.s_number() == sector) && ((!mitr->first.virt()) || (mitr->first.level_in_sector() > point::masked_level + 1))) {
                     vector<pair<point, COEFF> > v;
                     insert_itr = to_test.insert(insert_itr, make_pair(mitr->first, v)); // we keep moving to lower entries, they will come later
                 } else {
@@ -3006,7 +3006,7 @@ expressed_by(set<point, indirect_more> &to_test, const set<point> &no, unsigned 
     }
     for (auto itr = to_test.begin(); itr != to_test.end(); ) {
         point p = *itr;
-        if ((p.s_number() != sector_number) || (p.virt() && (has_high != nullptr))) {
+        if ((p.s_number() != sector_number) || (p.virt() && (!p.level_in_sector()) && (has_high != nullptr))) {
             return set<point, indirect_more>::reverse_iterator(itr);
         }
         vector<point> monoms = p_get_monoms(p, sector_number);
@@ -3015,7 +3015,7 @@ expressed_by(set<point, indirect_more> &to_test, const set<point> &no, unsigned 
             last--;
             for (auto mitr = monoms.begin(); mitr != last; ++mitr) {
                 // last is equal to p. not to check it all the time
-                if ((mitr->s_number() == sector_number) && ((!mitr->virt()) || (has_high == nullptr))) {
+                if ((mitr->s_number() == sector_number) && ((!mitr->virt()) || (!mitr->level_in_sector()) || (has_high == nullptr))) {
                     to_test.insert(itr, (*mitr));
                 }
             }
@@ -3143,7 +3143,9 @@ void apply_table(const vector<pair<point, COEFF> > &terms, bool forward_mode, bo
     list<pair<point, COEFF>, ALLOCATOR2 > result;
     for (auto itr = terms.cbegin(); itr != end; ++itr) {
         const point &p = itr->first;
-        if ((forward_mode && ((p.s_number() < fixed_database_sector) || p.virt() || (point::masked_level && (p.level_in_sector() <= point::masked_level)))) || (p.s_number() == 1)) {
+        if ((forward_mode && ((p.s_number() < fixed_database_sector) ||
+            (p.virt() && (p.level_in_sector() <= point::masked_level + 1)) ||
+            (point::masked_level && (p.level_in_sector() <= point::masked_level)))) || (p.s_number() == 1)) {
             result.emplace_back(*itr);
         } else {
             vector<pair<point, COEFF> > terms2;
@@ -3195,7 +3197,9 @@ void apply_table(const vector<pair<point, COEFF> > &terms, bool forward_mode, bo
     vector<pair<point, COEFF> > rterms2;
     for (auto itr = terms.cbegin(); itr != end; ++itr) {
         const point &p = itr->first;
-        if ((forward_mode && ((p.s_number() < fixed_database_sector) || p.virt() || (point::masked_level && (p.level_in_sector() <= point::masked_level)))) || (p.s_number() == 1)) {
+        if ((forward_mode && ((p.s_number() < fixed_database_sector) ||
+            (p.virt() && (p.level_in_sector() <= point::masked_level + 1)) ||
+            (point::masked_level && (p.level_in_sector() <= point::masked_level)))) || (p.s_number() == 1)) {
             if (first) {
                 rterms1.push_back(*itr);
             } else {
@@ -3307,7 +3311,9 @@ void split(vector<pair<point, COEFF> > &terms, unsigned short sector_number)
     if (terms.empty()) return;
     auto itr = terms.begin();
     size_t size = 0;
-    while ((itr->first.s_number() < sector_number) || ((itr->first.virt())) || (point::masked_level && (itr->first.level_in_sector() <= point::masked_level))) {
+    while ((itr->first.s_number() < sector_number) ||
+        (itr->first.virt() && (itr->first.level_in_sector() <= point::masked_level + 1)) ||
+        (point::masked_level && (itr->first.level_in_sector() <= point::masked_level))) {
         ++itr;
         ++size;
     }
