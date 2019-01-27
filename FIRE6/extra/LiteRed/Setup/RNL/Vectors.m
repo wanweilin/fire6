@@ -301,7 +301,7 @@ SupIndex[v_,i_Symbol]/;(TypeOf[i]===Untyped&&(AutoDeclareVI/.Options[SupIndex]))
 SubIndex[v_,i_Symbol]/;(TypeOf[i]===Untyped&&(AutoDeclareVI/.Options[SubIndex])):=(Declare[i,VectorIndex];SubIndex[v,i])
 
 
-(* ::Subsubsection::Closed:: *)
+(* ::Subsubsection:: *)
 (*sp*)
 
 
@@ -319,6 +319,8 @@ MakeExpression[RowBox[{lhs,RowBox[{"sp","[",RowBox[{a,",",b}],"]"}],rhs}],Standa
 SetAttributes[sp,Orderless];
 sp[0,_]=0;(*Special treatment of zero*)
 sp[x_]:=sp[x,x];
+sp/:Set[sp[x_],expr_]:=(sp[x,x]=expr);
+sp/:SetDelayed[sp[x_],expr_]:=(sp[x,x]:=expr);
 
 
 (* ::Subsubsection:: *)
