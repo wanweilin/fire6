@@ -3858,6 +3858,17 @@ void Laporta_one_pass(unsigned short thread_number, unsigned short ssector_numbe
     sem_unlink(level_done_sem_name);
 
     const set<point> nothing;
+
+    if (!common::silent) {
+        int64_t records2;
+        records2 = kcdbcount(common::points[ssector_number]);
+        double records2log;
+        records2log = log2(records2);
+
+        cout << "Database " << ssector_number << " has size " << GBsize(common::memory_db ? kcdbsize(common::points[ssector_number]) : realsize(common::points[ssector_number])) << " and " << records2
+             << " entries (log = " << records2log << ")" << endl;
+    }
+
     finish_sector(nothing, ssector_number);
 
     return;
