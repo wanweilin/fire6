@@ -3091,77 +3091,6 @@ bool apply_table(const vector<pair<point, COEFF> > &terms, bool forward_mode, bo
 return false; // should not get here
 }
 
-// this is a substitution of lower table values into a given table expression
-bool substitute_table(vector<pair<point, COEFF> > &terms, unsigned short fixed_database_sector, unsigned short sector_level, unsigned int thread_number) {
-
-#ifndef PRIME
-    bool changed = false;
-    vector<pair<point, COEFF> > rterms1;
-    rterms1.reserve(terms.size());
-    bool first = true;
-    vector<pair<point, COEFF> > rterms2;
-    for (auto itr = terms.cbegin(); itr != terms.cend(); ++itr) {
-        const point &p = itr->first;
-        if (p.s_number() == 1) {
-            if (first) {
-                rterms1.push_back(*itr);
-            } else {
-                rterms2.push_back(*itr);
-            }
-        } else {
-            vector<pair<point, COEFF> > terms2;
-            p_get(p, terms2, fixed_database_sector);
-            if (terms2.empty()) {
-                if (first) {
-                    rterms1.push_back(*itr);
-                } else {
-                    rterms2.push_back(*itr);
-                }
-            } else {
-                changed = true;
-                COEFF c;
-                c.s = "-(" + itr->second.s + ")/(" + terms2.back().second.s + ")";
-                if (first) {
-                    add(rterms1, terms2, rterms2, c, true, false);
-                    first = false;
-                } else {
-                    add(rterms2, terms2, rterms1, c, true, false);
-                    first = true;
-                }
-            }
-        }
-    }
-
-    vector<pair<point, COEFF> > *rterms_p;
-    if (first) {
-        rterms_p = &rterms1;
-    } else {
-        rterms_p = &rterms2;
-    }
-
-    vector<pair<point, COEFF> > &rterms = *rterms_p;
-
-    if (rterms.empty()) return false;
-
-    if (!changed) {
-        return false;
-    }
-
-    normalize(rterms, thread_number);
-
-    if (rterms.empty()) return false;
-
-    if (rterms.back().first.s_number() == fixed_database_sector) {
-        terms = rterms;
-        return true;
-    }
-
-#endif
-    return false;
-
-}
-
-
 
 /* this is a backward reduction stage, either for a single integral, or after the whole reduction
 * only substitutions are made but they have to be done from lowest integrals upwards
@@ -4051,50 +3980,47 @@ void *reduce_in_level_one_pass(void *par) {
         unsigned int used_number = 0;
         equation **eqs = nullptr;
 
-        eqs = (equation **) malloc(sizeof(equation *)*1);
-
-        vector<pair<point,vector<pair<point, COEFF> > > > equations;
-        equations.reserve(ibps_vector.size());
+        eqs = (equation **) malloc(sizeof(equation *)); // no need to all this sorting if we already have a hint
 
         for (const auto& ibp : ibps_vector) {
+            int k;
+            int write;
+
             // just generating the first equation from hint
             unsigned short i = ibp.second.second;
             const point_fast &p = ibp.second.first;
             apply(sscc[i], mm[i], p, sector_fast, n, eqs, thread_number);
+            write = 1; //there is just one equation
 
-            vector<pair<point, COEFF> > terms;
-            terms.reserve(eqs[0]->length);
-            for (unsigned int i = 0; i != eqs[0]->length; ++i) {
-                terms.emplace_back(eqs[0]->terms[i]->p, eqs[0]->terms[i]->c);
+            for (k = 0; k != write; ++k) {  //cycle of same starting point
+
+                vector<pair<point, COEFF> > terms;
+                terms.reserve(eqs[k]->length);
+                for (unsigned int i = 0; i != eqs[k]->length; ++i) {
+                    terms.emplace_back(eqs[k]->terms[i]->p, eqs[k]->terms[i]->c);
+                }
+
+                map<point, vector<pair<point, COEFF> >, indirect_more, ALLOCATOR1> to_test;
+                for (const auto& term : terms) {
+                    vector<pair<point, COEFF> > v;
+                    to_test.emplace(term.first, v);
+                }
+
+                bool has_high = express_and_pass_back(to_test, ssector_number, thread_number);
+                if (!has_high) {
+                    delete eqs[k];
+                    continue;
+                }
+
+
+                if (apply_table(terms, common::one_pass_mode != USING_ONE_PASS_FOLDER, false, ssector_number, sector_level, thread_number, false)) {
+                    ++used_number;
+                }
+                delete eqs[k];
             }
+        } //equation cycle
 
-            substitute_table(terms, ssector_number, sector_level, thread_number);
-
-            equations.emplace_back(make_pair(terms.back().first, terms));
-            delete eqs[0];
-        }
         free(eqs);
-
-
-        for (const auto& terms : equations) {  //cycle of all equations
-
-            map<point, vector<pair<point, COEFF> >, indirect_more, ALLOCATOR1> to_test;
-            for (const auto& term : terms.second) {
-                vector<pair<point, COEFF> > v;
-                to_test.emplace(term.first, v);
-            }
-
-            bool has_high = express_and_pass_back(to_test, ssector_number, thread_number);
-            if (!has_high) {
-                continue;
-            }
-
-            if (apply_table(terms.second, common::one_pass_mode != USING_ONE_PASS_FOLDER, false, ssector_number, sector_level, thread_number, false)) {
-                ++used_number;
-            }
-
-        }
-
 
         in.close();
 
