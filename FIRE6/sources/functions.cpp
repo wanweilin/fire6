@@ -3148,6 +3148,7 @@ bool substitute_table(vector<pair<point, COEFF> > &terms, unsigned short fixed_d
     }
 
     normalize(rterms, thread_number);
+
     if (rterms.empty()) return false;
 
     if (rterms.back().first.s_number() == fixed_database_sector) {
@@ -4045,7 +4046,7 @@ void *reduce_in_level_one_pass(void *par) {
             ++eqs_number;
             if (*pos == '}') break; // final closing bracket
         }
-        in.close();
+
 
         unsigned int used_number = 0;
         equation **eqs = nullptr;
@@ -4074,56 +4075,28 @@ void *reduce_in_level_one_pass(void *par) {
         }
         free(eqs);
 
-        //vector<pair<point,vector<pair<point, COEFF> > > > results;
-        //results.reserve(equations.size());
 
-        //set<point> saved;
+        for (const auto& terms : equations) {  //cycle of all equations
 
-        while (true) {
-
-            sort(equations.begin(),equations.end(),[](const pair<point,vector<pair<point, COEFF> > > & first, const pair<point,vector<pair<point, COEFF> > > & second) -> bool {return first.first < second.first;});
-
-            vector<pair<point,vector<pair<point, COEFF> > > > equations2;
-            equations2.reserve(equations.size());
-
-            unsigned int different = 0;
-            for (auto equation = equations.begin();equation != equations.end(); ++equation) {
-                // we do not set now! it will be again in sort
-                equations2.push_back(*equation);
-                //cout<<"top: "<<equation->first<<endl;
-                //++used_number;
-                // setting the smallest, applying them to the ones with the same highest
-                auto equation2 =equation;
-                ++equation2;
-                while ((equation2!=equations.end()) && (equation->first==equation2->first)) {
-                    // need to apply here
-                    vector<pair<point, COEFF> > result;
-#ifndef PRIME
-                    COEFF c;
-                    c.s = "-(" + equation2->second.back().second.s + ")/(" + equation->second.back().second.s + ")";
-                    add(equation2->second, equation->second, result, c, false, false);
-                    normalize(result,thread_number);
-#endif
-                    //cout<<"after: "<<result.back().first<<endl;
-                    equations2.push_back(make_pair(result.back().first,result));
-                    ++equation2;
-                }
-                --equation2;
-                equation = equation2;
-                ++different;
+            map<point, vector<pair<point, COEFF> >, indirect_more, ALLOCATOR1> to_test;
+            for (const auto& term : terms.second) {
+                vector<pair<point, COEFF> > v;
+                to_test.emplace(term.first, v);
             }
-            //cout<<different<<" | "<<equations.size()<<endl;
-            equations = equations2;
-            if (different == equations.size()) break;
-        }
-        // it's upper-triangle now, need to substitute
 
-        for (auto equation = equations.begin();equation != equations.end(); ++equation) {
-            //cout<<equation->first<<endl;
-            if (apply_table(equation->second, false, false, ssector_number, sector_level, thread_number, false))
-            //p_set(equation->second.back().first, equation->second, 2 * sector_level, ssector_number);
-            ++used_number;
+            bool has_high = express_and_pass_back(to_test, ssector_number, thread_number);
+            if (!has_high) {
+                continue;
+            }
+
+            if (apply_table(terms.second, common::one_pass_mode != USING_ONE_PASS_FOLDER, false, ssector_number, sector_level, thread_number, false)) {
+                ++used_number;
+            }
+
         }
+
+
+        in.close();
 
         __sync_fetch_and_add_8(&eqs_number_global, eqs_number);
         __sync_fetch_and_add_8(&used_number_global, used_number);
