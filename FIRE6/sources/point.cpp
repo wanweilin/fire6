@@ -171,13 +171,15 @@ point::point(const vector<t_index> &v, virt_t virt, SECTOR ssector) {
         t_index *ordering_now = common::orderings_fast[s];
         t_index degrees[MAX_IND];
         t_index *pos = (t_index *) degrees;
-        for (auto i = v.begin(); i != v.end(); ++pos, ++i)
+        ww[MAX_IND - 1] = 0;
+        for (auto i = v.begin(); i != v.end(); ++pos, ++i) {
             if ((*i) > 0) {
                 *pos = (*i) - 1;
             } else {
                 *pos = -(*i);
             }
-        ww[MAX_IND - 1] = 0;
+            ww[MAX_IND - 1] += *pos;
+        }
         for (unsigned int i = 0; i != size; ++i) {
             unsigned char pr = 1;  // it should be at least 1 to be higher than virtual
             for (unsigned int j = 0; j != size; ++j) {
@@ -226,6 +228,9 @@ point::point(const point_fast &pf, unsigned short n, virt_t virt, SECTOR ssector
         // size should be equal to common::dimension in this case
         t_index *pos = ordering_now;
         ww[MAX_IND - 1] = 0;
+        for (unsigned int j = 0; j != size; ++j) {
+            ww[MAX_IND - 1] += degrees.buf[j];
+        }
         for (unsigned int i = 0; i != size; ++i) {
             ww[MAX_IND - i - 2] = 1; // to be higher than virtual anyway even for preffered
             for (unsigned int j = 0; j != size; ++j) {
