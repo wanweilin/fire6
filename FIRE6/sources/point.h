@@ -48,6 +48,7 @@ public:
  * the terminator is 127
  * for virtual points it starts with -126, then has 4 bits for the virtual number, then has 127 as a separator
  */
+
     unsigned char ww[MAX_IND];   //22
     unsigned short h1;           //2
     // only 24 bytes now!!!
@@ -59,7 +60,7 @@ public:
     unsigned short s_number() const { return (h1 >> 1); }
 
     // whether the point is virtual
-    bool virt() const { return (ww[MAX_IND - 1] == 0); }
+    bool virt() const { return (ww[MAX_IND - 2] == 0); }
 
     // the level of the point
     int level() const;

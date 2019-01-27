@@ -149,7 +149,8 @@ point::point(const vector<t_index> &v, virt_t virt, SECTOR ssector) {
 
     if (virt != 0) {
         ww[MAX_IND - 1] = 0;
-        *((virt_t * )(ww + MAX_IND - 5)) = (virt);
+        ww[MAX_IND - 2] = 0;
+        *((virt_t * )(ww + MAX_IND - 6)) = (virt);
         return;
     }
 
@@ -162,8 +163,9 @@ point::point(const vector<t_index> &v, virt_t virt, SECTOR ssector) {
         // this happens in case of rules and also zero integrals
         // sector 1 means no symmetries, no orderings, and we save the vector itself
         // but first we remove the first member that resulted in leading to sector 1
+        ww[MAX_IND - 1] = 0;
         for (unsigned int i = 0; i != n; ++i) {
-            ww[MAX_IND - i - 1] = (common::small ? 8 : 128) + v[i + step];
+            ww[MAX_IND - i - 2] = (common::small ? 8 : 128) + v[i + step];
         }
     } else {
         t_index *ordering_now = common::orderings_fast[s];
@@ -175,12 +177,13 @@ point::point(const vector<t_index> &v, virt_t virt, SECTOR ssector) {
             } else {
                 *pos = -(*i);
             }
+        ww[MAX_IND - 1] = 0;
         for (unsigned int i = 0; i != size; ++i) {
             unsigned char pr = 1;  // it should be at least 1 to be higher than virtual
             for (unsigned int j = 0; j != size; ++j) {
                 pr += ordering_now[i * common::dimension + j] * (degrees[j]);
             }
-            ww[MAX_IND - i - 1] = pr;
+            ww[MAX_IND - i - 2] = pr;
         }
         if (preferred[sn].find(v) == preferred[sn].end()) {
             h1 |= ((unsigned short) 1);
@@ -203,16 +206,18 @@ point::point(const point_fast &pf, unsigned short n, virt_t virt, SECTOR ssector
     }
 
     if (virt != 0) {
-        ww[MAX_IND - 1] = 0; // it should be 0 since virt should be smaller than other. for other we will add at least 1
-        *((virt_t * )(ww + MAX_IND - 5)) = (virt);
+        ww[MAX_IND - 1] = 0;
+        ww[MAX_IND - 2] = 0; // it should be 0 since virt should be smaller than other. for other we will add at least 1
+        *((virt_t * )(ww + MAX_IND - 6)) = (virt);
         return;
     }
 
     if ((sn == 1) || (sn == common::virtual_sector)) {
         //we save length-1 -> we don't need MAX_IND+1
         if (sn == 1) n--;
+        ww[MAX_IND - 1] = 0;
         for (unsigned int i = 0; i != n; ++i) {
-            ww[MAX_IND - i - 1] = (common::small ? 8 : 128) + pf.buf[i];
+            ww[MAX_IND - i - 2] = (common::small ? 8 : 128) + pf.buf[i];
         }
     } else {
         t_index *ordering_now = common::orderings_fast[s];
@@ -220,10 +225,11 @@ point::point(const point_fast &pf, unsigned short n, virt_t virt, SECTOR ssector
 
         // size should be equal to common::dimension in this case
         t_index *pos = ordering_now;
+        ww[MAX_IND - 1] = 0;
         for (unsigned int i = 0; i != size; ++i) {
-            ww[MAX_IND - i - 1] = 1; // to be higher than virtual anyway even for preffered
+            ww[MAX_IND - i - 2] = 1; // to be higher than virtual anyway even for preffered
             for (unsigned int j = 0; j != size; ++j) {
-                if (*pos++) ww[MAX_IND - i - 1] += (degrees.buf[j]);
+                if (*pos++) ww[MAX_IND - i - 2] += (degrees.buf[j]);
             }
         }
 
@@ -256,9 +262,9 @@ string point::number() const {
     unsigned short sn = this->s_number();
     for (int i = 0; i != common::dimension; ++i) {
         if (common::small && ((sn == 1) || (sn == common::virtual_sector)))
-            ss << std::setfill('0') << std::setw(3) << ((int) ((unsigned char *) ww)[MAX_IND - i - 1] - 1 + 128 - 8);
+            ss << std::setfill('0') << std::setw(3) << ((int) ((unsigned char *) ww)[MAX_IND - i - 2] - 1 + 128 - 8);
         else
-            ss << std::setfill('0') << std::setw(3) << ((int) ((unsigned char *) ww)[MAX_IND - i - 1] - 1);
+            ss << std::setfill('0') << std::setw(3) << ((int) ((unsigned char *) ww)[MAX_IND - i - 2] - 1);
     }
     return ss.str();
 }
@@ -308,7 +314,7 @@ ostream &operator<<(ostream &out, const point &p) {
     out << (point::print_g ? "G[" : "{") << common::global_pn << ",{";
     if (p.virt()) {
         out << p.s_number() << ",";
-        out << ((((virt_t * )(p.ww + MAX_IND - 5))[0]));
+        out << ((((virt_t * )(p.ww + MAX_IND - 6))[0]));
     } else {
         unsigned int it = 0;
         vector<t_index> v = p.get_vector();
@@ -326,7 +332,7 @@ vector<t_index> point::get_vector() const {
     vector<t_index> result;
     if ((sn == 1) || (sn == common::virtual_sector)) {
         for (int i = 0; i != common::dimension; i++) {
-            result.push_back((t_index)(ww[MAX_IND - i - 1] - (common::small ? 8 : 128)));
+            result.push_back((t_index)(ww[MAX_IND - i - 2] - (common::small ? 8 : 128)));
         }
     } else {
         vector<vector<t_index> > &iordering = common::iorderings.find(
@@ -337,9 +343,9 @@ vector<t_index> point::get_vector() const {
             t_index z = 0;
             if (!virt()) {
                 for (int j = 0; j != l; ++j) {
-                    if (iordering[i][j] == 1) z += (ww[MAX_IND - j - 1] - 1);
+                    if (iordering[i][j] == 1) z += (ww[MAX_IND - j - 2] - 1);
                     else if (iordering[i][j] == -1)
-                        z -= (ww[MAX_IND - j - 1] - 1); //128
+                        z -= (ww[MAX_IND - j - 2] - 1); //128
                 }
             }
             if (ssector[i] == 1) z++; else z = -z;
