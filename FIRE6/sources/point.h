@@ -57,11 +57,13 @@ public:
     // output number for tables
     string number() const;
 
+    unsigned char level_in_sector() const { return ww[MAX_IND - 1]; }
+
     // retrieve the sector number from h1
     unsigned short s_number() const { return (h1 >> 1); }
 
     // whether the point is virtual
-    bool virt() const { return (ww[MAX_IND - 1] == 0); }
+    bool virt() const { return (ww[MAX_IND - 2] == 0); }
 
     // the level of the point
     int level() const;

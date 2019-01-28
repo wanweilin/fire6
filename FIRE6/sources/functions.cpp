@@ -1338,7 +1338,14 @@ void Laporta(unsigned short thread_number, unsigned short ssector_number) {
 
         auto itr = levels.begin();
 
+        unsigned int max_pref_level_in_sector = 0;
+        for (const auto& pf: point::preferred_fast[ssector_number]) {
+            point p(pf,common::dimension);
+            if (p.level_in_sector() > max_pref_level_in_sector) max_pref_level_in_sector = p.level_in_sector();
+        }
+
         for (unsigned int current_sum = 2; (itr != levels.end()); ++current_sum) {
+            point::masked_level = ((current_sum > max_pref_level_in_sector + 3) ? (current_sum - 3) : 0);
             set<vector<unsigned int> > current_levels;
             while ((itr != levels.end()) && (((*itr)[0]) + ((*itr)[1]) <= current_sum)) {
                 vector<unsigned int> current_level = *itr;
@@ -1725,7 +1732,7 @@ void *reduce_in_level(void *par) {
                     const point &p = itr->first;
                     if ((p.s_number() < ssector_number) ||
                         (p.virt()) ||
-                        (p.s_number() == 1)) {
+                        (point::masked_level && (p.level_in_sector() <= point::masked_level)) || (p.s_number() == 1)) {
                         break; // no need to touch lower
                     } else {
                         vector<pair<point, COEFF> > terms2;
@@ -1756,7 +1763,7 @@ void *reduce_in_level(void *par) {
                 const point &p = result.rbegin()->first;
                 if ((p.s_number() < ssector_number) ||
                     (p.virt()) ||
-                    (p.s_number() == 1)) {
+                    (point::masked_level && (p.level_in_sector() <= point::masked_level)) || (p.s_number() == 1)) {
                     delete eqs[k];
                     continue; // reduced out
                 }
@@ -1795,19 +1802,8 @@ void *reduce_in_level(void *par) {
                     }*/
                 }
 
-                if (common::hint && !hint_exists) {
-                    unsigned short i = eqs[k]->source.second;
-                    point_fast &p = eqs[k]->source.first;
-                    if (used_number) out << "," << endl;
-                    out << "{{";
-                    for (unsigned j = 0; j + 1 != common::dimension; ++j) {
-                        out << (int) p.buf[j] << ",";
-                    }
-                    out << (int) p.buf[common::dimension - 1] << "}" << "," << i << "}";
-                }
-                ++used_number;
                 delete eqs[k];
-
+                ++used_number;
 #else
                 map<point, vector<pair<point, COEFF> >, indirect_more, ALLOCATOR1> to_test;
                 for (unsigned int i = 0; i != eqs[k]->length; ++i) {
@@ -3055,7 +3051,7 @@ bool express_and_pass_back(map<point, vector<pair<point, COEFF> >, indirect_more
     auto ritr = to_test.rbegin();
     for (auto itr = to_test.begin(); itr != to_test.end();) {
         const point &p = itr->first;
-        if ((p.s_number() != sector) || (p.virt())) {
+        if ((p.s_number() != sector) || (p.virt()) || (point::masked_level && (p.level_in_sector() <= point::masked_level))) {
             ritr = map<point, vector<pair<point, COEFF> >, indirect_more, ALLOCATOR1 >::reverse_iterator(itr);
             break;
         }
@@ -3241,7 +3237,9 @@ void apply_table(const vector<pair<point, COEFF> > &terms, bool forward_mode, bo
     list<pair<point, COEFF>, ALLOCATOR2 > result;
     for (auto itr = terms.cbegin(); itr != end; ++itr) {
         const point &p = itr->first;
-        if ((forward_mode && ((p.s_number() < fixed_database_sector) || p.virt())) || (p.s_number() == 1)) {
+        if ((forward_mode && ((p.s_number() < fixed_database_sector) ||
+            (p.virt()) ||
+            (point::masked_level && (p.level_in_sector() <= point::masked_level)))) || (p.s_number() == 1)) {
             result.emplace_back(*itr);
         } else {
             vector<pair<point, COEFF> > terms2;
@@ -3270,7 +3268,8 @@ void apply_table(const vector<pair<point, COEFF> > &terms, bool forward_mode, bo
         if (!fixed_last) {
             // means that it is a pure equation that should be checked for having at lease something over the corner and set
             point &after = result.back().first;
-            if ((after.s_number() >= fixed_database_sector) && (!after.virt())) {
+            if ((after.s_number() >= fixed_database_sector) && (!after.virt())
+                && ((!point::masked_level) || (after.level_in_sector() > point::masked_level))) {
                 p_set(after, result, 2 * sector_level, fixed_database_sector);  // p_set_list
             }
         }
@@ -3278,7 +3277,8 @@ void apply_table(const vector<pair<point, COEFF> > &terms, bool forward_mode, bo
     }
 
     if (forward_mode) {
-        if ((result.back().first.s_number() == fixed_database_sector) && (!(result.back().first.virt()))) {
+        if ((result.back().first.s_number() == fixed_database_sector) && (!(result.back().first.virt()))
+            && ((!point::masked_level) || (result.back().first.level_in_sector() > point::masked_level))) {
             split(result, fixed_database_sector);      // split should work with a list
         }
     } else {
@@ -3291,7 +3291,9 @@ void apply_table(const vector<pair<point, COEFF> > &terms, bool forward_mode, bo
     vector<pair<point, COEFF> > rterms2;
     for (auto itr = terms.cbegin(); itr != end; ++itr) {
         const point &p = itr->first;
-        if ((forward_mode && ((p.s_number() < fixed_database_sector) || p.virt())) || (p.s_number() == 1)) {
+        if ((forward_mode && ((p.s_number() < fixed_database_sector) ||
+            (p.virt()) ||
+            (point::masked_level && (p.level_in_sector() <= point::masked_level)))) || (p.s_number() == 1)) {
             if (first) {
                 rterms1.push_back(*itr);
             } else {
@@ -3344,7 +3346,8 @@ void apply_table(const vector<pair<point, COEFF> > &terms, bool forward_mode, bo
         if (!fixed_last) {
             // means that it is a pure equation that should be checked for having at lease something over the corner and set
             point &after = rterms.back().first;
-            if ((after.s_number() >= fixed_database_sector) && (!after.virt())) {
+            if ((after.s_number() >= fixed_database_sector) && (!after.virt())
+                && ((!point::masked_level) || (after.level_in_sector() > point::masked_level))) {
                 p_set(after, rterms, 2 * sector_level, fixed_database_sector);
             }
         }
@@ -3360,7 +3363,8 @@ void apply_table(const vector<pair<point, COEFF> > &terms, bool forward_mode, bo
     if (rterms.empty()) return;
 
     if (forward_mode) {
-        if ((rterms.back().first.s_number() == fixed_database_sector) && (!(rterms.back().first.virt()))) {
+        if ((rterms.back().first.s_number() == fixed_database_sector) && (!(rterms.back().first.virt()))
+            && ((!point::masked_level) || (rterms.back().first.level_in_sector() > point::masked_level))) {
             split(rterms, fixed_database_sector); // classical split with vectors
         }
     } else {
@@ -3401,7 +3405,9 @@ void split(vector<pair<point, COEFF> > &terms, unsigned short sector_number)
     if (terms.empty()) return;
     auto itr = terms.begin();
     size_t size = 0;
-    while ((itr->first.s_number() < sector_number) || itr->first.virt()) {
+    while ((itr->first.s_number() < sector_number) ||
+        (itr->first.virt() && (itr->first.level_in_sector() <= point::masked_level + 1)) ||
+        (point::masked_level && (itr->first.level_in_sector() <= point::masked_level))) {
         ++itr;
         ++size;
     }
