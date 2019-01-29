@@ -1,0 +1,25 @@
+This directory is where documentation of the project will be stored.
+FIRE is documented using Doxygen.
+Doxygen config file resides in this directory, "FIRE6/documentation"
+
+At the moment the documentation is being written and because of that
+the option's EXTRACT_ALL value is YES in Doxygen config.
+That means, all entities in code, regardless whether they are documented
+or not will be included in the resulting document.
+Also because of that, as the documentation will be changed frequently in
+upcoming commits, the results of compilation won't be included for the time being.
+
+To generate docs, do the following (assuming you have doxygen installed):
+1) Run this command from FIRE6 folder:
+doxygen ./documentation/Doxygen
+This will generate html and latex folders in "FIRE6/documentation" directory.
+If you don't need PDF, open index.html in "documentation/html" directory and
+navigate from there.
+If you DO need PDF, then:
+2*) Run this command from "documentation/latex" directory:
+make all
+You will probably need software to compile latex.
+Then look for refman.pdf.
+
+Documentation is generated without caller\callee graph for now.
+
