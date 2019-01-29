@@ -211,9 +211,8 @@ point::point(const point_fast &pf, unsigned short n, virt_t virt, SECTOR ssector
     if ((sn == 1) || (sn == common::virtual_sector)) {
         //we save length-1 -> we don't need MAX_IND+1
         if (sn == 1) n--;
-        ww[MAX_IND - 1] = 0;
         for (unsigned int i = 0; i != n; ++i) {
-            ww[MAX_IND - i - 2] = (common::small ? 8 : 128) + pf.buf[i];
+            ww[MAX_IND - i - 1] = (common::small ? 8 : 128) + pf.buf[i];
         }
     } else {
         t_index *ordering_now = common::orderings_fast[s];
