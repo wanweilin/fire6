@@ -33,12 +33,17 @@ vector<point> p_get_monoms(const point &p, unsigned short fixed_database_sector)
     }
 
     unsigned short len = ((unsigned short *) res)[0];
+    if (!len) {
+        kcfree(res);
+        return result;
+    };
+
     result.reserve(len);
     if (common::small) {
         unsigned char *poss = (unsigned char *) res + 3 - 1;
         unsigned char *posp = (unsigned char *) res + 3 + (len >> 2) + ((len & 3) ? 1 : 0); // the number of bytes needed to have 2 bit per point
         unsigned short i = 8; // cycles through the internal 4-loop
-        for (unsigned int j = 0; j != len; ++j) {
+        for (unsigned int j = 0; j + 1 != len; ++j) {
             if (i == 8) {
                 ++poss;
                 i = 0;
@@ -76,21 +81,15 @@ vector<point> p_get_monoms(const point &p, unsigned short fixed_database_sector)
             result.emplace_back(*reinterpret_cast<point *>(pbuf));
         }
     } else {
-        for (unsigned int i = 0; i != len; ++i) {
+        for (unsigned int i = 0; i + 1 != len; ++i) {
             result.emplace_back((reinterpret_cast<point *>(res + 3))[i]);
         }
     }
 
+    result.emplace_back(p);
+
     kcfree(res);
-    if ((len != 0) && (p != result.back())) {
-        cerr << "get_monoms error" << endl;
-        cerr << p << endl;
-        cerr << result.size() << endl;
-        for (const auto & pnt : result) {
-            cerr << pnt << endl;
-        }
-        throw 1;
-    }
+
     return result;
 }
 
@@ -141,7 +140,7 @@ void p_get(const point &p, vector<pair<point, COEFF> > &terms, unsigned short fi
         unsigned char *poss = (unsigned char *) res + 3 - 1;
         unsigned char *posp = (unsigned char *) res + 3 + (len >> 2) + ((len & 3) ? 1 : 0); // the number of bytes needed to have 2 bit per point
         unsigned short i = 8; // cycles through the internal 4-loop
-        for (unsigned int j = 0; j != len; ++j) {
+        for (unsigned int j = 0; j + 1 != len; ++j) {
             if (i == 8) {
                 ++poss;
                 i = 0;
@@ -158,7 +157,7 @@ void p_get(const point &p, vector<pair<point, COEFF> > &terms, unsigned short fi
         }
         pos = (char *) posp;
     } else {
-        pos = res + 3 + len * sizeof(point);
+        pos = res + 3 + (len - 1) * sizeof(point);
     }
 
     unsigned char *poss = (unsigned char *) res + 3 - 1; // needed only in small
@@ -168,7 +167,11 @@ void p_get(const point &p, vector<pair<point, COEFF> > &terms, unsigned short fi
     for (unsigned int j = 0; j != len; ++j) {
         COEFF c;
 #ifdef PRIME
-        c.n = *(unsigned long long *) pos;
+        if (common::small && p.virt() && (j + 1 == len)) {
+            c.n = common::prime_number - 1;
+        } else {
+            c.n = *(unsigned long long *) pos;
+        }
         pos += sizeof(unsigned long long);
 #else
         char *end = pos;
@@ -178,7 +181,9 @@ void p_get(const point &p, vector<pair<point, COEFF> > &terms, unsigned short fi
         pos = end;
         ++pos;
 #endif
-        if (common::small) {
+        if (j + 1 == len) {
+            terms.emplace_back(p, c);
+        } else if (common::small) {
             if (i == 8) {
                 ++poss;
                 i = 0;
@@ -220,15 +225,6 @@ void p_get(const point &p, vector<pair<point, COEFF> > &terms, unsigned short fi
     }
 
     kcfree(res);
-    if ((len != 0) && (p != terms.back().first)) {
-        cerr << "p_get error" << endl;
-        cerr << p << endl;
-        cerr << terms.size() << endl;
-        for (const auto & term : terms) {
-            cerr << term.first << endl;
-        }
-        throw 1;
-    }
 }
 
 // the stored level
@@ -291,12 +287,15 @@ void p_set(const point &p, unsigned int n, I termsB, I termsE, unsigned char lev
     unsigned int string_size = 0;
 #ifdef PRIME
     string_size = n * sizeof(unsigned long long); // we will just put our number into the buffer
+    if (common::small && p.virt()) {
+        string_size -= sizeof(unsigned long long); // do not store the last coeff
+    }
 #else
     for (auto itr = termsB; itr != termsE; ++itr) {
         string_size += (itr->second.s.size() + 1);
     }
 #endif
-    char *buf = (char *) malloc(7 + n * sizeof(point) + string_size + 1); // starting with 2 bytes for the size of buf itself
+    char *buf = (char *) malloc(7 + (n ? (n- 1) : 0) * sizeof(point) + string_size + 1); // starting with 2 bytes for the size of buf itself
     // that's the maximal buffer size; the real size will be actually smaller, but it will be allocated by kc itself
 
     // the structure of the buffer
@@ -312,11 +311,15 @@ void p_set(const point &p, unsigned int n, I termsB, I termsE, unsigned char lev
     ((unsigned char *) buf)[6] = level; // byte 7
 
     unsigned int points_size;
+
+    auto terms_itr = termsE;
+    if (n) --terms_itr;
+
     if (common::small) {
         unsigned char *poss = (unsigned char *) buf + 7 - 1;
         unsigned char *posp = (unsigned char *) buf + 7 + (n >> 2) + ((n & 3) ? 1 : 0); // the number of bytes needed to have 2 bit per point
         unsigned short i = 8; // cycles through the internal 4-loop
-        for (auto itr = termsB; itr != termsE; ++itr) {
+        for (auto itr = termsB; itr != terms_itr; ++itr) {
             if (i == 8) {
                 ++poss;
                 *poss = 0;
@@ -349,11 +352,11 @@ void p_set(const point &p, unsigned int n, I termsB, I termsE, unsigned char lev
         points_size = posp - ((unsigned char *) buf + 7);
     } else {
         unsigned short j = 0;
-        for (auto itr = termsB; itr != termsE; ++itr) {
+        for (auto itr = termsB; itr != terms_itr; ++itr) {
             reinterpret_cast<point *>(buf + 7)[j] = itr->first;
             ++j;
         }
-        points_size = n * sizeof(point);
+        points_size = (n ? (n- 1) : 0) * sizeof(point);
     }
 
     ((uint32_t *) buf)[0] = 3 + points_size + string_size + 1; // bytes 1-4
