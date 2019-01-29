@@ -1,5 +1,7 @@
-/* parser.cpp by Alexander Smirnov
-* This file is a part of the FIRE package
+/** @file parser.cpp
+ *  @author Alexander Smirnov
+ *
+ *  This file is a part of the FIRE package.
 */
 
 
@@ -10,10 +12,19 @@
 #define MAX_COMMAND_SIZE 1035
 #define COEFF_BUF_SIZE 1024
 
+/**
+ * Parameters for each Fermat worker thread.
+ */
 fermat_worker_params paramsF[MAX_THREADS];
 
-extern unsigned long long primes[128]; //comes from primes.cpp
-// folder other paths can use as relative
+/**
+ * List of primes from primes.cpp.
+ */
+extern unsigned long long primes[128];
+
+/**
+ * String to store temporary relative folder paths.
+ */
 string folder;
 // the following is used to invert the ordering matrix. called only during parsing
 int gaus_ostatok;
@@ -22,6 +33,12 @@ double gaus_minved;
 
 extern unsigned long long primes[128];
 
+/**
+ * In-place inversion of ordering matrix, called only during parsing.
+ * @tparam M allocated dimension.
+ * @param m pointer to square matrix of size M*M.
+ * @param N real dimension of matrix.
+ */
 template<int M>
 inline static void invers(double m[M][M], const int N) {
     int rn[N], cn[N];
@@ -127,8 +144,7 @@ bool sector_sort_function(const vector<t_index> &v1, const vector<t_index> &v2) 
     return false;
 }
 
-// the following functions read an integer, a vector, a double vector or a triple vector from a string
-//
+
 int s2i(const char *digit, int &result) {
     int sign = 1;
     result = 0;
@@ -146,7 +162,6 @@ int s2i(const char *digit, int &result) {
     return move;
 }
 
-// unsigned int
 int s2u(const char *digit, unsigned int &result) {
     result = 0;
     int move = 0;
@@ -234,7 +249,6 @@ int s2sf(const char *digit, SECTOR &result) {
     return move;
 }
 
-
 int s2vv(const char *digit, vector<vector<t_index> > &result) {
     result.clear();
     int move = 0;
@@ -298,6 +312,12 @@ int s2vvv(const char *digit, vector<vector<vector<t_index> > > &result) {
     return move;
 }
 
+
+/**
+ * Generate free coefficient from coefficient string.
+ * @param cc coefficient string.
+ * @return free coefficient.
+ */
 COEFF generate_free_coeff_from_string(string cc, const unsigned short ssector) {
     for (const char &symb : cc) {
         if (symb == '[' || symb == ']') {
@@ -323,7 +343,13 @@ COEFF generate_free_coeff_from_string(string cc, const unsigned short ssector) {
     return c;
 }
 
-// parser of an lbases (Lee rules and symmetries) file
+
+/**
+ * Parse lbases (Lee rules and symmetries) file.
+ * @param c lbases file filename.
+ * @param ssector number of sector we are working in.
+ * @return true if lbases were parsed successfully, false otherwise.
+ */
 bool add_lbases(const char *c, const unsigned short ssector) {
     FILE *file;
     char load_string[LOAD_STR_SIZE] = "none";
@@ -1017,6 +1043,10 @@ bool add_lbases(const char *c, const unsigned short ssector) {
     return true;
 }
 
+/**
+ * Add a point to list of preferred points in point's sector.
+ * @param v vector of point's simple coefficients.
+ */
 void add_single_preferred(const vector<t_index> &v) {
     SECTOR s = sector_fast(v);
     unsigned short sn = common::sector_numbers_fast[s];
@@ -1024,7 +1054,12 @@ void add_single_preferred(const vector<t_index> &v) {
     point::preferred_fast[sn].insert(point_fast(v));
 }
 
-// parser of rules (master integral mappings)
+/**
+ * Parse rules (master integral mappings) file.
+ * @param c rules file filename.
+ * @param sector number of sector we are working in.
+ * @return true if lbases were parsed successfully, false otherwise.
+ */
 bool add_rules(const char *c, const unsigned short sector) {
     FILE *file;
     char load_string[LOAD_STR_SIZE] = "none";
@@ -1242,7 +1277,13 @@ bool add_rules(const char *c, const unsigned short sector) {
     return true;
 }
 
-// parser of start or sbases file
+/**
+ * Add corresponding problem to global data, parsing of start file or sbases file.
+ * @param problem_number number of problem.
+ * @param cc problem specification.
+ * @param sector number of sector.
+ * @return true if problem was added successfully, false otherwise.
+ */
 bool add_problem(const unsigned short problem_number, const char *cc, const unsigned short sector) {
     common::global_pn = problem_number;
     int positive = 0;
@@ -1621,7 +1662,12 @@ bool add_problem(const unsigned short problem_number, const char *cc, const unsi
     return true;
 }
 
-// advanced recursive mkdir
+/**
+ * Advanced recursive mkdir.
+ * @param s path to create.
+ * @param mode file permission.
+ * @return error code, 0 on success.
+ */
 int mkpath(std::string s, mode_t mode) {
     size_t pre = 0, pos;
     std::string dir;
@@ -1641,6 +1687,11 @@ int mkpath(std::string s, mode_t mode) {
     return 0;
 }
 
+/**
+ * List created semaphores for specific sector number.
+ * @param sector sector number for which we list semaphores.
+ * @return error code, 0 on success.
+ */
 int sem_list(const int sector) {
     FILE *fp;
     char str[MAX_COMMAND_SIZE];
@@ -1659,7 +1710,6 @@ int sem_list(const int sector) {
     return 0;
 }
 
-// parses the config file and calls other parsers
 int parse_config(const char *filename, set<point, indirect_more> &points, string &output, const int sector, const bool force_no_send_to_parent) {
     if (sector == 0) {
         common::receive_from_child = true;
