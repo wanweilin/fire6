@@ -1721,6 +1721,7 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
             compressor[compressor.find('\n')] = '\0';
 
             if (!strcmp(compressor.c_str(), "lz4")) common::compressor = C_LZ4;
+            else if (!strcmp(compressor.c_str(), "lz4fast")) common::compressor = C_LZ4FAST;
 #ifdef WITH_ZLIB
             else if (!strcmp(compressor.c_str(),"zlib")) common::compressor = C_ZLIB;
 #endif
@@ -1730,8 +1731,8 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
 #endif
             else if (!strcmp(compressor.c_str(), "lz4hc")) common::compressor = C_LZ4HC;
             else {
-                cerr << "Incorrect compressor!" << endl
-                << "Options that are are always valid are lz4 (default), lz4hc, none." << endl
+                cerr << "Incorrect compressor: " << compressor << endl
+                << "Options that are are always valid are lz4 (default), lz4fast, lz4hc, none." << endl
                 << "Depending on the ./configure options one can also have zlib, snappy." << endl;
                 throw 1;
             }
@@ -2068,6 +2069,9 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
                     break;
                 case C_LZ4:
                     if (sector == 0 && !common::silent) cout << "Compressor: lz4" << endl;
+                    break;
+                case C_LZ4FAST:
+                    if (sector == 0 && !common::silent) cout << "Compressor: lz4fast" << endl;
                     break;
                 case C_LZ4HC:
                     if (sector == 0 && !common::silent) cout << "Compressor: lz4hc" << endl;

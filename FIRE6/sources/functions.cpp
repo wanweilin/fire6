@@ -173,13 +173,27 @@ void apply(const vector<vector<COEFF> > &cc, const vector<point_fast> &m, point_
     *eq = new equation(m.size());
     unsigned int length = 0;
     auto citr = cc.begin();
+    unsigned short sn = common::sector_numbers_fast[ssector_fast];
+    point p_orig(v,n,0,ssector_fast);
+
+    auto f = common::symmetries.find(common::global_pn);
+    bool there_are_symmetries = ((f != common::symmetries.end()) && (f->second.size() > 1));
+
+
     for (auto read = m.begin(); read != m.end(); ++read, ++citr) {
         point_fast new_v = (*read) + v;
         SECTOR s1 = new_v.sector_fast(n);
 
         if ((s1 != ssector_fast) && (~(ssector_fast | (~s1)))) { continue; }
         //bitwise not to s1, or ssector_fast is full of 1 if sector_fast is over s1. now again bitwise not, and it should become 0 only if sector_fast is over s1
-        point new_p = point_reference_fast(new_v, n);
+
+        point new_p;
+
+        if (!there_are_symmetries && (s1 == ssector_fast))  {
+            new_p = point(p_orig,n,*read,ssector_fast, point::preferred_fast[sn].find(new_v) == point::preferred_fast[sn].end());
+        } else {
+            new_p = point_reference_fast(new_v, n);
+        }
 
         if (new_p.is_zero()) { continue; }
 #ifdef PRIME

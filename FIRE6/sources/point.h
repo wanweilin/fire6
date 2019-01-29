@@ -30,6 +30,8 @@ public:
 
     point(const point_fast &, unsigned short, virt_t virt = 0, SECTOR ssector = -1);
 
+    point(const point &, unsigned short, const point_fast &, SECTOR ssector, bool not_preferred);
+
     point &operator=(const point &);
 
     point(const vector<t_index> &, virt_t virt = 0, SECTOR ssector = -1);
