@@ -33,7 +33,7 @@ char *calc(const char *buf, int thread_number);
 /**
  * Make some initializations and start Fermat.
  * @param path path to Fermat executable. Is overridden by GTF_THEPATH environment variable.
- * @param pvars list of polynomial variables separated by '\n'.
+ * @param pvars list of polynomial variables separated by '\\n'.
  * @param threads number of threads.
  * @return 0 if everything is alright, error status otherwise.
  */
