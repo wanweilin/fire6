@@ -20,6 +20,11 @@
  * the equations are NOT stored in databases
  */
 
+struct MONOM {
+    point p;
+    COEFF c;
+};
+
 class equation {
 public:
     // used to store requested initial integrals

@@ -1,6 +1,8 @@
-/* point.h by Alexander Smirnov
- * This file is a part of the FIRE package
- * It contains the basic point class corresponding to a Feynman integral
+/** @file point.h
+ *  @author Alexander Smirnov
+ *
+ *  This file is a part of the FIRE package
+ *  It contains the basic point class corresponding to a Feynman integral
  */
 
 
@@ -16,61 +18,101 @@
 
 class point_fast;
 
+/**
+ * @brief Ordered point class.
+ *
+ * Contains point's degrees already multiplied by ordering matrix and calculated sector number.
+ * There also are virtual points - there are not real integrals, but some masking expressions of tails in lower sectors.
+ */
 class point {
 public:
     // preferred points - masters and those in rules
-    static vector<set<vector<t_index> > > preferred;
-    static vector<set<point_fast> > preferred_fast;
-    static bool print_g;
+    static vector<set<vector<t_index> > > preferred; /** Globally known preferred points */
+    static vector<set<point_fast> > preferred_fast; /** Globally known preferred fast-points */
+    static bool print_g; /** Flag for Mathematical point printing in FTool module */
 
     point();
 
     point(const point &);
 
+    /**
+     * Constructor from point_fast.
+     * @param virt number of a virtual point, 0 if point isn't virtual.
+     * @param ssector sector number if we know it, -1 otherwise.
+     */
     point(const point_fast &, unsigned short, virt_t virt = 0, SECTOR ssector = -1);
+
+    /**
+     * Constructor from vector with point degrees.
+     * @param virt number of a virtual point, 0 if point isn't virtual.
+     * @param ssector sector number if we know it, -1 otherwise.
+     */
+    point(const vector<t_index> &, virt_t virt = 0, SECTOR ssector = -1);
 
     point &operator=(const point &);
 
-    point(const vector<t_index> &, virt_t virt = 0, SECTOR ssector = -1);
+    /** Constructor from safe buffer.
+     *  @param buf the buffer filled by safe_string().
+     * */
+    point(char *buf);
 
-    point(char *buf);  // constructor using a buffer produced in save_string
-
-/* h1
- * 15 top bits for the sector number
- * 1 bit for the "shift" value at the moment of point initializations
- * hence some points are lower (virt among them)
- * virtual points are not real integrals, but some masking expressions of tails in lower sectors
- */
-
-
-/* ww
- * for normal points it stores the point degrees already multiplied by the ordering matrix;
- * the terminator is 127
- * for virtual points it starts with -126, then has 4 bits for the virtual number, then has 127 as a separator
+/** For normal points it stores the point degrees already multiplied by the ordering matrix.
+ *  Bytes are stored in inverted manner, to speedup comparison.
+ *
+ *  If point is virtual, then the ww[MAX_IND - 1] is equal to zero and 4 bytes before that are used to store
+ *  virtual number point.
  */
     unsigned char ww[MAX_IND];   //22
-    unsigned short h1;           //2
-    // only 24 bytes now!!!
 
-    // output number for tables
+/**
+ * 15 top bits are for the sector number.
+ * 1 bit for the "shift" value at the moment of point initializations, hence some points are lower (virtual among them).
+ * Virtual points are not real integrals, but some masking expressions of tails in lower sectors.
+ */
+    unsigned short h1;           //2
+    /**
+     * Create a string that is written in tables
+     * @return a string to be written in tables
+     */
     string number() const;
 
-    // retrieve the sector number from h1
-    unsigned short s_number() const { return (h1 >> 1); }
+    /**
+     * Retrieve the sector number from h1.
+     * @return sector number of the point.
+     */
+     unsigned short s_number() const { return (h1 >> 1); }
 
-    // whether the point is virtual
+    /**
+     * Check if the point is virtual.
+     * @return true if point is virtual, false otherwise.
+     */
     bool virt() const { return (ww[MAX_IND - 1] == 0); }
 
-    // the level of the point
+    /**
+     * Get the level of point.
+     * @return level of point.
+     */
     int level() const;
 
-    // buf should be already allocated with 48 bytes
-    // it's a string with no special symbols that can be piped
+
+    /**
+     * Fill buffer with information about without any special symbols that can't be piped.
+     * @param buf pointer allocated with 48 bytes.
+     */
     void safe_string(char *buf) const;
 
-    // get the real point indices
+    /**
+     * Get the real point indices, using inverse ordering.
+     * @return vector of real point indices.
+     */
     vector<t_index> get_vector() const;
 
+    /**
+     * Check if point data is filled with zeroes.
+     * Point data can be filled with zeroes only as an exception, for example
+     * if we where searching for a point and found none.
+     * @return true if point data is filled with zeroes, false otherwise.
+     */
     bool is_zero() const;
 
     friend bool operator==(const point &, const point &);
@@ -83,7 +125,6 @@ public:
 
     friend ostream &operator<<(ostream &, const point &);
 
-    // Lee internal symmetries
     static map<pair<unsigned short, unsigned short>,
             vector< // because there can be multiple
                     pair<vector<t_index>,
@@ -96,9 +137,8 @@ public:
                             >
                     >
             >
-    > ibases;
+    > ibases; /** Globally known Lee internal symmetries for points. */
 
-    // Lee symmetries
     static map<pair<unsigned short, unsigned short>,
             pair<vector<t_index>,
                     vector<
@@ -109,7 +149,7 @@ public:
                                     t_index>
                     >
             >
-    > dbases;
+    > dbases; /** Globally known Lee symmetries for points. */
 
     // may be later
     // vector<pair<vector<vector<COEFF> >,vector<point_fast > > > ibps_fast;
@@ -118,6 +158,10 @@ public:
     // first part is a vector of coefficients, where the 0 term is free, and others are coefficient at a[j]. The second part is a point shift
 };
 
+/** @brief Primitive point class.
+ *
+ *  Contains point's degrees as is.
+ */
 class point_fast {
 public:
     ~point_fast();
@@ -128,11 +172,14 @@ public:
 
     point_fast(const point &);
 
-    point_fast(const vector<t_index> &);
+    /**
+     * Constructor from vector of degrees
+     * @param v vector of degrees
+     */
+    point_fast(const vector<t_index> &v);
 
     point_fast &operator=(const point_fast &);
 
-    //point_fast(char* buf);
     friend bool operator==(const point_fast &, const point_fast &);
 
     friend bool operator!=(const point_fast &, const point_fast &);
@@ -143,21 +190,35 @@ public:
 
     friend point_fast operator+(const point_fast &, const point_fast &);
 
+    /**
+     *
+     * @param max real dimension of point
+     * @return
+     */
     point_fast degree(size_t max) const;
 
+    /**
+     *
+     * @param max real dimension of point
+     * @return
+     */
     SECTOR sector_fast(size_t max) const;
 
-    t_index buf[MAX_IND];
+    t_index buf[MAX_IND]; /** Buffer for point's degrees. */
 };
 
-bool over_fast(const point_fast &, const point_fast &);
+/**
+ * Compare fast points l and r degree wise
+ * @return true if l greater then r or equal to r
+ */
+bool over_fast(const point_fast &l, const point_fast &r);
 
-
-struct MONOM {
-    point p;
-    COEFF c;
-};
-
+/**
+ * Get set of points on a level
+ * @param dimension maximum used dimension
+ * @param s starting point
+ * @return set of primitive points on a level
+ */
 set<point_fast>
 level_points_fast(unsigned short dimension, point_fast s, const unsigned int pos, const unsigned int neg);
 
