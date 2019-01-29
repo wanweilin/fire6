@@ -1,5 +1,8 @@
-/* main.cpp by Alexander Smirnov
- * This file is a part of the FIRE package
+/**
+ * @file main.cpp
+ * @author Alexander Smirnov
+ *
+ * This file is a part of the FIRE package.
  */
 
 #include "common.h"
@@ -19,12 +22,25 @@
 
 
 // routines to save and load temporary tables
+/**
+ * Temporary tables.
+ */
 map<point, vector<pair<point, COEFF> > > temp;
 
-void p_set_temp(const point &p, vector<pair<point, COEFF> > &terms) {
-    temp.insert(make_pair(p, terms));
+/**
+ * Set terms for specific point in temporary tables.
+ * @param p point for which we are adding terms to temporary tables.
+ * @param terms terms which we are writing in temporary tables.
+ */
+void p_set_temp(const point &p, const vector<pair<point, COEFF> > &terms) {
+    temp.emplace(p, terms);
 }
 
+/**
+ * Get terms for point from temporary tables.
+ * @param p point for which we are searching terms.
+ * @param terms result vector where we'll place found terms, if there're any.
+ */
 void p_get_temp(const point &p, vector<pair<point, COEFF> > &terms) {
     auto itr = temp.find(p);
     if (itr == temp.end()) {
