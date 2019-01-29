@@ -227,11 +227,39 @@ point::point(const point_fast &pf, unsigned short n, virt_t virt, SECTOR ssector
                 if (*pos++) ww[MAX_IND - i - 1] += (degrees.buf[j]);
             }
         }
-
         if (preferred_fast[sn].find(pf) == preferred_fast[sn].end()) {
             h1 |= ((unsigned short) 1);
         }
     }
+}
+
+/* constructor from point and shift vector in case sector is not changed */
+point::point(const point &p, unsigned short n, const point_fast& v, SECTOR ssector, bool not_preferred) {
+    reinterpret_cast<uint64_t *>(this)[2] = reinterpret_cast<const uint64_t *>(p.ww)[2];
+    reinterpret_cast<uint64_t *>(this)[1] = reinterpret_cast<const uint64_t *>(p.ww)[1];
+    reinterpret_cast<uint64_t *>(this)[0] = reinterpret_cast<const uint64_t *>(p.ww)[0];
+
+    t_index *ordering_now = common::orderings_fast[ssector];
+    SECTOR bit = 1<<(n-1);
+    t_index *pos = ordering_now;
+    for (unsigned int j = 0; j != n; ++j) {
+        if (v.buf[j]) {
+            t_index shift = (bit & ssector) ? v.buf[j] : -v.buf[j];
+            for (unsigned int i = 0; i != n; ++i) {
+                if (*pos) ww[MAX_IND - i - 1] += shift;
+                pos += n;
+            }
+            pos -= n*n;
+        }
+        bit >>= 1;
+        ++pos;
+    }
+
+    h1 &= ~((unsigned short) 1u);
+    if (not_preferred) {
+        h1 |= ((unsigned short) 1);
+    }
+
 }
 
 
