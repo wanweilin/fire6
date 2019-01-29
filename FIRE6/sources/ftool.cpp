@@ -1,6 +1,8 @@
-/* thread.cpp by Alexander Smirnov
-* This file is a part of the FIRE package
-*/
+/** @file thread.cpp
+ *  @author Alexander Smirnov
+ *
+ *  This file is a part of the FIRE package.
+ */
 #include "functions.h"
 #include "parser.h"
 
