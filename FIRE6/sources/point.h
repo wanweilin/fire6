@@ -22,6 +22,7 @@ public:
     static vector<set<vector<t_index> > > preferred;
     static vector<set<point_fast> > preferred_fast;
     static bool print_g;
+    static unsigned char masked_level;
 
     point();
 
@@ -48,6 +49,7 @@ public:
  * the terminator is 127
  * for virtual points it starts with -126, then has 4 bits for the virtual number, then has 127 as a separator
  */
+
     unsigned char ww[MAX_IND];   //22
     unsigned short h1;           //2
     // only 24 bytes now!!!
