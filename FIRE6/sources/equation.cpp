@@ -60,9 +60,9 @@ vector<point> p_get_monoms(const point &p, unsigned short fixed_database_sector)
             } else if (type == 2) {
                 // virtual
                 *(unsigned short *) (pbuf + 22) = ((p.s_number() << 1)); // virtual points have 0 at the preffered bit
-                *(uint32_t *) (pbuf + MAX_IND - 5) = *(uint32_t *) posp; // virtual number
+                *(uint32_t *) (pbuf + MAX_IND - 5) = (*(uint32_t *) posp) & 16777215; // virtual number
                 *(unsigned char *) (pbuf + MAX_IND - 1) = 0; // virtual indication
-                posp += 4;
+                posp += 3;
             } else { // 0 or 1
                 // points in this sector
                 for (unsigned short k = 0; k != (common::dimension >> 1) + (common::dimension & 1); ++k) {
@@ -150,7 +150,7 @@ void p_get(const point &p, vector<pair<point, COEFF> > &terms, unsigned short fi
             if (type == 3) {
                 posp += (2 + (common::dimension >> 1) + (common::dimension & 1));
             } else if (type == 2) {
-                posp += 4;
+                posp += 3;
             } else { // 0 or 1
                 posp += ((common::dimension >> 1) + (common::dimension & 1));
             }
@@ -200,9 +200,9 @@ void p_get(const point &p, vector<pair<point, COEFF> > &terms, unsigned short fi
             } else if (type == 2) {
                 // virtual
                 *(unsigned short *) (pbuf + 22) = ((p.s_number() << 1)); // virtual points have 0 at the preffered bit
-                *(uint32_t *) (pbuf + MAX_IND - 5) = *(uint32_t *) posp; // virtual number
+                *(uint32_t *) (pbuf + MAX_IND - 5) = (*(uint32_t *) posp) & 16777215; // virtual number
                 *(unsigned char *) (pbuf + MAX_IND - 1) = 0; // virtual indication
-                posp += 4;
+                posp += 3;
             } else { // 0 or 1
                 // points in this sector
                 *(unsigned short *) (pbuf + 22) = ((p.s_number() << 1) ^ type); // that's the preffered bit
@@ -333,7 +333,7 @@ void p_set(const point &p, unsigned int n, I termsB, I termsE, unsigned char lev
             } else if (itr->first.virt()) {
                 *poss ^= (2) << i; // virtual point
                 *(uint32_t *) posp = *(uint32_t *) (itr->first.ww + MAX_IND - 5); // that's where the virtual number is stored
-                posp += 4; // only storing the virtual number
+                posp += 3; // only storing the virtual number
             } else {
                 // standard points in the same sector
                 *poss ^= (itr->first.h1 & 1) << i; // the bit indicating its priority, the high bit is 0
