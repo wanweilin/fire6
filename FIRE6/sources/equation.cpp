@@ -332,7 +332,7 @@ void p_set(const point &p, unsigned int n, I termsB, I termsE, unsigned char lev
                 posp += (2 + (common::dimension >> 1) + (common::dimension & 1)); // half dimension + space for h1
             } else if (itr->first.virt()) {
                 *poss ^= (2) << i; // virtual point
-                *(uint32_t *) posp = *(uint32_t *) (itr->first.ww + MAX_IND - 6); // that's where the virtual number is stored
+                *(uint32_t *) posp = *(uint32_t *) (itr->first.ww + MAX_IND - 5); // that's where the virtual number is stored
                 posp += 4; // only storing the virtual number
             } else {
                 // standard points in the same sector
