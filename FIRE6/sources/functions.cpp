@@ -1809,14 +1809,8 @@ void *reduce_in_level(void *par) {
                     }
                     // top point cannot be changed, so it's safe to split
                     if (changed) {
-                        const point p = itrTo -> rbegin()->first;
-                        split(*itrTo, ssector_number);
-                        // and reread it, but it should be improved (no database read needed)
-                        vector<pair<point, COEFF> > terms2;
-                        p_get(p, terms2, ssector_number);
-                        itrTo -> clear();
-                        for (const auto& elem : terms2) itrTo -> emplace_back(elem);                        
-
+                        auto new_start = split(*itrTo, ssector_number);
+                        while (itrTo->begin() != new_start) itrTo->pop_front();
                     }
                 }
 
@@ -3427,12 +3421,16 @@ void pass_back(const set<point, indirect_more> &cur_set, set<point, indirect_mor
 * the tail in the original expression is replaced by this new integral
 */
 #ifdef PRIME
-void split(list<pair<point, COEFF>, ALLOCATOR2 > &terms, unsigned short sector_number)
+list<pair<point, COEFF>, ALLOCATOR2 >::iterator split(list<pair<point, COEFF>, ALLOCATOR2 > &terms, unsigned short sector_number)
 #else
 void split(vector<pair<point, COEFF> > &terms, unsigned short sector_number)
 #endif
 {
+#ifdef PRIME
+    if (terms.empty()) return terms.begin();
+#else
     if (terms.empty()) return;
+#endif
     auto itr = terms.begin();
     size_t size = 0;
     while ((itr->first.s_number() < sector_number) || itr->first.virt()) {
@@ -3485,15 +3483,19 @@ void split(vector<pair<point, COEFF> > &terms, unsigned short sector_number)
 #ifdef PRIME
         p_set<list<pair<point, COEFF>, ALLOCATOR2 >::const_iterator>(terms.back().first, terms.size() - size + 1, itr,
                                                                      terms.end(), 2 * positive_index(
-                        common::ssectors[sector_number]), 0);  // split won't happen in symmetries sector
+                        common::ssectors[sector_number]), 0);
+        return itr;
 #else
         p_set<vector<pair<point, COEFF> >::const_iterator>(terms.back().first, terms.size() - size + 1, itr,
                                                            terms.end(),
                                                            2 * positive_index(common::ssectors[sector_number]),
-                                                           0);  // split won't happen in symmetries sector
+                                                           0);
 #endif
     } else
         p_set(terms.back().first, terms, 2 * positive_index(common::ssectors[sector_number]), 0);  // split won't happen in symmetries sector
+#ifdef PRIME
+    return terms.begin();
+#endif
 }
 
 

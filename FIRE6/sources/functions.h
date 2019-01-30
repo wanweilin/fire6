@@ -38,7 +38,8 @@ void pass_back(const set<point, indirect_more> &, set<point, indirect_more>::con
           unsigned short fixed_database_sector);
 
 #ifdef PRIME
-void split(list<pair<point, COEFF>, ALLOCATOR2 > &, unsigned short sector_number);
+// returns the iterator indicating the first element of the list to be left
+list<pair<point, COEFF>, ALLOCATOR2 >::iterator split(list<pair<point, COEFF>, ALLOCATOR2 > &, unsigned short sector_number);
 #else
 void split(vector<pair<point, COEFF> > &, unsigned short sector_number);
 #endif
