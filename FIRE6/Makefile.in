@@ -20,6 +20,23 @@ mpi:
 test:
 	make -f tests.makefile
 
+.PHONY: doc documentation doc_pdf
+doc: documentation
+
+documentation:
+	doxygen ./documentation/Doxyfile
+
+doc_pdf:
+	if [ ! -f documentation/latex/Makefile ]; then $(MAKE) doc; fi;
+	$(MAKE) -C ./documentation/latex/
+	mv ./documentation/latex/refman.pdf ./documentation/
+
+.PHONY: cleandoc
+cleandoc:
+	rm -rf ./documentation/latex/
+	rm -rf ./documentation/html/
+	rm -f ./documentation/refman.pdf
+
 pvs:
 	make clean
 	make cleanbin
@@ -31,7 +48,7 @@ pvs:
 	plog-converter -a GA:1,2 -t tasklist -o temp/prime.tasks temp/prime.log
 
 .PHONY: cleanall
-cleanall: clean cleanbin cleanbak cleandep cleantemp cleanmake
+cleanall: clean cleanbin cleanbak cleandep cleantemp cleandoc cleanmake
 
 .PHONY: cleanmake
 cleanmake:
