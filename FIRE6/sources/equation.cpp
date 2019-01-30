@@ -112,8 +112,6 @@ bool p_is_empty(const point &p, unsigned short fixed_database_sector) {
     return len == 0;
 }
 
-
-// get monoms and coefficients from a point (Feynman integral). database access used
 void p_get(const point &p, vector<pair<point, COEFF> > &terms, unsigned short fixed_database_sector) {
     unsigned short dsector = (fixed_database_sector == 0) ? p.s_number() : fixed_database_sector;
     size_t size;
@@ -134,7 +132,38 @@ void p_get(const point &p, vector<pair<point, COEFF> > &terms, unsigned short fi
         return;
     } // empty point
 
-    terms.reserve(len);
+    terms.reserve(len);  // this is the only difference! I could not make this with templates in c++11 (only 17 I think)
+
+    p_get_internal(p, terms, dsector, len, res);
+}
+
+void p_get(const point &p, list<pair<point, COEFF>, ALLOCATOR2> &terms, unsigned short fixed_database_sector) {
+    unsigned short dsector = (fixed_database_sector == 0) ? p.s_number() : fixed_database_sector;
+    size_t size;
+    char *res = kcdbget(common::points[dsector], (const char *) &p, sizeof(point), &size);
+    if (res == nullptr) {
+        if (kcdbecode(common::points[dsector]) != KCENOREC) {
+            cerr << p.s_number() << p << ((string) kcdbemsg(common::points[dsector])) << endl;
+            throw 1;
+        }
+        terms.clear();
+        return;
+    }
+
+    unsigned short len = ((unsigned short *) res)[0];
+    if (len == 0) {
+        terms.clear();
+        kcfree(res);
+        return;
+    } // empty point
+
+    p_get_internal(p, terms, dsector, len, res);
+}
+
+// get monoms and coefficients from a point (Feynman integral). database access used
+template<class I>
+void p_get_internal(const point &p, I &terms, unsigned short dsector, unsigned short len, char* res) {
+
     char *pos;
     if (common::small) {
         // we have to calculate the coefficient shift

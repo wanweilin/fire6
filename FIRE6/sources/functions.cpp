@@ -1747,13 +1747,11 @@ void *reduce_in_level(void *par) {
                         (p.s_number() == 1)) {
                         break; // no need to touch lower
                     } else {
-                        vector<pair<point, COEFF> > terms2;
-                        p_get(p, terms2, ssector_number);
-                        if (terms2.empty()) {
+                        list<pair<point, COEFF>, ALLOCATOR2> terms2l;
+                        p_get(p, terms2l, ssector_number);
+                        if (terms2l.empty()) {
                             continue;
                         } else {
-                            list<pair<point, COEFF>, ALLOCATOR2> terms2l;
-                            for (const auto& elem : terms2) terms2l.emplace_back(elem);
                             uint128_t num, denum;
                             num = itr->second.n;
                             denum = terms2l.back().second.n;
