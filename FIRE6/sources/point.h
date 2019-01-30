@@ -30,6 +30,7 @@ public:
     static vector<set<vector<t_index> > > preferred; /** Globally known preferred points */
     static vector<set<point_fast> > preferred_fast; /** Globally known preferred fast-points */
     static bool print_g; /** Flag for Mathematical point printing in FTool module */
+    static unsigned char masked_level;
 
     point();
 
@@ -43,13 +44,15 @@ public:
     point(const point_fast &, unsigned short, virt_t virt = 0, SECTOR ssector = -1);
 
     /**
-     * Constructor from vector with point degrees.
+     * Constructor from point and shift vector in case sector is not changed.
      * @param virt number of a virtual point, 0 if point isn't virtual.
      * @param ssector sector number if we know it, -1 otherwise.
      */
-    point(const vector<t_index> &, virt_t virt = 0, SECTOR ssector = -1);
+    point(const point &, unsigned short, const point_fast &, SECTOR ssector, bool not_preferred);
 
     point &operator=(const point &);
+
+    point(const vector<t_index> &, virt_t virt = 0, SECTOR ssector = -1);
 
     /** Constructor from safe buffer.
      *  @param buf the buffer filled by safe_string().
@@ -62,6 +65,7 @@ public:
  *  If point is virtual, then the ww[MAX_IND - 1] is equal to zero and 4 bytes before that are used to store
  *  virtual number point.
  */
+
     unsigned char ww[MAX_IND];   //22
 
 /**

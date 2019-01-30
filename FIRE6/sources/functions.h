@@ -68,8 +68,24 @@ void pass_back(const set<point, indirect_more> &, set<point, indirect_more>::con
           unsigned short fixed_database_sector);
 
 #ifdef PRIME
+/**
+ * @brief Create tail masking and virtual integrals.
+ *
+ * The table expression for an integral is split into two parts -
+ * the terms corresponding to the same sector and lower terms, the tail;
+ * a new virtual integral is introduced and its table is set to be equal to the tail.
+ * The tail in the original expression is replaced by this new integral.
+ */
 void split(list<pair<point, COEFF>, ALLOCATOR2 > &, unsigned short sector_number);
 #else
+/**
+ * @brief Create tail masking and virtual integrals.
+ *
+ * The table expression for an integral is split into two parts -
+ * the terms corresponding to the same sector and lower terms, the tail;
+ * a new virtual integral is introduced and its table is set to be equal to the tail.
+ * The tail in the original expression is replaced by this new integral.
+ */
 void split(vector<pair<point, COEFF> > &, unsigned short sector_number);
 #endif
 

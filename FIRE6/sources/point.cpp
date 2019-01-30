@@ -13,6 +13,7 @@ vector<set<point_fast> > point::preferred_fast;
 
 bool point::print_g = false;
 
+// we had to move them here to avoid circular dependencies
 map<pair<unsigned short, unsigned short>, vector<pair<vector<t_index>, vector<pair<vector<pair<COEFF, point_fast> >, t_index> > > > > point::ibases;
 //           pn             sector       variants    permutation    product     sum         coefficient   indices       powers
 
@@ -146,8 +147,8 @@ point::point(const vector<t_index> &v, virt_t virt, SECTOR ssector) {
     }
 
     if (virt != 0) {
-        ww[MAX_IND - 1] = 0;
         *((virt_t * )(ww + MAX_IND - 5)) = (virt);
+        ww[MAX_IND - 1] = 0;
         return;
     }
 
@@ -167,12 +168,13 @@ point::point(const vector<t_index> &v, virt_t virt, SECTOR ssector) {
         t_index *ordering_now = common::orderings_fast[s];
         t_index degrees[MAX_IND];
         t_index *pos = (t_index *) degrees;
-        for (auto i = v.begin(); i != v.end(); ++pos, ++i)
+        for (auto i = v.begin(); i != v.end(); ++pos, ++i) {
             if ((*i) > 0) {
                 *pos = (*i) - 1;
             } else {
                 *pos = -(*i);
             }
+        }
         for (unsigned int i = 0; i != size; ++i) {
             unsigned char pr = 1;  // it should be at least 1 to be higher than virtual
             for (unsigned int j = 0; j != size; ++j) {
@@ -217,18 +219,46 @@ point::point(const point_fast &pf, unsigned short n, virt_t virt, SECTOR ssector
 
         // size should be equal to common::dimension in this case
         t_index *pos = ordering_now;
+
         for (unsigned int i = 0; i != size; ++i) {
             ww[MAX_IND - i - 1] = 1; // to be higher than virtual anyway even for preffered
             for (unsigned int j = 0; j != size; ++j) {
                 if (*pos++) ww[MAX_IND - i - 1] += (degrees.buf[j]);
             }
         }
-
         if (preferred_fast[sn].find(pf) == preferred_fast[sn].end()) {
             h1 |= ((unsigned short) 1);
         }
     }
 }
+
+point::point(const point &p, unsigned short n, const point_fast& v, SECTOR ssector, bool not_preferred) {
+    reinterpret_cast<uint64_t *>(this)[2] = reinterpret_cast<const uint64_t *>(p.ww)[2];
+    reinterpret_cast<uint64_t *>(this)[1] = reinterpret_cast<const uint64_t *>(p.ww)[1];
+    reinterpret_cast<uint64_t *>(this)[0] = reinterpret_cast<const uint64_t *>(p.ww)[0];
+
+    t_index *ordering_now = common::orderings_fast[ssector];
+    SECTOR bit = 1<<(n-1);
+    t_index *pos = ordering_now;
+    for (unsigned int j = 0; j != n; ++j) {
+        if (v.buf[j]) {
+            t_index shift = (bit & ssector) ? v.buf[j] : -v.buf[j];
+            for (unsigned int i = 0; i != n; ++i) {
+                if (*pos) ww[MAX_IND - i - 1] += shift;
+                pos += n;
+            }
+            pos -= n*n;
+        }
+        bit >>= 1;
+        ++pos;
+    }
+
+    h1 &= ~((unsigned short) 1u);
+    if (not_preferred) {
+        h1 |= ((unsigned short) 1);
+    }
+}
+
 
 point::point(char *buf) {
     char *str = (char *) this;

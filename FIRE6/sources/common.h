@@ -67,6 +67,7 @@ enum t_compressor {
     C_NONE = 0,
     C_SNAPPY = 1,
     C_ZLIB = 2,
+    C_LZ4FAST = 3,
     C_LZ4 = 4,
     C_LZ4HC = 5,
 };
@@ -110,6 +111,46 @@ private:
     }
 };
 #endif
+
+/**
+* @brief LZ4 Fast Compressor extension for the kyotocabinet.
+*/
+class LZ4FastCompressor : public kyotocabinet::Compressor {
+private:
+    char *compress(const void *buf, size_t size, size_t *sp) override {
+        _assert_(buf && size <= MEMMAXSIZ && sp);
+        *sp = LZ4_COMPRESSBOUND(size);
+        char *out = new char[*sp + 2];
+        int written_bytes = LZ4_compress_fast(((const char *) buf), out + 1, size, *sp, 5);
+        if (written_bytes == 0) {
+            delete[] out;
+            fprintf(stderr, "Can't compress\n");
+            return nullptr;
+        }
+        *sp = static_cast<size_t>(written_bytes);
+        auto ratio = static_cast<unsigned char>(((unsigned int) size) / ((unsigned int) *sp));
+        ++ratio;
+        ++(*sp);
+        ((unsigned char *) out)[0] = ratio;
+        out[*sp + 1] = '\0';
+        return out;
+    }
+
+    char *decompress(const void *buf, size_t size, size_t *sp) override {
+        _assert_(buf && size <= MEMMAXSIZ && sp);
+        auto lim = static_cast<unsigned int>(size * (((unsigned char *) buf)[0]));
+        char *out = new char[lim];
+        int decompressed_bytes = LZ4_decompress_safe(((char *) buf) + 1, out, size - 1, lim);
+        if (decompressed_bytes < 0) {
+            delete[] out;
+            fprintf(stderr, "Can't decompress\n");
+            return nullptr;
+        }
+        *sp = static_cast<size_t>(decompressed_bytes);
+        out[*sp] = '\0';
+        return out;
+    }
+};
 
 /**
  * @brief LZ4 Compressor extension for the kyotocabinet.

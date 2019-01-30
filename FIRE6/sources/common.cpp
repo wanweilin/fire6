@@ -382,6 +382,9 @@ void open_database(KCDB **db, int msiz, int number, bool reorganize) {
             case C_LZ4:
                 ldb->tune_compressor(new LZ4Compressor);
                 break;
+            case C_LZ4FAST:
+                ldb->tune_compressor(new LZ4FastCompressor);
+                break;
             case C_LZ4HC:
                 ldb->tune_compressor(new LZ4HCCompressor);
                 break;
@@ -416,6 +419,9 @@ void open_database(KCDB **db, int msiz, int number, bool reorganize) {
                 break;
             case C_LZ4:
                 ldb->tune_compressor(new LZ4Compressor);
+                break;
+            case C_LZ4FAST:
+                ldb->tune_compressor(new LZ4FastCompressor);
                 break;
             case C_LZ4HC:
                 ldb->tune_compressor(new LZ4HCCompressor);
@@ -577,6 +583,9 @@ void *database_wrapper(void *) {
             break;
         case C_LZ4:
             db.tune_compressor(new LZ4Compressor);
+            break;
+        case C_LZ4FAST:
+            db.tune_compressor(new LZ4FastCompressor);
             break;
         case C_LZ4HC:
             db.tune_compressor(new LZ4HCCompressor);

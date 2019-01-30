@@ -183,13 +183,27 @@ void apply(const vector<vector<COEFF> > &cc, const vector<point_fast> &m, point_
     *eq = new equation(m.size());
     unsigned int length = 0;
     auto citr = cc.begin();
+    unsigned short sn = common::sector_numbers_fast[ssector_fast];
+    point p_orig(v,n,0,ssector_fast);
+
+    auto f = common::symmetries.find(common::global_pn);
+    bool there_are_symmetries = ((f != common::symmetries.end()) && (f->second.size() > 1));
+
+
     for (auto read = m.begin(); read != m.end(); ++read, ++citr) {
         point_fast new_v = (*read) + v;
         SECTOR s1 = new_v.sector_fast(n);
 
         if ((s1 != ssector_fast) && (~(ssector_fast | (~s1)))) { continue; }
         //bitwise not to s1, or ssector_fast is full of 1 if sector_fast is over s1. now again bitwise not, and it should become 0 only if sector_fast is over s1
-        point new_p = point_reference_fast(new_v, n);
+
+        point new_p;
+
+        if (!there_are_symmetries && (s1 == ssector_fast))  {
+            new_p = point(p_orig,n,*read,ssector_fast, point::preferred_fast[sn].find(new_v) == point::preferred_fast[sn].end());
+        } else {
+            new_p = point_reference_fast(new_v, n);
+        }
 
         if (new_p.is_zero()) { continue; }
 #ifdef PRIME
@@ -1345,6 +1359,7 @@ void Laporta(unsigned short thread_number, unsigned short ssector_number) {
         }
 
         auto itr = levels.begin();
+
         for (unsigned int current_sum = 2; (itr != levels.end()); ++current_sum) {
             set<vector<unsigned int> > current_levels;
             while ((itr != levels.end()) && (((*itr)[0]) + ((*itr)[1]) <= current_sum)) {
@@ -1569,7 +1584,6 @@ void *reduce_in_level(void *par) {
     vector<t_index> v = Corner.get_vector();
     point_fast p_fast(Corner);
     SECTOR sector_fast = p_fast.sector_fast(n);
-
     sector_level = static_cast<unsigned short>(std::count_if(v.begin(), v.end(),
             [&](const t_index& elem) {
                     return elem == 1;
@@ -1721,6 +1735,104 @@ void *reduce_in_level(void *par) {
             }
 
             for (k = 0; k != write; ++k) {  //cycle of same starting point
+
+#ifdef PRIME
+
+                list<pair<point, COEFF>, ALLOCATOR2 > result;
+                for (unsigned int i = 0; i != eqs[k]->length; ++i) {
+                    result.emplace_back(make_pair(eqs[k]->terms[i]->p, eqs[k]->terms[i]->c));
+                }
+
+                list<vector<pair<point, COEFF> > > to_substitute;
+
+                for (auto itr = result.rbegin(); itr != result.rend(); ++itr) {
+                    const point &p = itr->first;
+                    if ((p.s_number() < ssector_number) ||
+                        (p.virt()) ||
+                        (p.s_number() == 1)) {
+                        break; // no need to touch lower
+                    } else {
+                        vector<pair<point, COEFF> > terms2;
+                        p_get(p, terms2, ssector_number);
+                        if (terms2.empty()) {
+                            continue;
+                        } else {
+                            uint128_t num, denum;
+                            num = itr->second.n;
+                            denum = terms2.back().second.n;
+                            num = common::prime - num;
+                            denum = mul_inv(denum, common::prime);
+                            num = (num * denum) % common::prime;
+                            COEFF c;
+                            c.n = num;
+                            add_to(result, terms2, c, true); // last term still stays here
+                            result.erase(next(itr--).base());
+                            to_substitute.emplace_front(terms2);
+                        }
+                    }
+                }
+
+                if (result.empty()) {
+                    delete eqs[k];
+                    continue;
+                }
+
+                const point &p = result.rbegin()->first;
+                if ((p.s_number() < ssector_number) ||
+                    (p.virt()) ||
+                    (p.s_number() == 1)) {
+                    delete eqs[k];
+                    continue; // reduced out
+                }
+
+                split(result, ssector_number);
+                //vector<pair<point, COEFF> > terms2;
+                //p_get(p, terms2, ssector_number);
+
+                // now substituting back
+                for (const auto& terms: to_substitute) {
+                    apply_table(terms, true, true, ssector_number, sector_level, thread_number, false);
+/*
+                    bool found = false;
+                    COEFF c;
+                    for (const auto& term: terms) {
+                        if (term.first == p) {
+                            found = true;
+                            c = term.second;
+                            break;
+                        }
+                    }
+                    if (found) {
+                        list<pair<point, COEFF>, ALLOCATOR2 > lterms;
+                        for (const auto& term: terms) {
+                            lterms.emplace_back(term);
+                        }
+                        uint128_t num, denum;
+                        num = c.n;
+                        denum = terms2.back().second.n;
+                        num = common::prime - num;
+                        denum = mul_inv(denum, common::prime);
+                        num = (num * denum) % common::prime;
+                        c.n = num;
+                        add_to(lterms, terms2, c, false);
+                        split(lterms,ssector_number);
+                    }*/
+                }
+
+                if (common::hint && !hint_exists) {
+                    unsigned short i = eqs[k]->source.second;
+                    point_fast &p = eqs[k]->source.first;
+                    if (used_number) out << "," << endl;
+                    out << "{{";
+                    for (unsigned j = 0; j + 1 != common::dimension; ++j) {
+                        out << (int) p.buf[j] << ",";
+                    }
+                    out << (int) p.buf[common::dimension - 1] << "}" << "," << i << "}";
+                }
+                ++used_number;
+                delete eqs[k];
+
+#else
                 map<point, vector<pair<point, COEFF> >, indirect_more, ALLOCATOR1> to_test;
                 for (unsigned int i = 0; i != eqs[k]->length; ++i) {
                     vector<pair<point, COEFF> > v;
@@ -1752,6 +1864,7 @@ void *reduce_in_level(void *par) {
 
                 apply_table(terms, true, false, ssector_number, sector_level, thread_number, false);
                 delete eqs[k];
+#endif
             }
             if (!hint_exists) {
                 free(eqs);
@@ -3146,7 +3259,7 @@ void apply_table(const vector<pair<point, COEFF> > &terms, bool forward_mode, bo
     list<pair<point, COEFF>, ALLOCATOR2 > result;
     for (auto itr = terms.cbegin(); itr != end; ++itr) {
         const point &p = itr->first;
-        if (((forward_mode) && ((p.s_number() < fixed_database_sector) || p.virt())) || (p.s_number() == 1)) {
+        if ((forward_mode && ((p.s_number() < fixed_database_sector) || p.virt())) || (p.s_number() == 1)) {
             result.emplace_back(*itr);
         } else {
             vector<pair<point, COEFF> > terms2;
@@ -3196,7 +3309,7 @@ void apply_table(const vector<pair<point, COEFF> > &terms, bool forward_mode, bo
     vector<pair<point, COEFF> > rterms2;
     for (auto itr = terms.cbegin(); itr != end; ++itr) {
         const point &p = itr->first;
-        if (((forward_mode) && ((p.s_number() < fixed_database_sector) || p.virt())) || (p.s_number() == 1)) {
+        if ((forward_mode && ((p.s_number() < fixed_database_sector) || p.virt())) || (p.s_number() == 1)) {
             if (first) {
                 rterms1.push_back(*itr);
             } else {
@@ -3288,12 +3401,6 @@ void pass_back(const set<point, indirect_more> &cur_set, set<point, indirect_mor
 }
 
 
-/* that's a very important function creating tail masking and virtual integrals
-* the table expression for an integral is split into two parts -
-* the terms corresponding to the same sector and lower terms, the tail;
-* a new virtual integral is introduces ans its table is set to be equal to the tail
-* the tail in the original expression is replaced by this new integral
-*/
 #ifdef PRIME
 void split(list<pair<point, COEFF>, ALLOCATOR2 > &terms, unsigned short sector_number)
 #else
@@ -3303,7 +3410,7 @@ void split(vector<pair<point, COEFF> > &terms, unsigned short sector_number)
     if (terms.empty()) return;
     auto itr = terms.begin();
     size_t size = 0;
-    while ((itr->first.s_number() < sector_number) || ((itr->first.virt()))) {
+    while ((itr->first.s_number() < sector_number) || itr->first.virt()) {
         ++itr;
         ++size;
     }
