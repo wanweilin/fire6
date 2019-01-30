@@ -1,11 +1,13 @@
-#include "common.h"
-
-/* common.h by Alexander Smirnov
-* This file is a part of the FIRE package
-* It contains the initializations of static variables in the common class
-* and a number of general functions used in other parts of the program
+/** @file common.h
+ *  @author Alexander Smirnov
+*
+*  This file is a part of the FIRE package.
+*  It contains the initializations of static variables in the common class
+*  and a number of general functions used in other parts of the program.
 */
 
+
+#include "common.h"
 
 /* initializations of static variables
 * refer to common.h for details
@@ -119,7 +121,6 @@ bool common::wrap_databases;
 bool common::wrapper_result;
 
 
-// the sector corresponding the current integral
 vector<t_index> sector(const vector<t_index> &v) {
     vector<t_index> result;
     for (const t_index i : v)
@@ -142,7 +143,6 @@ SECTOR sector_fast(const vector<t_index> &v) {
     return result;
 }
 
-// the corner integral corresponding the current integral
 vector<t_index> corner(const vector<t_index> &v) {
     vector<t_index> result;
     for (const t_index i : v)
@@ -154,7 +154,7 @@ vector<t_index> corner(const vector<t_index> &v) {
     return result;
 }
 
-// the shift from the corner integral
+
 vector<t_index> degree(const vector<t_index> &v) {
     vector<t_index> result;
     for (const t_index i : v)
@@ -167,7 +167,6 @@ vector<t_index> degree(const vector<t_index> &v) {
 }
 
 
-// a complexity of a point - the number of dots and the number of irreducible denominators
 vector<unsigned int> level(const vector<t_index> &v) {
     vector<unsigned int> result;
     unsigned int p = 0;
@@ -208,7 +207,6 @@ void print_sector_fast(const SECTOR &sf) {
 }
 
 
-// symmetry orbit of a point
 void Orbit(const vector<t_index> &v, vector<vector<t_index> > &orbit, vector<vector<vector<t_index> > > &sym) {
     for (const auto &values : sym) {
         if (values.size() == 4) {
@@ -233,7 +231,6 @@ void Orbit(const vector<t_index> &v, vector<vector<t_index> > &orbit, vector<vec
     }
 }
 
-// creates an ordering for the sector (called in the initialization stage)
 void make_ordering(t_index *mat, const vector<t_index> &sector) {
     vector<vector<t_index> > result;
     result.reserve(sector.size());
@@ -312,7 +309,6 @@ void make_ordering(t_index *mat, const vector<t_index> &sector) {
 }
 
 
-// lists all sectors that have to be considered
 vector<vector<t_index> > all_sectors(unsigned int d, int positive, int positive_start) {
     vector<t_index> vv3;
     for (unsigned int i = 0; i != d; ++i) vv3.push_back(-1);
@@ -330,7 +326,6 @@ vector<vector<t_index> > all_sectors(unsigned int d, int positive, int positive_
 };
 
 
-// remove the database by its number
 void clear_database(int number) {
     if (number != 0) {
         remove((common::path + int2string(number) + ".kch").c_str());
@@ -349,7 +344,6 @@ bool database_exists(int number) {
     return result;
 }
 
-// open a database (either on disk, or in RAM)
 void open_database(KCDB **db, int msiz, int number, bool reorganize) {
     common::buckets_full[number] = (1ll << common::buckets[number]);
     if (common::memory_db) {
@@ -446,7 +440,6 @@ void open_database(KCDB **db, int msiz, int number, bool reorganize) {
 }
 
 
-// an instruction to the operating system to stop caching the file
 void file_not_needed(string path) {
     int fd;
     fd = open(path.c_str(), O_RDONLY);
@@ -471,7 +464,6 @@ void file_not_needed(string path) {
 }
 
 
-// reopen database by number
 void reopen_database(KCDB **db, int msiz, int number) {
     if (!common::silent) {
         cout << "Reopening database " << number << " with bucket=" << common::buckets[number] << endl;
@@ -485,7 +477,6 @@ void reopen_database(KCDB **db, int msiz, int number) {
     file_not_needed(path);
 }
 
-// close database by number
 void close_database(KCDB **db, int number) {
     if (common::memory_db) {
         kcdbdumpsnap(*db, (common::path + int2string(number) + ".tmp").c_str());
@@ -504,13 +495,11 @@ void close_database(KCDB **db, int number) {
 }
 
 
-// whether a sector is in the list of sectors with Lee rules
 bool in_lsectors(unsigned short test_sector) {
     return (common::lsectors.find(sector_fast(common::ssectors[test_sector]))!= common::lsectors.end());
 }
 
 
-// the number of positive indices in a sector
 int positive_index(vector<t_index> v) {
     int res = 0;
     for (unsigned int i = 0; i != v.size(); ++i) {
