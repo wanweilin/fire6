@@ -1763,6 +1763,7 @@ void *reduce_in_level(void *par) {
                             add_to(result, terms2l, c, true); // last term still stays here
                             result.erase(next(itr--).base());
                             to_substitute.emplace_front(terms2l);
+                            if (result.empty()) break;
                         }
                     }
                 }
