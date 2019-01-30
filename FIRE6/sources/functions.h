@@ -1,4 +1,4 @@
-/* @file functions.h
+/** @file functions.h
  * @author Alexander Smirnov
  *
  * This file is a part of the FIRE package

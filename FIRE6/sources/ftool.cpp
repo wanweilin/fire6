@@ -1,4 +1,4 @@
-/** @file thread.cpp
+/** @file ftool.cpp
  *  @author Alexander Smirnov
  *
  *  This file is a part of the FIRE package.

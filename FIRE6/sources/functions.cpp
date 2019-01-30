@@ -1,4 +1,4 @@
-/* @file functions.cpp
+/** @file functions.cpp
  * @author Alexander Smirnov
  *
  * This file is a part of the FIRE package

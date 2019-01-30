@@ -129,6 +129,7 @@ public:
 
     friend ostream &operator<<(ostream &, const point &);
 
+    /** Globally known Lee internal symmetries for points. */
     static map<pair<unsigned short, unsigned short>,
             vector< // because there can be multiple
                     pair<vector<t_index>,
@@ -141,8 +142,9 @@ public:
                             >
                     >
             >
-    > ibases; /** Globally known Lee internal symmetries for points. */
+    > ibases;
 
+    /** Globally known Lee symmetries for points. */
     static map<pair<unsigned short, unsigned short>,
             pair<vector<t_index>,
                     vector<
@@ -153,7 +155,7 @@ public:
                                     t_index>
                     >
             >
-    > dbases; /** Globally known Lee symmetries for points. */
+    > dbases;
 
     // may be later
     // vector<pair<vector<vector<COEFF> >,vector<point_fast > > > ibps_fast;
