@@ -96,7 +96,7 @@ unsigned short common::global_pn = 0;
 unsigned int common::threads_number = 0;
 unsigned int common::lthreads_number = 1;
 unsigned int common::sthreads_number = 0;
-unsigned int common::f_number = 0;
+unsigned int common::fthreads_number = 0;
 unsigned int common::f_queues = 1;
 
 map<unsigned short, vector<pair<string, vector<vector<t_index> > > > > common::ibps;

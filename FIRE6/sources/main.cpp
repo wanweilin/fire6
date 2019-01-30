@@ -209,10 +209,10 @@ int main(int argc, char *argv[]) {
         closeCalc();
         equation::f_stop = true;
 
-        for (unsigned int i = 0; i != common::f_number; ++i) {
+        for (unsigned int i = 0; i != common::fthreads_number; ++i) {
             sem_post(equation::f_submit_sem[i % common::f_queues]);
         }
-        for (unsigned int i = 0; i != common::f_number; ++i) {
+        for (unsigned int i = 0; i != common::fthreads_number; ++i) {
             pthread_join(equation::f_threads[i], nullptr);
         }
 

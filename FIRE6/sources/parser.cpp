@@ -1744,7 +1744,7 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
     string cdatabase;
     common::threads_number = 0;
     common::f_queues = 1;   // always one queue now, either in thread, or general pool
-    common::f_number = 0;
+    common::fthreads_number = 0;
     bool started = false;
     char finput[LOAD_STR_SIZE] = "none";
     int bucket_value = 20;
@@ -1792,7 +1792,7 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
             str = str.substr(pos);
             s2u(str.data(), common::threads_number);
             if (common::sthreads_number == 0) common::sthreads_number = common::threads_number;
-            if (common::f_number == 0) common::f_number = common::threads_number;
+            if (common::fthreads_number == 0) common::fthreads_number = common::threads_number;
             if (sector == 0 && !common::silent) cout << "Threads: " << common::threads_number << endl;
         } else if (str.substr(0, 9) == "#sthreads") {
             size_t pos = 9;
@@ -1841,8 +1841,8 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
                 pos++;
             }
             str = str.substr(pos);
-            s2u(str.data(), common::f_number);
-            if ((sector == 0) && (!common::silent)) { cout << "Fermat: " << common::f_number; }
+            s2u(str.data(), common::fthreads_number);
+            if ((sector == 0) && (!common::silent)) { cout << "Fermat: " << common::fthreads_number; }
             if (fermat_separate) {
                 common::receive_from_child = false;
                 common::send_to_parent = false;
@@ -2044,13 +2044,13 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
 #endif
 
             if (sector != 0) {
-                common::f_number /= common::threads_number; // child has less workers
+                common::fthreads_number /= common::threads_number; // child has less workers
                 common::threads_number = 1; // only one thread inside
                 // however if sending parent, we are not even launching those workers
             }
 
             if (((sector != 0) && (!common::send_to_parent)) || ((sector == 0) && (common::receive_from_child))) {
-                if (iniCalc(fermat.c_str(), variables.c_str(), common::f_number) != 0) {
+                if (iniCalc(fermat.c_str(), variables.c_str(), common::fthreads_number) != 0) {
                     cerr << "Error starting fermat, exiting" << endl;
                     return 1;
                 }
@@ -2099,7 +2099,7 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
                     }
                 }
 
-                for (unsigned int i = 0; i != common::f_number; ++i) {
+                for (unsigned int i = 0; i != common::fthreads_number; ++i) {
                     paramsF[i].fermat_number = i;
                     paramsF[i].queue_number = i % common::f_queues;
                     pthread_create(&(equation::f_threads[i]), nullptr, f_worker, (void *)(&(paramsF[i])));

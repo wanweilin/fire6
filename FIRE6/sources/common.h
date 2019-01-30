@@ -296,8 +296,17 @@ public:
      * Setting that allows to tweak the choice of master integrals. See #pos_pref in configuration file.
      */
     static unsigned int pos_pref;
+    /**
+     * Array of sector numbers, takes SECTOR as index.
+     */
     static unsigned short *sector_numbers_fast;
-    static t_index **orderings_fast; // now it will be an array of pointers to matrices, NULL initially
+    /**
+     * Array of pointers to ordering matrices, NULL initially.
+     */
+    static t_index **orderings_fast; // now it will be
+    /**
+     * Number of indices.
+     */
     static unsigned short dimension;
 
     /**
@@ -453,7 +462,7 @@ public:
     static map<pair<unsigned short, unsigned short>, vector<vector<t_index> > > iorderings;
 
     /**
-     * Maps sectors (as vectors) to numbers and backwards.
+     * Maps sectors (as vectors) to numbers.
      */
     static vector<vector<t_index> > ssectors;
 
@@ -497,6 +506,7 @@ public:
     static unsigned short global_pn;
 
     /** @name Various thread counts.*/
+    /** By default threads_number == fthreads_number == sthreads_number*/
     /**@{*/
     /**
      * Number of threads.
@@ -504,7 +514,7 @@ public:
     static unsigned int threads_number;
 
     /**
-     * Number of level workers inside a sector. (threads_number by default)
+     * Number of level workers inside a sector. Equals to 1 by default.
      */
     static unsigned int lthreads_number;
 
@@ -519,7 +529,7 @@ public:
     /**
      * Number of fermat processes.
      */
-    static unsigned int f_number;
+    static unsigned int fthreads_number;
 
     /**
      * Number of fermat separate queues. Equals to 1 by default, which means all sectors use same fermat queue.
@@ -599,10 +609,14 @@ void file_not_needed(string path);
 
 int128_t mul_inv(int128_t a, int128_t b);
 
-unsigned long long mod(string &s, bool positive_number_in_range = false); //bring to the mod range by common::prime
-// the second option if set to true means that we are reading a POSITIVE number.
-// hence if it is read negative, it means, we should add 2^32 to it.
-// if it is false, then the number is small, negative is negative, so we are adding common::prime
+/**
+ * Bring number stored in s to the mod range by common::prime.
+ * If positive_number_in_range is set to true, that means we are reading a POSITIVE number, and
+ * hence if it is read as negative, we should add 2^32 to it.
+ * If positive_number_in_range is false, then the number is small, negative is negative, so we are adding common::prime.
+ */
+unsigned long long mod(string &s, bool positive_number_in_range = false);
+
 
 /**
  * Replace all occurrences of from string in str to to string.
