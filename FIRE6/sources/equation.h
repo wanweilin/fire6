@@ -12,7 +12,8 @@
 #include "FSBAllocator.hh"
 
 #define ALLOCATOR1 FSBAllocator2<pair<const point, vector<pair<point,COEFF> > > >
-#define ALLOCATOR2 FSBAllocator2<pair<point,COEFF> >
+//#define ALLOCATOR2 FSBAllocator2<pair<point,COEFF> >
+#define ALLOCATOR2 allocator<pair<point,COEFF> >
 
 /*
  * equations are temporary equations not stored in final tables

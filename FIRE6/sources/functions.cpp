@@ -1569,15 +1569,19 @@ void *reduce_in_level(void *par) {
     vector<vector<point_fast> > &mm = params->mm;
     unsigned int thread_number = params->thread_number;
     unsigned short ssector_number = Corner.s_number();
-    unsigned short sector_level = 0;
+
     unsigned short n = common::dimension;
     vector<t_index> v = Corner.get_vector();
     point_fast p_fast(Corner);
     SECTOR sector_fast = p_fast.sector_fast(n);
+
+#ifndef PRIME
+    unsigned short sector_level = 0;
     sector_level = static_cast<unsigned short>(std::count_if(v.begin(), v.end(),
             [&](const t_index& elem) {
                     return elem == 1;
                 }));
+#endif
 
     while (true) {
         // waiting for tasks
@@ -1733,7 +1737,8 @@ void *reduce_in_level(void *par) {
                     result.emplace_back(make_pair(eqs[k]->terms[i]->p, eqs[k]->terms[i]->c));
                 }
 
-                list<vector<pair<point, COEFF> > > to_substitute;
+                list<list<pair<point, COEFF>, ALLOCATOR2> > to_substitute;
+                //list<vector<pair<point, COEFF> > > to_substitute;
 
                 for (auto itr = result.rbegin(); itr != result.rend(); ++itr) {
                     const point &p = itr->first;
@@ -1747,17 +1752,19 @@ void *reduce_in_level(void *par) {
                         if (terms2.empty()) {
                             continue;
                         } else {
+                            list<pair<point, COEFF>, ALLOCATOR2> terms2l;
+                            for (const auto& elem : terms2) terms2l.emplace_back(elem);
                             uint128_t num, denum;
                             num = itr->second.n;
-                            denum = terms2.back().second.n;
+                            denum = terms2l.back().second.n;
                             num = common::prime - num;
                             denum = mul_inv(denum, common::prime);
                             num = (num * denum) % common::prime;
                             COEFF c;
                             c.n = num;
-                            add_to(result, terms2, c, true); // last term still stays here
+                            add_to(result, terms2l, c, true); // last term still stays here
                             result.erase(next(itr--).base());
-                            to_substitute.emplace_front(terms2);
+                            to_substitute.emplace_front(terms2l);
                         }
                     }
                 }
@@ -1776,37 +1783,41 @@ void *reduce_in_level(void *par) {
                 }
 
                 split(result, ssector_number);
-                //vector<pair<point, COEFF> > terms2;
-                //p_get(p, terms2, ssector_number);
 
                 // now substituting back
-                for (const auto& terms: to_substitute) {
-                    apply_table(terms, true, true, ssector_number, sector_level, thread_number, false);
-/*
-                    bool found = false;
-                    COEFF c;
-                    for (const auto& term: terms) {
-                        if (term.first == p) {
-                            found = true;
-                            c = term.second;
-                            break;
+                for (auto itrTo = to_substitute.begin(); itrTo != to_substitute.end(); ++itrTo) {
+                    bool changed = false;
+                    for (auto itrFrom = to_substitute.cbegin(); itrFrom != itrTo; ++itrFrom) {
+                        const point& p = itrFrom -> rbegin()->first;
+                        for (auto itrTerm = itrTo->begin(); itrTerm != itrTo->end(); ++itrTerm) {
+                            if (p == itrTerm -> first) {
+                                uint128_t num, denum;
+                                num = itrTerm -> second.n;
+                                denum = itrFrom -> back().second.n;
+                                num = common::prime - num;
+                                denum = mul_inv(denum, common::prime);
+                                num = (num * denum) % common::prime;
+                                COEFF c;
+                                c.n = num;
+                                add_to(*itrTo, *itrFrom, c, false);
+                                changed = true;
+                                break;
+                            } else if (p < itrTerm -> first) {
+                                break; // this relation does not go there
+                            }
                         }
                     }
-                    if (found) {
-                        list<pair<point, COEFF>, ALLOCATOR2 > lterms;
-                        for (const auto& term: terms) {
-                            lterms.emplace_back(term);
-                        }
-                        uint128_t num, denum;
-                        num = c.n;
-                        denum = terms2.back().second.n;
-                        num = common::prime - num;
-                        denum = mul_inv(denum, common::prime);
-                        num = (num * denum) % common::prime;
-                        c.n = num;
-                        add_to(lterms, terms2, c, false);
-                        split(lterms,ssector_number);
-                    }*/
+                    // top point cannot be changed, so it's safe to split
+                    if (changed) {
+                        const point p = itrTo -> rbegin()->first;
+                        split(*itrTo, ssector_number);
+                        // and reread it, but it should be improved (no database read needed)
+                        vector<pair<point, COEFF> > terms2;
+                        p_get(p, terms2, ssector_number);
+                        itrTo -> clear();
+                        for (const auto& elem : terms2) itrTo -> emplace_back(elem);                        
+
+                    }
                 }
 
                 if (common::hint && !hint_exists) {
