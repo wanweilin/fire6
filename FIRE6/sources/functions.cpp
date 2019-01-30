@@ -1569,15 +1569,19 @@ void *reduce_in_level(void *par) {
     vector<vector<point_fast> > &mm = params->mm;
     unsigned int thread_number = params->thread_number;
     unsigned short ssector_number = Corner.s_number();
-    unsigned short sector_level = 0;
+
     unsigned short n = common::dimension;
     vector<t_index> v = Corner.get_vector();
     point_fast p_fast(Corner);
     SECTOR sector_fast = p_fast.sector_fast(n);
+
+#ifndef PRIME
+    unsigned short sector_level = 0;
     sector_level = static_cast<unsigned short>(std::count_if(v.begin(), v.end(),
             [&](const t_index& elem) {
                     return elem == 1;
                 }));
+#endif
 
     while (true) {
         // waiting for tasks
@@ -1733,7 +1737,8 @@ void *reduce_in_level(void *par) {
                     result.emplace_back(make_pair(eqs[k]->terms[i]->p, eqs[k]->terms[i]->c));
                 }
 
-                list<vector<pair<point, COEFF> > > to_substitute;
+                list<list<pair<point, COEFF>, ALLOCATOR2> > to_substitute;
+                //list<vector<pair<point, COEFF> > > to_substitute;
 
                 for (auto itr = result.rbegin(); itr != result.rend(); ++itr) {
                     const point &p = itr->first;
@@ -1742,22 +1747,23 @@ void *reduce_in_level(void *par) {
                         (p.s_number() == 1)) {
                         break; // no need to touch lower
                     } else {
-                        vector<pair<point, COEFF> > terms2;
-                        p_get(p, terms2, ssector_number);
-                        if (terms2.empty()) {
+                        list<pair<point, COEFF>, ALLOCATOR2> terms2l;
+                        p_get(p, terms2l, ssector_number);
+                        if (terms2l.empty()) {
                             continue;
                         } else {
                             uint128_t num, denum;
                             num = itr->second.n;
-                            denum = terms2.back().second.n;
+                            denum = terms2l.back().second.n;
                             num = common::prime - num;
                             denum = mul_inv(denum, common::prime);
                             num = (num * denum) % common::prime;
                             COEFF c;
                             c.n = num;
-                            add_to(result, terms2, c, true); // last term still stays here
+                            add_to(result, terms2l, c, true); // last term still stays here
                             result.erase(next(itr--).base());
-                            to_substitute.emplace_front(terms2);
+                            to_substitute.emplace_front(terms2l);
+                            if (result.empty()) break;
                         }
                     }
                 }
@@ -1776,37 +1782,35 @@ void *reduce_in_level(void *par) {
                 }
 
                 split(result, ssector_number);
-                //vector<pair<point, COEFF> > terms2;
-                //p_get(p, terms2, ssector_number);
 
                 // now substituting back
-                for (const auto& terms: to_substitute) {
-                    apply_table(terms, true, true, ssector_number, sector_level, thread_number, false);
-/*
-                    bool found = false;
-                    COEFF c;
-                    for (const auto& term: terms) {
-                        if (term.first == p) {
-                            found = true;
-                            c = term.second;
-                            break;
+                for (auto itrTo = to_substitute.begin(); itrTo != to_substitute.end(); ++itrTo) {
+                    bool changed = false;
+                    for (auto itrFrom = to_substitute.cbegin(); itrFrom != itrTo; ++itrFrom) {
+                        const point& p = itrFrom -> rbegin()->first;
+                        for (auto itrTerm = itrTo->begin(); itrTerm != itrTo->end(); ++itrTerm) {
+                            if (p == itrTerm -> first) {
+                                uint128_t num, denum;
+                                num = itrTerm -> second.n;
+                                denum = itrFrom -> back().second.n;
+                                num = common::prime - num;
+                                denum = mul_inv(denum, common::prime);
+                                num = (num * denum) % common::prime;
+                                COEFF c;
+                                c.n = num;
+                                add_to(*itrTo, *itrFrom, c, false);
+                                changed = true;
+                                break;
+                            } else if (p < itrTerm -> first) {
+                                break; // this relation does not go there
+                            }
                         }
                     }
-                    if (found) {
-                        list<pair<point, COEFF>, ALLOCATOR2 > lterms;
-                        for (const auto& term: terms) {
-                            lterms.emplace_back(term);
-                        }
-                        uint128_t num, denum;
-                        num = c.n;
-                        denum = terms2.back().second.n;
-                        num = common::prime - num;
-                        denum = mul_inv(denum, common::prime);
-                        num = (num * denum) % common::prime;
-                        c.n = num;
-                        add_to(lterms, terms2, c, false);
-                        split(lterms,ssector_number);
-                    }*/
+                    // top point cannot be changed, so it's safe to split
+                    if (changed) {
+                        auto new_start = split(*itrTo, ssector_number);
+                        while (itrTo->begin() != new_start) itrTo->pop_front();
+                    }
                 }
 
                 if (common::hint && !hint_exists) {
@@ -3145,14 +3149,23 @@ expressed_by(set<point, indirect_more> &to_test, const set<point> &no, unsigned 
 }
 
 #ifdef PRIME
-//adding a vector to list
 void add_to(list<pair<point, COEFF>, ALLOCATOR2 > &terms1, const vector<pair<point, COEFF> > &terms2, const COEFF &coeff, bool skip_last) {
-    auto eq2end = terms2.end();
+    add_to(terms1, terms2.begin(), terms2.end(), coeff, skip_last);
+}
+
+void add_to(list<pair<point, COEFF>, ALLOCATOR2 > &terms1, const list<pair<point, COEFF>, ALLOCATOR2 > &terms2, const COEFF &coeff, bool skip_last) {
+    add_to(terms1, terms2.begin(), terms2.end(), coeff, skip_last);
+}
+
+//adding a vector to list
+template<class I>
+void add_to(list<pair<point, COEFF>, ALLOCATOR2 > &terms1, I termsB, I termsE, const COEFF &coeff, bool skip_last) {
+    auto eq2end = termsE;
     if (skip_last) {
         eq2end--;
     }
     auto itr1 = terms1.begin();
-    auto itr2 = terms2.begin();
+    auto itr2 = termsB;
     while (itr2 != eq2end) {
         if ((itr1 != terms1.end()) && (itr1->first < itr2->first)) { // first equation only. just adding to result
             ++itr1;
@@ -3407,12 +3420,16 @@ void pass_back(const set<point, indirect_more> &cur_set, set<point, indirect_mor
 * the tail in the original expression is replaced by this new integral
 */
 #ifdef PRIME
-void split(list<pair<point, COEFF>, ALLOCATOR2 > &terms, unsigned short sector_number)
+list<pair<point, COEFF>, ALLOCATOR2 >::iterator split(list<pair<point, COEFF>, ALLOCATOR2 > &terms, unsigned short sector_number)
 #else
 void split(vector<pair<point, COEFF> > &terms, unsigned short sector_number)
 #endif
 {
+#ifdef PRIME
+    if (terms.empty()) return terms.begin();
+#else
     if (terms.empty()) return;
+#endif
     auto itr = terms.begin();
     size_t size = 0;
     while ((itr->first.s_number() < sector_number) || itr->first.virt()) {
@@ -3465,15 +3482,19 @@ void split(vector<pair<point, COEFF> > &terms, unsigned short sector_number)
 #ifdef PRIME
         p_set<list<pair<point, COEFF>, ALLOCATOR2 >::const_iterator>(terms.back().first, terms.size() - size + 1, itr,
                                                                      terms.end(), 2 * positive_index(
-                        common::ssectors[sector_number]), 0);  // split won't happen in symmetries sector
+                        common::ssectors[sector_number]), 0);
+        return itr;
 #else
         p_set<vector<pair<point, COEFF> >::const_iterator>(terms.back().first, terms.size() - size + 1, itr,
                                                            terms.end(),
                                                            2 * positive_index(common::ssectors[sector_number]),
-                                                           0);  // split won't happen in symmetries sector
+                                                           0);
 #endif
     } else
         p_set(terms.back().first, terms, 2 * positive_index(common::ssectors[sector_number]), 0);  // split won't happen in symmetries sector
+#ifdef PRIME
+    return terms.begin();
+#endif
 }
 
 

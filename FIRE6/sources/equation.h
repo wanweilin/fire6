@@ -12,7 +12,8 @@
 #include "FSBAllocator.hh"
 
 #define ALLOCATOR1 FSBAllocator2<pair<const point, vector<pair<point,COEFF> > > >
-#define ALLOCATOR2 FSBAllocator2<pair<point,COEFF> >
+//#define ALLOCATOR2 FSBAllocator2<pair<point,COEFF> >
+#define ALLOCATOR2 allocator<pair<point,COEFF> >
 
 /*
  * equations are temporary equations not stored in final tables
@@ -76,7 +77,13 @@ bool pair_point_COEFF_smaller(const pair<point, COEFF> &lhs, const pair<point, C
 
 bool p_is_empty(const point &, unsigned short fixed_database_sector = 0);
 
-void p_get(const point &, vector<pair<point, COEFF> > &terms, unsigned short fixed_database_sector = 0);
+template<class I>
+void p_get_internal(const point &, I& terms, unsigned short dsector, unsigned short len, char* res);
+
+void p_get(const point &p, vector<pair<point, COEFF> > &terms, unsigned short fixed_database_sector = 0);
+
+void p_get(const point &p, list<pair<point, COEFF>, ALLOCATOR2> &terms, unsigned short fixed_database_sector = 0);
+
 
 void p_set(const point &, const vector<pair<point, COEFF> > &terms, unsigned char level,
            unsigned short fixed_database_sector = 0);
