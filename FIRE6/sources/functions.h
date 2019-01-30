@@ -46,8 +46,12 @@ void split(vector<pair<point, COEFF> > &, unsigned short sector_number);
 vector<t_index> apply_find_highest(const vector<vector<t_index> > &m, SECTOR sector);
 
 #ifdef PRIME
-void add_to(list<pair<point, COEFF>, FSBAllocator2<pair<point, COEFF> > > &terms1,
-        const vector<pair<point, COEFF> > &terms2, const COEFF &coeff, bool skip_last);
+void add_to(list<pair<point, COEFF>, ALLOCATOR2 > &terms1, const vector<pair<point, COEFF> > &terms2, const COEFF &coeff, bool skip_last);
+
+void add_to(list<pair<point, COEFF>, ALLOCATOR2 > &terms1, const list<pair<point, COEFF>, ALLOCATOR2 > &terms2, const COEFF &coeff, bool skip_last);
+
+template<class I>
+void add_to(list<pair<point, COEFF>, ALLOCATOR2 > &terms1, I termsB, I termsE, const COEFF &coeff, bool skip_last);
 #else
 void add(const vector<pair<point, COEFF> > &terms1, const vector<pair<point, COEFF> > &terms2,
          vector<pair<point, COEFF> > &rterms, const COEFF &coeff, bool skip_last, bool kira_norm);

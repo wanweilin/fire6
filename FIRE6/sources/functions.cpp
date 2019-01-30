@@ -3145,14 +3145,23 @@ expressed_by(set<point, indirect_more> &to_test, const set<point> &no, unsigned 
 }
 
 #ifdef PRIME
-//adding a vector to list
 void add_to(list<pair<point, COEFF>, ALLOCATOR2 > &terms1, const vector<pair<point, COEFF> > &terms2, const COEFF &coeff, bool skip_last) {
-    auto eq2end = terms2.end();
+    add_to(terms1, terms2.begin(), terms2.end(), coeff, skip_last);
+}
+
+void add_to(list<pair<point, COEFF>, ALLOCATOR2 > &terms1, const list<pair<point, COEFF>, ALLOCATOR2 > &terms2, const COEFF &coeff, bool skip_last) {
+    add_to(terms1, terms2.begin(), terms2.end(), coeff, skip_last);
+}
+
+//adding a vector to list
+template<class I>
+void add_to(list<pair<point, COEFF>, ALLOCATOR2 > &terms1, I termsB, I termsE, const COEFF &coeff, bool skip_last) {
+    auto eq2end = termsE;
     if (skip_last) {
         eq2end--;
     }
     auto itr1 = terms1.begin();
-    auto itr2 = terms2.begin();
+    auto itr2 = termsB;
     while (itr2 != eq2end) {
         if ((itr1 != terms1.end()) && (itr1->first < itr2->first)) { // first equation only. just adding to result
             ++itr1;
