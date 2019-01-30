@@ -40,22 +40,26 @@ Doxygen is used to create documentation for FIRE.
 You need to have _doxygen_ installed to generate documentation.
 
 To generate docs run
+
 * make doc
 
 This will create _html/_ and _latex/_ subfolders in _FIRE6/documentation/_
 _html/_ contains complete docs, _latex/_ contains latex sources.
 
 To generate .pdf from latex sources, run
+
 * make doc_pdf
 
 You will need to have appropriate tools installed, like _pdflatex_.
 This will generate _refman.pdf_ and place it directly in _FIRE6/documentation/_
 
 To view docs after creation, either
+
 * open _FIRE6/documentation/html/index.html_ in your Web Browser
 * open _FIRE6/documentation/refman.pdf_ (after generating it)
 
 To delete documentation run
+
 * make cleandoc
 
 ### More information ###
