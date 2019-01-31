@@ -234,12 +234,15 @@ void p_get_internal(const point &p, I &terms, unsigned short dsector, unsigned s
                 posp += 4;
             } else { // 0 or 1
                 // points in this sector
-                *(unsigned short *) (pbuf + 22) = ((p.s_number() << 1) ^ type); // that's the preffered bit
-                for (unsigned short k = 0; k != (common::dimension >> 1) + (common::dimension & 1); ++k) {
-                    pbuf[MAX_IND - (k << 1) - 1] = posp[k] & 15;  // decrypting one out of two
-                    pbuf[MAX_IND - (k << 1) - 2] = posp[k] >> 4;
-                }
+                unsigned char* posfrom = posp;
+                unsigned char* posto = pbuf + MAX_IND - 1;
+                *(unsigned short *) (pbuf + MAX_IND) = ((p.s_number() << 1) ^ type); // that's the preffered bit
                 posp += ((common::dimension >> 1) + (common::dimension & 1));
+                while (posfrom != posp) {
+                    *(posto--) = *posfrom & 15;  // decrypting one out of two
+                    *(posto--) = *posfrom >> 4;
+                    ++posfrom;
+                }
             }
             i += 2;
             terms.emplace_back(*reinterpret_cast<point *>(pbuf), c);
