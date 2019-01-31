@@ -111,8 +111,12 @@ private:
 
     char *decompress(const void *buf, size_t size, size_t *sp) {
         _assert_(buf && size <= MEMMAXSIZ && sp);
-        *sp = ZSTD_getDecompressedSize(buf, size);
         if (!sp) {
+            cout<<"Nullptr passed to decompress"<<endl;
+            throw 1;
+        }
+        *sp = ZSTD_getDecompressedSize(buf, size);
+        if (!*sp) {
             return nullptr;
         }
         char *out = new char[*sp + 1];

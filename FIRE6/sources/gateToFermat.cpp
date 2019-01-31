@@ -158,8 +158,7 @@ static pid_t initFermat(FILE **to, FILE **from, const char *pvars, int thread_nu
 
     readup("> Prompt", 8, thread_number);
     readup("Elapsed", 7, thread_number);
-    char *temp = nullptr;
-    temp = fgets(g_fbuf[thread_number], FROMFERMATBUFSIZE, *from);
+    char *temp = fgets(g_fbuf[thread_number], FROMFERMATBUFSIZE, *from);
     if (!temp) {
         printf("Fermat init error\n");
         throw 1;

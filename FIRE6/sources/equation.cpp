@@ -46,7 +46,7 @@ vector<point> p_get_monoms(const point &p, unsigned short fixed_database_sector)
                 i = 0;
             }
             unsigned char type = ((*poss) >> i) & 3;
-            unsigned char pbuf[sizeof(point)];
+            alignas(8) unsigned char pbuf[sizeof(point)];
             reinterpret_cast<uint64_t *>(pbuf)[0] = 0;
             reinterpret_cast<uint64_t *>(pbuf)[1] = 0;
             reinterpret_cast<uint64_t *>(pbuf)[2] = 0;
@@ -213,7 +213,7 @@ void p_get_internal(const point &p, I &terms, unsigned short dsector, unsigned s
                 i = 0;
             }
             unsigned char type = ((*poss) >> i) & 3;
-            unsigned char pbuf[sizeof(point)];
+            alignas(8) unsigned char pbuf[sizeof(point)];
             reinterpret_cast<uint64_t *>(pbuf)[0] = 0;
             reinterpret_cast<uint64_t *>(pbuf)[1] = 0;
             reinterpret_cast<uint64_t *>(pbuf)[2] = 0;
@@ -339,6 +339,11 @@ void p_set(const point &p, unsigned int n, I termsB, I termsE, unsigned char lev
     // 5) points, differs in case of small, 24*n otherwise
     // 6) coeffs, 8*n in case of prime, string_size otherwise
     // 7) the 0 symbol, just in case
+
+    if (!buf) {
+        cout<<"Cannot malloc in p_set"<<endl;
+        throw 1;
+    }
 
     ((unsigned short *) buf)[2] = n; // bytes 5 and 6
     ((unsigned char *) buf)[6] = level; // byte 7
@@ -743,6 +748,10 @@ void normalize(vector<pair<point, COEFF> > &terms, unsigned short thread_number)
         while (submitted != 0) {
             int buf_size = 3;
             char *bbuf = (char *) malloc(static_cast<size_t>(buf_size));
+            if (!bbuf) {
+                cout<<"Cannot malloc in normalize"<<endl;
+                throw 1;
+            }
 
             read_from_stream(&bbuf, &buf_size, common::child_stream_to_child);
 
@@ -835,6 +844,10 @@ void normalize_eq(equation *eq, unsigned short thread_number) {
         while (submitted != 0) {
             int buf_size = 3;
             char *bbuf = (char *) malloc(static_cast<size_t>(buf_size));
+            if (!bbuf) {
+                cout<<"Cannot malloc in normalize_eq"<<endl;
+                throw 1;
+            }
 
             read_from_stream(&bbuf, &buf_size, common::child_stream_to_child);
             bbuf[strlen(bbuf) - 1] = '\0';
@@ -916,6 +929,10 @@ void calc_wrapper(string &s, unsigned short thread_number) {
 
         int buf_size = 3;
         char *bbuf = (char *) malloc(static_cast<size_t>(buf_size));
+        if (!bbuf) {
+            cout<<"Cannot malloc in calc_wrapper"<<endl;
+            throw 1;
+        }
 
         read_from_stream(&bbuf, &buf_size, common::child_stream_to_child);
         bbuf[strlen(bbuf) - 1] = '\0';

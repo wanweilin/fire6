@@ -25,7 +25,7 @@ class point_fast;
  * There also are virtual points - there are not real integrals, but some masking expressions of tails in lower sectors.
  * Point is designed to fit into the 24 = 3*8 byte size
  */
-class point {
+class alignas(8) point {
 public:
     /** Globally known preferred points. */
     static vector<set<vector<t_index> > > preferred;
