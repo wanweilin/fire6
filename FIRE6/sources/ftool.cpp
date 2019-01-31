@@ -2,6 +2,10 @@
  *  @author Alexander Smirnov
  *
  *  This file is a part of the FIRE package.
+ *  This main is used to compile FTool binaries.
+ *
+ *  The FTool binaries are used to print relations from an existing database.
+ *  The arguments of binaries are same as for FIRE.
  */
 #include "functions.h"
 #include "parser.h"
