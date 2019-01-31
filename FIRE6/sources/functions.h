@@ -58,6 +58,11 @@ void apply_table(const vector<pair<point, COEFF> > &terms, bool forward_mode, bo
 set<point, indirect_more>::reverse_iterator
 expressed_by(set<point, indirect_more> &, const set<point> &no, unsigned short sector_number, bool *has_high);
 
+/**
+ * Obtain the list of integrals a given integral is expressed by,
+ * then substitute everything possible starting from smallest integrals.
+ * Works in a sector. With forward mode masks lower points with split.
+ */
 bool express_and_pass_back(map<point, vector<pair<point, COEFF> >, indirect_more, ALLOCATOR1 > &to_test,
                            unsigned short sector, unsigned int thread_number);
 
@@ -161,7 +166,9 @@ struct reduce_in_level_params {
 void *reduce_in_level(void *par);
 
 /**
- * Add encountered masters in a sector to the list.
+ * Print “new master integral message”, add the integral to preferred,
+ * create a rule mapping it to sector 1.
+ * As a result the master integral will be masked during the forward stage.
  */
 void mark_master_integrals(const point &, const unsigned int, const unsigned int);
 
@@ -171,7 +178,8 @@ void mark_master_integrals(const point &, const unsigned int, const unsigned int
 vector<vector<unsigned int> > under_levels(const unsigned int, const unsigned int);
 
 /**
- * Add the point to the list of needed points.
+ * Add the point to the list of points needed in lower sectors.
+ * They will be passed to lower databases and used there as a list of points for reduction.
  */
 void add_needed(map<unsigned short, set<point> > &needed_lower, const point &p);
 

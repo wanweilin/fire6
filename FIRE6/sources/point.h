@@ -26,10 +26,12 @@ class point_fast;
  */
 class point {
 public:
-    // preferred points - masters and those in rules
-    static vector<set<vector<t_index> > > preferred; /** Globally known preferred points */
-    static vector<set<point_fast> > preferred_fast; /** Globally known preferred fast-points */
-    static bool print_g; /** Flag for Mathematical point printing in FTool module */
+    /** Globally known preferred points. */
+    static vector<set<vector<t_index> > > preferred;
+    /** Globally known preferred fast-points. */
+    static vector<set<point_fast> > preferred_fast;
+    /** Flag for Mathematical point printing in FTool module. */
+    static bool print_g;
     static unsigned char masked_level;
 
     point();
@@ -166,7 +168,7 @@ public:
 
 /** @brief Primitive point class.
  *
- *  Contains point's degrees as is.
+ *  Contains point's indices as is.
  */
 class point_fast {
 public:
@@ -179,8 +181,8 @@ public:
     point_fast(const point &);
 
     /**
-     * Constructor from vector of degrees
-     * @param v vector of degrees
+     * Constructor from vector of indices
+     * @param v vector of indices
      */
     point_fast(const vector<t_index> &v);
 
@@ -210,7 +212,7 @@ public:
      */
     SECTOR sector_fast(size_t max) const;
 
-    t_index buf[MAX_IND]; /** Buffer for point's degrees. */
+    t_index buf[MAX_IND]; /** Buffer for point's indices. */
 };
 
 /**

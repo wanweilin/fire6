@@ -1553,9 +1553,9 @@ void Laporta(unsigned short thread_number, unsigned short ssector_number) {
 
 /**
  * Function that compares two equations.
- * @return true if lhs is smaller than rhs, false otherwise.
+ * @return true if lhs is less than rhs, false otherwise.
  */
-bool Smaller2(const equation *lhs, const equation *rhs) {
+bool equations_less(const equation *lhs, const equation *rhs) {
     int i = lhs->length;
     int j = rhs->length;
     while ((i != 0) && (j != 0)) {
@@ -1731,7 +1731,7 @@ void *reduce_in_level(void *par) {
                         ++write;
                     }
                 }
-                sort(eqs, eqs + write, Smaller2); // sorting those with same highest member
+                sort(eqs, eqs + write, equations_less); // sorting those with same highest member
             }
 
             for (k = 0; k != write; ++k) {  //cycle of same starting point
