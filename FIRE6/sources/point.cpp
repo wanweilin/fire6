@@ -352,7 +352,6 @@ ostream &operator<<(ostream &out, const point &p) {
 }
 
 
-// get the real coordinates (here we use the inverse ordering)
 vector<t_index> point::get_vector() const {
     unsigned short sn = s_number();
     vector<t_index> result;

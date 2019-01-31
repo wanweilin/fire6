@@ -31,21 +31,34 @@
 #include <pwd.h>
 #include <fcntl.h>
 
-#define t_index char
+/** Used for storing indices of integrals */
+typedef char t_index;
+
+/* 22 indices should be enough for most problems
+ * 5-loop propagator = 20
+ * 6-loop bubble = 21
+ * max_level is set to 15 - this is the maximum for the 6-loop bubble
+ */
 #define MAX_IND 22
 #define MAX_THREADS 64
 #define MAX_SECTORS 128*256
 #define MAX_SOCKET_THREADS 64
+
+/*
+ * 128-but signed int with a standard name
+ */
 typedef __int128 int128_t;
+
+/*
+ * 128-but unsigned int with a standard name
+ */
 typedef unsigned __int128 uint128_t;
 
-// 5-loop propagator = 20
-// 6-loop bubble = 21
-// max_level is set to 15 - this is the maximum for the 6-loop bubble
-// but if needed, we might start storing not the level, but the difference with
 
-#define SECTOR uint32_t
-// we need a bit for each sector coordinate.
+/** SECTOR type uses a bit for each coordinate, 1 being positing, 0 - negative.
+ *   Virtual sectors also have a preceeding 1 bit, corresponding to sector 1 and used for right-hand sides of rules
+ */
+typedef uint32_t SECTOR;
 
 /**
  * @brief Wrapper for coefficient in monoms.
@@ -610,10 +623,13 @@ void file_not_needed(string path);
 int128_t mul_inv(int128_t a, int128_t b);
 
 /**
- * Bring number stored in s to the mod range by common::prime.
+ * @brief Bring number stored in s to the mod range by common::prime.
+ * @param s input string
+ * @param positive_number_in_range indication whether we know that the number in the string is positive and does not exceed common::prime
  * If positive_number_in_range is set to true, that means we are reading a POSITIVE number, and
- * hence if it is read as negative, we should add 2^32 to it.
+ * hence if it is read as negative, we should add 2^64 to it (autmatically).
  * If positive_number_in_range is false, then the number is small, negative is negative, so we are adding common::prime.
+ * @return resulting number in proper range
  */
 unsigned long long mod(string &s, bool positive_number_in_range = false);
 

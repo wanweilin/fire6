@@ -314,9 +314,12 @@ int s2vvv(const char *digit, vector<vector<vector<t_index> > > &result) {
 
 
 /**
- * Generate free coefficient from coefficient string.
+ * @brief Generate coefficient from coefficient string in LiteRed
  * @param cc coefficient string.
- * @return free coefficient.
+ * @param ssector the ssector we are working in
+ * The coefficient is free meaning it does not contain any index dependencies as most things in LiteRed do
+ * Variable substitutions are performed and fermat is called in the prime version to simplify it to a number.
+ * @return coefficient.
  */
 COEFF generate_free_coeff_from_string(string cc, const unsigned short ssector) {
     for (const char &symb : cc) {

@@ -23,6 +23,7 @@ class point_fast;
  *
  * Contains point's degrees already multiplied by ordering matrix and calculated sector number.
  * There also are virtual points - there are not real integrals, but some masking expressions of tails in lower sectors.
+ * Point is designed to fit into the 24 = 3*8 byte size
  */
 class point {
 public:
@@ -61,49 +62,50 @@ public:
      * */
     point(char *buf);
 
-/** For normal points it stores the point degrees already multiplied by the ordering matrix.
- *  Bytes are stored in inverted manner, to speedup comparison.
- *
- *  If point is virtual, then the ww[MAX_IND - 1] is equal to zero and 4 bytes before that are used to store
- *  virtual number point.
- */
+    /** For normal points it stores the point degrees already multiplied by the ordering matrix.
+    *  Bytes are stored in inverted manner, to speedup comparison.
+    *
+    *  If point is virtual, then the ww[MAX_IND - 1] is equal to zero and 4 bytes before that are used to store
+    *  virtual number point.
+     */
 
     unsigned char ww[MAX_IND];   //22
 
-/**
- * 15 top bits are for the sector number.
- * 1 bit for the "shift" value at the moment of point initializations, hence some points are lower (virtual among them).
- * Virtual points are not real integrals, but some masking expressions of tails in lower sectors.
- */
-    unsigned short h1;           //2
     /**
-     * Create a string that is written in tables
-     * @return a string to be written in tables
+    * 15 top bits are for the sector number.
+    * 1 bit for the "shift" value at the moment of point initializations, hence some points are lower (virtual among them).
+    * Virtual points are not real integrals, but some masking expressions of tails in lower sectors.
+     */
+    unsigned short h1;           //2
+
+    /**
+    * Create a string that is written in tables
+    * @return a string to be written in tables
      */
     string number() const;
 
     /**
-     * Retrieve the sector number from h1.
-     * @return sector number of the point.
+    * Retrieve the sector number from h1.
+    * @return sector number of the point.
      */
-     unsigned short s_number() const { return (h1 >> 1); }
+    unsigned short s_number() const { return (h1 >> 1); }
 
     /**
-     * Check if the point is virtual.
-     * @return true if point is virtual, false otherwise.
+    * Check if the point is virtual.
+    * @return true if point is virtual, false otherwise.
      */
     bool virt() const { return (ww[MAX_IND - 1] == 0); }
 
     /**
-     * Get the level of point.
-     * @return level of point.
+    * Get the level of point - number of non-negative indices
+    * @return level of point.
      */
     int level() const;
 
 
     /**
-     * Fill buffer with information about without any special symbols that can't be piped.
-     * @param buf pointer allocated with 48 bytes.
+    * Fill buffer with information about without any special symbols that can't be piped.
+    * @param buf pointer allocated with 48 bytes.
      */
     void safe_string(char *buf) const;
 
@@ -146,7 +148,7 @@ public:
             >
     > ibases;
 
-    /** Globally known Lee symmetries for points. */
+    /** Globally known Lee external symmetries for points. */
     static map<pair<unsigned short, unsigned short>,
             pair<vector<t_index>,
                     vector<
@@ -159,11 +161,6 @@ public:
             >
     > dbases;
 
-    // may be later
-    // vector<pair<vector<vector<COEFF> >,vector<point_fast > > > ibps_fast;
-    // each ibp is a pair, where the first and second are vectors of same size
-    // each i-i term corresponds to a term in ibp
-    // first part is a vector of coefficients, where the 0 term is free, and others are coefficient at a[j]. The second part is a point shift
 };
 
 /** @brief Primitive point class.
@@ -201,14 +198,14 @@ public:
     /**
      *
      * @param max real dimension of point
-     * @return
+     * @return the degree of the point - the absolute values of the shift from the corresponding sector corner
      */
     point_fast degree(size_t max) const;
 
     /**
      *
      * @param max real dimension of point
-     * @return
+     * @return the corresonding sector
      */
     SECTOR sector_fast(size_t max) const;
 
@@ -217,7 +214,8 @@ public:
 
 /**
  * Compare fast points l and r degree wise
- * @return true if l greater then r or equal to r
+ * This is a partial sorting function, for example, points in different sectors of same level cannot be compared
+ * @return true if l is above r or equal, meaning all indices are greater or equal pairwise
  */
 bool over_fast(const point_fast &l, const point_fast &r);
 

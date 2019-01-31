@@ -842,7 +842,7 @@ void finish_sector(const set<point> &needed_lower_temp, unsigned short test_sect
 * such as searching for an sbasis or lbases
 * if nothing uses Laporta
 */
-void Laporta(unsigned short thread_number, unsigned short ssector_number) {
+void forward_stage(unsigned short thread_number, unsigned short ssector_number) {
     if (!common::silent) {
         cout << "STARTING THREAD " << thread_number << " for {" << common::global_pn << ",";
     }

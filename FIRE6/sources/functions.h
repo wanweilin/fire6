@@ -147,12 +147,25 @@ void apply(const vector<vector<COEFF> > &cc, const vector<point_fast> &m, point_
 point_fast lowest_in_sector_orbit_fast(const point_fast &p, unsigned int n, SECTOR s,
                                        const vector<vector<vector<t_index> > > &sym);
 
-void Laporta(unsigned short thread_number, unsigned short ssector_number);
 
+/**
+ * This function is used for the forward reduction, that can be different
+ * In case LiteRed rules (covering all the sector) or LiteRed external symmetries are found, they are used
+ * Otherwise it used the Laporta algorithm for reduction.
+ */
+void forward_stage(unsigned short thread_number, unsigned short ssector_number);
+
+/**
+ * This function is used for the backward substitution.
+ * It is pretty strainforward, simply substituting integrals in theis accending order.
+ * However with multple variables this can be pretty memory-consuming.
+ */
 void perform_substitution(unsigned short thread_number, unsigned short ssector_number);
 
 /**
- * Main evaluation routine.
+ * Main evaluation routine used in the main FIRE process.
+ * First goes downward, running the FLAME processes that use forward_stage.
+ * Then goes upwards, and called FLAME processes use perform_substitution.
  */
 void Evaluate();
 
@@ -163,8 +176,17 @@ unsigned int sort_ibps(const point &, const set<vector<unsigned int> > &current_
                        const vector<point_fast> &IBPdegree,
                        const vector<point_fast> &IBPdegreeFull);
 
+
+/**
+ * Print “new master integral message”, add the integral to preferred,
+ * create a rule mapping it to sector 1.
+ * As a result the master integral will be masked during the forward stage.
+ */
 void make_master(const point &);
 
+/**
+ * Parameters for calling level threads.
+ */
 struct reduce_in_level_params {
     point Corner;
     vector<point_fast> IBPdegree;
@@ -175,14 +197,15 @@ struct reduce_in_level_params {
 };
 
 /**
- * Thread routine, writes to database and possibly changes virts_number.
+ * Thread routine, works in a particular level (here in means the number of dots and the number of numerators)
+ * Performs actual Laporta reduction with ibps generated in this level.
+ * Mostyl independent from other level workers, but they share the database and the virtual number.
  */
 void *reduce_in_level(void *par);
 
 /**
- * Print “new master integral message”, add the integral to preferred,
- * create a rule mapping it to sector 1.
- * As a result the master integral will be masked during the forward stage.
+ * Run through points of corresponding levels and call make_master for those that do not have tables.
+ * This is called when there is no more chance to obtan a table for those.
  */
 void mark_master_integrals(const point &, const unsigned int, const unsigned int);
 

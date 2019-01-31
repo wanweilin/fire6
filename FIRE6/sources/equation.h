@@ -278,7 +278,7 @@ struct indirect_more {
 };
 
 /**
- * @brief Parameters for the backward reduction stage. Used when creating pthreads.
+ * @brief Parameters for the fermat workers. Used when creating pthreads.
  */
 struct fermat_worker_params {
     unsigned short queue_number;
