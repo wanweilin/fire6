@@ -83,6 +83,7 @@ enum t_compressor {
     C_LZ4FAST = 3,
     C_LZ4 = 4,
     C_LZ4HC = 5,
+    C_ZSTD = 6
 };
 
 
@@ -90,6 +91,41 @@ enum t_compressor {
  * Sectors that use the given sector in tables.
  */
 static set<unsigned short> needed_for[MAX_SECTORS + 1];
+
+#ifdef WITH_ZSTD
+
+#include <zstd.h>
+/**
+ * @brief ZStandard Compressor extension for the kyotocabinet.
+ */
+class ZstdCompressor : public kyotocabinet::Compressor {
+private:
+    char *compress(const void *buf, size_t size, size_t *sp) {
+        _assert_(buf && size <= MEMMAXSIZ && sp);
+        *sp = ZSTD_compressBound(size);
+        char *out = new char[*sp + 1];
+        *sp = ZSTD_compress(out, *sp, buf, size, 3);
+        out[*sp] = '\0';
+        return out;
+    }
+
+    char *decompress(const void *buf, size_t size, size_t *sp) {
+        _assert_(buf && size <= MEMMAXSIZ && sp);
+        *sp = ZSTD_getDecompressedSize(buf, size);
+        if (!sp) {
+            return nullptr;
+        }
+        char *out = new char[*sp + 1];
+        if (!ZSTD_decompress(out, *sp, buf, size)) {
+            delete[] out;
+            return nullptr;
+        }
+        out[*sp] = '\0';
+        return out;
+    }
+};
+
+#endif
 
 #ifdef WITH_SNAPPY
 
