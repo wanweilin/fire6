@@ -2450,6 +2450,7 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
                     }
                     const char *all = contents.c_str();
                     int move = 0;
+                    int pref_count = 0;
                     while (all[move] != '}') {
                         while (all[move] == ' ') move++;
                         if (all[move] != '{') {
@@ -2476,6 +2477,7 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
 
                         // the set of manually set preferred
                         add_single_preferred(v);
+                        ++pref_count;
 
                         while (all[move] == ' ') move++;
                         if (all[move] != '}') {
@@ -2491,6 +2493,7 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
                         }
                         move++;
                     }
+                    if (!sector && !common::silent) cout<< "Loaded "<<pref_count<< " preferred points"<<endl;
                 }
             } else if (str.substr(0, 10) == "#integrals") { // parse integrals right here
                 for (int i = 2; i != common::abs_max_sector; ++i) {
