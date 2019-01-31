@@ -1793,12 +1793,21 @@ void *reduce_in_level(void *par) {
 
                 split(result, ssector_number);
 
-                // now substituting back
+                vector<list<pair<point, COEFF>, ALLOCATOR2>::iterator> to_substitute_iterators; // not to search from start each time
+                to_substitute_iterators.reserve(to_substitute.size());
                 for (auto itrTo = to_substitute.begin(); itrTo != to_substitute.end(); ++itrTo) {
+                    to_substitute_iterators.emplace_back(itrTo->begin());
+                }
+
+                // now substituting back
+                auto itrToIteraror = to_substitute_iterators.begin();
+                for (auto itrTo = to_substitute.begin(); itrTo != to_substitute.end(); ++itrTo,++itrToIteraror) {
                     bool changed = false;
                     for (auto itrFrom = to_substitute.cbegin(); itrFrom != itrTo; ++itrFrom) {
                         const point& p = itrFrom -> rbegin()->first;
-                        for (auto itrTerm = itrTo->begin(); itrTerm != itrTo->end(); ++itrTerm) {
+
+                        auto itrTerm = *itrToIteraror;
+                        for (; itrTerm != itrTo->end(); ++itrTerm) {
                             if (p == itrTerm -> first) {
                                 uint128_t num, denum;
                                 num = itrTerm -> second.n;
@@ -1808,6 +1817,7 @@ void *reduce_in_level(void *par) {
                                 num = (num * denum) % common::prime;
                                 COEFF c;
                                 c.n = num;
+                                ++itrTerm; // we move it before, or it will be invalidated
                                 add_to(*itrTo, *itrFrom, c, false);
                                 changed = true;
                                 break;
@@ -1815,6 +1825,7 @@ void *reduce_in_level(void *par) {
                                 break; // this relation does not go there
                             }
                         }
+                        *itrToIteraror = itrTerm;
                     }
                     // top point cannot be changed, so it's safe to split
                     if (changed) {
