@@ -1782,11 +1782,14 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
 #ifdef WITH_SNAPPY
             else if (!strcmp(compressor.c_str(),"snappy")) common::compressor = C_SNAPPY;
 #endif
+#ifdef WITH_ZSTD
+            else if (!strcmp(compressor.c_str(),"zstd")) common::compressor = C_ZSTD;
+#endif
             else if (!strcmp(compressor.c_str(), "lz4hc")) common::compressor = C_LZ4HC;
             else {
                 cerr << "Incorrect compressor: " << compressor << endl
                 << "Options that are are always valid are lz4 (default), lz4fast, lz4hc, none." << endl
-                << "Depending on the ./configure options one can also have zlib, snappy." << endl;
+                << "Depending on the ./configure options one can also have zlib, snappy, zstd." << endl;
                 throw 1;
             }
         } else if (str.substr(0, 8) == "#threads") {
@@ -2128,6 +2131,9 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
                     break;
                 case C_LZ4HC:
                     if (sector == 0 && !common::silent) cout << "Compressor: lz4hc" << endl;
+                    break;
+                case C_ZSTD:
+                    if (sector == 0 && !common::silent) cout << "Compressor: zstd" << endl;
                     break;
                 default:
                     cerr << "Incorrect compressor" << endl;
