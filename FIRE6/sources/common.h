@@ -1,7 +1,9 @@
-/* common.h by Alexander Smirnov
- * This file is a part of the FIRE package
- * It contains multiple definitions of static variables
- * (class common)
+/** @file common.h
+ *  @author Alexander Smirnov
+ *
+ *  This file is a part of the FIRE package.
+ *
+ *  It contains multiple definitions of static variables, gathered in class common.
  */
 
 
@@ -29,22 +31,40 @@
 #include <pwd.h>
 #include <fcntl.h>
 
-#define t_index char
+/** Used for storing indices of integrals */
+typedef char t_index;
+
+/* 22 indices should be enough for most problems
+ * 5-loop propagator = 20
+ * 6-loop bubble = 21
+ * max_level is set to 15 - this is the maximum for the 6-loop bubble
+ */
 #define MAX_IND 22
 #define MAX_THREADS 64
 #define MAX_SECTORS 128*256
 #define MAX_SOCKET_THREADS 64
+
+/*
+ * 128-but signed int with a standard name
+ */
 typedef __int128 int128_t;
+
+/*
+ * 128-but unsigned int with a standard name
+ */
 typedef unsigned __int128 uint128_t;
 
-// 5-loop propagator = 20
-// 6-loop bubble = 21
-// max_level is set to 15 - this is the maximum for the 6-loop bubble
-// but if needed, we might start storing not the level, but the difference with
 
-#define SECTOR uint32_t
-// we need a bit for each sector coordinate.
+/** SECTOR type uses a bit for each coordinate, 1 being positing, 0 - negative.
+ *   Virtual sectors also have a preceeding 1 bit, corresponding to sector 1 and used for right-hand sides of rules
+ */
+typedef uint32_t SECTOR;
 
+/**
+ * @brief Wrapper for coefficient in monoms.
+ *
+ * Is a number, if used in prime version of FIRE, string in normal version.
+ */
 struct COEFF {
 #ifdef PRIME
     unsigned long long n;
@@ -52,7 +72,6 @@ struct COEFF {
     std::string s;
 #endif
 };
-
 
 
 using namespace std;
@@ -67,14 +86,18 @@ enum t_compressor {
 };
 
 
-// sectors that use the given sector in tables
+/**
+ * Sectors that use the given sector in tables.
+ */
 static set<unsigned short> needed_for[MAX_SECTORS + 1];
 
 #ifdef WITH_SNAPPY
 
 #include <snappy.h>
 
-// snappy compressor extension for the kyotocabinet
+/**
+ * @brief Snappy Compressor extension for the kyotocabinet.
+ */
 class SnappyCompressor : public kyotocabinet::Compressor {
 private:
     char *compress(const void *buf, size_t size, size_t *sp) {
@@ -102,6 +125,9 @@ private:
 };
 #endif
 
+/**
+* @brief LZ4 Fast Compressor extension for the kyotocabinet.
+*/
 class LZ4FastCompressor : public kyotocabinet::Compressor {
 private:
     char *compress(const void *buf, size_t size, size_t *sp) override {
@@ -139,6 +165,9 @@ private:
     }
 };
 
+/**
+ * @brief LZ4 Compressor extension for the kyotocabinet.
+ */
 class LZ4Compressor : public kyotocabinet::Compressor {
 private:
     char *compress(const void *buf, size_t size, size_t *sp) override {
@@ -176,6 +205,9 @@ private:
     }
 };
 
+/**
+ * @brief LZ4HC Compressor extension for the kyotocabinet.
+ */
 class LZ4HCCompressor : public kyotocabinet::Compressor {
 private:
     char *compress(const void *buf, size_t size, size_t *sp) override {
@@ -214,61 +246,115 @@ private:
 };
 
 // declarations of functions
+/**
+ * Calculate number of positive indices in a sector.
+ */
 int positive_index(vector<t_index>);
 
+/**
+ * Calculate the sector corresponding the current integral.
+ */
 vector<t_index> sector(const vector<t_index> &);
 
+/**
+ * Calculate corner - the corner integral corresponding the current integral.
+ */
 vector<t_index> corner(const vector<t_index> &);
 
+/**
+ * Calculate degree. Degree is the shift from the corner integral.
+ */
 vector<t_index> degree(const vector<t_index> &);
 
+/**
+ * Calculate level. Level is complexity of a point - the number of dots and the number of irreducible denominators.
+ */
 vector<unsigned int> level(const vector<t_index> &);
 
 void print_vector(const vector<t_index> &v);
 void print_sector_fast(const SECTOR &sf);
 
+/**
+ * Generate symmetry orbit of a point.
+ * @param v point for which we generate orbit
+ * @param orbit orbit to be updated
+ * @param sym symmetries which we use for generation
+ */
 void Orbit(const vector<t_index> &v, vector<vector<t_index> > &orbit, vector<vector<vector<t_index> > > &);
 
+/**
+ * Create an ordering for the sector. Called in the initialization stage.
+ */
 void make_ordering(t_index *, const vector<t_index> &);
 
+/**
+ * List all sectors to be considered during solution.
+ */
 vector<vector<t_index> > all_sectors(unsigned int d, int positive, int positive_start);
-
-vector<vector<t_index> > &ordering(vector<t_index> &);
 
 string int2string(int);
 
 // fast versions
+/**
+ * Calculate the sector corresponding the current integral and store it in compressed manner.
+ */
 SECTOR sector_fast(const vector<t_index> &);
 
-// common class - only static members
+/**
+ * @brief Contains only static members used globally in FIRE.
+ */
 class common {
 public:
+    /**
+     * Setting that allows to tweak the choice of master integrals. See #pos_pref in configuration file.
+     */
     static unsigned int pos_pref;
+    /**
+     * Array of sector numbers, takes SECTOR as index.
+     */
     static unsigned short *sector_numbers_fast;
-    static t_index **orderings_fast; // now it will be an array of pointers to matrices, NULL initially
+    /**
+     * Array of pointers to ordering matrices, NULL initially.
+     */
+    static t_index **orderings_fast; // now it will be
+    /**
+     * Number of indices.
+     */
     static unsigned short dimension;
 
+    /**
+     * True if this is Ftool executable.
+     */
     static bool ftool;
 
 
     static string tables_prefix;
     static vector<unsigned short> var_values_from_arv;
 
-    // compressor for entries
+    /**
+     * Compressor for database entries.
+     */
     static t_compressor compressor;
 
-    // the number of a non-sector - the highest one that is used for all global symmetry mappings
+    /**
+     * The number of a non-sector - the highest one that is used for all global symmetry mappings.
+     */
     static int virtual_sector;
 
-    // maximal and minimal levels and sectors encountered
+    /** @name Limits for levels and sectors.
+    *  Maximal and minimal levels and sectors encountered.
+    */
+    /**@{*/
     static int abs_max_level;
     static int abs_min_level;
     static int max_level;
     static int abs_min_sector;
     static int abs_max_sector;
     static int max_sector;
+    /**@}*/
 
-    // database wrapper things
+    /** @name Database wrapper members.*/
+    /**@{*/
     static pthread_mutex_t wrapper_mutex;
     static pthread_mutex_t wrapper_submitter_mutex;
     static pthread_t wrapper_thread;
@@ -276,87 +362,136 @@ public:
     static int database_request;
     static bool wrap_databases;
     static bool wrapper_result;
+    /**@}*/
 
-    //whether to save only masters
     static bool only_masters;
 
-    //whether not to lock the database
+    /**
+     * Flag controlling if we lock the database.
+     */
     static bool nolock;
 
     static bool silent;
 
     static char username[128];
 
-    //database handlers
+    /**
+     * Database handlers.
+     */
     static KCDB *points[MAX_SECTORS + 1];
 
-    // database bucket settings and sizes
+    /** @name Database bucket settings and sizes.*/
+    /**@{*/
     static int buckets[MAX_SECTORS + 1];
     static int64_t buckets_full[MAX_SECTORS + 1];
+    /**@}*/
 
-    // whether it is a RAM database
+    /** True if we use RAM database. */
     static bool memory_db;
 
-    // pipes for expression communication
+    /** @name Pipes for expression communication.*/
+    /**@{*/
     static FILE *child_stream_from_child;
     static FILE *child_stream_to_child;
     static bool receive_from_child;
     static bool send_to_parent;
+    /**@}*/
 
     static unsigned short port;
 
-    // keep all entries
+    /**
+     * True if we keep all entries, false otherwise.
+     */
     static bool keep_all;
 
-    // it's the FLAME binary called with 0
+    /** True if we are remote worker. In example, FLAME binary called with 0. */
     static bool remote_worker;
 
-    // if run from mpi executable
+    /**
+     * True if FIRE was run from mpi executable.
+     */
     static bool mpi_series;
 
-    // folder with input and output
+    /** @name Stored paths to folders and files.*/
+    /**@{*/
+    /**
+     * Path FIRE folder with input and output.
+     */
     static string FIRE_folder;
 
+    /**
+     * Path to configuration file.
+     */
     static string config_file;
 
-    // database tuning
+    /**
+     * Path to databases.
+     */
+    static string path;
+
+    /**
+     * Path to copies of databases (if we use them).
+     */
+    static string cpath;
+
+    /**
+     * Path to folder with hints.
+     */
+    static string hint_path;
+    /**@}*/
+
+
+    /**
+     * Database tuning.
+     */
     static int msiz;
 
-    // variables for statistics
+    /** @name Variables for statistics.*/
+    /**@{*/
     static uint64_t c_time;
     static uint64_t thread_time;
     static unsigned long eqs_total;
     static unsigned long eqs_max;
+    /**@}*/
 
-    // database path
-    static string path;
-
-    // for copies of databases
-    static string cpath;
 
     static bool cpath_on_substitutions;
 
-    // use all ibps
+    /**
+     * True if we use all IBPs. See #allIBP in configuration file.
+     */
     static bool all_ibps;
 
     static bool ksub;
 
-    // integration by part relations (without substituting indices)
+    /**
+     * Integration by part relations (without substituting indices). Map of relations.
+     */
     static map<unsigned short, vector<pair<string, vector<vector<t_index> > > > > ibps;
 
-    // orderings in sectors and their inverse
+    /**
+     * Orderings in sectors and their inverse
+     */
     static map<pair<unsigned short, unsigned short>, vector<vector<t_index> > > iorderings;
 
-    // maps sectors (as vectors) to numbers) and backwards
+    /**
+     * Maps sectors (as vectors) to numbers.
+     */
     static vector<vector<t_index> > ssectors;
 
-    // global symmetries
+    /**
+     * Global symmetries.
+     */
     static map<unsigned short, vector<vector<vector<t_index> > > > symmetries;
 
-    //lower than others in their level
+    /**
+     * Set of sectors lower than others in their level.
+     */
     static set<SECTOR> lsectors;
 
-    // Lee bases
+    /**
+     * Lee bases.
+     */
     static map<pair<unsigned short, unsigned short>,
             vector<
                     pair<
@@ -378,73 +513,146 @@ public:
             >
     > lbases;
 
-    // the diagram number in use
+    /**
+     * The diagram number in use.
+     */
     static unsigned short global_pn;
 
-    // the number of threads
+    /** @name Various thread counts.*/
+    /** By default threads_number == fthreads_number == sthreads_number*/
+    /**@{*/
+    /**
+     * Number of threads.
+     */
     static unsigned int threads_number;
 
-    // level workers inside a sector (threads_number)
+    /**
+     * Number of level workers inside a sector. Equals to 1 by default.
+     */
     static unsigned int lthreads_number;
 
     // substitution threads; should be decreased in case of
     // terminate called after throwing an instance of 'std::runtime_error'
     // what():  pthread_key_create
+    /**
+     * Number of threads working during substitution stage.
+     */
     static unsigned int sthreads_number;
 
-    // the number of fermat processes
-    static unsigned int f_number;
+    /**
+     * Number of fermat processes.
+     */
+    static unsigned int fthreads_number;
 
-    // the number of fermat separate queues
-    // 1 by default which means all sectors use same fermat queue
+    /**
+     * Number of fermat separate queues. Equals to 1 by default, which means all sectors use same fermat queue.
+     */
     static unsigned int f_queues;
+    /**@}*/
 
     static int print_step;
+    /**
+     * Prime number we use for modular arithmetic.
+     */
     static uint64_t prime;
+    /**
+     * Index of prime number in primes array in primes.cpp.
+     */
     static unsigned short prime_number;
 
 
     static map<string, string> variable_replacements;
+    /**
+     * True if #small is in configuration file.
+     */
     static bool small;
+    /**
+     * True if we use hints. See #hint in configuration file.
+     */
     static bool hint;
-    static string hint_path;
 
     static pthread_t socket_listen;
 };
 
 
 // some more function declarations
+/**
+ * Check existence of database by its number.
+ */
 bool database_exists(int number);
 
+/**
+ * Remove the database by its number.
+ */
 void clear_database(int number);
 
+/**
+ * Open a database (either on disk, or in RAM).
+ */
 void open_database(KCDB **db, int msiz, int number, bool reorganize = false);
 
+/**
+ * Reopen database by number.
+ */
 void reopen_database(KCDB **db, int msiz, int number);
 
+/**
+ * Close database by number.
+ */
 void close_database(KCDB **db, int number);
 
-bool in_lsectors(unsigned short test_sector);
-
-void read_from_stream(char **buf, int *buf_size, FILE *stream_from_child);
-
-void file_not_needed(string path);
-
+/**
+ * Copy database by number.
+ */
 void copy_database(unsigned short number, bool from_storage);
 
 bool database_to_file_or_back(int number, bool back);
 
+/**
+ * Check whether a sector is in the list of sectors with Lee rules.
+ */
+bool in_lsectors(unsigned short test_sector);
+
+void read_from_stream(char **buf, int *buf_size, FILE *stream_from_child);
+
+/**
+ * Instruct operating system to stop caching the file at path.
+ */
+void file_not_needed(string path);
+
 int128_t mul_inv(int128_t a, int128_t b);
 
-unsigned long long mod(string &s, bool positive_number_in_range = false); //bring to the mod range by common::prime
-// the second option if set to true means that we are reading a POSITIVE number.
-// hence if it is read negative, it means, we should add 2^32 to it.
-// if it is false, then the number is small, negative is negative, so we are adding common::prime
+/**
+ * @brief Bring number stored in s to the mod range by common::prime.
+ * @param s input string
+ * @param positive_number_in_range indication whether we know that the number in the string is positive and does not exceed common::prime
+ * If positive_number_in_range is set to true, that means we are reading a POSITIVE number, and
+ * hence if it is read as negative, we should add 2^64 to it (autmatically).
+ * If positive_number_in_range is false, then the number is small, negative is negative, so we are adding common::prime.
+ * @return resulting number in proper range
+ */
+unsigned long long mod(string &s, bool positive_number_in_range = false);
 
+
+/**
+ * Replace all occurrences of from string in str to to string.
+ * @param str string that will be updated
+ * @param from etalon of substring to be replaced
+ * @param to replacement string
+ * @return copy of updated string
+ */
 string ReplaceAll(string str, const string &from, const string &to);
 
+/**
+ * Substitute all variables from common::variable_replacements in str, using ReplaceAll().
+ * @return copy of updated string
+ */
 string ReplaceAllVariables(string str);
 
+/**
+ * Get username and store it in buf.
+ * @param buf buffer with preallocated space for username
+ */
 void getUserName(char *buf);
 
 

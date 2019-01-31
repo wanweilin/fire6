@@ -1,6 +1,8 @@
-/* equation.h by Alexander Smirnov
-* This file is a part of the FIRE package
-*/
+/** @file equation.cpp
+ *  @author Alexander Smirnov
+ *
+ *  This file is a part of the FIRE package.
+ */
 
 #include "equation.h"
 
@@ -94,8 +96,6 @@ vector<point> p_get_monoms(const point &p, unsigned short fixed_database_sector)
     return result;
 }
 
-
-//checks whether a point is empty in the database (no entry or 0-length monom)
 bool p_is_empty(const point &p, unsigned short fixed_database_sector) {
     unsigned short dsector = (fixed_database_sector == 0) ? p.s_number() : fixed_database_sector;
     size_t size;
@@ -418,9 +418,7 @@ void p_set(const point &p, unsigned int n, I termsB, I termsE, unsigned char lev
     free(buf);
 }
 
-
-// a special sort function choosing the lowest vector in its symmetry orbit
-bool Sort7(const vector<t_index> &lhs, const vector<t_index> &rhs) {
+bool is_lower_in_orbit(const vector<t_index> &lhs, const vector<t_index> &rhs) {
     if (lhs == rhs) return false;
     vector<t_index> s1 = sector(lhs);
     vector<t_index> s2 = sector(rhs);
@@ -555,7 +553,7 @@ point point_reference(const vector<t_index> &v) {
         auto itr = orbit.begin();
         itr++;
         while (itr != orbit.end()) {
-            if (Sort7(*itr, *lowest)) {
+            if (is_lower_in_orbit(*itr, *lowest)) {
                 lowest = &(*itr);
             }
             itr++;
@@ -571,6 +569,11 @@ point point_reference(const vector<t_index> &v) {
 */
 
 #ifndef PRIME
+/**
+ * @brief A functor for compare strings by their lengths, used in sort in normalize_k().
+ *
+ * Used in non-PRIME version of FIRE.
+ */
 struct cmpStringByLength {
     bool operator()(const std::string &a, const std::string &b) const {
         return a.length() < b.length();
@@ -932,7 +935,6 @@ void calc_wrapper(string &s, unsigned short thread_number) {
 }
 
 
-// fermat worker thread
 void *f_worker(void *par) {
     unsigned short fnum = static_cast<fermat_worker_params *>(par)->fermat_number;
     unsigned short qnum = static_cast<fermat_worker_params *>(par)->queue_number;

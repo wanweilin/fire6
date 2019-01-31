@@ -1,10 +1,11 @@
-#include "point.h"
-
-/* point.cpp by Alexander Smirnov
- * This file is a part of the FIRE package
- * It contains the basic point class corresponding to a Feynman integral
+/** @file point.cpp
+ *  @author Alexander Smirnov
+ *
+ *  This file is a part of the FIRE package
+ *  It contains the basic point class corresponding to a Feynman integral
  */
 
+#include "point.h"
 
 vector<set<vector<t_index> > > point::preferred;
 vector<set<point_fast> > point::preferred_fast;
@@ -107,7 +108,6 @@ bool over_fast(const point_fast &l, const point_fast &r) {
     return true;
 }
 
-
 point::point(const point &p) {
     reinterpret_cast<uint64_t *>(this)[2] = reinterpret_cast<const uint64_t *>(p.ww)[2];
     reinterpret_cast<uint64_t *>(this)[1] = reinterpret_cast<const uint64_t *>(p.ww)[1];
@@ -131,7 +131,7 @@ int point::level() const {
 }
 
 /* main point constructor by a vector v
- * if v is longer, ther sector_number can't find it and returns 1, hence it is a special point
+ * if v is longer, the sector_number can't find it and returns 1, hence it is a special point
  */
 point::point(const vector<t_index> &v, virt_t virt, SECTOR ssector) {
     memset(ww, 0, MAX_IND);
@@ -188,7 +188,6 @@ point::point(const vector<t_index> &v, virt_t virt, SECTOR ssector) {
     }
 }
 
-/* constructor from point_fast */
 point::point(const point_fast &pf, unsigned short n, virt_t virt, SECTOR ssector) {
     memset(ww, 0, MAX_IND);
     unsigned int size = n;
@@ -233,7 +232,6 @@ point::point(const point_fast &pf, unsigned short n, virt_t virt, SECTOR ssector
     }
 }
 
-/* constructor from point and shift vector in case sector is not changed */
 point::point(const point &p, unsigned short n, const point_fast& v, SECTOR ssector, bool not_preferred) {
     reinterpret_cast<uint64_t *>(this)[2] = reinterpret_cast<const uint64_t *>(p.ww)[2];
     reinterpret_cast<uint64_t *>(this)[1] = reinterpret_cast<const uint64_t *>(p.ww)[1];
@@ -259,7 +257,6 @@ point::point(const point &p, unsigned short n, const point_fast& v, SECTOR ssect
     if (not_preferred) {
         h1 |= ((unsigned short) 1);
     }
-
 }
 
 
@@ -278,7 +275,6 @@ void point::safe_string(char *buf) const {
     }
 }
 
-
 string point::number() const {
     stringstream ss(stringstream::out);
     ss << h1;
@@ -292,8 +288,6 @@ string point::number() const {
     return ss.str();
 }
 
-
-// equal points
 bool operator==(const point &p1, const point &p2) {
     if (reinterpret_cast<const uint64_t *>(p1.ww)[2] ^ reinterpret_cast<const uint64_t *>(p2.ww)[2]) return false;
     if (reinterpret_cast<const uint64_t *>(p1.ww)[1] ^ reinterpret_cast<const uint64_t *>(p2.ww)[1]) return false;
@@ -301,18 +295,22 @@ bool operator==(const point &p1, const point &p2) {
     return true;
 }
 
-// unequal points
 bool operator!=(const point &p1, const point &p2) {
     return (!(p1 == p2));
 }
 
 
-// we compare points first by h1, then by virtuality, then by the ww vector
+/**
+ * Compare points first by h1 field, then by virtuality, then by the ww vector.
+ * @param p1 first point.
+ * @param p2 second point.
+ * It's a tricky compare:
+ * vectors are interpreted by ints, so direction is backwards to agree with memory orderings.
+ * h1 that used to be in compare stands in memory after buf[22], so plays the role of top 2 bytes.
+ * MAX_IND = 22 it principally important.
+ * @return true if p1 < p2, false otherwise
+ */
 bool operator<(const point &p1, const point &p2) {
-    // it's a tricky compare
-    // vectors are interpreted by ints, so direction is backwards to agree with memory orderings
-    // h1 that used to be in compare stands in memory after buf[22], so plays the role of top 2 bytes.
-    // MAX_IND = 22 it principally important now
     if (reinterpret_cast<const uint64_t *>(p1.ww)[2] ^ reinterpret_cast<const uint64_t *>(p2.ww)[2]) {
         return reinterpret_cast<const uint64_t *>(p1.ww)[2] < reinterpret_cast<const uint64_t *>(p2.ww)[2];
     }
@@ -332,7 +330,12 @@ bool point::is_zero() const {
             (((uint64_t * ) this)[0] == 0);
 }
 
-// output
+/**
+ * Update output string stream, basically printing the point
+ * @param out output ostream
+ * @param p point to be printed
+ * @return reference to updated output stream
+ */
 ostream &operator<<(ostream &out, const point &p) {
     out << (point::print_g ? "G[" : "{") << common::global_pn << ",{";
     if (p.virt()) {
@@ -349,7 +352,6 @@ ostream &operator<<(ostream &out, const point &p) {
 }
 
 
-// get the real coordinates (here we use the inverse ordering)
 vector<t_index> point::get_vector() const {
     unsigned short sn = s_number();
     vector<t_index> result;

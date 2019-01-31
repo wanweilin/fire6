@@ -1,5 +1,15 @@
-/* thread.cpp by Alexander Smirnov
-* This file is a part of the FIRE package
+/**
+ * @file thread.cpp
+ * @author Alexander Smirnov
+ *
+ * This file is a part of the FIRE package.
+ * This main is used to compile FLAME binaries.
+ *
+ * FLAME binaries can be started either the same way like FIRE for the port connection (see first test)
+ * or called by FIRE.
+ * FLAME binaries can be started manually to work in a particular sector with -sector sector_number,
+ * but only with already existing database.
+ * Positive numbers mean forward pass, negative - backward.
 */
 
 #include "functions.h"
@@ -108,7 +118,7 @@ int main(int argc, char *argv[]) {
     }
 
     if (sector > 0) { // forward or just the one pass in case of reverse mode!
-        Laporta(thread_number, sector);
+        forward_stage(thread_number, sector);
     } else if (sector < 0) {// backward
         perform_substitution(thread_number, -sector);
     } else { // receive tasks from master
@@ -137,10 +147,10 @@ int main(int argc, char *argv[]) {
         closeCalc();
         equation::f_stop = true;
 
-        for (unsigned int i = 0; i != common::f_number; ++i) {
+        for (unsigned int i = 0; i != common::fthreads_number; ++i) {
             sem_post(equation::f_submit_sem[i % common::f_queues]);
         }
-        for (unsigned int i = 0; i != common::f_number; ++i) {
+        for (unsigned int i = 0; i != common::fthreads_number; ++i) {
             pthread_join(equation::f_threads[i], nullptr);
         }
 

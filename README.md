@@ -31,13 +31,42 @@ In case of changes in ./configure options it is recommended to have a clean rebu
 ### Usage ###
 
 * make test
-* Follow the instuctions in the articles
+* Follow the instructions in the articles
 * There are some examples in the examples folder
+
+### Documentation ###
+
+Doxygen is used to create documentation for FIRE.
+You need to have _doxygen_ installed to generate documentation.
+
+To generate docs run
+
+* make doc
+
+This will create _html/_ and _latex/_ subfolders in _FIRE6/documentation/_
+_html/_ contains complete docs, _latex/_ contains latex sources.
+
+To generate .pdf from latex sources, run
+
+* make doc_pdf
+
+You will need to have appropriate tools installed, like _pdflatex_.
+This will generate _refman.pdf_ and place it directly in _FIRE6/documentation/_
+
+To view docs after creation, either
+
+* open _FIRE6/documentation/html/index.html_ in your Web Browser
+* open _FIRE6/documentation/refman.pdf_ (after generating it)
+
+To delete documentation run
+
+* make cleandoc
 
 ### More information ###
 
 * For the package structure see FIRE6/README
 * For examples listing see FIRE6/examples/README
+* For information about documentation see FIRE6/documentation/README
 
 ### External packages ###
 
