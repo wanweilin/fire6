@@ -80,8 +80,11 @@ void pass_back(const set<point, indirect_more> &, set<point, indirect_more>::con
  * the terms corresponding to the same sector and lower terms, the tail;
  * a new virtual integral is introduced and its table is set to be equal to the tail.
  * The tail in the original expression is replaced by this new integral.
+ * Used in PRIME version of FIRE.
+ * @return iterator indicating the first element of the list to be left
  */
-void split(list<pair<point, COEFF>, ALLOCATOR2 > &, unsigned short sector_number);
+list<pair<point, COEFF>, ALLOCATOR2 >::iterator
+split(list<pair<point, COEFF>, ALLOCATOR2 > &, unsigned short sector_number);
 #else
 /**
  * @brief Create tail masking and virtual integrals.
@@ -90,6 +93,7 @@ void split(list<pair<point, COEFF>, ALLOCATOR2 > &, unsigned short sector_number
  * the terms corresponding to the same sector and lower terms, the tail;
  * a new virtual integral is introduced and its table is set to be equal to the tail.
  * The tail in the original expression is replaced by this new integral.
+ * Used in non-PRIME version of FIRE.
  */
 void split(vector<pair<point, COEFF> > &, unsigned short sector_number);
 #endif
@@ -99,18 +103,28 @@ void split(vector<pair<point, COEFF> > &, unsigned short sector_number);
  */
 vector<t_index> apply_find_highest(const vector<vector<t_index> > &m, SECTOR sector);
 
-/**
- * Add an equation to another one
- */
 #ifdef PRIME
 /**
- * Add terms2 to terms1.
+ * Wrapper for templated add_to(), for case when the added terms are in vector. Only in PRIME version of FIRE.
  */
-void add_to(list<pair<point, COEFF>, FSBAllocator2<pair<point, COEFF> > > &terms1,
-        const vector<pair<point, COEFF> > &terms2, const COEFF &coeff, bool skip_last);
+void add_to(list<pair<point, COEFF>, ALLOCATOR2 > &terms1, const vector<pair<point, COEFF> > &terms2, const COEFF &coeff, bool skip_last);
+
+/**
+ * Wrapper for templated add_to(), for case when the added terms are in list. Only in PRIME version of FIRE.
+ */
+void add_to(list<pair<point, COEFF>, ALLOCATOR2 > &terms1, const list<pair<point, COEFF>, ALLOCATOR2 > &terms2, const COEFF &coeff, bool skip_last);
+
+/**
+ * Add terms starting at termsB and ending at termsE to terms1.
+ * It is assumed, that termsB and termsE are beginning and end of the same STL container.
+ * Only in PRIME version of FIRE.
+ */
+template<class I>
+void add_to(list<pair<point, COEFF>, ALLOCATOR2 > &terms1, I termsB, I termsE, const COEFF &coeff, bool skip_last);
 #else
 /**
  * Sum terms1 and terms2 and write result to rterms.
+ * Used in non-PRIME version of FIRE.
  */
 void add(const vector<pair<point, COEFF> > &terms1, const vector<pair<point, COEFF> > &terms2,
          vector<pair<point, COEFF> > &rterms, const COEFF &coeff, bool skip_last, bool kira_norm);

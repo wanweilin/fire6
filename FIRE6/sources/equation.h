@@ -14,7 +14,8 @@
 #include "FSBAllocator.hh"
 
 #define ALLOCATOR1 FSBAllocator2<pair<const point, vector<pair<point,COEFF> > > >
-#define ALLOCATOR2 FSBAllocator2<pair<point,COEFF> >
+//#define ALLOCATOR2 FSBAllocator2<pair<point,COEFF> >
+#define ALLOCATOR2 allocator<pair<point,COEFF> >
 
 /**
  * @brief Elementary element of equation.
@@ -124,13 +125,33 @@ bool pair_point_COEFF_smaller(const pair<point, COEFF> &lhs, const pair<point, C
 bool p_is_empty(const point &, unsigned short fixed_database_sector = 0);
 
 /**
- * Get monoms and coefficients from a point (Feynman integral).
- * We access database for this.
+* Get monoms and coefficients from a point (Feynman integral).
+* We accessed database and got record starting at res with length len.
+* @param p point, from which we get monoms and coefficients.
+* @param terms container of monoms which we fill from database
+* @param dsector destination sector where we are working
+*/
+template<class I>
+void p_get_internal(const point &, I& terms, unsigned short dsector, unsigned short len, char* res);
+
+/**
+ * Wrapper for template p_get_internal(), for vectors.
+ * Performs access to database and finds needed record.
  * @param p point, from which we get monoms and coefficients.
- * @param terms vector of monoms which we fill from database
+ * @param terms container of monoms which we fill from database
  * @param fixed_database_sector sector where we are looking, 0 if we need point's default.
  */
 void p_get(const point &p, vector<pair<point, COEFF> > &terms, unsigned short fixed_database_sector = 0);
+
+/**
+ * Wrapper for template p_get_internal(), for lists.
+ * Performs access to database and finds needed record.
+ * @param p point, from which we get monoms and coefficients.
+ * @param terms container of monoms which we fill from database
+ * @param fixed_database_sector sector where we are looking, 0 if we need point's default.
+*/
+void p_get(const point &p, list<pair<point, COEFF>, ALLOCATOR2> &terms, unsigned short fixed_database_sector = 0);
+
 
 /**
  * Wrapper for template p_set(), for vectors.
@@ -181,6 +202,7 @@ void calc_wrapper(string &s, unsigned short thread_number);// if null, not clear
  * Can work as a slower replacement to normalize but
  * should become really efficient if coefficients come as sequences of '|' separated coefficients.
  * Used in non modular arithmetic version.
+ * Used in non-PRIME version of FIRE.
  * @param terms terms to be normalized. Result is also written here.
  * @param thread_number fermat thread, in which queue we submit equation.
  */
@@ -189,6 +211,7 @@ void normalize_k(vector<pair<point, COEFF> > &terms, unsigned short thread_numbe
 /**
  * Usual terms normalization.
  * Used in non modular arithmetic version.
+ * Used in non-PRIME version of FIRE.
  * @param terms terms to be normalized. Result is also written here.
  * @param thread_number fermat thread, in which queue we submit equation.
  */
@@ -197,6 +220,7 @@ void normalize(vector<pair<point, COEFF> > &terms, unsigned short thread_number)
 /**
  * Usual equation normalization.
  * Used in non modular arithmetic version.
+ * Used in non-PRIME version of FIRE.
  * @param eq pointer to equation to be normalized.
  * @param thread_number fermat thread, in which queue we submit equation.
  */
