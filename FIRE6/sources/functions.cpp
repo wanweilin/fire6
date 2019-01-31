@@ -665,7 +665,7 @@ vector<vector<unsigned int> > under_levels(const unsigned int p0, const unsigned
         // p is now 0, m is positive
         p = m - 1;
         m = 0;
-    }    
+    }
     return result;
 }
 
@@ -772,14 +772,14 @@ timeval thread_start_time, thread_stop_time;
 
 void finish_sector(const set<point> &needed_lower_temp, unsigned short test_sector) {
     if (!needed_lower_temp.empty()) {
-        auto *points = (point *) malloc(sizeof(point) * needed_lower_temp.size());
+        void *points = malloc(sizeof(point) * needed_lower_temp.size());
         if (!points) {
             cout<<"Cannot malloc in finish_sector"<<endl;
             throw 1;
         }
         int i = 0;
         for (auto sitr = needed_lower_temp.begin(); sitr != needed_lower_temp.end(); ++sitr, ++i) {
-            points[i] = *sitr;
+            reinterpret_cast<point*>(points)[i] = *sitr;
         }
 
         if (!kcdbset(common::points[test_sector], "lower", 5, (const char *) points, needed_lower_temp.size() * sizeof(point))) {
@@ -2808,17 +2808,17 @@ void Evaluate() {
                 int64_t new_size = kcdbincrint(common::points[test_sector], "lower_size", 10, 0, INT64_MIN);
 
                 if (new_size > 0) {
-                    auto *points = (point *) malloc(sizeof(point) * new_size);
+                    char *points = (char*) malloc(sizeof(point) * new_size);
                     if (!points) {
                         cout<<"Cannot malloc in Evaluate"<<endl;
                         throw 1;
                     }
-                    if (!kcdbgetbuf(common::points[test_sector], "lower", 5, (char *) points, new_size * sizeof(point))) {
+                    if (!kcdbgetbuf(common::points[test_sector], "lower", 5, points, new_size * sizeof(point))) {
                         cerr << "Can't read" << endl;
                         throw 1;
                     }
                     for (int i = 0; i != new_size; ++i) {
-                        add_needed(needed_lower, points[i]);
+                        add_needed(needed_lower, reinterpret_cast<point*>(points)[i]);
                     }
                     free(points);
                 }
@@ -2959,18 +2959,18 @@ void Evaluate() {
                     // here we read and fill needed_for for the current sector
                     int64_t new_size = kcdbincrint(common::points[test_sector], "lower_size", 10, 0, INT64_MIN);
                     if (new_size > 0) {
-                        auto *points = (point *) malloc(sizeof(point) * new_size);
+                        char *points = (char*) malloc(sizeof(point) * new_size);
                         if (!points) {
                             cout<<"Cannot malloc in Evaluate"<<endl;
                             throw 1;
                         }
-                        if (!kcdbgetbuf(common::points[test_sector], "lower", 5, (char *) points, new_size * sizeof(point))) {
+                        if (!kcdbgetbuf(common::points[test_sector], "lower", 5, points, new_size * sizeof(point))) {
                             cerr << "Can't read" << endl;
                             throw 1;
                         }
                         for (int i = 0; i != new_size; ++i) {
-                            needed_for[test_sector].insert(points[i].s_number());
-                            add_needed(needed_lower, points[i]);
+                            needed_for[test_sector].insert(reinterpret_cast<point*>(points)[i].s_number());
+                            add_needed(needed_lower, reinterpret_cast<point*>(points)[i]);
                         }
                         free(points);
                     }

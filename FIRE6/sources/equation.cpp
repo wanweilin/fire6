@@ -365,7 +365,7 @@ void p_set(const point &p, unsigned int n, I termsB, I termsE, unsigned char lev
                     posp[k] = ((unsigned char *) &itr->first)[MAX_IND - (k << 1) - 1] ^
                               (((unsigned char *) &itr->first)[MAX_IND - (k << 1) - 2] << 4); // making it compact
                 }
-                *(unsigned short *) (posp + (common::dimension >> 1) + (common::dimension & 1)) = itr->first.h1;
+                *(unsigned short *) (posp + (common::dimension >> 1) + (common::dimension & 1)) = itr->first.h1();
                 posp += (2 + (common::dimension >> 1) + (common::dimension & 1)); // half dimension + space for h1
             } else if (itr->first.virt()) {
                 *poss ^= (2) << i; // virtual point
@@ -373,7 +373,7 @@ void p_set(const point &p, unsigned int n, I termsB, I termsE, unsigned char lev
                 posp += 4; // only storing the virtual number
             } else {
                 // standard points in the same sector
-                *poss ^= (itr->first.h1 & 1) << i; // the bit indicating its priority, the high bit is 0
+                *poss ^= (itr->first.h1() & 1) << i; // the bit indicating its priority, the high bit is 0
                 for (unsigned short k = 0; k != (common::dimension >> 1) + (common::dimension & 1); ++k) {
                     posp[k] = ((unsigned char *) &itr->first)[MAX_IND - (k << 1) - 1] ^
                               (((unsigned char *) &itr->first)[MAX_IND - (k << 1) - 2]

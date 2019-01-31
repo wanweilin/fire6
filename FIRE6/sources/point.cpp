@@ -109,20 +109,22 @@ bool over_fast(const point_fast &l, const point_fast &r) {
 }
 
 point::point(const point &p) {
-    reinterpret_cast<uint64_t *>(this)[2] = reinterpret_cast<const uint64_t *>(p.ww)[2];
-    reinterpret_cast<uint64_t *>(this)[1] = reinterpret_cast<const uint64_t *>(p.ww)[1];
-    reinterpret_cast<uint64_t *>(this)[0] = reinterpret_cast<const uint64_t *>(p.ww)[0];
+    reinterpret_cast<uint64_t *>(this->ww)[2] = reinterpret_cast<const uint64_t *>(p.ww)[2];
+    reinterpret_cast<uint64_t *>(this->ww)[1] = reinterpret_cast<const uint64_t *>(p.ww)[1];
+    reinterpret_cast<uint64_t *>(this->ww)[0] = reinterpret_cast<const uint64_t *>(p.ww)[0];
 }
 
 point &point::operator=(const point &p) {
-    h1 = p.h1;
-    memcpy(ww, p.ww, MAX_IND);
+    reinterpret_cast<uint64_t *>(this->ww)[2] = reinterpret_cast<const uint64_t *>(p.ww)[2];
+    reinterpret_cast<uint64_t *>(this->ww)[1] = reinterpret_cast<const uint64_t *>(p.ww)[1];
+    reinterpret_cast<uint64_t *>(this->ww)[0] = reinterpret_cast<const uint64_t *>(p.ww)[0];
     return *this;
 }
 
 point::point() {
-    h1 = 0;
-    memset(ww, 0, MAX_IND);
+    reinterpret_cast<uint64_t *>(this->ww)[2] = 0;
+    reinterpret_cast<uint64_t *>(this->ww)[1] = 0;
+    reinterpret_cast<uint64_t *>(this->ww)[0] = 0;
 }
 
 
@@ -134,12 +136,14 @@ int point::level() const {
  * if v is longer, the sector_number can't find it and returns 1, hence it is a special point
  */
 point::point(const vector<t_index> &v, virt_t virt, SECTOR ssector) {
-    memset(ww, 0, MAX_IND);
+    reinterpret_cast<uint64_t *>(ww)[2] = 0;
+    reinterpret_cast<uint64_t *>(ww)[1] = 0;
+    reinterpret_cast<uint64_t *>(ww)[0] = 0;
     unsigned int size = v.size();
     SECTOR s = ssector;
     if (s == static_cast<SECTOR>(-1)) s = sector_fast(v);
     unsigned short sn = common::sector_numbers_fast[s];
-    h1 = (((uint64_t) sn) << 1);
+    *h1p() = (((uint64_t) sn) << 1);
     if (sn == 0) {
         cout << s << endl;
         cout << endl << "Sector 0" << endl << "Possible error in symmetries" << endl;
@@ -183,18 +187,20 @@ point::point(const vector<t_index> &v, virt_t virt, SECTOR ssector) {
             ww[MAX_IND - i - 1] = pr;
         }
         if (preferred[sn].find(v) == preferred[sn].end()) {
-            h1 |= ((unsigned short) 1);
+            *h1p() |= ((unsigned short) 1);
         }
     }
 }
 
 point::point(const point_fast &pf, unsigned short n, virt_t virt, SECTOR ssector) {
-    memset(ww, 0, MAX_IND);
+    reinterpret_cast<uint64_t *>(ww)[2] = 0;
+    reinterpret_cast<uint64_t *>(ww)[1] = 0;
+    reinterpret_cast<uint64_t *>(ww)[0] = 0;
     unsigned int size = n;
     SECTOR s = ssector;
     if (s == static_cast<SECTOR>(-1)) { s = pf.sector_fast(n); }
     unsigned short sn = common::sector_numbers_fast[s];
-    h1 = (((uint64_t) sn) << 1);
+    *h1p() = (((uint64_t) sn) << 1);
     if (sn == 0) {
         cout << s << endl;
         cout << endl << "Sector 0" << endl << "Possible error in symmetries" << endl;
@@ -227,7 +233,7 @@ point::point(const point_fast &pf, unsigned short n, virt_t virt, SECTOR ssector
             }
         }
         if (preferred_fast[sn].find(pf) == preferred_fast[sn].end()) {
-            h1 |= ((unsigned short) 1);
+            *h1p() |= ((unsigned short) 1);
         }
     }
 }
@@ -253,9 +259,9 @@ point::point(const point &p, unsigned short n, const point_fast& v, SECTOR ssect
         ++pos;
     }
 
-    h1 &= ~((unsigned short) 1u);
+    *h1p() &= ~((unsigned short) 1u);
     if (not_preferred) {
-        h1 |= ((unsigned short) 1);
+        *h1p() |= ((unsigned short) 1);
     }
 }
 
@@ -277,7 +283,7 @@ void point::safe_string(char *buf) const {
 
 string point::number() const {
     stringstream ss(stringstream::out);
-    ss << h1;
+    ss << h1();
     unsigned short sn = this->s_number();
     for (int i = 0; i != common::dimension; ++i) {
         if (common::small && ((sn == 1) || (sn == common::virtual_sector)))
@@ -301,13 +307,13 @@ bool operator!=(const point &p1, const point &p2) {
 
 
 /**
- * Compare points first by h1 field, then by virtuality, then by the ww vector.
+ * Compare points first by h1 field (including virtuality), then by the ww vector.
  * @param p1 first point.
  * @param p2 second point.
  * It's a tricky compare:
  * vectors are interpreted by ints, so direction is backwards to agree with memory orderings.
  * h1 that used to be in compare stands in memory after buf[22], so plays the role of top 2 bytes.
- * MAX_IND = 22 it principally important.
+ * MAX_IND = 22 is principally important.
  * @return true if p1 < p2, false otherwise
  */
 bool operator<(const point &p1, const point &p2) {

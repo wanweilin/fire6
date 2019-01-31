@@ -116,7 +116,7 @@ pthread_mutex_t common::wrapper_mutex;
 pthread_mutex_t common::wrapper_submitter_mutex;
 pthread_t common::wrapper_thread;
 pthread_cond_t common::wrapper_cond;
-int common::database_request;
+volatile int common::database_request;
 bool common::wrap_databases;
 bool common::wrapper_result;
 

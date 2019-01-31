@@ -25,7 +25,7 @@ class point_fast;
  * There also are virtual points - there are not real integrals, but some masking expressions of tails in lower sectors.
  * Point is designed to fit into the 24 = 3*8 byte size
  */
-class alignas(8) point {
+class point {
 public:
     /** Globally known preferred points. */
     static vector<set<vector<t_index> > > preferred;
@@ -67,16 +67,23 @@ public:
     *
     *  If point is virtual, then the ww[MAX_IND - 1] is equal to zero and 4 bytes before that are used to store
     *  virtual number point.
+    * Last two bytes are the so called h1
      */
 
-    unsigned char ww[MAX_IND];   //22
+    unsigned char ww[MAX_IND + 2];
 
     /**
     * 15 top bits are for the sector number.
     * 1 bit for the "shift" value at the moment of point initializations, hence some points are lower (virtual among them).
     * Virtual points are not real integrals, but some masking expressions of tails in lower sectors.
      */
-    unsigned short h1;           //2
+    unsigned short h1() const {
+        return *reinterpret_cast<const unsigned short*>(ww+MAX_IND);
+    };
+
+    unsigned short* h1p() {
+        return reinterpret_cast<unsigned short*>(ww+MAX_IND);
+    };
 
     /**
     * Create a string that is written in tables
@@ -88,7 +95,7 @@ public:
     * Retrieve the sector number from h1.
     * @return sector number of the point.
      */
-    unsigned short s_number() const { return (h1 >> 1); }
+    unsigned short s_number() const { return (h1() >> 1); }
 
     /**
     * Check if the point is virtual.
@@ -161,7 +168,7 @@ public:
             >
     > dbases;
 
-};
+} __attribute__ ((aligned (8)));
 
 /** @brief Primitive point class.
  *

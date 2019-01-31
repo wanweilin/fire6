@@ -399,7 +399,7 @@ public:
     static pthread_mutex_t wrapper_submitter_mutex;
     static pthread_t wrapper_thread;
     static pthread_cond_t wrapper_cond;
-    static int database_request;
+    volatile static int database_request;
     static bool wrap_databases;
     static bool wrapper_result;
     /**@}*/
