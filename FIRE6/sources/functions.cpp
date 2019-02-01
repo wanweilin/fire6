@@ -3091,6 +3091,76 @@ bool apply_table(const vector<pair<point, COEFF> > &terms, bool forward_mode, bo
 return false; // should not get here
 }
 
+// this is a substitution of lower table values into a given table expression
+bool substitute_table(vector<pair<point, COEFF> > &terms, unsigned short fixed_database_sector, unsigned short sector_level, unsigned int thread_number) {
+
+#ifndef PRIME
+    bool changed = false;
+    vector<pair<point, COEFF> > rterms1;
+    rterms1.reserve(terms.size());
+    bool first = true;
+    vector<pair<point, COEFF> > rterms2;
+    for (auto itr = terms.cbegin(); itr != terms.cend(); ++itr) {
+        const point &p = itr->first;
+        if (p.s_number() == 1) {
+            if (first) {
+                rterms1.push_back(*itr);
+            } else {
+                rterms2.push_back(*itr);
+            }
+        } else {
+            vector<pair<point, COEFF> > terms2;
+            p_get(p, terms2, fixed_database_sector);
+            if (terms2.empty()) {
+                if (first) {
+                    rterms1.push_back(*itr);
+                } else {
+                    rterms2.push_back(*itr);
+                }
+            } else {
+                changed = true;
+                COEFF c;
+                c.s = "-(" + itr->second.s + ")/(" + terms2.back().second.s + ")";
+                if (first) {
+                    add(rterms1, terms2, rterms2, c, true, false);
+                    first = false;
+                } else {
+                    add(rterms2, terms2, rterms1, c, true, false);
+                    first = true;
+                }
+            }
+        }
+    }
+
+    vector<pair<point, COEFF> > *rterms_p;
+    if (first) {
+        rterms_p = &rterms1;
+    } else {
+        rterms_p = &rterms2;
+    }
+
+    vector<pair<point, COEFF> > &rterms = *rterms_p;
+
+    if (rterms.empty()) return false;
+
+    if (!changed) {
+        return false;
+    }
+
+    normalize(rterms, thread_number);
+    if (rterms.empty()) return false;
+
+    if (rterms.back().first.s_number() == fixed_database_sector) {
+        terms = rterms;
+        return true;
+    }
+
+#endif
+    return false;
+
+}
+
+
 
 /* this is a backward reduction stage, either for a single integral, or after the whole reduction
 * only substitutions are made but they have to be done from lowest integrals upwards
@@ -3858,17 +3928,6 @@ void Laporta_one_pass(unsigned short thread_number, unsigned short ssector_numbe
     sem_unlink(level_done_sem_name);
 
     const set<point> nothing;
-
-    if (!common::silent) {
-        int64_t records2;
-        records2 = kcdbcount(common::points[ssector_number]);
-        double records2log;
-        records2log = log2(records2);
-
-        cout << "Database " << ssector_number << " has size " << GBsize(common::memory_db ? kcdbsize(common::points[ssector_number]) : realsize(common::points[ssector_number])) << " and " << records2
-             << " entries (log = " << records2log << ")" << endl;
-    }
-
     finish_sector(nothing, ssector_number);
 
     return;
@@ -3986,54 +4045,90 @@ void *reduce_in_level_one_pass(void *par) {
             ++eqs_number;
             if (*pos == '}') break; // final closing bracket
         }
-
+        in.close();
 
         unsigned int used_number = 0;
         equation **eqs = nullptr;
 
-        eqs = (equation **) malloc(sizeof(equation *)); // no need to all this sorting if we already have a hint
+        eqs = (equation **) malloc(sizeof(equation *)*1);
+
+        vector<pair<point,vector<pair<point, COEFF> > > > equations;
+        equations.reserve(ibps_vector.size());
 
         for (const auto& ibp : ibps_vector) {
-            int k;
-            int write;
-
             // just generating the first equation from hint
             unsigned short i = ibp.second.second;
             const point_fast &p = ibp.second.first;
             apply(sscc[i], mm[i], p, sector_fast, n, eqs, thread_number);
-            write = 1; //there is just one equation
 
-            for (k = 0; k != write; ++k) {  //cycle of same starting point
-
-                vector<pair<point, COEFF> > terms;
-                terms.reserve(eqs[k]->length);
-                for (unsigned int i = 0; i != eqs[k]->length; ++i) {
-                    terms.emplace_back(eqs[k]->terms[i]->p, eqs[k]->terms[i]->c);
-                }
-
-                map<point, vector<pair<point, COEFF> >, indirect_more, ALLOCATOR1> to_test;
-                for (const auto& term : terms) {
-                    vector<pair<point, COEFF> > v;
-                    to_test.emplace(term.first, v);
-                }
-
-                bool has_high = express_and_pass_back(to_test, ssector_number, thread_number);
-                if (!has_high) {
-                    delete eqs[k];
-                    continue;
-                }
-
-
-                if (apply_table(terms, common::one_pass_mode != USING_ONE_PASS_FOLDER, false, ssector_number, sector_level, thread_number, false)) {
-                    ++used_number;
-                }
-                delete eqs[k];
+            vector<pair<point, COEFF> > terms;
+            terms.reserve(eqs[0]->length);
+            for (unsigned int i = 0; i != eqs[0]->length; ++i) {
+                terms.emplace_back(eqs[0]->terms[i]->p, eqs[0]->terms[i]->c);
             }
-        } //equation cycle
 
+            substitute_table(terms, ssector_number, sector_level, thread_number);
+
+            equations.emplace_back(make_pair(terms.back().first, terms));
+            delete eqs[0];
+        }
         free(eqs);
 
-        in.close();
+        //vector<pair<point,vector<pair<point, COEFF> > > > results;
+        //results.reserve(equations.size());
+
+        //set<point> saved;
+
+        while (true) {
+
+            sort(equations.begin(),equations.end(),[](const pair<point,vector<pair<point, COEFF> > > & first, const pair<point,vector<pair<point, COEFF> > > & second) ->
+             bool {if (first.first < second.first) return true;
+                if (second.first < first.first) return false;
+            return (first.second.size() < second.second.size());
+        });
+
+            vector<pair<point,vector<pair<point, COEFF> > > > equations2;
+            equations2.reserve(equations.size());
+
+            unsigned int different = 0;
+            for (auto equation = equations.begin();equation != equations.end(); ++equation) {
+                // we do not set now! it will be again in sort
+                equations2.push_back(*equation);
+                //cout<<"top: "<<equation->first<<endl;
+                //++used_number;
+                // setting the smallest, applying them to the ones with the same highest
+                auto equation2 =equation;
+                ++equation2;
+                while ((equation2!=equations.end()) && (equation->first==equation2->first)) {
+                    // need to apply here
+                    vector<pair<point, COEFF> > result;
+#ifndef PRIME
+                    COEFF c;
+                    c.s = "-(" + equation2->second.back().second.s + ")/(" + equation->second.back().second.s + ")";
+                    equation2->second.pop_back();
+                    add(equation2->second, equation->second, result, c, true, false);
+                    normalize(result,thread_number);
+#endif
+                    //cout<<"after: "<<result.back().first<<endl;
+                    equations2.push_back(make_pair(result.back().first,result));
+                    ++equation2;
+                }
+                --equation2;
+                equation = equation2;
+                ++different;
+            }
+            //cout<<different<<" | "<<equations.size()<<endl;
+            equations = equations2;
+            if (different == equations.size()) break;
+        }
+        // it's upper-triangle now, need to substitute
+
+        for (auto equation = equations.begin();equation != equations.end(); ++equation) {
+            //cout<<equation->first<<endl;
+            if (apply_table(equation->second, false, false, ssector_number, sector_level, thread_number, false))
+            //p_set(equation->second.back().first, equation->second, 2 * sector_level, ssector_number);
+            ++used_number;
+        }
 
         __sync_fetch_and_add_8(&eqs_number_global, eqs_number);
         __sync_fetch_and_add_8(&used_number_global, used_number);
