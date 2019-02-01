@@ -810,7 +810,7 @@ bool add_lbases(const char *c, const unsigned short ssector) {
                 cout << "Repeated delayed rule!!!";
                 throw 1;
             }
-            if (sn == ssector) point::dbases.emplace(pair<unsigned short, unsigned short>(common::global_pn, sn), right);
+            point::dbases.emplace(pair<unsigned short, unsigned short>(common::global_pn, sn), right);
         }
         it++;
         while (*it == ' ') it++;
@@ -1016,7 +1016,7 @@ bool add_lbases(const char *c, const unsigned short ssector) {
                 if (it0 != point::ibases.end()) {
                     it0->second = irules;
                 } else {
-                    if (sn == ssector) point::ibases.emplace(pair<unsigned short, unsigned short>(common::global_pn, sn), irules);
+                    point::ibases.emplace(pair<unsigned short, unsigned short>(common::global_pn, sn), irules);
                 }
             }
 
@@ -1334,7 +1334,7 @@ bool add_problem(const unsigned short problem_number, const char *cc, const unsi
     vector<vector<vector<t_index> > > local_symmetries;
 
 
-    int dimension = -1;
+    int dimension = 0;
     while (fgets(load_string, sizeof(load_string), file)) {
         if (load_string[1] == '\n' || load_string[0] == '\n' || load_string[0] == '\r' || load_string[1] == '\r') {
             for (auto & symb : str) {
@@ -1355,10 +1355,18 @@ bool add_problem(const unsigned short problem_number, const char *cc, const unsi
 
                 common::dimension = n;
                 common::orderings_fast = (t_index **)malloc(sizeof(t_index *) * (1 << (n)));
+                if (!common::orderings_fast) {
+                    cout<< "Cannot malloc in add_problem"<<endl;
+                    throw 1;
+                }
                 memset(common::orderings_fast, 0, 8 * (1u << n));
 
                 size_t max_sectors = (1u << (n + 1));
                 common::sector_numbers_fast = (unsigned short *)malloc(sizeof(unsigned short) * max_sectors);
+                if (!common::sector_numbers_fast) {
+                    cout<< "Cannot malloc in add_problem"<<endl;
+                    throw 1;
+                }
                 point::preferred.reserve(max_sectors);
                 point::preferred_fast.reserve(max_sectors);
                 for (unsigned int i = 0; i != max_sectors; ++i) {
@@ -1515,6 +1523,10 @@ bool add_problem(const unsigned short problem_number, const char *cc, const unsi
 
 
                 common::orderings_fast[sector_fast(sec)] = (t_index *)malloc(common::dimension * common::dimension);
+                if (!common::orderings_fast[sector_fast(sec)]) {
+                    cout<< "Cannot malloc in add_problem"<<endl;
+                    throw 1;
+                }
                 t_index *mat = common::orderings_fast[sector_fast(sec)];
                 int row = 0;
                 for (auto itr_row = ord.begin(); itr_row != ord.end(); ++itr_row, ++row) {
@@ -1549,7 +1561,7 @@ bool add_problem(const unsigned short problem_number, const char *cc, const unsi
     }
 
     common::symmetries.emplace(problem_number, local_symmetries);
-    if (dimension == -1) {
+    if (dimension == 0) {
         cout << "Something weird in add_problem - dimension wasn't set!" << endl;
         throw 1;
     }
@@ -1631,6 +1643,10 @@ bool add_problem(const unsigned short problem_number, const char *cc, const unsi
         if (sn > 1) {
             if (common::orderings_fast[sector_fast(ssector)] == nullptr) {
                 common::orderings_fast[sector_fast(ssector)] = (t_index*) malloc(common::dimension * common::dimension);
+                if (!common::orderings_fast[sector_fast(ssector)]) {
+                    cout<< "Cannot malloc in add_problem"<<endl;
+                    throw 1;
+                }
                 make_ordering(common::orderings_fast[sector_fast(ssector)], ssector);
             }
             if (dimension == -1) {
@@ -1757,6 +1773,7 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
 #else
     fermat = common::FIRE_folder + "../extra/ferl64/fer64";
 #endif
+    bool loaded_rules = false; // we should not load rules before preferred
 
     while (fgets(finput, sizeof(finput), config_file)) {
         string str = finput;
@@ -2261,7 +2278,6 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
             }
             started = true;
         } else {
-            bool loaded_rules = false; // we should not load rules before preferred
             if (!started) {
                 cerr << "#start directive missing, exiting" << endl;
                 return 1;
@@ -2336,8 +2352,8 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
                     if ((sector == 0) && (!common::receive_from_child)) {
                         closeCalc();
                     }
-                    loaded_rules = true;
                 }
+                loaded_rules = true;
             } else if (str.substr(0, 7) == "#lbases") {
                 if ((sector > 0) || ((sector == 0) && (!common::remote_worker))) {  // only for particular sector work, but still for the main thread to produce warnings
                     size_t pos = 7;
@@ -2434,6 +2450,7 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
                     }
                     const char *all = contents.c_str();
                     int move = 0;
+                    int pref_count = 0;
                     while (all[move] != '}') {
                         while (all[move] == ' ') move++;
                         if (all[move] != '{') {
@@ -2460,6 +2477,7 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
 
                         // the set of manually set preferred
                         add_single_preferred(v);
+                        ++pref_count;
 
                         while (all[move] == ' ') move++;
                         if (all[move] != '}') {
@@ -2475,6 +2493,7 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
                         }
                         move++;
                     }
+                    if (!sector && !common::silent) cout<< "Loaded "<<pref_count<< " preferred points"<<endl;
                 }
             } else if (str.substr(0, 10) == "#integrals") { // parse integrals right here
                 for (int i = 2; i != common::abs_max_sector; ++i) {

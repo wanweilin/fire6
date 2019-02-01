@@ -77,6 +77,10 @@ public:
     explicit equation(unsigned int n) {
         this->length = 0; // not setting length
         this->terms = (MONOM **) malloc(sizeof(MONOM *) * n);
+        if (!this->terms) {
+            cout<<"Cannot malloc in equation constructor"<<endl;
+            throw 1;
+        }
         this->data = new MONOM[n];
         for (unsigned int i = 0; i != n; ++i) terms[i] = data + i;
 

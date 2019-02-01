@@ -577,7 +577,7 @@ unsigned int sort_ibps(const point &p, const set<vector<unsigned int> > &current
                        vector<pair<point, pair<point_fast, unsigned short> > > &ibps,
                        const vector<point_fast> &IBPdegree,
                        const vector<point_fast> &IBPdegreeFull) {
-    unsigned short dimension = p.get_vector().size();
+    unsigned short dimension = static_cast<unsigned short>(p.get_vector().size());
     point_fast p_fast(p);
     SECTOR sector = p_fast.sector_fast(dimension);
     set<point_fast> s_fast;
@@ -656,26 +656,15 @@ vector<vector<unsigned int> > under_levels(const unsigned int p0, const unsigned
             vector<unsigned int> now;
             now.push_back(p);
             now.push_back(m);
-            if ((p <= p0) && (m <= m0) && (p > 0) && (m > 0)) {
+            if ((p <= p0) && (m <= m0) && (m > 0)) {
                 result.push_back(now);
             }
             p--;
             m++;
         }
-        vector<unsigned int> now;
-        now.push_back(p);
-        now.push_back(m);
-        if ((p <= p0) && (m <= m0) && (p > 0) && (m > 0)) {
-            result.push_back(now);
-        }
+        // p is now 0, m is positive
         p = m - 1;
         m = 0;
-    }
-    vector<unsigned int> now;
-    now.push_back(p);
-    now.push_back(m);
-    if ((p <= p0) && (m <= m0) && (p > 0) && (m > 0)) {
-        result.push_back(now);
     }
     return result;
 }
@@ -705,7 +694,7 @@ void make_master(const point &p) {
 
 
 void mark_master_integrals(const point &Corner, const unsigned int pos, const unsigned int neg) {
-    unsigned short n = Corner.get_vector().size();
+    unsigned short n = static_cast<unsigned short>(Corner.get_vector().size());
     SECTOR s = point_fast(Corner).sector_fast(n);
     if ((pos > 0) && (neg > 0)) {
         set<point_fast> p_refs_fast = level_points_fast(n, point_fast(Corner), pos - 1, neg - 1);
@@ -783,10 +772,14 @@ timeval thread_start_time, thread_stop_time;
 
 void finish_sector(const set<point> &needed_lower_temp, unsigned short test_sector) {
     if (!needed_lower_temp.empty()) {
-        auto *points = (point *) malloc(sizeof(point) * needed_lower_temp.size());
+        void *points = malloc(sizeof(point) * needed_lower_temp.size());
+        if (!points) {
+            cout<<"Cannot malloc in finish_sector"<<endl;
+            throw 1;
+        }
         int i = 0;
         for (auto sitr = needed_lower_temp.begin(); sitr != needed_lower_temp.end(); ++sitr, ++i) {
-            points[i] = *sitr;
+            reinterpret_cast<point*>(points)[i] = *sitr;
         }
 
         if (!kcdbset(common::points[test_sector], "lower", 5, (const char *) points, needed_lower_temp.size() * sizeof(point))) {
@@ -816,9 +809,6 @@ void finish_sector(const set<point> &needed_lower_temp, unsigned short test_sect
 
     if (!common::silent) {
         cout << "Fermat/total reduction time in sector " << test_sector << ": " << c_time_here << "/" << thread_time_here << endl;
-    }
-
-    if (!common::silent) {
         cout << "Memory usage by sector " << test_sector << " (virtual|resident): ";
     }
     print_memory(max_vsize, 0);
@@ -1695,6 +1685,10 @@ void *reduce_in_level(void *par) {
 
         if (hint_exists) {
             eqs = (equation **) malloc(sizeof(equation *)); // no need to all this sorting if we already have a hint
+            if (!eqs) {
+                cout<<"Cannot malloc in reduce_in_level"<<endl;
+                throw 1;
+            }
         }
         for (vector<pair<point, pair<point_fast, unsigned short> > >::const_iterator ibps_itr = ibps_vector.begin(); ibps_itr != ibps_vector.end(); ++ibps_itr) {
             if (common::print_step != 0) {
@@ -1723,6 +1717,10 @@ void *reduce_in_level(void *par) {
                     ++dist;
                 }
                 eqs = (equation **) malloc(sizeof(equation *) * dist); // with same highest member
+                if (!eqs) {
+                    cout<<"Cannot malloc in reduce_in_level"<<endl;
+                    throw 1;
+                }
                 for (k = 0; k != dist; ++k) {
                     unsigned short i = (ibps_itr + k)->second.second;
                     const point_fast &p = (ibps_itr + k)->second.first;
@@ -1968,8 +1966,7 @@ void perform_substitution(unsigned short thread_number, unsigned short ssector_n
     timeval start_timeP{}, stop_timeP{};
     gettimeofday(&start_timeP, nullptr);
 
-    if (!common::silent) cout << "THREAD " << thread_number << ": ";
-    if (!common::silent) cout << "Substituting in {" << common::global_pn << ",";
+    if (!common::silent) cout << "THREAD " << thread_number << ": Substituting in {" << common::global_pn << ",";
     print_vector(common::ssectors[ssector_number]);
     if (!common::silent) cout << "} " << ssector_number << endl;
 
@@ -2227,6 +2224,10 @@ void watch_child(int *pipe_from_child, int *pipe_to_child, int test_sector, int 
     string in;
     int buf_size = 3;
     char *buf = (char *) malloc(buf_size);
+    if (!buf) {
+        cout<<"Cannot malloc in watch_child"<<endl;
+        throw 1;
+    }
 
     while (true) {
         read_from_stream(&buf, &buf_size, stream_from_child);
@@ -2807,13 +2808,17 @@ void Evaluate() {
                 int64_t new_size = kcdbincrint(common::points[test_sector], "lower_size", 10, 0, INT64_MIN);
 
                 if (new_size > 0) {
-                    auto *points = (point *) malloc(sizeof(point) * new_size);
-                    if (!kcdbgetbuf(common::points[test_sector], "lower", 5, (char *) points, new_size * sizeof(point))) {
+                    char *points = (char*) malloc(sizeof(point) * new_size);
+                    if (!points) {
+                        cout<<"Cannot malloc in Evaluate"<<endl;
+                        throw 1;
+                    }
+                    if (!kcdbgetbuf(common::points[test_sector], "lower", 5, points, new_size * sizeof(point))) {
                         cerr << "Can't read" << endl;
                         throw 1;
                     }
                     for (int i = 0; i != new_size; ++i) {
-                        add_needed(needed_lower, points[i]);
+                        add_needed(needed_lower, reinterpret_cast<point*>(points)[i]);
                     }
                     free(points);
                 }
@@ -2871,11 +2876,9 @@ void Evaluate() {
                 print_memory(max_vsize, 0);
                 if (!common::silent) cout << " | ";
                 print_memory(max_rss, 1);
-                if (!common::silent) cout << endl;
-                if (!common::silent) {
-                    cout << "Thread memory usage estimation (forward) by top " << common::threads_number
+                if (!common::silent) cout << endl << "Thread memory usage estimation (forward) by top " << common::threads_number
                          << " sectors (virtual|resident): ";
-                }
+
                 print_memory(vsi_tot, 0);
                 if (!common::silent) cout << " | ";
                 print_memory(rss_tot, 1);
@@ -2956,14 +2959,18 @@ void Evaluate() {
                     // here we read and fill needed_for for the current sector
                     int64_t new_size = kcdbincrint(common::points[test_sector], "lower_size", 10, 0, INT64_MIN);
                     if (new_size > 0) {
-                        auto *points = (point *) malloc(sizeof(point) * new_size);
-                        if (!kcdbgetbuf(common::points[test_sector], "lower", 5, (char *) points, new_size * sizeof(point))) {
+                        char *points = (char*) malloc(sizeof(point) * new_size);
+                        if (!points) {
+                            cout<<"Cannot malloc in Evaluate"<<endl;
+                            throw 1;
+                        }
+                        if (!kcdbgetbuf(common::points[test_sector], "lower", 5, points, new_size * sizeof(point))) {
                             cerr << "Can't read" << endl;
                             throw 1;
                         }
                         for (int i = 0; i != new_size; ++i) {
-                            needed_for[test_sector].insert(points[i].s_number());
-                            add_needed(needed_lower, points[i]);
+                            needed_for[test_sector].insert(reinterpret_cast<point*>(points)[i].s_number());
+                            add_needed(needed_lower, reinterpret_cast<point*>(points)[i]);
                         }
                         free(points);
                     }

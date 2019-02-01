@@ -111,8 +111,12 @@ private:
 
     char *decompress(const void *buf, size_t size, size_t *sp) {
         _assert_(buf && size <= MEMMAXSIZ && sp);
-        *sp = ZSTD_getDecompressedSize(buf, size);
         if (!sp) {
+            cout<<"Nullptr passed to decompress"<<endl;
+            throw 1;
+        }
+        *sp = ZSTD_getDecompressedSize(buf, size);
+        if (!*sp) {
             return nullptr;
         }
         char *out = new char[*sp + 1];
@@ -395,7 +399,7 @@ public:
     static pthread_mutex_t wrapper_submitter_mutex;
     static pthread_t wrapper_thread;
     static pthread_cond_t wrapper_cond;
-    static int database_request;
+    volatile static int database_request;
     static bool wrap_databases;
     static bool wrapper_result;
     /**@}*/

@@ -116,7 +116,7 @@ pthread_mutex_t common::wrapper_mutex;
 pthread_mutex_t common::wrapper_submitter_mutex;
 pthread_t common::wrapper_thread;
 pthread_cond_t common::wrapper_cond;
-int common::database_request;
+volatile int common::database_request;
 bool common::wrap_databases;
 bool common::wrapper_result;
 
@@ -398,6 +398,7 @@ void open_database(KCDB **db, int msiz, int number, bool reorganize) {
 
         if (!ldb->open("*", KCOWRITER | KCOCREATE)) {
             cerr << "Error opening database, exiting" << endl;
+            delete(ldb);
             throw 1;
         }
         pdb->type_ = kyotocabinet::BasicDB::TYPECACHE;
@@ -440,6 +441,7 @@ void open_database(KCDB **db, int msiz, int number, bool reorganize) {
         }
         if (!ldb->open(common::path + int2string(number) + ".kch", flags)) {
             cerr << "Error opening database (" << ldb->error().message() << "), exiting" << endl;
+            delete(ldb);
             throw 1;
         }
         pdb->type_ = kyotocabinet::BasicDB::TYPEHASH;
