@@ -118,7 +118,6 @@ int main(int argc, char *argv[]) {
         return -1;
     }
 
-
     if (common::port) {
 
         struct ifaddrs *ifAddrStruct = nullptr;
@@ -184,60 +183,11 @@ int main(int argc, char *argv[]) {
         }
     }
 
-
-    if (common::one_pass_mode == USING_ONE_PASS_FOLDER) {
-        map<unsigned short,set<vector<unsigned short> > > global_levels;
-        DIR *dp;
-        struct dirent *ep;
-        struct stat st{};
-        dp = opendir((common::one_pass_folder + "/").c_str());
-        if (dp != nullptr) {
-            while ((ep = readdir(dp)) != nullptr) {
-                stat((common::one_pass_folder + "/" + ep->d_name).c_str(), &st);
-                if (S_ISDIR(st.st_mode) == 0) {
-                    unsigned short sector;
-                    sscanf(ep->d_name,"%hu",&sector);
-                    //cout << sector <<endl;
-                    fstream one_pass_file;
-                    one_pass_file.open((common::one_pass_folder + "/" + ep->d_name).c_str(), fstream::in);
-                    string line;
-                    set<vector<unsigned short> > local_levels;
-                    while (getline(one_pass_file,line)) {
-                        // reading levels line by line
-                        if (line.size()>2) {
-                            unsigned short first,second;
-                            sscanf(line.c_str(),"{%hu,%hu},",&first,&second);
-                            if (first && second) {
-                                vector<unsigned short> level;
-                                level.push_back(first);
-                                level.push_back(second);
-                                local_levels.insert(level);
-                            }
-                        }
-                    }
-                    one_pass_file.close();
-                    global_levels.insert(make_pair(sector,local_levels));
-                }
-            }
-            closedir(dp);
-        } else {
-            cerr << "Couldn't open the one-pass folder in main." << endl;
-            throw 1;
-        }
-
-        if (!points.empty()) {
-            Evaluate_one_pass(global_levels);
-        }
-
-    } else {
-        // the main call to reduction in functions.cpp
-        // the data to be evaluated is already in tables
-        if (!points.empty()) {
-            Evaluate();
-        }
-
+    // the main call to reduction in functions.cpp
+    // the data to be evaluated is already in tables
+    if (!points.empty()) {
+        Evaluate();
     }
-
 
     if (common::receive_from_child) {
         closeCalc();

@@ -65,11 +65,6 @@ enum t_compressor {
     C_LZ4HC = 5,
 };
 
-enum t_one_pass_mode {
-    NO_ONE_PASS = 0,
-    CREATING_ONE_PASS_FOLDER = 1,
-    USING_ONE_PASS_FOLDER = 2,
-};
 
 // sectors that use the given sector in tables
 static set<unsigned short> needed_for[MAX_SECTORS + 1];
@@ -189,7 +184,7 @@ vector<t_index> corner(const vector<t_index> &);
 
 vector<t_index> degree(const vector<t_index> &);
 
-vector<unsigned short> level(const vector<t_index> &);
+vector<unsigned int> level(const vector<t_index> &);
 
 void print_vector(const vector<t_index> &v);
 void print_sector_fast(const SECTOR &sf);
@@ -377,9 +372,6 @@ public:
     static string hint_path;
 
     static pthread_t socket_listen;
-
-    static string one_pass_folder; // for storing the folder with one_pass_data
-    static t_one_pass_mode one_pass_mode;
 };
 
 

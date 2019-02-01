@@ -9,8 +9,6 @@
 #include "equation.h"
 #include "FSBAllocator.hh"
 
-void Evaluate_one_pass(const map<unsigned short,set<vector<unsigned short> > >& global_levels);
-
 // for function implementations see functions.cpp
 void run_child(int *pipe_from_child, int *pipe_to_child, int test_sector, int thread_ready);
 
@@ -26,7 +24,7 @@ void print_memory(__uint64_t mem, int power_level, int silent = 0);
 
 string mem_symbol(int power_level);
 
-bool apply_table(const vector<pair<point, COEFF> > &terms, bool forward_mode, bool fixed_last,
+void apply_table(const vector<pair<point, COEFF> > &terms, bool forward_mode, bool fixed_last,
                  unsigned short fixed_database_sector, unsigned short sector_level, unsigned int thread_number,
                  bool kira_norm);
 
@@ -63,15 +61,13 @@ point_fast lowest_in_sector_orbit_fast(const point_fast &p, unsigned int n, SECT
 
 void Laporta(unsigned short thread_number, unsigned short ssector_number);
 
-void Laporta_one_pass(unsigned short thread_number, unsigned short ssector_number);
-
 void perform_substitution(unsigned short thread_number, unsigned short ssector_number);
 
 void Evaluate();
 
 void work_with_master();
 
-unsigned int sort_ibps(const point &, const set<vector<unsigned short> > &current_levels,
+unsigned int sort_ibps(const point &, const set<vector<unsigned int> > &current_levels,
                        vector<pair<point, pair<point_fast, unsigned short> > > &ibps,
                        const vector<point_fast> &IBPdegree,
                        const vector<point_fast> &IBPdegreeFull);
@@ -88,11 +84,10 @@ struct reduce_in_level_params {
 };
 
 void *reduce_in_level(void *par);
-void *reduce_in_level_one_pass(void *par);
 
 void mark_master_integrals(const point &, const unsigned int, const unsigned int);
 
-vector<vector<unsigned short> > under_levels(const unsigned short, const unsigned short);
+vector<vector<unsigned int> > under_levels(const unsigned int, const unsigned int);
 
 void add_needed(map<unsigned short, set<point> > &needed_lower, const point &p);
 
@@ -102,7 +97,6 @@ bool sort_pair_point_coeff_by_point(const pair<point, COEFF> &lhs, const pair<po
 
 vector<pair<point, COEFF> > group_equal_in_sorted(const vector<pair<point, COEFF> > &mon);
 
-bool substitute_table(vector<pair<point, COEFF> > &terms, unsigned short fixed_database_sector, unsigned short sector_level, unsigned int thread_number);
 int timeval_subtract(timeval *result, timeval *x, timeval *y);
 
 #endif // FUNCTIONS_H_INCLUDED

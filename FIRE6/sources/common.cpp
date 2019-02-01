@@ -11,9 +11,6 @@
 * refer to common.h for details
 */
 
-string common::one_pass_folder;
-t_one_pass_mode common::one_pass_mode = NO_ONE_PASS;
-
 pthread_t common::socket_listen = 0;
 
 unsigned short common::dimension;
@@ -171,8 +168,8 @@ vector<t_index> degree(const vector<t_index> &v) {
 
 
 // a complexity of a point - the number of dots and the number of irreducible denominators
-vector<unsigned short> level(const vector<t_index> &v) {
-    vector<unsigned short> result;
+vector<unsigned int> level(const vector<t_index> &v) {
+    vector<unsigned int> result;
     unsigned int p = 0;
     unsigned int m = 0;
     for (const t_index i : v)
