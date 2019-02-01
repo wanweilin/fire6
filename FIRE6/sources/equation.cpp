@@ -1,6 +1,8 @@
-/* equation.h by Alexander Smirnov
-* This file is a part of the FIRE package
-*/
+/** @file equation.cpp
+ *  @author Alexander Smirnov
+ *
+ *  This file is a part of the FIRE package.
+ */
 
 #include "equation.h"
 
@@ -44,7 +46,7 @@ vector<point> p_get_monoms(const point &p, unsigned short fixed_database_sector)
                 i = 0;
             }
             unsigned char type = ((*poss) >> i) & 3;
-            unsigned char pbuf[sizeof(point)];
+            alignas(8) unsigned char pbuf[sizeof(point)];
             reinterpret_cast<uint64_t *>(pbuf)[0] = 0;
             reinterpret_cast<uint64_t *>(pbuf)[1] = 0;
             reinterpret_cast<uint64_t *>(pbuf)[2] = 0;
@@ -94,8 +96,6 @@ vector<point> p_get_monoms(const point &p, unsigned short fixed_database_sector)
     return result;
 }
 
-
-//checks whether a point is empty in the database (no entry or 0-length monom)
 bool p_is_empty(const point &p, unsigned short fixed_database_sector) {
     unsigned short dsector = (fixed_database_sector == 0) ? p.s_number() : fixed_database_sector;
     size_t size;
@@ -112,8 +112,6 @@ bool p_is_empty(const point &p, unsigned short fixed_database_sector) {
     return len == 0;
 }
 
-
-// get monoms and coefficients from a point (Feynman integral). database access used
 void p_get(const point &p, vector<pair<point, COEFF> > &terms, unsigned short fixed_database_sector) {
     unsigned short dsector = (fixed_database_sector == 0) ? p.s_number() : fixed_database_sector;
     size_t size;
@@ -134,7 +132,38 @@ void p_get(const point &p, vector<pair<point, COEFF> > &terms, unsigned short fi
         return;
     } // empty point
 
-    terms.reserve(len);
+    terms.reserve(len);  // this is the only difference! I could not make this with templates in c++11 (only 17 I think)
+
+    p_get_internal(p, terms, dsector, len, res);
+}
+
+void p_get(const point &p, list<pair<point, COEFF>, ALLOCATOR2> &terms, unsigned short fixed_database_sector) {
+    unsigned short dsector = (fixed_database_sector == 0) ? p.s_number() : fixed_database_sector;
+    size_t size;
+    char *res = kcdbget(common::points[dsector], (const char *) &p, sizeof(point), &size);
+    if (res == nullptr) {
+        if (kcdbecode(common::points[dsector]) != KCENOREC) {
+            cerr << p.s_number() << p << ((string) kcdbemsg(common::points[dsector])) << endl;
+            throw 1;
+        }
+        terms.clear();
+        return;
+    }
+
+    unsigned short len = ((unsigned short *) res)[0];
+    if (len == 0) {
+        terms.clear();
+        kcfree(res);
+        return;
+    } // empty point
+
+    p_get_internal(p, terms, dsector, len, res);
+}
+
+// get monoms and coefficients from a point (Feynman integral). database access used
+template<class I>
+void p_get_internal(const point &p, I &terms, unsigned short dsector, unsigned short len, char* res) {
+
     char *pos;
     if (common::small) {
         // we have to calculate the coefficient shift
@@ -184,7 +213,7 @@ void p_get(const point &p, vector<pair<point, COEFF> > &terms, unsigned short fi
                 i = 0;
             }
             unsigned char type = ((*poss) >> i) & 3;
-            unsigned char pbuf[sizeof(point)];
+            alignas(8) unsigned char pbuf[sizeof(point)];
             reinterpret_cast<uint64_t *>(pbuf)[0] = 0;
             reinterpret_cast<uint64_t *>(pbuf)[1] = 0;
             reinterpret_cast<uint64_t *>(pbuf)[2] = 0;
@@ -205,12 +234,15 @@ void p_get(const point &p, vector<pair<point, COEFF> > &terms, unsigned short fi
                 posp += 4;
             } else { // 0 or 1
                 // points in this sector
-                *(unsigned short *) (pbuf + 22) = ((p.s_number() << 1) ^ type); // that's the preffered bit
-                for (unsigned short k = 0; k != (common::dimension >> 1) + (common::dimension & 1); ++k) {
-                    pbuf[MAX_IND - (k << 1) - 1] = posp[k] & 15;  // decrypting one out of two
-                    pbuf[MAX_IND - (k << 1) - 2] = posp[k] >> 4;
-                }
+                unsigned char* posfrom = posp;
+                unsigned char* posto = pbuf + MAX_IND - 1;
+                *(unsigned short *) (pbuf + MAX_IND) = ((p.s_number() << 1) ^ type); // that's the preffered bit
                 posp += ((common::dimension >> 1) + (common::dimension & 1));
+                while (posfrom != posp) {
+                    *(posto--) = *posfrom & 15;  // decrypting one out of two
+                    *(posto--) = *posfrom >> 4;
+                    ++posfrom;
+                }
             }
             i += 2;
             terms.emplace_back(*reinterpret_cast<point *>(pbuf), c);
@@ -308,6 +340,11 @@ void p_set(const point &p, unsigned int n, I termsB, I termsE, unsigned char lev
     // 6) coeffs, 8*n in case of prime, string_size otherwise
     // 7) the 0 symbol, just in case
 
+    if (!buf) {
+        cout<<"Cannot malloc in p_set"<<endl;
+        throw 1;
+    }
+
     ((unsigned short *) buf)[2] = n; // bytes 5 and 6
     ((unsigned char *) buf)[6] = level; // byte 7
 
@@ -328,7 +365,7 @@ void p_set(const point &p, unsigned int n, I termsB, I termsE, unsigned char lev
                     posp[k] = ((unsigned char *) &itr->first)[MAX_IND - (k << 1) - 1] ^
                               (((unsigned char *) &itr->first)[MAX_IND - (k << 1) - 2] << 4); // making it compact
                 }
-                *(unsigned short *) (posp + (common::dimension >> 1) + (common::dimension & 1)) = itr->first.h1;
+                *(unsigned short *) (posp + (common::dimension >> 1) + (common::dimension & 1)) = itr->first.h1();
                 posp += (2 + (common::dimension >> 1) + (common::dimension & 1)); // half dimension + space for h1
             } else if (itr->first.virt()) {
                 *poss ^= (2) << i; // virtual point
@@ -336,7 +373,7 @@ void p_set(const point &p, unsigned int n, I termsB, I termsE, unsigned char lev
                 posp += 4; // only storing the virtual number
             } else {
                 // standard points in the same sector
-                *poss ^= (itr->first.h1 & 1) << i; // the bit indicating its priority, the high bit is 0
+                *poss ^= (itr->first.h1() & 1) << i; // the bit indicating its priority, the high bit is 0
                 for (unsigned short k = 0; k != (common::dimension >> 1) + (common::dimension & 1); ++k) {
                     posp[k] = ((unsigned char *) &itr->first)[MAX_IND - (k << 1) - 1] ^
                               (((unsigned char *) &itr->first)[MAX_IND - (k << 1) - 2]
@@ -389,9 +426,7 @@ void p_set(const point &p, unsigned int n, I termsB, I termsE, unsigned char lev
     free(buf);
 }
 
-
-// a special sort function choosing the lowest vector in its symmetry orbit
-bool Sort7(const vector<t_index> &lhs, const vector<t_index> &rhs) {
+bool is_lower_in_orbit(const vector<t_index> &lhs, const vector<t_index> &rhs) {
     if (lhs == rhs) return false;
     vector<t_index> s1 = sector(lhs);
     vector<t_index> s2 = sector(rhs);
@@ -526,7 +561,7 @@ point point_reference(const vector<t_index> &v) {
         auto itr = orbit.begin();
         itr++;
         while (itr != orbit.end()) {
-            if (Sort7(*itr, *lowest)) {
+            if (is_lower_in_orbit(*itr, *lowest)) {
                 lowest = &(*itr);
             }
             itr++;
@@ -542,6 +577,11 @@ point point_reference(const vector<t_index> &v) {
 */
 
 #ifndef PRIME
+/**
+ * @brief A functor for compare strings by their lengths, used in sort in normalize_k().
+ *
+ * Used in non-PRIME version of FIRE.
+ */
 struct cmpStringByLength {
     bool operator()(const std::string &a, const std::string &b) const {
         return a.length() < b.length();
@@ -708,6 +748,10 @@ void normalize(vector<pair<point, COEFF> > &terms, unsigned short thread_number)
         while (submitted != 0) {
             int buf_size = 3;
             char *bbuf = (char *) malloc(static_cast<size_t>(buf_size));
+            if (!bbuf) {
+                cout<<"Cannot malloc in normalize"<<endl;
+                throw 1;
+            }
 
             read_from_stream(&bbuf, &buf_size, common::child_stream_to_child);
 
@@ -800,6 +844,10 @@ void normalize_eq(equation *eq, unsigned short thread_number) {
         while (submitted != 0) {
             int buf_size = 3;
             char *bbuf = (char *) malloc(static_cast<size_t>(buf_size));
+            if (!bbuf) {
+                cout<<"Cannot malloc in normalize_eq"<<endl;
+                throw 1;
+            }
 
             read_from_stream(&bbuf, &buf_size, common::child_stream_to_child);
             bbuf[strlen(bbuf) - 1] = '\0';
@@ -881,6 +929,10 @@ void calc_wrapper(string &s, unsigned short thread_number) {
 
         int buf_size = 3;
         char *bbuf = (char *) malloc(static_cast<size_t>(buf_size));
+        if (!bbuf) {
+            cout<<"Cannot malloc in calc_wrapper"<<endl;
+            throw 1;
+        }
 
         read_from_stream(&bbuf, &buf_size, common::child_stream_to_child);
         bbuf[strlen(bbuf) - 1] = '\0';
@@ -903,7 +955,6 @@ void calc_wrapper(string &s, unsigned short thread_number) {
 }
 
 
-// fermat worker thread
 void *f_worker(void *par) {
     unsigned short fnum = static_cast<fermat_worker_params *>(par)->fermat_number;
     unsigned short qnum = static_cast<fermat_worker_params *>(par)->queue_number;

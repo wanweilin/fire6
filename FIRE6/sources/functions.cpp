@@ -1,5 +1,7 @@
-/* functions.cpp by Alexander Smirnov
-* This file is a part of the FIRE package
+/** @file functions.cpp
+ * @author Alexander Smirnov
+ *
+ * This file is a part of the FIRE package
 */
 
 #include "functions.h"
@@ -13,8 +15,10 @@
 #include <netdb.h>
 #include <arpa/inet.h>
 
+/**
+ * Database size.
+ */
 uint64_t total_size = 0;
-// counting database size
 
 reduce_in_level_params level_params[MAX_THREADS];
 
@@ -46,7 +50,9 @@ __uint64_t max_vsi_est = 0;
 __uint64_t max_rss_est = 0;
 
 
-// counts substitution points
+/**
+ * Count of substitution points.
+ */
 int64_t total_substituted = 0;
 
 uint64_t virts_number = 1;
@@ -56,7 +62,6 @@ uint64_t used_number_global = 0;
 uint64_t eqs_number_global_total = 0;
 uint64_t used_number_global_total = 0;
 
-// formatting size for output
 string GBsize(int64_t size) {
     stringstream ss(stringstream::out);
     ss << (((double) size) / (1024 * 1024 * 1024)) << " GB";
@@ -64,7 +69,6 @@ string GBsize(int64_t size) {
 }
 
 
-// get real database size on disk
 int64_t realsize(KCDB *db) {
     auto *pdb = (kyotocabinet::PolyDB *) db;
     kyotocabinet::BasicDB *bdb = pdb->reveal_inner_db();
@@ -95,7 +99,9 @@ inline unsigned int char2digit(const char i) {
 }
 
 
-// substitute indices into a coefficient string (no fermat call, just string operations!) (lee sbases)
+/**
+ * Substitute indices into a coefficient string without fermat calls, but with string operations.
+ */
 void subs2(string &str, const vector<t_index> &v) {
     size_t length = str.size();
     for (unsigned int i = 0; i != length; ++i) {
@@ -161,25 +167,43 @@ void subs2(string &str, const vector<t_index> &v) {
 }
 
 
-// sort pairs of points and coefficients using only points
+/**
+ * Compare pairs of points and coefficients by points only.
+ * @param lhs first pair.
+ * @param rhs second pair.
+ * @return true if point in first pair is smaller than point in second pair.
+ */
 bool MONOM_smaller(const MONOM *lhs, const MONOM *rhs) {
     return (lhs->p) < (rhs->p);
 }
 
 
-// applies an IBP (index substitution)
 void apply(const vector<vector<COEFF> > &cc, const vector<point_fast> &m, point_fast v, const SECTOR ssector_fast,
            unsigned int n, equation **eq, unsigned int thread_number) {
     *eq = new equation(m.size());
     unsigned int length = 0;
     auto citr = cc.begin();
+    unsigned short sn = common::sector_numbers_fast[ssector_fast];
+    point p_orig(v,n,0,ssector_fast);
+
+    auto f = common::symmetries.find(common::global_pn);
+    bool there_are_symmetries = ((f != common::symmetries.end()) && (f->second.size() > 1));
+
+
     for (auto read = m.begin(); read != m.end(); ++read, ++citr) {
         point_fast new_v = (*read) + v;
         SECTOR s1 = new_v.sector_fast(n);
 
         if ((s1 != ssector_fast) && (~(ssector_fast | (~s1)))) { continue; }
         //bitwise not to s1, or ssector_fast is full of 1 if sector_fast is over s1. now again bitwise not, and it should become 0 only if sector_fast is over s1
-        point new_p = point_reference_fast(new_v, n);
+
+        point new_p;
+
+        if (!there_are_symmetries && (s1 == ssector_fast))  {
+            new_p = point(p_orig,n,*read,ssector_fast, point::preferred_fast[sn].find(new_v) == point::preferred_fast[sn].end());
+        } else {
+            new_p = point_reference_fast(new_v, n);
+        }
 
         if (new_p.is_zero()) { continue; }
 #ifdef PRIME
@@ -266,9 +290,10 @@ void apply(const vector<vector<COEFF> > &cc, const vector<point_fast> &m, point_
     }
 }
 
-// sort to vectors of indices
-// Sort 9 always compares in the same sector
-// so let's pass this sector
+/**
+ * Compare vectors of indices in sector.
+ * @return true if lhs is smaller than rhs, false otherwise.
+ */
 bool vector_smaller_in_sector(const vector<t_index> &lhs, const vector<t_index> &rhs, SECTOR s) {
     if (lhs == rhs){
         return false;
@@ -300,7 +325,6 @@ bool vector_smaller_in_sector(const vector<t_index> &lhs, const vector<t_index> 
 }
 
 
-// find highest term in applied IBP (index substitution) relative to current sector
 vector<t_index> apply_find_highest(const vector<vector<t_index> > &m, SECTOR sector) {
     bool first = true;
     vector<t_index> highest;
@@ -378,8 +402,9 @@ map<point_fast, COEFF> calculate_product(const list<vector<pair<COEFF, point_fas
     return local_coeffs;
 }
 
-
-// writes Lee symmetries with the given complexity level to the database
+/**
+ * Writes Lee symmetries with the given complexity level to the database.
+ */
 int write_symmetries(const point &p_start, const unsigned int pos, const unsigned int neg, int sector_level) {
     int result = 0;
     int n = p_start.get_vector().size();
@@ -513,9 +538,6 @@ int write_symmetries(const point &p_start, const unsigned int pos, const unsigne
 }
 
 
-// fast way to find lowest in sector under the assumption that it is the lowest sector in orbit
-// s should be always passed as sector corresponding to p
-// n should be the length of p (the number of indices)
 point_fast lowest_in_sector_orbit_fast(const point_fast &p, unsigned int n, SECTOR s,
                                        const vector<vector<vector<t_index> > > &sym) {
     point_fast result = p;
@@ -538,7 +560,9 @@ point_fast lowest_in_sector_orbit_fast(const point_fast &p, unsigned int n, SECT
 }
 
 
-// to compare ibps applied in a sector according to Lee rules
+/**
+ * Comparison functor - to compare ibps applied in a sector according to Lee rules.
+ */
 struct ibp_comparator {
     SECTOR s;
     bool operator()(pair<string, vector<vector<t_index> > > lhs, pair<string, vector<vector<t_index> > > rhs) {
@@ -553,7 +577,7 @@ unsigned int sort_ibps(const point &p, const set<vector<unsigned int> > &current
                        vector<pair<point, pair<point_fast, unsigned short> > > &ibps,
                        const vector<point_fast> &IBPdegree,
                        const vector<point_fast> &IBPdegreeFull) {
-    unsigned short dimension = p.get_vector().size();
+    unsigned short dimension = static_cast<unsigned short>(p.get_vector().size());
     point_fast p_fast(p);
     SECTOR sector = p_fast.sector_fast(dimension);
     set<point_fast> s_fast;
@@ -623,7 +647,6 @@ unsigned int sort_ibps(const point &p, const set<vector<unsigned int> > &current
 };
 
 
-// complexity levels less than the current one
 vector<vector<unsigned int> > under_levels(const unsigned int p0, const unsigned int m0) {
     unsigned int p = p0;
     unsigned int m = m0;
@@ -633,26 +656,15 @@ vector<vector<unsigned int> > under_levels(const unsigned int p0, const unsigned
             vector<unsigned int> now;
             now.push_back(p);
             now.push_back(m);
-            if ((p <= p0) && (m <= m0) && (p > 0) && (m > 0)) {
+            if ((p <= p0) && (m <= m0) && (m > 0)) {
                 result.push_back(now);
             }
             p--;
             m++;
         }
-        vector<unsigned int> now;
-        now.push_back(p);
-        now.push_back(m);
-        if ((p <= p0) && (m <= m0) && (p > 0) && (m > 0)) {
-            result.push_back(now);
-        }
+        // p is now 0, m is positive
         p = m - 1;
         m = 0;
-    }
-    vector<unsigned int> now;
-    now.push_back(p);
-    now.push_back(m);
-    if ((p <= p0) && (m <= m0) && (p > 0) && (m > 0)) {
-        result.push_back(now);
     }
     return result;
 }
@@ -681,9 +693,8 @@ void make_master(const point &p) {
 }
 
 
-// adds encountered masters in1 a sector to the list
 void mark_master_integrals(const point &Corner, const unsigned int pos, const unsigned int neg) {
-    unsigned short n = Corner.get_vector().size();
+    unsigned short n = static_cast<unsigned short>(Corner.get_vector().size());
     SECTOR s = point_fast(Corner).sector_fast(n);
     if ((pos > 0) && (neg > 0)) {
         set<point_fast> p_refs_fast = level_points_fast(n, point_fast(Corner), pos - 1, neg - 1);
@@ -709,7 +720,9 @@ void mark_master_integrals(const point &Corner, const unsigned int pos, const un
 }
 
 
-// compare levels of points (dots and numerators)
+/**
+ * Functor for comparing levels of points (using dots and numerators).
+ */
 struct level_smaller {
     bool operator()(const vector<unsigned int> &lhs, const vector<unsigned int> &rhs) const {
         if (lhs[0] + lhs[1] < rhs[0] + rhs[1]) return true;
@@ -719,7 +732,6 @@ struct level_smaller {
 };
 
 
-// difference between two time stamps
 int timeval_subtract(timeval *result, timeval *x, timeval *y) {
     /* Perform the carry for the later subtraction by updating y. */
     if (x->tv_usec < y->tv_usec) {
@@ -743,7 +755,6 @@ int timeval_subtract(timeval *result, timeval *x, timeval *y) {
 }
 
 
-// adding the point to the list of needed
 void add_needed(map<unsigned short, set<point> > &needed_lower, const point &p) {
     unsigned short new_sector = p.s_number();
     auto itr = needed_lower.find(new_sector);
@@ -761,10 +772,14 @@ timeval thread_start_time, thread_stop_time;
 
 void finish_sector(const set<point> &needed_lower_temp, unsigned short test_sector) {
     if (!needed_lower_temp.empty()) {
-        auto *points = (point *) malloc(sizeof(point) * needed_lower_temp.size());
+        void *points = malloc(sizeof(point) * needed_lower_temp.size());
+        if (!points) {
+            cout<<"Cannot malloc in finish_sector"<<endl;
+            throw 1;
+        }
         int i = 0;
         for (auto sitr = needed_lower_temp.begin(); sitr != needed_lower_temp.end(); ++sitr, ++i) {
-            points[i] = *sitr;
+            reinterpret_cast<point*>(points)[i] = *sitr;
         }
 
         if (!kcdbset(common::points[test_sector], "lower", 5, (const char *) points, needed_lower_temp.size() * sizeof(point))) {
@@ -794,9 +809,6 @@ void finish_sector(const set<point> &needed_lower_temp, unsigned short test_sect
 
     if (!common::silent) {
         cout << "Fermat/total reduction time in sector " << test_sector << ": " << c_time_here << "/" << thread_time_here << endl;
-    }
-
-    if (!common::silent) {
         cout << "Memory usage by sector " << test_sector << " (virtual|resident): ";
     }
     print_memory(max_vsize, 0);
@@ -820,7 +832,7 @@ void finish_sector(const set<point> &needed_lower_temp, unsigned short test_sect
 * such as searching for an sbasis or lbases
 * if nothing uses Laporta
 */
-void Laporta(unsigned short thread_number, unsigned short ssector_number) {
+void forward_stage(unsigned short thread_number, unsigned short ssector_number) {
     if (!common::silent) {
         cout << "STARTING THREAD " << thread_number << " for {" << common::global_pn << ",";
     }
@@ -1337,6 +1349,7 @@ void Laporta(unsigned short thread_number, unsigned short ssector_number) {
         }
 
         auto itr = levels.begin();
+
         for (unsigned int current_sum = 2; (itr != levels.end()); ++current_sum) {
             set<vector<unsigned int> > current_levels;
             while ((itr != levels.end()) && (((*itr)[0]) + ((*itr)[1]) <= current_sum)) {
@@ -1528,8 +1541,11 @@ void Laporta(unsigned short thread_number, unsigned short ssector_number) {
     finish_sector(set_needed_lower, ssector_number);
 }
 
-
-bool Smaller2(const equation *lhs, const equation *rhs) {
+/**
+ * Function that compares two equations.
+ * @return true if lhs is less than rhs, false otherwise.
+ */
+bool equations_less(const equation *lhs, const equation *rhs) {
     int i = lhs->length;
     int j = rhs->length;
     while ((i != 0) && (j != 0)) {
@@ -1544,7 +1560,6 @@ bool Smaller2(const equation *lhs, const equation *rhs) {
 }
 
 
-// actually it only writes to database and can change virts_number
 void *reduce_in_level(void *par) {
     auto *params = reinterpret_cast<reduce_in_level_params *>(par);
     point &Corner = params->Corner;
@@ -1554,16 +1569,19 @@ void *reduce_in_level(void *par) {
     vector<vector<point_fast> > &mm = params->mm;
     unsigned int thread_number = params->thread_number;
     unsigned short ssector_number = Corner.s_number();
-    unsigned short sector_level = 0;
+
     unsigned short n = common::dimension;
     vector<t_index> v = Corner.get_vector();
     point_fast p_fast(Corner);
     SECTOR sector_fast = p_fast.sector_fast(n);
 
+#ifndef PRIME
+    unsigned short sector_level = 0;
     sector_level = static_cast<unsigned short>(std::count_if(v.begin(), v.end(),
             [&](const t_index& elem) {
                     return elem == 1;
                 }));
+#endif
 
     while (true) {
         // waiting for tasks
@@ -1667,6 +1685,10 @@ void *reduce_in_level(void *par) {
 
         if (hint_exists) {
             eqs = (equation **) malloc(sizeof(equation *)); // no need to all this sorting if we already have a hint
+            if (!eqs) {
+                cout<<"Cannot malloc in reduce_in_level"<<endl;
+                throw 1;
+            }
         }
         for (vector<pair<point, pair<point_fast, unsigned short> > >::const_iterator ibps_itr = ibps_vector.begin(); ibps_itr != ibps_vector.end(); ++ibps_itr) {
             if (common::print_step != 0) {
@@ -1695,6 +1717,10 @@ void *reduce_in_level(void *par) {
                     ++dist;
                 }
                 eqs = (equation **) malloc(sizeof(equation *) * dist); // with same highest member
+                if (!eqs) {
+                    cout<<"Cannot malloc in reduce_in_level"<<endl;
+                    throw 1;
+                }
                 for (k = 0; k != dist; ++k) {
                     unsigned short i = (ibps_itr + k)->second.second;
                     const point_fast &p = (ibps_itr + k)->second.first;
@@ -1707,10 +1733,119 @@ void *reduce_in_level(void *par) {
                         ++write;
                     }
                 }
-                sort(eqs, eqs + write, Smaller2); // sorting those with same highest member
+                sort(eqs, eqs + write, equations_less); // sorting those with same highest member
             }
 
             for (k = 0; k != write; ++k) {  //cycle of same starting point
+
+#ifdef PRIME
+
+                list<pair<point, COEFF>, ALLOCATOR2 > result;
+                for (unsigned int i = 0; i != eqs[k]->length; ++i) {
+                    result.emplace_back(make_pair(eqs[k]->terms[i]->p, eqs[k]->terms[i]->c));
+                }
+
+                list<list<pair<point, COEFF>, ALLOCATOR2> > to_substitute;
+                //list<vector<pair<point, COEFF> > > to_substitute;
+
+                for (auto itr = result.rbegin(); itr != result.rend(); ++itr) {
+                    const point &p = itr->first;
+                    if ((p.s_number() < ssector_number) ||
+                        (p.virt()) ||
+                        (p.s_number() == 1)) {
+                        break; // no need to touch lower
+                    } else {
+                        list<pair<point, COEFF>, ALLOCATOR2> terms2l;
+                        p_get(p, terms2l, ssector_number);
+                        if (terms2l.empty()) {
+                            continue;
+                        } else {
+                            uint128_t num, denum;
+                            num = itr->second.n;
+                            denum = terms2l.back().second.n;
+                            num = common::prime - num;
+                            denum = mul_inv(denum, common::prime);
+                            num = (num * denum) % common::prime;
+                            COEFF c;
+                            c.n = num;
+                            add_to(result, terms2l, c, true); // last term still stays here
+                            result.erase(next(itr--).base());
+                            to_substitute.emplace_front(terms2l);
+                            if (result.empty()) break;
+                        }
+                    }
+                }
+
+                if (result.empty()) {
+                    delete eqs[k];
+                    continue;
+                }
+
+                const point &p = result.rbegin()->first;
+                if ((p.s_number() < ssector_number) ||
+                    (p.virt()) ||
+                    (p.s_number() == 1)) {
+                    delete eqs[k];
+                    continue; // reduced out
+                }
+
+                split(result, ssector_number);
+
+                vector<list<pair<point, COEFF>, ALLOCATOR2>::iterator> to_substitute_iterators; // not to search from start each time
+                to_substitute_iterators.reserve(to_substitute.size());
+                for (auto itrTo = to_substitute.begin(); itrTo != to_substitute.end(); ++itrTo) {
+                    to_substitute_iterators.emplace_back(itrTo->begin());
+                }
+
+                // now substituting back
+                auto itrToIteraror = to_substitute_iterators.begin();
+                for (auto itrTo = to_substitute.begin(); itrTo != to_substitute.end(); ++itrTo,++itrToIteraror) {
+                    bool changed = false;
+                    for (auto itrFrom = to_substitute.cbegin(); itrFrom != itrTo; ++itrFrom) {
+                        const point& p = itrFrom -> rbegin()->first;
+
+                        auto itrTerm = *itrToIteraror;
+                        for (; itrTerm != itrTo->end(); ++itrTerm) {
+                            if (p == itrTerm -> first) {
+                                uint128_t num, denum;
+                                num = itrTerm -> second.n;
+                                denum = itrFrom -> back().second.n;
+                                num = common::prime - num;
+                                denum = mul_inv(denum, common::prime);
+                                num = (num * denum) % common::prime;
+                                COEFF c;
+                                c.n = num;
+                                ++itrTerm; // we move it before, or it will be invalidated
+                                add_to(*itrTo, *itrFrom, c, false);
+                                changed = true;
+                                break;
+                            } else if (p < itrTerm -> first) {
+                                break; // this relation does not go there
+                            }
+                        }
+                        *itrToIteraror = itrTerm;
+                    }
+                    // top point cannot be changed, so it's safe to split
+                    if (changed) {
+                        auto new_start = split(*itrTo, ssector_number);
+                        while (itrTo->begin() != new_start) itrTo->pop_front();
+                    }
+                }
+
+                if (common::hint && !hint_exists) {
+                    unsigned short i = eqs[k]->source.second;
+                    point_fast &p = eqs[k]->source.first;
+                    if (used_number) out << "," << endl;
+                    out << "{{";
+                    for (unsigned j = 0; j + 1 != common::dimension; ++j) {
+                        out << (int) p.buf[j] << ",";
+                    }
+                    out << (int) p.buf[common::dimension - 1] << "}" << "," << i << "}";
+                }
+                ++used_number;
+                delete eqs[k];
+
+#else
                 map<point, vector<pair<point, COEFF> >, indirect_more, ALLOCATOR1> to_test;
                 for (unsigned int i = 0; i != eqs[k]->length; ++i) {
                     vector<pair<point, COEFF> > v;
@@ -1742,6 +1877,7 @@ void *reduce_in_level(void *par) {
 
                 apply_table(terms, true, false, ssector_number, sector_level, thread_number, false);
                 delete eqs[k];
+#endif
             }
             if (!hint_exists) {
                 free(eqs);
@@ -1771,7 +1907,6 @@ void *reduce_in_level(void *par) {
 }
 
 
-// remove unneeded integrals after the sector is over
 void clear_sector(unsigned short sn, set<point, indirect_more> *ivpl) {
     // if we do not clear, there are too many extra entries in the database for relations we started solving
     // and they hurt at the substitution stage... unless we rewrite it with finding a list of needed for higher and then building the tree
@@ -1831,8 +1966,7 @@ void perform_substitution(unsigned short thread_number, unsigned short ssector_n
     timeval start_timeP{}, stop_timeP{};
     gettimeofday(&start_timeP, nullptr);
 
-    if (!common::silent) cout << "THREAD " << thread_number << ": ";
-    if (!common::silent) cout << "Substituting in {" << common::global_pn << ",";
+    if (!common::silent) cout << "THREAD " << thread_number << ": Substituting in {" << common::global_pn << ",";
     print_vector(common::ssectors[ssector_number]);
     if (!common::silent) cout << "} " << ssector_number << endl;
 
@@ -1993,7 +2127,6 @@ void perform_substitution(unsigned short thread_number, unsigned short ssector_n
 }
 
 
-// runs the flame child
 void run_child(int *pipe_from_child, int *pipe_to_child, int test_sector, int thread_ready) {
     close(pipe_from_child[0]);
     close(pipe_to_child[1]);
@@ -2073,7 +2206,6 @@ void run_child(int *pipe_from_child, int *pipe_to_child, int test_sector, int th
 }
 
 
-// that is the master thread watching the child and using fermat for it
 void watch_child(int *pipe_from_child, int *pipe_to_child, int test_sector, int thread_ready, pid_t pid) {
     int status;
     close(pipe_from_child[1]);
@@ -2092,6 +2224,10 @@ void watch_child(int *pipe_from_child, int *pipe_to_child, int test_sector, int 
     string in;
     int buf_size = 3;
     char *buf = (char *) malloc(buf_size);
+    if (!buf) {
+        cout<<"Cannot malloc in watch_child"<<endl;
+        throw 1;
+    }
 
     while (true) {
         read_from_stream(&buf, &buf_size, stream_from_child);
@@ -2582,7 +2718,6 @@ void work_with_master() {
 }
 
 
-// main evaluation routine
 void Evaluate() {
     common::eqs_max = 0;
 
@@ -2673,13 +2808,17 @@ void Evaluate() {
                 int64_t new_size = kcdbincrint(common::points[test_sector], "lower_size", 10, 0, INT64_MIN);
 
                 if (new_size > 0) {
-                    auto *points = (point *) malloc(sizeof(point) * new_size);
-                    if (!kcdbgetbuf(common::points[test_sector], "lower", 5, (char *) points, new_size * sizeof(point))) {
+                    char *points = (char*) malloc(sizeof(point) * new_size);
+                    if (!points) {
+                        cout<<"Cannot malloc in Evaluate"<<endl;
+                        throw 1;
+                    }
+                    if (!kcdbgetbuf(common::points[test_sector], "lower", 5, points, new_size * sizeof(point))) {
                         cerr << "Can't read" << endl;
                         throw 1;
                     }
                     for (int i = 0; i != new_size; ++i) {
-                        add_needed(needed_lower, points[i]);
+                        add_needed(needed_lower, reinterpret_cast<point*>(points)[i]);
                     }
                     free(points);
                 }
@@ -2737,11 +2876,9 @@ void Evaluate() {
                 print_memory(max_vsize, 0);
                 if (!common::silent) cout << " | ";
                 print_memory(max_rss, 1);
-                if (!common::silent) cout << endl;
-                if (!common::silent) {
-                    cout << "Thread memory usage estimation (forward) by top " << common::threads_number
+                if (!common::silent) cout << endl << "Thread memory usage estimation (forward) by top " << common::threads_number
                          << " sectors (virtual|resident): ";
-                }
+
                 print_memory(vsi_tot, 0);
                 if (!common::silent) cout << " | ";
                 print_memory(rss_tot, 1);
@@ -2822,14 +2959,18 @@ void Evaluate() {
                     // here we read and fill needed_for for the current sector
                     int64_t new_size = kcdbincrint(common::points[test_sector], "lower_size", 10, 0, INT64_MIN);
                     if (new_size > 0) {
-                        auto *points = (point *) malloc(sizeof(point) * new_size);
-                        if (!kcdbgetbuf(common::points[test_sector], "lower", 5, (char *) points, new_size * sizeof(point))) {
+                        char *points = (char*) malloc(sizeof(point) * new_size);
+                        if (!points) {
+                            cout<<"Cannot malloc in Evaluate"<<endl;
+                            throw 1;
+                        }
+                        if (!kcdbgetbuf(common::points[test_sector], "lower", 5, points, new_size * sizeof(point))) {
                             cerr << "Can't read" << endl;
                             throw 1;
                         }
                         for (int i = 0; i != new_size; ++i) {
-                            needed_for[test_sector].insert(points[i].s_number());
-                            add_needed(needed_lower, points[i]);
+                            needed_for[test_sector].insert(reinterpret_cast<point*>(points)[i].s_number());
+                            add_needed(needed_lower, reinterpret_cast<point*>(points)[i]);
                         }
                         free(points);
                     }
@@ -2996,7 +3137,6 @@ bool express_and_pass_back(map<point, vector<pair<point, COEFF> >, indirect_more
 }
 
 
-// the whole list of integrals "recursively" obtained by table forward pass from a given integral
 set<point, indirect_more>::reverse_iterator
 expressed_by(set<point, indirect_more> &to_test, const set<point> &no, unsigned short sector_number, bool *has_high) {
     //returns a return iterator from where to start substitutions
@@ -3032,14 +3172,23 @@ expressed_by(set<point, indirect_more> &to_test, const set<point> &no, unsigned 
 }
 
 #ifdef PRIME
-//adding a vector to list
 void add_to(list<pair<point, COEFF>, ALLOCATOR2 > &terms1, const vector<pair<point, COEFF> > &terms2, const COEFF &coeff, bool skip_last) {
-    auto eq2end = terms2.end();
+    add_to(terms1, terms2.begin(), terms2.end(), coeff, skip_last);
+}
+
+void add_to(list<pair<point, COEFF>, ALLOCATOR2 > &terms1, const list<pair<point, COEFF>, ALLOCATOR2 > &terms2, const COEFF &coeff, bool skip_last) {
+    add_to(terms1, terms2.begin(), terms2.end(), coeff, skip_last);
+}
+
+//adding a vector to list
+template<class I>
+void add_to(list<pair<point, COEFF>, ALLOCATOR2 > &terms1, I termsB, I termsE, const COEFF &coeff, bool skip_last) {
+    auto eq2end = termsE;
     if (skip_last) {
         eq2end--;
     }
     auto itr1 = terms1.begin();
-    auto itr2 = terms2.begin();
+    auto itr2 = termsB;
     while (itr2 != eq2end) {
         if ((itr1 != terms1.end()) && (itr1->first < itr2->first)) { // first equation only. just adding to result
             ++itr1;
@@ -3072,7 +3221,7 @@ void add_to(list<pair<point, COEFF>, ALLOCATOR2 > &terms1, const vector<pair<poi
     }
 }
 #else
-// adds an equation to another one
+
 void add(const vector<pair<point, COEFF> > &terms1, const vector<pair<point, COEFF> > &terms2,
          vector<pair<point, COEFF> > &rterms, const COEFF &coeff, bool skip_last, bool kira_norm) {
     rterms.reserve(terms1.size() + terms2.size());
@@ -3128,7 +3277,6 @@ void add(const vector<pair<point, COEFF> > &terms1, const vector<pair<point, COE
 }
 #endif
 
-// this is a substitution of lower table values into a given table expression
 void apply_table(const vector<pair<point, COEFF> > &terms, bool forward_mode, bool fixed_last,
                  unsigned short fixed_database_sector, unsigned short sector_level, unsigned int thread_number,
                  bool kira_norm) {
@@ -3142,7 +3290,7 @@ void apply_table(const vector<pair<point, COEFF> > &terms, bool forward_mode, bo
     list<pair<point, COEFF>, ALLOCATOR2 > result;
     for (auto itr = terms.cbegin(); itr != end; ++itr) {
         const point &p = itr->first;
-        if (((forward_mode) && ((p.s_number() < fixed_database_sector) || p.virt())) || (p.s_number() == 1)) {
+        if ((forward_mode && ((p.s_number() < fixed_database_sector) || p.virt())) || (p.s_number() == 1)) {
             result.emplace_back(*itr);
         } else {
             vector<pair<point, COEFF> > terms2;
@@ -3192,7 +3340,7 @@ void apply_table(const vector<pair<point, COEFF> > &terms, bool forward_mode, bo
     vector<pair<point, COEFF> > rterms2;
     for (auto itr = terms.cbegin(); itr != end; ++itr) {
         const point &p = itr->first;
-        if (((forward_mode) && ((p.s_number() < fixed_database_sector) || p.virt())) || (p.s_number() == 1)) {
+        if ((forward_mode && ((p.s_number() < fixed_database_sector) || p.virt())) || (p.s_number() == 1)) {
             if (first) {
                 rterms1.push_back(*itr);
             } else {
@@ -3270,10 +3418,7 @@ void apply_table(const vector<pair<point, COEFF> > &terms, bool forward_mode, bo
 #endif
 }
 
-
-/* this is a backward reduction stage, either for a single integral, or after the whole reduction
-* only substitutions are made but they have to be done from lowest integrals upwards
-*/
+/* Only substitutions are made but they have to be done from lowest integrals upwards.*/
 void pass_back(const set<point, indirect_more> &cur_set, set<point, indirect_more>::const_reverse_iterator ritr,
                unsigned short fixed_database_sector) {
     for (auto itr = ritr; itr != cur_set.rend(); ++itr) {
@@ -3287,22 +3432,20 @@ void pass_back(const set<point, indirect_more> &cur_set, set<point, indirect_mor
 }
 
 
-/* that's a very important function creating tail masking and virtual integrals
-* the table expression for an integral is split into two parts -
-* the terms corresponding to the same sector and lower terms, the tail;
-* a new virtual integral is introduces ans its table is set to be equal to the tail
-* the tail in the original expression is replaced by this new integral
-*/
 #ifdef PRIME
-void split(list<pair<point, COEFF>, ALLOCATOR2 > &terms, unsigned short sector_number)
+list<pair<point, COEFF>, ALLOCATOR2 >::iterator split(list<pair<point, COEFF>, ALLOCATOR2 > &terms, unsigned short sector_number)
 #else
 void split(vector<pair<point, COEFF> > &terms, unsigned short sector_number)
 #endif
 {
+#ifdef PRIME
+    if (terms.empty()) return terms.begin();
+#else
     if (terms.empty()) return;
+#endif
     auto itr = terms.begin();
     size_t size = 0;
-    while ((itr->first.s_number() < sector_number) || ((itr->first.virt()))) {
+    while ((itr->first.s_number() < sector_number) || itr->first.virt()) {
         ++itr;
         ++size;
     }
@@ -3352,15 +3495,19 @@ void split(vector<pair<point, COEFF> > &terms, unsigned short sector_number)
 #ifdef PRIME
         p_set<list<pair<point, COEFF>, ALLOCATOR2 >::const_iterator>(terms.back().first, terms.size() - size + 1, itr,
                                                                      terms.end(), 2 * positive_index(
-                        common::ssectors[sector_number]), 0);  // split won't happen in symmetries sector
+                        common::ssectors[sector_number]), 0);
+        return itr;
 #else
         p_set<vector<pair<point, COEFF> >::const_iterator>(terms.back().first, terms.size() - size + 1, itr,
                                                            terms.end(),
                                                            2 * positive_index(common::ssectors[sector_number]),
-                                                           0);  // split won't happen in symmetries sector
+                                                           0);
 #endif
     } else
         p_set(terms.back().first, terms, 2 * positive_index(common::ssectors[sector_number]), 0);  // split won't happen in symmetries sector
+#ifdef PRIME
+    return terms.begin();
+#endif
 }
 
 
@@ -3381,9 +3528,6 @@ inline string mem_symbol(int power_level) {
     }
 }
 
-// silent == 1 means force silent
-// silent == 0 means default: use common::silent
-// silent == -1 means force non-silent
 void print_memory(__uint64_t mem, int power_level, int silent) {
     if (silent == 1) return;
     if ((silent == 0) && common::silent) return;
@@ -3398,7 +3542,6 @@ void print_memory(__uint64_t mem, int power_level, int silent) {
 }
 
 
-// unix way to read out memory usage
 void process_mem_usage(bool silent) {
     using std::ios_base;
     using std::ifstream;

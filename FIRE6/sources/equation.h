@@ -1,5 +1,7 @@
-/* equation.h by Alexander Smirnov
- * This file is a part of the FIRE package
+/** @file equation.h
+ *  @author Alexander Smirnov
+ *
+ *  This file is a part of the FIRE package
  */
 
 #ifndef EQUATION_H_INCLUDED
@@ -12,17 +14,30 @@
 #include "FSBAllocator.hh"
 
 #define ALLOCATOR1 FSBAllocator2<pair<const point, vector<pair<point,COEFF> > > >
-#define ALLOCATOR2 FSBAllocator2<pair<point,COEFF> >
+//#define ALLOCATOR2 FSBAllocator2<pair<point,COEFF> >
+#define ALLOCATOR2 allocator<pair<point,COEFF> >
 
-/*
- * equations are temporary equations not stored in final tables
- * usually equations are generated IBP's
- * the equations are NOT stored in databases
+/**
+ * @brief Elementary element of equation.
+ *
+ * Consists of a point and COEFF of the point.
  */
+struct MONOM {
+    point p;
+    COEFF c;
+};
 
+/**
+ * @brief Equation class is for temporary equations not stored in final tables.
+ *
+ * Usually equations are generated IBP's.
+ * The equations are NOT stored in databases.
+ */
 class equation {
 public:
-    // used to store requested initial integrals
+    /**
+     * Global storage for requested initial integrals.
+     */
     static map<vector<t_index>, point> initial;
 
     // mutexes, semaphores and threads
@@ -32,13 +47,19 @@ public:
     static sem_t *f_receive_sem[MAX_THREADS];
     static pthread_t f_threads[MAX_THREADS];
 
-    //sector jobs
+    /**
+     * List of jobs for fermat workers.
+     */
     static list<pair<int, pair<point, string> > > f_jobs[MAX_THREADS];
 
-    // indication to stop fermas
+    /**
+     * Flag that indicates whether fermat jobs should stop.
+     */
     static bool f_stop;
 
-    //results from fermat
+    /**
+     * List of calculated results from fermat workers.
+     */
     static list<pair<point, string> > f_result[MAX_THREADS];
 
 
@@ -47,13 +68,22 @@ public:
         throw 1;
     }
 
+    /**
+     * Constructor for equation of n-th order.
+     * Here we only create an array of pointers.
+     * Length is set to 0 because n is capacity, real length has to be set later.
+     * @param n order of equation.
+     */
     explicit equation(unsigned int n) {
         this->length = 0; // not setting length
         this->terms = (MONOM **) malloc(sizeof(MONOM *) * n);
+        if (!this->terms) {
+            cout<<"Cannot malloc in equation constructor"<<endl;
+            throw 1;
+        }
         this->data = new MONOM[n];
         for (unsigned int i = 0; i != n; ++i) terms[i] = data + i;
-        // only creating an array of pointers.
-        // length is not set because it's a capacity. Length has to be set later;
+
     }
 
     ~equation() {
@@ -61,65 +91,209 @@ public:
         free(this->terms);
     };
 
-
+    /**
+     * Pointers to data members. See equation(n) for details.
+     */
     MONOM **terms{};
+
+    /**
+     * Actual allocated terms.
+     */
     MONOM *data{}; // the actual terms. The terms members are initially pointing at data members;
 
-    pair<point_fast, unsigned short> source; // ibp indication;
+    /**
+     * IBP indication.
+     */
+    pair<point_fast, unsigned short> source;
 
-    // the size of the equation
+    /**
+     * Real size of equation.
+     */
     unsigned int length{};
 };
 
 // for function implementations see equation.cpp
+/**
+ * Compare pairs of points and coefficients by points only.
+ * @param lhs first point.
+ * @param rhs second point.
+ * @return true if point in first pair is smaller than point in second pair.
+ */
 bool pair_point_COEFF_smaller(const pair<point, COEFF> &lhs, const pair<point, COEFF> &rhs);
 
+/**
+ * Checks whether a point is empty in the database (no entry or 0-length monom).
+ * @param fixed_database_sector sector where we are looking, 0 if we need point's default.
+ * @return true if point is empty in the database, false otherwise.
+ */
 bool p_is_empty(const point &, unsigned short fixed_database_sector = 0);
 
-void p_get(const point &, vector<pair<point, COEFF> > &terms, unsigned short fixed_database_sector = 0);
-
-void p_set(const point &, const vector<pair<point, COEFF> > &terms, unsigned char level,
-           unsigned short fixed_database_sector = 0);
-
-void p_set(const point &, const list<pair<point, COEFF>, ALLOCATOR2 > &terms, unsigned char level,
-           unsigned short fixed_database_sector = 0);
-
+/**
+* Get monoms and coefficients from a point (Feynman integral).
+* We accessed database and got record starting at res with length len.
+* @param p point, from which we get monoms and coefficients.
+* @param terms container of monoms which we fill from database
+* @param dsector destination sector where we are working
+*/
 template<class I>
-void p_set(const point &, unsigned int n, I termsB, I termsE,
+void p_get_internal(const point &, I& terms, unsigned short dsector, unsigned short len, char* res);
+
+/**
+ * Wrapper for template p_get_internal(), for vectors.
+ * Performs access to database and finds needed record.
+ * @param p point, from which we get monoms and coefficients.
+ * @param terms container of monoms which we fill from database
+ * @param fixed_database_sector sector where we are looking, 0 if we need point's default.
+ */
+void p_get(const point &p, vector<pair<point, COEFF> > &terms, unsigned short fixed_database_sector = 0);
+
+/**
+ * Wrapper for template p_get_internal(), for lists.
+ * Performs access to database and finds needed record.
+ * @param p point, from which we get monoms and coefficients.
+ * @param terms container of monoms which we fill from database
+ * @param fixed_database_sector sector where we are looking, 0 if we need point's default.
+*/
+void p_get(const point &p, list<pair<point, COEFF>, ALLOCATOR2> &terms, unsigned short fixed_database_sector = 0);
+
+
+/**
+ * Wrapper for template p_set(), for vectors.
+ */
+void p_set(const point &p, const vector<pair<point, COEFF> > &terms, unsigned char level,
+           unsigned short fixed_database_sector = 0);
+
+/**
+ * Wrapper for template p_set(), for lists.
+ */
+void p_set(const point &p, const list<pair<point, COEFF>, ALLOCATOR2 > &terms, unsigned char level,
+           unsigned short fixed_database_sector = 0);
+
+/**
+ * Set monoms and coefficients for a point (Feynman integral).
+ * We use database access for this.
+ * @tparam I iterator template for STL containers.
+ * @param p point, for which we set monoms and coefficients.
+ * @param n size of equation.
+ * @param termsB beginning of container of monoms which we will write to database.
+ * @param termsE end of container of monoms which we will write to database.
+ * @param level sector level
+ * @param fixed_database_sector sector where we are looking, 0 if we need point's default.
+ */
+template<class I>
+void p_set(const point &p, unsigned int n, I termsB, I termsE,
            unsigned char level, unsigned short fixed_database_sector);
 
+/**
+ * Get monoms and coefficients from a point (Feynman integral).
+ * We access database for this.
+ * @param p point, from which we get monoms and coefficients.
+ * @param fixed_database_sector sector where we are looking, 0 if we need point's default.
+ * @return vector of points, essentially monoms with coefficients equal to 1.
+ */
 vector<point> p_get_monoms(const point &, unsigned short fixed_database_sector = 0);
 
+/**
+ * Submit equation to fermat evaluation queue and wait for the result.
+ * @param s string to be evaluated. Result is also written in this string.
+ * @param thread_number fermat thread, in which queue we submit equation.
+ */
 void calc_wrapper(string &s, unsigned short thread_number);// if null, not clearing
 
 #ifndef PRIME
+/**
+ * The kira-inspired way to normalize equations.
+ * Can work as a slower replacement to normalize but
+ * should become really efficient if coefficients come as sequences of '|' separated coefficients.
+ * Used in non modular arithmetic version.
+ * Used in non-PRIME version of FIRE.
+ * @param terms terms to be normalized. Result is also written here.
+ * @param thread_number fermat thread, in which queue we submit equation.
+ */
 void normalize_k(vector<pair<point, COEFF> > &terms, unsigned short thread_number);
 
-void normalize(vector<pair<point, COEFF> > &, unsigned short thread_number);
+/**
+ * Usual terms normalization.
+ * Used in non modular arithmetic version.
+ * Used in non-PRIME version of FIRE.
+ * @param terms terms to be normalized. Result is also written here.
+ * @param thread_number fermat thread, in which queue we submit equation.
+ */
+void normalize(vector<pair<point, COEFF> > &terms, unsigned short thread_number);
 
+/**
+ * Usual equation normalization.
+ * Used in non modular arithmetic version.
+ * Used in non-PRIME version of FIRE.
+ * @param eq pointer to equation to be normalized.
+ * @param thread_number fermat thread, in which queue we submit equation.
+ */
 void normalize_eq(equation *eq, unsigned short thread_number);
 #endif
 
+/**
+ * Get the right symmetry point by the vector of coordinates.
+ * @param v simple vector of coordinates.
+ * @return correct symmetry point.
+ */
 point point_reference(const vector<t_index> &v);
 
+/**
+ * Get the right symmetry point by point_fast object.
+ * @param v simple point_fast object, which contains array of coordinates.
+ * @param n real dimension of problem.
+ * @return correct symmetry point.
+ */
 point point_reference_fast(const point_fast &v, unsigned int n);
 
+/**
+ * Correctly compare point_fast objects in a specific sector.
+ * @param pf1 first point_fast object.
+ * @param pf2 second point_fast object.
+ * @param n real dimension of problem.
+ * @param s number of sector where comparison is made.
+ * @return true if pf1 < pf2 in this sector, false otherwise.
+ */
 bool point_fast_smaller_in_sector(const point_fast & pf1, const point_fast & pf2, unsigned int n, SECTOR s);
 
-// a way to compare point pointers by their values
+
+/**
+ * A special function choosing the lowest vector in its symmetry orbit.
+ * @param lhs first vector of coordinates.
+ * @param rhs second vector of coordinates.
+ * @return true, if lhs is lower than rhs, false otherwise.
+ */
+bool is_lower_in_orbit(const vector<t_index> &lhs, const vector<t_index> &rhs);
+
+
+/**
+ * @brief A functor for comparing points by their values in STL sets.
+ */
 struct indirect_more {
+    /**
+     * Indirect more.
+     * @param lhs first point.
+     * @param rhs second point.
+     * @return true if first point is smaller than second, false otherwise.
+     */
     bool operator()(const point &lhs, const point &rhs) const {
         return (rhs) < (lhs);
     }
 };
 
-// params for the backward reduction stage
+/**
+ * @brief Parameters for the fermat workers. Used when creating pthreads.
+ */
 struct fermat_worker_params {
     unsigned short queue_number;
     unsigned short fermat_number;
 };
 
-
+/**
+ * Fermat worker thread.
+ * @param parameters for worker, is pointer to fermat_worker_params.
+ * @return unused, needed due pthread specifications.
+ */
 void *f_worker(void *par);
 
 #endif // EQUATION_H_INCLUDED

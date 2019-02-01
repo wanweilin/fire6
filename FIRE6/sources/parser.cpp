@@ -1,5 +1,7 @@
-/* parser.cpp by Alexander Smirnov
-* This file is a part of the FIRE package
+/** @file parser.cpp
+ *  @author Alexander Smirnov
+ *
+ *  This file is a part of the FIRE package.
 */
 
 
@@ -10,10 +12,19 @@
 #define MAX_COMMAND_SIZE 1035
 #define COEFF_BUF_SIZE 1024
 
+/**
+ * Parameters for each Fermat worker thread.
+ */
 fermat_worker_params paramsF[MAX_THREADS];
 
-extern unsigned long long primes[128]; //comes from primes.cpp
-// folder other paths can use as relative
+/**
+ * List of primes from primes.cpp.
+ */
+extern unsigned long long primes[128];
+
+/**
+ * String to store temporary relative folder paths.
+ */
 string folder;
 // the following is used to invert the ordering matrix. called only during parsing
 int gaus_ostatok;
@@ -22,6 +33,12 @@ double gaus_minved;
 
 extern unsigned long long primes[128];
 
+/**
+ * In-place inversion of ordering matrix, called only during parsing.
+ * @tparam M allocated dimension.
+ * @param m pointer to square matrix of size M*M.
+ * @param N real dimension of matrix.
+ */
 template<int M>
 inline static void invers(double m[M][M], const int N) {
     int rn[N], cn[N];
@@ -127,8 +144,7 @@ bool sector_sort_function(const vector<t_index> &v1, const vector<t_index> &v2) 
     return false;
 }
 
-// the following functions read an integer, a vector, a double vector or a triple vector from a string
-//
+
 int s2i(const char *digit, int &result) {
     int sign = 1;
     result = 0;
@@ -146,7 +162,6 @@ int s2i(const char *digit, int &result) {
     return move;
 }
 
-// unsigned int
 int s2u(const char *digit, unsigned int &result) {
     result = 0;
     int move = 0;
@@ -234,7 +249,6 @@ int s2sf(const char *digit, SECTOR &result) {
     return move;
 }
 
-
 int s2vv(const char *digit, vector<vector<t_index> > &result) {
     result.clear();
     int move = 0;
@@ -298,6 +312,15 @@ int s2vvv(const char *digit, vector<vector<vector<t_index> > > &result) {
     return move;
 }
 
+
+/**
+ * @brief Generate coefficient from coefficient string in LiteRed
+ * @param cc coefficient string.
+ * @param ssector the ssector we are working in
+ * The coefficient is free meaning it does not contain any index dependencies as most things in LiteRed do
+ * Variable substitutions are performed and fermat is called in the prime version to simplify it to a number.
+ * @return coefficient.
+ */
 COEFF generate_free_coeff_from_string(string cc, const unsigned short ssector) {
     for (const char &symb : cc) {
         if (symb == '[' || symb == ']') {
@@ -323,7 +346,13 @@ COEFF generate_free_coeff_from_string(string cc, const unsigned short ssector) {
     return c;
 }
 
-// parser of an lbases (Lee rules and symmetries) file
+
+/**
+ * Parse lbases (Lee rules and symmetries) file.
+ * @param c lbases file filename.
+ * @param ssector number of sector we are working in.
+ * @return true if lbases were parsed successfully, false otherwise.
+ */
 bool add_lbases(const char *c, const unsigned short ssector) {
     FILE *file;
     char load_string[LOAD_STR_SIZE] = "none";
@@ -781,7 +810,7 @@ bool add_lbases(const char *c, const unsigned short ssector) {
                 cout << "Repeated delayed rule!!!";
                 throw 1;
             }
-            if (sn == ssector) point::dbases.emplace(pair<unsigned short, unsigned short>(common::global_pn, sn), right);
+            point::dbases.emplace(pair<unsigned short, unsigned short>(common::global_pn, sn), right);
         }
         it++;
         while (*it == ' ') it++;
@@ -987,7 +1016,7 @@ bool add_lbases(const char *c, const unsigned short ssector) {
                 if (it0 != point::ibases.end()) {
                     it0->second = irules;
                 } else {
-                    if (sn == ssector) point::ibases.emplace(pair<unsigned short, unsigned short>(common::global_pn, sn), irules);
+                    point::ibases.emplace(pair<unsigned short, unsigned short>(common::global_pn, sn), irules);
                 }
             }
 
@@ -1017,6 +1046,10 @@ bool add_lbases(const char *c, const unsigned short ssector) {
     return true;
 }
 
+/**
+ * Add a point to list of preferred points in point's sector.
+ * @param v vector of point's simple coefficients.
+ */
 void add_single_preferred(const vector<t_index> &v) {
     SECTOR s = sector_fast(v);
     unsigned short sn = common::sector_numbers_fast[s];
@@ -1024,7 +1057,12 @@ void add_single_preferred(const vector<t_index> &v) {
     point::preferred_fast[sn].insert(point_fast(v));
 }
 
-// parser of rules (master integral mappings)
+/**
+ * Parse rules (master integral mappings) file.
+ * @param c rules file filename.
+ * @param sector number of sector we are working in.
+ * @return true if lbases were parsed successfully, false otherwise.
+ */
 bool add_rules(const char *c, const unsigned short sector) {
     FILE *file;
     char load_string[LOAD_STR_SIZE] = "none";
@@ -1242,7 +1280,13 @@ bool add_rules(const char *c, const unsigned short sector) {
     return true;
 }
 
-// parser of start or sbases file
+/**
+ * Add corresponding problem to global data, parsing of start file or sbases file.
+ * @param problem_number number of problem.
+ * @param cc problem specification.
+ * @param sector number of sector.
+ * @return true if problem was added successfully, false otherwise.
+ */
 bool add_problem(const unsigned short problem_number, const char *cc, const unsigned short sector) {
     common::global_pn = problem_number;
     int positive = 0;
@@ -1290,7 +1334,7 @@ bool add_problem(const unsigned short problem_number, const char *cc, const unsi
     vector<vector<vector<t_index> > > local_symmetries;
 
 
-    int dimension = -1;
+    int dimension = 0;
     while (fgets(load_string, sizeof(load_string), file)) {
         if (load_string[1] == '\n' || load_string[0] == '\n' || load_string[0] == '\r' || load_string[1] == '\r') {
             for (auto & symb : str) {
@@ -1311,10 +1355,18 @@ bool add_problem(const unsigned short problem_number, const char *cc, const unsi
 
                 common::dimension = n;
                 common::orderings_fast = (t_index **)malloc(sizeof(t_index *) * (1 << (n)));
+                if (!common::orderings_fast) {
+                    cout<< "Cannot malloc in add_problem"<<endl;
+                    throw 1;
+                }
                 memset(common::orderings_fast, 0, 8 * (1u << n));
 
                 size_t max_sectors = (1u << (n + 1));
                 common::sector_numbers_fast = (unsigned short *)malloc(sizeof(unsigned short) * max_sectors);
+                if (!common::sector_numbers_fast) {
+                    cout<< "Cannot malloc in add_problem"<<endl;
+                    throw 1;
+                }
                 point::preferred.reserve(max_sectors);
                 point::preferred_fast.reserve(max_sectors);
                 for (unsigned int i = 0; i != max_sectors; ++i) {
@@ -1471,6 +1523,10 @@ bool add_problem(const unsigned short problem_number, const char *cc, const unsi
 
 
                 common::orderings_fast[sector_fast(sec)] = (t_index *)malloc(common::dimension * common::dimension);
+                if (!common::orderings_fast[sector_fast(sec)]) {
+                    cout<< "Cannot malloc in add_problem"<<endl;
+                    throw 1;
+                }
                 t_index *mat = common::orderings_fast[sector_fast(sec)];
                 int row = 0;
                 for (auto itr_row = ord.begin(); itr_row != ord.end(); ++itr_row, ++row) {
@@ -1505,7 +1561,7 @@ bool add_problem(const unsigned short problem_number, const char *cc, const unsi
     }
 
     common::symmetries.emplace(problem_number, local_symmetries);
-    if (dimension == -1) {
+    if (dimension == 0) {
         cout << "Something weird in add_problem - dimension wasn't set!" << endl;
         throw 1;
     }
@@ -1587,6 +1643,10 @@ bool add_problem(const unsigned short problem_number, const char *cc, const unsi
         if (sn > 1) {
             if (common::orderings_fast[sector_fast(ssector)] == nullptr) {
                 common::orderings_fast[sector_fast(ssector)] = (t_index*) malloc(common::dimension * common::dimension);
+                if (!common::orderings_fast[sector_fast(ssector)]) {
+                    cout<< "Cannot malloc in add_problem"<<endl;
+                    throw 1;
+                }
                 make_ordering(common::orderings_fast[sector_fast(ssector)], ssector);
             }
             if (dimension == -1) {
@@ -1621,7 +1681,12 @@ bool add_problem(const unsigned short problem_number, const char *cc, const unsi
     return true;
 }
 
-// advanced recursive mkdir
+/**
+ * Advanced recursive mkdir.
+ * @param s path to create.
+ * @param mode file permission.
+ * @return error code, 0 on success.
+ */
 int mkpath(std::string s, mode_t mode) {
     size_t pre = 0, pos;
     std::string dir;
@@ -1641,6 +1706,11 @@ int mkpath(std::string s, mode_t mode) {
     return 0;
 }
 
+/**
+ * List created semaphores for specific sector number.
+ * @param sector sector number for which we list semaphores.
+ * @return error code, 0 on success.
+ */
 int sem_list(const int sector) {
     FILE *fp;
     char str[MAX_COMMAND_SIZE];
@@ -1659,7 +1729,6 @@ int sem_list(const int sector) {
     return 0;
 }
 
-// parses the config file and calls other parsers
 int parse_config(const char *filename, set<point, indirect_more> &points, string &output, const int sector, const bool force_no_send_to_parent) {
     if (sector == 0) {
         common::receive_from_child = true;
@@ -1694,7 +1763,7 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
     string cdatabase;
     common::threads_number = 0;
     common::f_queues = 1;   // always one queue now, either in thread, or general pool
-    common::f_number = 0;
+    common::fthreads_number = 0;
     bool started = false;
     char finput[LOAD_STR_SIZE] = "none";
     int bucket_value = 20;
@@ -1704,6 +1773,7 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
 #else
     fermat = common::FIRE_folder + "../extra/ferl64/fer64";
 #endif
+    bool loaded_rules = false; // we should not load rules before preferred
 
     while (fgets(finput, sizeof(finput), config_file)) {
         string str = finput;
@@ -1721,6 +1791,7 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
             compressor[compressor.find('\n')] = '\0';
 
             if (!strcmp(compressor.c_str(), "lz4")) common::compressor = C_LZ4;
+            else if (!strcmp(compressor.c_str(), "lz4fast")) common::compressor = C_LZ4FAST;
 #ifdef WITH_ZLIB
             else if (!strcmp(compressor.c_str(),"zlib")) common::compressor = C_ZLIB;
 #endif
@@ -1728,11 +1799,14 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
 #ifdef WITH_SNAPPY
             else if (!strcmp(compressor.c_str(),"snappy")) common::compressor = C_SNAPPY;
 #endif
+#ifdef WITH_ZSTD
+            else if (!strcmp(compressor.c_str(),"zstd")) common::compressor = C_ZSTD;
+#endif
             else if (!strcmp(compressor.c_str(), "lz4hc")) common::compressor = C_LZ4HC;
             else {
-                cerr << "Incorrect compressor!" << endl
-                << "Options that are are always valid are lz4 (default), lz4hc, none." << endl
-                << "Depending on the ./configure options one can also have zlib, snappy." << endl;
+                cerr << "Incorrect compressor: " << compressor << endl
+                << "Options that are are always valid are lz4 (default), lz4fast, lz4hc, none." << endl
+                << "Depending on the ./configure options one can also have zlib, snappy, zstd." << endl;
                 throw 1;
             }
         } else if (str.substr(0, 8) == "#threads") {
@@ -1741,7 +1815,7 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
             str = str.substr(pos);
             s2u(str.data(), common::threads_number);
             if (common::sthreads_number == 0) common::sthreads_number = common::threads_number;
-            if (common::f_number == 0) common::f_number = common::threads_number;
+            if (common::fthreads_number == 0) common::fthreads_number = common::threads_number;
             if (sector == 0 && !common::silent) cout << "Threads: " << common::threads_number << endl;
         } else if (str.substr(0, 9) == "#sthreads") {
             size_t pos = 9;
@@ -1790,8 +1864,8 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
                 pos++;
             }
             str = str.substr(pos);
-            s2u(str.data(), common::f_number);
-            if ((sector == 0) && (!common::silent)) { cout << "Fermat: " << common::f_number; }
+            s2u(str.data(), common::fthreads_number);
+            if ((sector == 0) && (!common::silent)) { cout << "Fermat: " << common::fthreads_number; }
             if (fermat_separate) {
                 common::receive_from_child = false;
                 common::send_to_parent = false;
@@ -1993,13 +2067,13 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
 #endif
 
             if (sector != 0) {
-                common::f_number /= common::threads_number; // child has less workers
+                common::fthreads_number /= common::threads_number; // child has less workers
                 common::threads_number = 1; // only one thread inside
                 // however if sending parent, we are not even launching those workers
             }
 
             if (((sector != 0) && (!common::send_to_parent)) || ((sector == 0) && (common::receive_from_child))) {
-                if (iniCalc(fermat.c_str(), variables.c_str(), common::f_number) != 0) {
+                if (iniCalc(fermat.c_str(), variables.c_str(), common::fthreads_number) != 0) {
                     cerr << "Error starting fermat, exiting" << endl;
                     return 1;
                 }
@@ -2048,7 +2122,7 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
                     }
                 }
 
-                for (unsigned int i = 0; i != common::f_number; ++i) {
+                for (unsigned int i = 0; i != common::fthreads_number; ++i) {
                     paramsF[i].fermat_number = i;
                     paramsF[i].queue_number = i % common::f_queues;
                     pthread_create(&(equation::f_threads[i]), nullptr, f_worker, (void *)(&(paramsF[i])));
@@ -2069,8 +2143,14 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
                 case C_LZ4:
                     if (sector == 0 && !common::silent) cout << "Compressor: lz4" << endl;
                     break;
+                case C_LZ4FAST:
+                    if (sector == 0 && !common::silent) cout << "Compressor: lz4fast" << endl;
+                    break;
                 case C_LZ4HC:
                     if (sector == 0 && !common::silent) cout << "Compressor: lz4hc" << endl;
+                    break;
+                case C_ZSTD:
+                    if (sector == 0 && !common::silent) cout << "Compressor: zstd" << endl;
                     break;
                 default:
                     cerr << "Incorrect compressor" << endl;
@@ -2198,7 +2278,6 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
             }
             started = true;
         } else {
-            bool loaded_rules = false; // we should not load rules before preferred
             if (!started) {
                 cerr << "#start directive missing, exiting" << endl;
                 return 1;
@@ -2273,8 +2352,8 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
                     if ((sector == 0) && (!common::receive_from_child)) {
                         closeCalc();
                     }
-                    loaded_rules = true;
                 }
+                loaded_rules = true;
             } else if (str.substr(0, 7) == "#lbases") {
                 if ((sector > 0) || ((sector == 0) && (!common::remote_worker))) {  // only for particular sector work, but still for the main thread to produce warnings
                     size_t pos = 7;
@@ -2371,6 +2450,7 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
                     }
                     const char *all = contents.c_str();
                     int move = 0;
+                    int pref_count = 0;
                     while (all[move] != '}') {
                         while (all[move] == ' ') move++;
                         if (all[move] != '{') {
@@ -2397,6 +2477,7 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
 
                         // the set of manually set preferred
                         add_single_preferred(v);
+                        ++pref_count;
 
                         while (all[move] == ' ') move++;
                         if (all[move] != '}') {
@@ -2412,6 +2493,7 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
                         }
                         move++;
                     }
+                    if (!sector && !common::silent) cout<< "Loaded "<<pref_count<< " preferred points"<<endl;
                 }
             } else if (str.substr(0, 10) == "#integrals") { // parse integrals right here
                 for (int i = 2; i != common::abs_max_sector; ++i) {
