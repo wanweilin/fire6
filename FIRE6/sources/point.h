@@ -69,20 +69,24 @@ public:
     *  virtual number point.
     * Last two bytes are the so called h1
      */
-
+#ifdef SMALL_POINT
+    unsigned char ww[16];
+#else
     unsigned char ww[MAX_IND + 2];
+#endif
 
     /**
     * 15 top bits are for the sector number.
     * 1 bit for the "shift" value at the moment of point initializations, hence some points are lower (virtual among them).
     * Virtual points are not real integrals, but some masking expressions of tails in lower sectors.
      */
+
     unsigned short h1() const {
-        return *reinterpret_cast<const unsigned short*>(ww+MAX_IND);
+        return *reinterpret_cast<const unsigned short*>(ww + sizeof(point) - 2);
     };
 
     unsigned short* h1p() {
-        return reinterpret_cast<unsigned short*>(ww+MAX_IND);
+        return reinterpret_cast<unsigned short*>(ww + sizeof(point) - 2);
     };
 
     /**
@@ -101,7 +105,7 @@ public:
     * Check if the point is virtual.
     * @return true if point is virtual, false otherwise.
      */
-    bool virt() const { return (ww[MAX_IND - 1] == 0); }
+    bool virt() const { return (ww[sizeof(point) - 3] == 0); }
 
     /**
     * Get the level of point - number of non-negative indices
@@ -167,8 +171,12 @@ public:
                     >
             >
     > dbases;
-
-} __attribute__ ((aligned (8)));
+}
+#ifdef SMALL_POINT
+__attribute__ ((aligned (16))); // size is 16
+#else
+__attribute__ ((aligned (8))); // size is 24
+#endif
 
 /** @brief Primitive point class.
  *

@@ -2264,8 +2264,8 @@ void watch_child(int *pipe_from_child, int *pipe_to_child, int test_sector, int 
             equation::f_result[thread_ready].pop_front();
             pthread_mutex_unlock(equation::f_receive_mutex + thread_ready);
 
-            char rbuf[49];
-            rbuf[48] = '\0';
+            char rbuf[2*sizeof(point) + 1];
+            rbuf[2*sizeof(point)] = '\0';
             res.first.safe_string(rbuf);
 
             fputs(rbuf, stream_to_child);

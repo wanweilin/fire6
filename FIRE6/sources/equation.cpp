@@ -46,33 +46,51 @@ vector<point> p_get_monoms(const point &p, unsigned short fixed_database_sector)
                 i = 0;
             }
             unsigned char type = ((*poss) >> i) & 3;
+#ifdef SMALL_POINT
+            alignas(16) unsigned char pbuf[sizeof(point)];
+            reinterpret_cast<uint64_t *>(pbuf)[0] = 0;
+            reinterpret_cast<uint64_t *>(pbuf)[1] = 0;
+#else
             alignas(8) unsigned char pbuf[sizeof(point)];
             reinterpret_cast<uint64_t *>(pbuf)[0] = 0;
             reinterpret_cast<uint64_t *>(pbuf)[1] = 0;
             reinterpret_cast<uint64_t *>(pbuf)[2] = 0;
+#endif
 
             if (type == 3) {
                 // point in a lower sector
+#ifdef SMALL_POINT
+                unsigned short size = (2 + ((common::dimension + 1) >> 1) + ((common::dimension + 1) & 1));
+                memcpy(pbuf + sizeof(point) - size,posp, size);
+                posp += size;
+#else
                 *(unsigned short *) (pbuf + 22) = *(unsigned short *) (posp + (common::dimension >> 1) + (common::dimension & 1));
                 for (unsigned short k = 0; k != (common::dimension >> 1) + (common::dimension & 1); ++k) {
                     pbuf[MAX_IND - (k << 1) - 1] = posp[k] & 15;  // decrypting one out of two
                     pbuf[MAX_IND - (k << 1) - 2] = posp[k] >> 4;
                 }
                 posp += (2 + (common::dimension >> 1) + (common::dimension & 1));
+#endif
             } else if (type == 2) {
                 // virtual
-                *(unsigned short *) (pbuf + 22) = ((p.s_number() << 1)); // virtual points have 0 at the preffered bit
-                *(uint32_t *) (pbuf + MAX_IND - 5) = *(uint32_t *) posp; // virtual number
-                *(unsigned char *) (pbuf + MAX_IND - 1) = 0; // virtual indication
+                *(unsigned short *) (pbuf + sizeof(point) - 2) = ((p.s_number() << 1)); // virtual points have 0 at the preffered bit
+                *(uint32_t *) (pbuf + sizeof(point) - 7) = *(uint32_t *) posp; // virtual number
+                *(unsigned char *) (pbuf + sizeof(point) - 3) = 0; // virtual indication
                 posp += 4;
             } else { // 0 or 1
                 // points in this sector
+#ifdef SMALL_POINT
+                unsigned short size = ((common::dimension + 1) >> 1) + ((common::dimension + 1) & 1);
+                memcpy(pbuf + sizeof(point) - size - 2,posp, size);
+                posp += size;
+#else
                 for (unsigned short k = 0; k != (common::dimension >> 1) + (common::dimension & 1); ++k) {
                     pbuf[MAX_IND - (k << 1) - 1] = posp[k] & 15;  // decrypting one out of two
                     pbuf[MAX_IND - (k << 1) - 2] = posp[k] >> 4;
                 }
-                *(unsigned short *) (pbuf + 22) = ((p.s_number() << 1) ^ type); // that's the preffered bit
                 posp += ((common::dimension >> 1) + (common::dimension & 1));
+#endif
+                *(unsigned short *) (pbuf + sizeof(point) - 2) = ((p.s_number() << 1) ^ type); // that's the preffered bit
             }
             i += 2;
             result.emplace_back(*reinterpret_cast<point *>(pbuf));
@@ -177,11 +195,11 @@ void p_get_internal(const point &p, I &terms, unsigned short dsector, unsigned s
             }
             unsigned char type = ((*poss) >> i) & 3;
             if (type == 3) {
-                posp += (2 + (common::dimension >> 1) + (common::dimension & 1));
+                posp += (2 + ((common::dimension + 1) >> 1) + ((common::dimension + 1) & 1));
             } else if (type == 2) {
                 posp += 4;
             } else { // 0 or 1
-                posp += ((common::dimension >> 1) + (common::dimension & 1));
+                posp += (((common::dimension + 1) >> 1) + ((common::dimension + 1) & 1));
             }
             i += 2;
         }
@@ -213,36 +231,54 @@ void p_get_internal(const point &p, I &terms, unsigned short dsector, unsigned s
                 i = 0;
             }
             unsigned char type = ((*poss) >> i) & 3;
+#ifdef SMALL_POINT
+            alignas(16) unsigned char pbuf[sizeof(point)];
+            reinterpret_cast<uint64_t *>(pbuf)[0] = 0;
+            reinterpret_cast<uint64_t *>(pbuf)[1] = 0;
+#else
             alignas(8) unsigned char pbuf[sizeof(point)];
             reinterpret_cast<uint64_t *>(pbuf)[0] = 0;
             reinterpret_cast<uint64_t *>(pbuf)[1] = 0;
             reinterpret_cast<uint64_t *>(pbuf)[2] = 0;
+#endif
 
             if (type == 3) {
                 // point in a lower sector
+#ifdef SMALL_POINT
+                unsigned short size = (2 + ((common::dimension + 1) >> 1) + ((common::dimension + 1) & 1));
+                memcpy(pbuf + sizeof(point) - size,posp, size);
+                posp += size;
+#else
                 *(unsigned short *) (pbuf + 22) = *(unsigned short *) (posp + (common::dimension >> 1) + (common::dimension & 1));
                 for (unsigned short k = 0; k != (common::dimension >> 1) + (common::dimension & 1); ++k) {
                     pbuf[MAX_IND - (k << 1) - 1] = posp[k] & 15;  // decrypting one out of two
                     pbuf[MAX_IND - (k << 1) - 2] = posp[k] >> 4;
                 }
                 posp += (2 + (common::dimension >> 1) + (common::dimension & 1));
+#endif
             } else if (type == 2) {
                 // virtual
-                *(unsigned short *) (pbuf + 22) = ((p.s_number() << 1)); // virtual points have 0 at the preffered bit
-                *(uint32_t *) (pbuf + MAX_IND - 5) = *(uint32_t *) posp; // virtual number
-                *(unsigned char *) (pbuf + MAX_IND - 1) = 0; // virtual indication
+                *(unsigned short *) (pbuf + sizeof(point) - 2) = ((p.s_number() << 1)); // virtual points have 0 at the preffered bit
+                *(uint32_t *) (pbuf + sizeof(point) - 7) = *(uint32_t *) posp; // virtual number
+                *(unsigned char *) (pbuf + sizeof(point) - 3) = 0; // virtual indication
                 posp += 4;
             } else { // 0 or 1
                 // points in this sector
+#ifdef SMALL_POINT
+                unsigned short size = ((common::dimension + 1) >> 1) + ((common::dimension + 1) & 1);
+                memcpy(pbuf + sizeof(point) - size - 2,posp, size);
+                posp += size;
+#else
                 unsigned char* posfrom = posp;
                 unsigned char* posto = pbuf + MAX_IND - 1;
-                *(unsigned short *) (pbuf + MAX_IND) = ((p.s_number() << 1) ^ type); // that's the preffered bit
                 posp += ((common::dimension >> 1) + (common::dimension & 1));
                 while (posfrom != posp) {
                     *(posto--) = *posfrom & 15;  // decrypting one out of two
                     *(posto--) = *posfrom >> 4;
                     ++posfrom;
                 }
+#endif
+                *(unsigned short *) (pbuf + sizeof(point) - 2) = ((p.s_number() << 1) ^ type); // that's the preffered bit
             }
             i += 2;
             terms.emplace_back(*reinterpret_cast<point *>(pbuf), c);
@@ -361,25 +397,37 @@ void p_set(const point &p, unsigned int n, I termsB, I termsE, unsigned char lev
             }
             if (itr->first.s_number() != p.s_number()) {
                 *poss ^= (3) << i; // lower sector point
+#ifdef SMALL_POINT
+                unsigned short size = (2 + ((common::dimension + 1) >> 1) + ((common::dimension + 1) & 1));
+                memcpy(posp,((unsigned char *) &itr->first) + sizeof(point) - size, size);
+                posp += size;
+#else
                 for (unsigned short k = 0; k != (common::dimension >> 1) + (common::dimension & 1); ++k) {
                     posp[k] = ((unsigned char *) &itr->first)[MAX_IND - (k << 1) - 1] ^
                               (((unsigned char *) &itr->first)[MAX_IND - (k << 1) - 2] << 4); // making it compact
                 }
                 *(unsigned short *) (posp + (common::dimension >> 1) + (common::dimension & 1)) = itr->first.h1();
                 posp += (2 + (common::dimension >> 1) + (common::dimension & 1)); // half dimension + space for h1
+#endif
             } else if (itr->first.virt()) {
                 *poss ^= (2) << i; // virtual point
-                *(uint32_t *) posp = *(uint32_t *) (itr->first.ww + MAX_IND - 5); // that's where the virtual number is stored
+                *(uint32_t *) posp = *(uint32_t *) (itr->first.ww + sizeof(point) - 7); // that's where the virtual number is stored
                 posp += 4; // only storing the virtual number
             } else {
                 // standard points in the same sector
                 *poss ^= (itr->first.h1() & 1) << i; // the bit indicating its priority, the high bit is 0
+#ifdef SMALL_POINT
+                unsigned short size = ((common::dimension + 1) >> 1) + ((common::dimension + 1) & 1);
+                memcpy(posp,((unsigned char *) &itr->first) + sizeof(point) - size - 2, size);
+                posp += size;
+#else
                 for (unsigned short k = 0; k != (common::dimension >> 1) + (common::dimension & 1); ++k) {
                     posp[k] = ((unsigned char *) &itr->first)[MAX_IND - (k << 1) - 1] ^
                               (((unsigned char *) &itr->first)[MAX_IND - (k << 1) - 2]
                                       << 4);  // similar to lower points but we do not store h1
                 }
                 posp += ((common::dimension >> 1) + (common::dimension & 1)); // half dimension
+#endif
             }
             i += 2;
         }
