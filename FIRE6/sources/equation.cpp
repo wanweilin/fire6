@@ -195,11 +195,19 @@ void p_get_internal(const point &p, I &terms, unsigned short dsector, unsigned s
             }
             unsigned char type = ((*poss) >> i) & 3;
             if (type == 3) {
+#ifdef SMALL_POINT
                 posp += (2 + ((common::dimension + 1) >> 1) + ((common::dimension + 1) & 1));
+#else
+                posp += (2 + (common::dimension >> 1) + (common::dimension & 1));
+#endif
             } else if (type == 2) {
                 posp += 4;
             } else { // 0 or 1
+#ifdef SMALL_POINT
                 posp += (((common::dimension + 1) >> 1) + ((common::dimension + 1) & 1));
+#else
+                posp += ((common::dimension >> 1) + (common::dimension & 1));
+#endif
             }
             i += 2;
         }
