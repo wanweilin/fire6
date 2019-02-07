@@ -11,7 +11,8 @@
 
 #include "common.h"
 
-#define virt_t uint32_t
+/** Used for enumerating virtual points (masked expressions) */
+typedef uint32_t virt_t;
 
 #include <semaphore.h>
 #include <iomanip>
@@ -33,10 +34,15 @@ public:
     static vector<set<point_fast> > preferred_fast;
     /** Flag for Mathematical point printing in FTool module. */
     static bool print_g;
-    static unsigned char masked_level;
 
+    /**
+     * Default constructor, fills with zeros.
+     */
     point();
 
+    /**
+     * Constructor from another point.
+     */
     point(const point &);
 
     /**
@@ -52,6 +58,10 @@ public:
      */
     point(const point &, unsigned short, const point_fast &, SECTOR ssector, bool not_preferred);
 
+    /** @fn operator=(const point &) const
+     * @brief Set one point equal to enother
+     * @return The new point
+     */
     point &operator=(const point &);
 
     /**
@@ -141,12 +151,35 @@ public:
      */
     bool is_zero() const;
 
+    /** @fn operator==(const point &, const point &) const
+     * @brief Compare two points
+     * @return True if they are equal
+     */
     friend bool operator==(const point &, const point &);
 
+    /** @fn operator!=(const point &, const point &) const
+     * @brief Compare two points
+     * @return True if they are not equal
+     */
     friend bool operator!=(const point &, const point &);
 
+    /** @fn operator<=(const point &, const point &) const
+     * @brief Compare two points
+     * @return True if they are equal or first is less
+     */
     friend bool operator<=(const point &, const point &);
 
+    /**
+     * @fn operator<(const point &, const point &) const
+     * Compare points first by h1 field (including virtuality), then by the ww vector.
+     * @param p1 first point.
+     * @param p2 second point.
+     * It's a tricky compare:
+     * vectors are interpreted by ints, so direction is backwards to agree with memory orderings.
+     * h1 that used to be in compare stands in memory after buf[22], so plays the role of top 2 bytes.
+     * MAX_IND = 22 is principally important.
+     * @return true if p1 < p2, false otherwise
+     */
     friend bool operator<(const point &, const point &);
 
     friend ostream &operator<<(ostream &, const point &);
@@ -178,12 +211,13 @@ public:
                     >
             >
     > dbases;
-}
+}///@cond INTERNAL
 #ifdef SMALL_POINT
 __attribute__ ((aligned (16))); // size is 16
 #else
 __attribute__ ((aligned (8))); // size is 24
 #endif
+///@endcond
 
 /** @brief Primitive point class.
  *
@@ -195,9 +229,19 @@ public:
 
     point_fast();
 
-    point_fast(const point_fast &);
+    /**
+     * Copy constructor
+     * @param v initial point
+     */
+    point_fast(const point_fast &v);
 
-    point_fast(const point &);
+    /**
+     * @fn point_fast(const point &)
+     * Constructor from a full point class
+     * @param p point
+     * @brief Uses the inverse ordering matrix to get a set if indices from the point class
+     */
+    point_fast(const point &p);
 
     /**
      * Constructor from vector of indices
@@ -205,16 +249,40 @@ public:
      */
     point_fast(const vector<t_index> &v);
 
+    /** @fn operator=(const point_fast &) const
+     * @brief Make two points equal
+     * @return The new point
+     */
     point_fast &operator=(const point_fast &);
 
+    /** @fn operator==(const point_fast &, const point_fast &) const
+     * @brief Compare two points
+     * @return True if they are equal
+     */
     friend bool operator==(const point_fast &, const point_fast &);
 
+    /** @fn operator!=(const point_fast &, const point_fast &) const
+     * @brief Compare two points
+     * @return True if they are not equal
+     */
     friend bool operator!=(const point_fast &, const point_fast &);
 
+    /** @fn operator<=(const point_fast &, const point_fast &) const
+     * @brief Compare two points
+     * @return True if they are equal or first is less
+     */
     friend bool operator<=(const point_fast &, const point_fast &);
 
+    /** @fn operator<(const point_fast &, const point_fast &) const
+     * @brief Compare two points
+     * @return True if first is less. This is just an alphabetic comparisson having no relation with the ordering
+     */
     friend bool operator<(const point_fast &, const point_fast &);
 
+    /** @fn operator+(const point_fast &, const point_fast &) const
+     * @brief Add points as vectors. Used in IBP generation.
+     * @return Resulting point
+     */
     friend point_fast operator+(const point_fast &, const point_fast &);
 
     /**

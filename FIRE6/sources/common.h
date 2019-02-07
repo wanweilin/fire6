@@ -34,15 +34,17 @@
 /** Used for storing indices of integrals */
 typedef char t_index;
 
-/* 22 indices should be enough for most problems
- * 5-loop propagator = 20
- * 6-loop bubble = 21
- * max_level is set to 15 - this is the maximum for the 6-loop bubble
- */
 #define MAX_IND 22
-#define MAX_THREADS 64
-#define MAX_SECTORS 128*256
-#define MAX_SOCKET_THREADS 64
+/**< @brief
+ * 22 indices should be enough for most problems;
+ * 5-loop propagator = 20;
+ * 6-loop bubble = 21;
+ * max_level is set to 15 - this is the maximum for the 6-loop bubble*/
+
+#define MAX_THREADS 64///<Maximal number of threads, 64 is just a number
+#define MAX_SOCKET_THREADS 64///<Maximal number of socket threads (child communication), 64 is just a number
+#define MAX_SECTORS 128*256///<Number of sectors should fit into 2^15
+
 
 /**
  * 128-but signed int with a standard name
@@ -297,7 +299,7 @@ int positive_index(vector<t_index>);
 /**
  * Calculate the sector corresponding the current integral.
  */
-vector<t_index> sector(const vector<t_index> &);
+vector<t_index> sector(const vector<t_index> &v);
 
 /**
  * Calculate corner - the corner integral corresponding the current integral.

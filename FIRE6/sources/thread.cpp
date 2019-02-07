@@ -3,13 +3,8 @@
  * @author Alexander Smirnov
  *
  * This file is a part of the FIRE package.
- * This main is used to compile FLAME binaries.
+ * This file is used to compile FLAME binaries.
  *
- * FLAME binaries can be started either the same way like FIRE for the port connection (see first test)
- * or called by FIRE.
- * FLAME binaries can be started manually to work in a particular sector with -sector sector_number,
- * but only with already existing database.
- * Positive numbers mean forward pass, negative - backward.
 */
 
 #include "functions.h"
@@ -58,6 +53,13 @@ void handler(int sig) {
 }
 #endif
 
+/**
+* FLAME binaries can be started either the same way like FIRE for the port connection (see first test)
+* or called by FIRE.
+* FLAME binaries can be started manually to work in a particular sector with -sector sector_number,
+* but only with already existing database.
+* Positive numbers mean forward pass, negative - backward.
+*/
 int main(int argc, char *argv[]) {
 
     timeval start_time{};

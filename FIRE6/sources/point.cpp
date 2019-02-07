@@ -387,17 +387,6 @@ bool operator!=(const point &p1, const point &p2) {
     return (!(p1 == p2));
 }
 
-
-/**
- * Compare points first by h1 field (including virtuality), then by the ww vector.
- * @param p1 first point.
- * @param p2 second point.
- * It's a tricky compare:
- * vectors are interpreted by ints, so direction is backwards to agree with memory orderings.
- * h1 that used to be in compare stands in memory after buf[22], so plays the role of top 2 bytes.
- * MAX_IND = 22 is principally important.
- * @return true if p1 < p2, false otherwise
- */
 bool operator<(const point &p1, const point &p2) {
 #ifndef SMALL_POINT
     if (reinterpret_cast<const uint64_t *>(p1.ww)[2] ^ reinterpret_cast<const uint64_t *>(p2.ww)[2]) {

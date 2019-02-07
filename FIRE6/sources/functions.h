@@ -185,15 +185,15 @@ unsigned int sort_ibps(const point &, const set<vector<unsigned int> > &current_
 void make_master(const point &);
 
 /**
- * Parameters for calling level threads.
+ * Parameters for calling level threads inside a sector.
  */
 struct reduce_in_level_params {
-    point Corner;
-    vector<point_fast> IBPdegree;
-    vector<point_fast> IBPdegreeFull;
-    vector<vector<vector<COEFF> > > sscc;
-    vector<vector<point_fast> > mm;
-    unsigned int thread_number;
+    point Corner; /**< the corner point of the sector */
+    vector<point_fast> IBPdegree; /**< vector of highest term shifts for IBPs, but without negative shifts corresponding to the current sector */
+    vector<point_fast> IBPdegreeFull; /**< vector of highest term shifts for IBPs */
+    vector<vector<vector<COEFF> > > sscc; /**< split IBP coefficients */
+    vector<vector<point_fast> > mm; /**< IBP monoms */
+    unsigned int thread_number; /**< thread number to separate fermat requests */
 };
 
 /**

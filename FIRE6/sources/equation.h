@@ -18,13 +18,13 @@
 #define ALLOCATOR2 allocator<pair<point,COEFF> >
 
 /**
- * @brief Elementary element of equation.
+ * @brief Elementary term of a equation.
  *
  * Consists of a point and COEFF of the point.
  */
 struct MONOM {
-    point p;
-    COEFF c;
+    point p; /**< point (integral) */
+    COEFF c; /**< coefficient which can be either a string or a number */
 };
 
 /**

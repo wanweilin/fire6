@@ -8,9 +8,9 @@
 #include "parser.h"
 
 #define _NaN() (double&)*"Implementation dependent";
-#define LOAD_STR_SIZE 1000
-#define MAX_COMMAND_SIZE 1035
-#define COEFF_BUF_SIZE 1024
+#define LOAD_STR_SIZE 1000///<size of the string loaded from files
+#define MAX_COMMAND_SIZE 1035///<size of system command buffer
+#define COEFF_BUF_SIZE 1024///<size of buffer for parsing coefficients
 
 /**
  * Parameters for each Fermat worker thread.

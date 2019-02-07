@@ -91,6 +91,9 @@ void handler(int sig) {
 }
 #endif
 
+/**
+ * Launches reduction. For the list of options see the paper.
+ */
 int main(int argc, char *argv[]) {
 #ifdef WITH_DEBUG
     signal(SIGSEGV, handler);  //install handler to print errors

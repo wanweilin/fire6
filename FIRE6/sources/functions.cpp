@@ -22,7 +22,6 @@ uint64_t total_size = 0;
 
 reduce_in_level_params level_params[MAX_THREADS];
 
-// mutex things, laporta worker threads and their options
 /**
  * Mutex to protect interactions of workers with list of tasks worker_tasks.
  */
@@ -40,17 +39,17 @@ sem_t *worker_done_sem;
  */
 pthread_t worker[MAX_THREADS];
 /**
- * Flag is raised, when all worker should be stopped.
+ * Flag is raised, when all sector workers should be stopped.
  */
 bool worker_stop = false; // time to stop for all workers
 /**
- * Flag is raised, when all child jobs should be stopped.
+ * Flag is raised, when all manually started FLAME jobs should be stopped.
  */
-bool child_stop = false; // time to stop for child jobs
+bool child_stop = false;
 /**
  * List of tasks, protected by the worker_mutex.
  */
-list<int> worker_tasks; //
+list<int> worker_tasks;
 
 
 pthread_mutex_t level_mutex = PTHREAD_MUTEX_INITIALIZER;
@@ -597,8 +596,8 @@ point_fast lowest_in_sector_orbit_fast(const point_fast &p, unsigned int n, SECT
  * Comparison functor - to compare ibps applied in a sector according to Lee rules.
  */
 struct ibp_comparator {
-    SECTOR s;
-    bool operator()(pair<string, vector<vector<t_index> > > lhs, pair<string, vector<vector<t_index> > > rhs) {
+    SECTOR s; ///< sector passes to the comparator
+    bool operator()(pair<string, vector<vector<t_index> > > lhs, pair<string, vector<vector<t_index> > > rhs) {/// compares highest term shifts from the corner
         const vector<vector<t_index> > &m1 = rhs.second;
         const vector<vector<t_index> > &m2 = lhs.second;
         return vector_smaller_in_sector(apply_find_highest(m1, s), apply_find_highest(m2, s), s);
@@ -757,7 +756,7 @@ void mark_master_integrals(const point &Corner, const unsigned int pos, const un
  * Functor for comparing levels of points (using dots and numerators).
  */
 struct level_smaller {
-    bool operator()(const vector<unsigned int> &lhs, const vector<unsigned int> &rhs) const {
+    bool operator()(const vector<unsigned int> &lhs, const vector<unsigned int> &rhs) const {///the internal comparator; levels are compared by their sums (total shift from the corner), in case of equal the priority is to have less dots
         if (lhs[0] + lhs[1] < rhs[0] + rhs[1]) return true;
         if (lhs[0] + lhs[1] > rhs[0] + rhs[1]) return false;
         return lhs[0] < rhs[0];
