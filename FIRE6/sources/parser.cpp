@@ -26,10 +26,6 @@ extern unsigned long long primes[128];
  * String to store temporary relative folder paths.
  */
 string folder;
-// the following is used to invert the ordering matrix. called only during parsing
-int gaus_ostatok;
-long gaus_deter;
-double gaus_minved;
 
 extern unsigned long long primes[128];
 
@@ -41,6 +37,9 @@ extern unsigned long long primes[128];
  */
 template<int M>
 inline static void invers(double m[M][M], const int N) {
+    int gaus_ostatok;
+    long gaus_deter;
+    double gaus_minved;
     int rn[N], cn[N];
     int j, k;
 
@@ -53,7 +52,7 @@ inline static void invers(double m[M][M], const int N) {
         int jved{}, kved{};
         double vved = -1, t;
 
-        // поиск ведущего
+        // search of leading element
         for (j = N; j--;) {
             if (~rn[j]) {
                 for (k = N; k--;) {
@@ -84,7 +83,7 @@ inline static void invers(double m[M][M], const int N) {
 
         int jt = rn[jved], kt = cn[kved];
 
-        // перестановки
+        // rearrangement
         for (j = N; j--;)
             t = m[kt][j], m[kt][j] = m[jved][j], m[jved][j] = t;
         for (j = N; j--;)
@@ -113,11 +112,11 @@ inline static void invers(double m[M][M], const int N) {
     }
 }
 
-/* compares sector priority
+/** Compare sector priority:
 * 1) total number of positive entries
 * 2) existence of an sbasis
 * 3) lsectors - make sectors without Lee symmetries lower
-* 4) just some way to compare
+* 4) compare by indices
 */
 bool sector_sort_function(const vector<t_index> &v1, const vector<t_index> &v2) {
     unsigned long l = v1.size();

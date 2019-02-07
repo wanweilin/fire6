@@ -23,21 +23,54 @@ uint64_t total_size = 0;
 reduce_in_level_params level_params[MAX_THREADS];
 
 // mutex things, laporta worker threads and their options
+/**
+ * Mutex to protect interactions of workers with list of tasks worker_tasks.
+ */
 pthread_mutex_t worker_mutex = PTHREAD_MUTEX_INITIALIZER;
-sem_t *worker_sem; // when there is some job to do
-sem_t *worker_done_sem; // job is done
+/**
+ * Semaphore is raised when there is some job to do for worker.
+ */
+sem_t *worker_sem;
+/**
+ * Semaphore is raised by worker to signal that he has finished a job.
+ */
+sem_t *worker_done_sem;
+/**
+ * Worker threads.
+ */
 pthread_t worker[MAX_THREADS];
+/**
+ * Flag is raised, when all worker should be stopped.
+ */
 bool worker_stop = false; // time to stop for all workers
+/**
+ * Flag is raised, when all child jobs should be stopped.
+ */
 bool child_stop = false; // time to stop for child jobs
-list<int> worker_tasks; // protected by the worker_mutex
+/**
+ * List of tasks, protected by the worker_mutex.
+ */
+list<int> worker_tasks; //
 
 
 pthread_mutex_t level_mutex = PTHREAD_MUTEX_INITIALIZER;
 pthread_t level_worker[MAX_THREADS];
+/**
+ * List if levels to be done.
+ */
 list<vector<unsigned int> > level_tasks;
+/**
+ * Flag is raised, when work on level should be stopped.
+ */
 bool level_stop = false;
-sem_t *level_sem; // when there is some level to work with
-sem_t *level_done_sem; // level is done
+/**
+ * Semaphore is raised, when there is some level to work with.
+ */
+sem_t *level_sem;
+/**
+ * Semaphore is raised to signal that level is done.
+ */
+sem_t *level_done_sem;
 
 
 __uint64_t max_vsize = 0;

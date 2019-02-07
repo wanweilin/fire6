@@ -44,12 +44,12 @@ typedef char t_index;
 #define MAX_SECTORS 128*256
 #define MAX_SOCKET_THREADS 64
 
-/*
+/**
  * 128-but signed int with a standard name
  */
 typedef __int128 int128_t;
 
-/*
+/**
  * 128-but unsigned int with a standard name
  */
 typedef unsigned __int128 uint128_t;
@@ -76,6 +76,9 @@ struct COEFF {
 
 using namespace std;
 
+/**
+ * Type of compressor used in database.
+ */
 enum t_compressor {
     C_NONE = 0,
     C_SNAPPY = 1,
@@ -311,7 +314,14 @@ vector<t_index> degree(const vector<t_index> &);
  */
 vector<unsigned int> level(const vector<t_index> &);
 
+/**
+ * Print vector of indices.
+ */
 void print_vector(const vector<t_index> &v);
+
+/**
+ * Print indices stored in SECTOR variable.
+ */
 void print_sector_fast(const SECTOR &sf);
 
 /**
@@ -320,7 +330,7 @@ void print_sector_fast(const SECTOR &sf);
  * @param orbit orbit to be updated
  * @param sym symmetries which we use for generation
  */
-void Orbit(const vector<t_index> &v, vector<vector<t_index> > &orbit, vector<vector<vector<t_index> > > &);
+void Orbit(const vector<t_index> &v, vector<vector<t_index> > &orbit, vector<vector<vector<t_index> > > &sym);
 
 /**
  * Create an ordering for the sector. Called in the initialization stage.
@@ -332,6 +342,9 @@ void make_ordering(t_index *, const vector<t_index> &);
  */
 vector<vector<t_index> > all_sectors(unsigned int d, int positive, int positive_start);
 
+/**
+ * Self-made conversion from int to string with leading zeroes.
+ */
 string int2string(int);
 
 // fast versions
@@ -356,7 +369,7 @@ public:
     /**
      * Array of pointers to ordering matrices, NULL initially.
      */
-    static t_index **orderings_fast; // now it will be
+    static t_index **orderings_fast;
     /**
      * Number of indices.
      */
@@ -411,6 +424,10 @@ public:
      */
     static bool nolock;
 
+    /**
+     * If set to false, FIRE will print much more verbose information about work being done.
+     * False by default.
+     */
     static bool silent;
 
     static char username[128];
@@ -437,6 +454,10 @@ public:
     static bool send_to_parent;
     /**@}*/
 
+    /**
+     * Port on which FIRE listens for connection of workers.
+     * If port == 0, that means no port is used.
+     */
     static unsigned short port;
 
     /**
@@ -590,6 +611,10 @@ public:
     static unsigned int f_queues;
     /**@}*/
 
+    /**
+     * Number of iterations between printing information during reduce and substitution.
+     * If equal to 0 we don't print anything.
+     */
     static int print_step;
     /**
      * Prime number we use for modular arithmetic.
@@ -600,7 +625,9 @@ public:
      */
     static unsigned short prime_number;
 
-
+    /**
+     * Map of variable substitutions.
+     */
     static map<string, string> variable_replacements;
     /**
      * True if #small is in configuration file.
@@ -611,6 +638,9 @@ public:
      */
     static bool hint;
 
+    /**
+     * Thread which we use to listen for incoming connections.
+     */
     static pthread_t socket_listen;
 };
 
@@ -646,6 +676,15 @@ void close_database(KCDB **db, int number);
  */
 void copy_database(unsigned short number, bool from_storage);
 
+/**
+ * Call database wrapper on specific numbers and write from database to file or backwards.
+ *
+ * number = 0 and back = false is used to start the wrapper thread
+ * number = 0 and back = true is used to stop the wrapper thread
+ *
+ * Use number of sector directly to write sector,
+ * number|65536 to check existence of sector.
+ */
 bool database_to_file_or_back(int number, bool back);
 
 /**
@@ -653,6 +692,10 @@ bool database_to_file_or_back(int number, bool back);
  */
 bool in_lsectors(unsigned short test_sector);
 
+/**
+ * Read from stream_from_child into *buf with size of *buf_size.
+ * Both *buf and *buf_size are updated if preallocated memory wasn't enough.
+ */
 void read_from_stream(char **buf, int *buf_size, FILE *stream_from_child);
 
 /**
@@ -660,6 +703,10 @@ void read_from_stream(char **buf, int *buf_size, FILE *stream_from_child);
  */
 void file_not_needed(string path);
 
+/**
+ * Used in inverting the denominator of fraction when working in PRIME mode,
+ * It is essential for a and b to be relative primes.
+ */
 int128_t mul_inv(int128_t a, int128_t b);
 
 /**

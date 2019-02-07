@@ -40,12 +40,14 @@ public:
      */
     static map<vector<t_index>, point> initial;
 
-    // mutexes, semaphores and threads
+    /** @name Fermat mutexes, semaphores and threads. */
+    /**@{*/
     static pthread_mutex_t f_submit_mutex[MAX_THREADS];
     static pthread_mutex_t f_receive_mutex[MAX_THREADS];
     static sem_t *f_submit_sem[MAX_THREADS];
     static sem_t *f_receive_sem[MAX_THREADS];
     static pthread_t f_threads[MAX_THREADS];
+    /**@}*/
 
     /**
      * List of jobs for fermat workers.
@@ -191,7 +193,7 @@ void p_set(const point &p, unsigned int n, I termsB, I termsE,
  * @param fixed_database_sector sector where we are looking, 0 if we need point's default.
  * @return vector of points, essentially monoms with coefficients equal to 1.
  */
-vector<point> p_get_monoms(const point &, unsigned short fixed_database_sector = 0);
+vector<point> p_get_monoms(const point &p, unsigned short fixed_database_sector = 0);
 
 /**
  * Submit equation to fermat evaluation queue and wait for the result.

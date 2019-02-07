@@ -47,14 +47,17 @@ public:
     point(const point_fast &, unsigned short, virt_t virt = 0, SECTOR ssector = -1);
 
     /**
-     * Constructor from point and shift vector in case sector is not changed.
-     * @param virt number of a virtual point, 0 if point isn't virtual.
-     * @param ssector sector number if we know it, -1 otherwise.
+     * Constructor from point and added shift point_fast in case sector is not changed.
+     * We must know and specify ssector.
      */
     point(const point &, unsigned short, const point_fast &, SECTOR ssector, bool not_preferred);
 
     point &operator=(const point &);
 
+    /**
+     * Constructor from vector of indices in case sector is not changed.
+     * @param ssector sector number if we know it, -1 otherwise.
+     */
     point(const vector<t_index> &, virt_t virt = 0, SECTOR ssector = -1);
 
     /** Constructor from safe buffer.
@@ -67,7 +70,7 @@ public:
     *
     *  If point is virtual, then the ww[MAX_IND - 1] is equal to zero and 4 bytes before that are used to store
     *  virtual number point.
-    * Last two bytes are the so called h1
+    *  Last two bytes are the so called h1.
      */
 #ifdef SMALL_POINT
     unsigned char ww[16];
@@ -79,12 +82,16 @@ public:
     * 15 top bits are for the sector number.
     * 1 bit for the "shift" value at the moment of point initializations, hence some points are lower (virtual among them).
     * Virtual points are not real integrals, but some masking expressions of tails in lower sectors.
+     * @return two last bytes as an unsigned short.
      */
 
     unsigned short h1() const {
         return *reinterpret_cast<const unsigned short*>(ww + sizeof(point) - 2);
     };
 
+    /**
+     * @return pointer to the last bytes, referred to as h1 (see h1() description)
+     */
     unsigned short* h1p() {
         return reinterpret_cast<unsigned short*>(ww + sizeof(point) - 2);
     };
@@ -211,20 +218,19 @@ public:
     friend point_fast operator+(const point_fast &, const point_fast &);
 
     /**
-     *
      * @param max real dimension of point
      * @return the degree of the point - the absolute values of the shift from the corresponding sector corner
      */
     point_fast degree(size_t max) const;
 
     /**
-     *
      * @param max real dimension of point
-     * @return the corresonding sector
+     * @return the corresponding sector
      */
     SECTOR sector_fast(size_t max) const;
 
-    t_index buf[MAX_IND]; /** Buffer for point's indices. */
+    /** Buffer for point's indices. */
+    t_index buf[MAX_IND];
 };
 
 /**
