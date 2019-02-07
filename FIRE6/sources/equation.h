@@ -14,8 +14,9 @@
 #include "FSBAllocator.hh"
 
 #define ALLOCATOR1 FSBAllocator2<pair<const point, vector<pair<point,COEFF> > > >
-//#define ALLOCATOR2 FSBAllocator2<pair<point,COEFF> >
+///<faster allocation for maps
 #define ALLOCATOR2 allocator<pair<point,COEFF> >
+///<currently a placeholder for the default allocator
 
 /**
  * @brief Elementary term of a equation.
@@ -179,7 +180,7 @@ void p_set(const point &p, const list<pair<point, COEFF>, ALLOCATOR2 > &terms, u
  * @param n size of equation.
  * @param termsB beginning of container of monoms which we will write to database.
  * @param termsE end of container of monoms which we will write to database.
- * @param level sector level
+ * @param level level needed up to, where 255 is master, 254 is absolutely needed, for other cases it is level*2, but for lsymmetries level*2+1
  * @param fixed_database_sector sector where we are looking, 0 if we need point's default.
  */
 template<class I>
@@ -203,19 +204,9 @@ vector<point> p_get_monoms(const point &p, unsigned short fixed_database_sector 
 void calc_wrapper(string &s, unsigned short thread_number);// if null, not clearing
 
 #ifndef PRIME
-/**
- * The kira-inspired way to normalize equations.
- * Can work as a slower replacement to normalize but
- * should become really efficient if coefficients come as sequences of '|' separated coefficients.
- * Used in non modular arithmetic version.
- * Used in non-PRIME version of FIRE.
- * @param terms terms to be normalized. Result is also written here.
- * @param thread_number fermat thread, in which queue we submit equation.
- */
-void normalize_k(vector<pair<point, COEFF> > &terms, unsigned short thread_number);
 
 /**
- * Usual terms normalization.
+ * Usual terms normalization via fermat.
  * Used in non modular arithmetic version.
  * Used in non-PRIME version of FIRE.
  * @param terms terms to be normalized. Result is also written here.

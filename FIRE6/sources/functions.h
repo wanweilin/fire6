@@ -49,8 +49,7 @@ string mem_symbol(int power_level);
  * Substitute lower table values into a given table expression.
  */
 void apply_table(const vector<pair<point, COEFF> > &terms, bool forward_mode, bool fixed_last,
-                 unsigned short fixed_database_sector, unsigned short sector_level, unsigned int thread_number,
-                 bool kira_norm);
+                 unsigned short fixed_database_sector, unsigned short sector_level, unsigned int thread_number);
 
 /**
  * The whole list of integrals "recursively" obtained by table forward pass from a given integral.
@@ -127,7 +126,7 @@ void add_to(list<pair<point, COEFF>, ALLOCATOR2 > &terms1, I termsB, I termsE, c
  * Used in non-PRIME version of FIRE.
  */
 void add(const vector<pair<point, COEFF> > &terms1, const vector<pair<point, COEFF> > &terms2,
-         vector<pair<point, COEFF> > &rterms, const COEFF &coeff, bool skip_last, bool kira_norm);
+         vector<pair<point, COEFF> > &rterms, const COEFF &coeff, bool skip_last);
 #endif
 
 /**

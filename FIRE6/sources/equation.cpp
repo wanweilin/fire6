@@ -307,13 +307,10 @@ void p_get_internal(const point &p, I &terms, unsigned short dsector, unsigned s
     }
 }
 
-// the stored level
-// 255 is master
-// 254 is absolutely needed
-// for other cases it is level*2
-// but for lsymmetries level*2+1
 
-/* call back function for an existing record */
+/** @brief call back function for an existing record, that is to be modified
+ * @return the start of the buffer to write into the database
+ */
 const char *visitfullset(const char *kbuf, size_t ksiz, const char *vbuf, size_t vsiz, size_t *sp, void *opq) {
     const point p = *reinterpret_cast<const point *>(kbuf);
     char *buf = (char *) opq;
@@ -345,14 +342,14 @@ const char *visitfullset(const char *kbuf, size_t ksiz, const char *vbuf, size_t
 }
 
 
-/* call back function for an empty record space */
+/** @brief call back function for an empty record space, writing anew
+ * @return the start of the buffer to write into the database
+ */
 const char *visitemptyset(const char *kbuf, size_t ksiz, size_t *sp, void *opq) {
     *sp = ((uint32_t *) opq)[0];
     return (char *) opq + 4;
 }
 
-
-// set monoms and coefficients for a point (Feynman integral). database access used
 void p_set(const point &p, const vector<pair<point, COEFF> > &terms, unsigned char level, unsigned short fixed_database_sector) {
     p_set(p, static_cast<unsigned int>(terms.size()), terms.begin(), terms.end(), level, fixed_database_sector);
 }
@@ -633,143 +630,6 @@ point point_reference(const vector<t_index> &v) {
 */
 
 #ifndef PRIME
-/**
- * @brief A functor for compare strings by their lengths, used in sort in normalize_k().
- *
- * Used in non-PRIME version of FIRE.
- */
-struct cmpStringByLength {
-    bool operator()(const std::string &a, const std::string &b) const {
-        return a.length() < b.length();
-    }
-} mycomp;
-
-// the kira-inspired way to normalize equations
-// can work as a slower replacement to normalize but
-// should become really efficient if coefficients come as sequences of '|' separated coeffs
-void normalize_k(vector<pair<point, COEFF> > &terms, unsigned short thread_number) {
-    map<point, vector<string> > mterms;
-    vector<pair<point, COEFF> > mon;
-    mon.reserve(terms.size());
-
-    for (const auto &term : terms) {
-        vector<string> coeffs;
-        coeffs.reserve(1024);
-        const string &s = term.second.s;
-        size_t pos = 0;
-        size_t prev_pos = 0;
-        size_t len = s.length();
-        while (true) {
-            while ((pos != len) && (s[pos] != '|')) ++pos;
-            coeffs.push_back(s.substr(prev_pos, pos - prev_pos));
-            if (pos == len) break;
-            ++pos;
-            prev_pos = pos;
-        }
-        mterms.emplace(term.first, coeffs);
-    }
-    // mterms is filled with split coeffs, now we can start normalizing;
-
-    while (!mterms.empty()) {
-        list<pair<int, pair<point, string> > > to_submit;
-        int submitted = 0;
-
-        for (auto &mterm : mterms) {
-            sort(mterm.second.begin(), mterm.second.end(), mycomp);
-        }
-
-        auto itr = mterms.begin();
-        while (itr != mterms.end()) {
-            // here we need to check if this terms has only one element
-            if (itr->second.empty()) {
-                mterms.erase(itr++); // no terms at all, remove and shift iterator
-                continue;
-            }
-
-            auto mitr = itr->second.begin();
-            string s1 = *mitr;
-            ++mitr;
-            if (mitr == itr->second.end()) {
-                //only one element, prepare to fermat, remove and shift iterator
-                to_submit.emplace_back(thread_number, pair<point, string>(itr->first, s1));
-                submitted++;
-                mterms.erase(itr++);
-                continue;
-            }
-
-            string s2 = *mitr;
-            ++mitr;
-            // ok there, we have two strings to be added to each other
-            to_submit.emplace_back(thread_number, pair<point, string>(itr->first, s1 + "+(" + s2 + ")"));
-            submitted++;
-
-            if (mitr == itr->second.end()) {
-                // we took out the remaining two, goes to fermat and result
-                mterms.erase(itr++);
-            } else {
-                // it has more than 2 terms. Let's push them all pairwise, but we are not removing it from mterms
-                while (mitr != itr->second.end()) {
-                    s1 = *mitr;
-                    ++mitr;
-                    if (mitr == itr->second.end()) {
-                        // the last one sent alone
-                        to_submit.emplace_back(thread_number, pair<point, string>(itr->first, s1));
-                    } else {
-                        s2 = *mitr;
-                        ++mitr;
-                        to_submit.emplace_back(thread_number, pair<point, string>(itr->first, s1 + "+(" + s2 + ")"));
-                    }
-                    submitted++;
-                }
-                itr->second.clear();
-                ++itr;
-            }
-        }
-
-        // submitting
-        pthread_mutex_lock(equation::f_submit_mutex + (thread_number % common::f_queues));
-        for (const auto &f_job : to_submit) {
-            equation::f_jobs[(thread_number % common::f_queues)].push_back(f_job);
-        }
-        pthread_mutex_unlock(equation::f_submit_mutex + (thread_number % common::f_queues));
-
-        for (int i = 0; i != submitted; ++i){
-            sem_post(equation::f_submit_sem[(thread_number % common::f_queues)]);
-        }
-        to_submit.clear();
-
-        // reading out
-        while (submitted != 0) {
-            timeval start_timeA{}, stop_timeA{};
-            gettimeofday(&start_timeA, nullptr);
-            sem_wait(equation::f_receive_sem[thread_number]);
-            pthread_mutex_lock(equation::f_receive_mutex + thread_number);
-            pair<point, string> res = *(equation::f_result[thread_number].begin());
-            equation::f_result[thread_number].pop_front();
-            pthread_mutex_unlock(equation::f_receive_mutex + thread_number);
-            gettimeofday(&stop_timeA, nullptr);
-            __sync_fetch_and_add_8(&common::thread_time, -1000000 * (stop_timeA.tv_sec - start_timeA.tv_sec) -
-                                                         (stop_timeA.tv_usec - start_timeA.tv_usec));
-
-            if (res.second != "0") {
-                // now the tricky part. we have to find the proper element in mterms
-                auto mterms_itr = mterms.find(res.first);
-                if (mterms_itr == mterms.end()) {
-                    // took out the remaining already
-                    COEFF c;
-                    c.s = res.second;
-                    mon.emplace_back(res.first, c);
-                } else {
-                    mterms_itr->second.push_back(res.second);
-                }
-            }
-            submitted--;
-        }
-    }
-    sort(mon.begin(), mon.end(), pair_point_COEFF_smaller);
-    terms = mon;
-}
-
 
 void normalize(vector<pair<point, COEFF> > &terms, unsigned short thread_number) {
     vector<pair<point, COEFF> > mon;

@@ -41,9 +41,12 @@ typedef char t_index;
  * 6-loop bubble = 21;
  * max_level is set to 15 - this is the maximum for the 6-loop bubble*/
 
-#define MAX_THREADS 64///<Maximal number of threads, 64 is just a number
-#define MAX_SOCKET_THREADS 64///<Maximal number of socket threads (child communication), 64 is just a number
-#define MAX_SECTORS 128*256///<Number of sectors should fit into 2^15
+#define MAX_THREADS 64
+///<Maximal number of threads, 64 is just a number
+#define MAX_SOCKET_THREADS 64
+///<Maximal number of socket threads (child communication), 64 is just a number
+#define MAX_SECTORS 128*256
+///<Number of sectors should fit into 2^15
 
 
 /**
@@ -525,7 +528,6 @@ public:
      */
     static bool all_ibps;
 
-    static bool ksub;
 
     /**
      * Integration by part relations (without substituting indices). Map of relations.

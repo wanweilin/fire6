@@ -25,8 +25,6 @@ bool common::silent = false;
 
 bool common::ftool = false;
 
-bool common::ksub = false;
-
 bool common::hint;
 string common::hint_path;
 
@@ -576,7 +574,9 @@ void copy_database(unsigned short number, bool from_storage) {
     file_not_needed(common::cpath + name);
 }
 
-
+/**
+* a thread worker that wraps and unwraps databases into a global database on request (needed to minimize the number of files on disk)
+*/
 void *database_wrapper(void *) {
     kyotocabinet::HashDB db;
     db.tune_buckets(4096);
