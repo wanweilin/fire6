@@ -20,6 +20,9 @@
  */
 uint64_t total_size = 0;
 
+/**
+ * Storage for call parameters for maximum amount of threads.
+ */
 reduce_in_level_params level_params[MAX_THREADS];
 
 /**
@@ -51,9 +54,16 @@ bool child_stop = false;
  */
 list<int> worker_tasks;
 
-
+/**
+ * Mutex that controls access to the set of jobs to be done.
+ */
 pthread_mutex_t level_mutex = PTHREAD_MUTEX_INITIALIZER;
+
+/**
+ *  Array of threads that will have reduce_in_level() routine.
+ */
 pthread_t level_worker[MAX_THREADS];
+
 /**
  * List if levels to be done.
  */
@@ -71,28 +81,66 @@ sem_t *level_sem;
  */
 sem_t *level_done_sem;
 
-
+/** @name Memory-related statistics variables.*/
+/**@{*/
+/**
+ * Virtual memory used by main thread.
+ */
 __uint64_t max_vsize = 0;
+
+/**
+ * Resident memory used by main thread.
+ */
 __uint64_t max_rss = 0;
 
-
+/**
+ * Maximum virtual memory used by main thread.
+ */
 __uint64_t max_vsi_main = 0;
+/**
+ * Maximum resident memory used by main thread.
+ */
 __uint64_t max_rss_main = 0;
+/**
+ * Thread virtual memory usage estimation by top sthreads_number sectors.
+ */
 __uint64_t max_vsi_est = 0;
+/**
+ * Thread resident memory usage estimation by top sthreads_number sectors.
+ */
 __uint64_t max_rss_est = 0;
-
+/**@}*/
 
 /**
  * Count of substitution points.
  */
 int64_t total_substituted = 0;
 
+/**
+ * Number of virtual points.
+ */
 uint64_t virts_number = 1;
+
+/** @name Equation-related statistics variables.*/
+/**@{*/
+/**
+ * Number of equations in a sector by thread.
+ */
 uint64_t eqs_number_global = 0;
+/**
+ * Number of used equations in a sector by thread.
+ */
 uint64_t used_number_global = 0;
 
+/**
+ * Total number of equations in a sector by all threads in forward stage.
+ */
 uint64_t eqs_number_global_total = 0;
+/**
+ * Total number of used equations in a sector by all threads in forward stage.
+ */
 uint64_t used_number_global_total = 0;
+/**@}*/
 
 string GBsize(int64_t size) {
     stringstream ss(stringstream::out);
@@ -114,7 +162,9 @@ int64_t realsize(KCDB *db) {
     }
 }
 
-
+/**
+ * Selfmade function that returns digit character representation.
+ */
 inline char digit2char(const int i) {
     if (0 <= i && i <= 9) {
         return static_cast<char>('0' + i);
@@ -122,7 +172,9 @@ inline char digit2char(const int i) {
     throw 2;
 }
 
-
+/**
+* Selfmade function that returns digit from it's character representation.
+*/
 inline unsigned int char2digit(const char i) {
     if ('0' <= i && i <= '9') {
         return static_cast<unsigned int>(i - '0');
@@ -372,6 +424,9 @@ vector<t_index> apply_find_highest(const vector<vector<t_index> > &m, SECTOR sec
 }
 
 
+/**
+ * Calculate final product from list of terms.
+ */
 map<point_fast, COEFF> calculate_product(const list<vector<pair<COEFF, point_fast> > > &product, unsigned int n) {
     // let's calculate the product
     map<point_fast, COEFF> local_coeffs;
@@ -602,7 +657,7 @@ struct ibp_comparator {
         const vector<vector<t_index> > &m2 = lhs.second;
         return vector_smaller_in_sector(apply_find_highest(m1, s), apply_find_highest(m2, s), s);
     }
-} ibpcompare;
+} ibpcompare; ///< Instance of ibp_comparator.
 
 
 unsigned int sort_ibps(const point &p, const set<vector<unsigned int> > &current_levels,
@@ -799,9 +854,19 @@ void add_needed(map<unsigned short, set<point> > &needed_lower, const point &p) 
     }
 }
 
-timeval thread_start_time, thread_stop_time;
+/**
+ * Timestamp of beginning of work of a thread for statistics.
+ */
+timeval thread_start_time;
+/**
+ * Timestamp of end of work of a thread for statistics.
+ */
+timeval thread_stop_time;
 
 
+/**
+ * Finish calculations in sector, save results in database and print statistics.
+ */
 void finish_sector(const set<point> &needed_lower_temp, unsigned short test_sector) {
     if (!needed_lower_temp.empty()) {
         void *points = malloc(sizeof(point) * needed_lower_temp.size());
@@ -1255,7 +1320,7 @@ void forward_stage(unsigned short thread_number, unsigned short ssector_number) 
 
                 // product ready, now sorting, joining, evaluating
                 sort(mon.begin(), mon.end(), sort_pair_point_coeff_by_point);
-                mon = group_equal_in_sorted(mon);;
+                mon = group_equal_in_sorted(mon);
                 if ((mon.empty()) || mon[mon.size() - 1].first != p) {
                     cout << "LSymmetry ordering error: " << p << " -> " << endl;
                     for (const auto &it : mon) {
@@ -2328,10 +2393,16 @@ void watch_child(int *pipe_from_child, int *pipe_to_child, int test_sector, int 
     fclose(stream_to_child);
 }
 
-
+/**
+ * List of sectors done by remote workers.
+ */
 list<int> remote_done_sectors; // in child only
 
-// worker. either forward reduction or substitution  // it is inside the main routine, remote or local
+// worker.  // it is inside the main routine, remote or local
+/**
+ * Worker thread, can be either used for forward reduction or for substitution.
+ * Forks and creates child process, maintaining connection between main program and forked process.
+ */
 void *worker_thread(void *par) {
     int test_sector;
     unsigned short thread_ready = ((unsigned short *) par)[0];
@@ -2407,9 +2478,18 @@ void *worker_thread(void *par) {
 // socket_listen_thread joins both
 // evaluate joins socket_listen
 
+/**
+ * Map of remote tasks associated with socket.
+ */
 map<int, set<int> > remote_tasks; // first in map is socket number
+/**
+ * Map of conditional variables, associated with sockets, that remote workers use to signal that they are open for new tasks.
+ */
 map<int, pthread_cond_t *> remote_signals; // the remote thread has free workers
 
+/**
+ * Thread reading from specified socket the number of finished sector. Used in socket_listen_thread().
+ */
 void *socket_reader_thread(void *par) {   // parent reading from child
     char buffer[256];
     bzero(buffer, 256);
@@ -2458,7 +2538,10 @@ void *socket_reader_thread(void *par) {   // parent reading from child
     pthread_exit(nullptr);
 }
 
-
+/**
+ * Thread writing to specified socket. It impelements communication between parent and child processes,
+ * and also sends jobs to child, when there are any waiting to be sent.
+ */
 void *socket_writer_thread(void *par) {  // parent writing to child
     char buffer[256];
     bzero(buffer, 256);
@@ -2512,7 +2595,9 @@ void *socket_writer_thread(void *par) {  // parent writing to child
     pthread_exit(nullptr);
 }
 
-
+/**
+ * Thread listening for outer connections from processes like FLAME on socket.
+ */
 void *socket_listen_thread(void *par) {
     struct sockaddr_in serv_addr{};
     int sockfd;
@@ -2595,7 +2680,9 @@ void *socket_listen_thread(void *par) {
     return nullptr;
 }
 
-
+/**
+ * Thread of child process, that reads commands from parent - master process.
+ */
 void *master_receiver_thread(void *par) {   // child reads from parent
     int sockfd = *((int *) par);
     while (true) {

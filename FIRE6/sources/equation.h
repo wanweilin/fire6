@@ -43,10 +43,25 @@ public:
 
     /** @name Fermat mutexes, semaphores and threads. */
     /**@{*/
+    /**
+    *  Array of mutexes for each fermat thread that control submission of job to queue.
+    */
     static pthread_mutex_t f_submit_mutex[MAX_THREADS];
+    /**
+  *  Array of mutexes for each fermat thread that control receiving of job to queue.
+  */
     static pthread_mutex_t f_receive_mutex[MAX_THREADS];
+    /**
+    *  Array of semaphores for each fermat thread that control submission of job to queue. Used to wait for availability.
+    */
     static sem_t *f_submit_sem[MAX_THREADS];
+    /**
+    *  Array of semaphores for each fermat thread that control submission of job to queue. Used to wait for availability.
+    */
     static sem_t *f_receive_sem[MAX_THREADS];
+    /**
+    *  Array of threads that will have f_worker() routine.
+    */
     static pthread_t f_threads[MAX_THREADS];
     /**@}*/
 

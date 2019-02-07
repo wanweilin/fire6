@@ -43,6 +43,9 @@ void process_mem_usage(bool silent = false);
  */
 void print_memory(__uint64_t mem, int power_level, int silent = 0);
 
+/**
+ * @return abbreviation of used unit of memory measurement
+ */
 string mem_symbol(int power_level);
 
 /**
@@ -168,8 +171,15 @@ void perform_substitution(unsigned short thread_number, unsigned short ssector_n
  */
 void Evaluate();
 
+/**
+ * Main payload of FLAME binary, implements connection to master process and setting up all
+ * communication threads and worker threads.
+ */
 void work_with_master();
 
+/**
+ * Sort IBPs using all relevant information.
+ */
 unsigned int sort_ibps(const point &, const set<vector<unsigned int> > &current_levels,
                        vector<pair<point, pair<point_fast, unsigned short> > > &ibps,
                        const vector<point_fast> &IBPdegree,
@@ -224,8 +234,16 @@ void add_needed(map<unsigned short, set<point> > &needed_lower, const point &p);
  */
 void clear_sector(unsigned short sn, set<point, indirect_more> *ivpl);
 
+/**
+ * Functor for comparing monoms (pair of point and coeff) by point.
+ */
 bool sort_pair_point_coeff_by_point(const pair<point, COEFF> &lhs, const pair<point, COEFF> &rhs);
 
+/**
+ * Join monoms that have same point and update coefficient by it.
+ * Return vector of grouped monoms, meaning there are no two elements in it with the same point.
+ * Works on sorted vector of monoms.
+ */
 vector<pair<point, COEFF> > group_equal_in_sorted(const vector<pair<point, COEFF> > &mon);
 
 /**

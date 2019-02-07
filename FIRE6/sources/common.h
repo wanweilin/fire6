@@ -61,7 +61,7 @@ typedef unsigned __int128 uint128_t;
 
 
 /** SECTOR type uses a bit for each coordinate, 1 being positing, 0 - negative.
- *   Virtual sectors also have a preceeding 1 bit, corresponding to sector 1 and used for right-hand sides of rules
+ *   Virtual sectors also have a preceding 1 bit, corresponding to sector 1 and used for right-hand sides of rules
  */
 typedef uint32_t SECTOR;
 
@@ -72,9 +72,9 @@ typedef uint32_t SECTOR;
  */
 struct COEFF {
 #ifdef PRIME
-    unsigned long long n;
+    unsigned long long n; ///< Exact value of coefficient modulo selected prime, used in PRIME mode.
 #else
-    std::string s;
+    std::string s; ///< String representation of coefficient, used in normal mode.
 #endif
 };
 
@@ -386,7 +386,13 @@ public:
     static bool ftool;
 
 
+    /**
+     * Prefix added to tables in PRIME mode.
+     */
     static string tables_prefix;
+    /**
+     * Values of variables from config or command line.
+     */
     static vector<unsigned short> var_values_from_arv;
 
     /**
@@ -403,25 +409,69 @@ public:
     *  Maximal and minimal levels and sectors encountered.
     */
     /**@{*/
+    /**
+     * Positive index of highest level.
+     */
     static int abs_max_level;
+    /**
+     * Positive index of lowest level.
+     */
     static int abs_min_level;
+    /**
+     * Highest level.
+     */
     static int max_level;
+    /**
+     * Lowest sector.
+     */
     static int abs_min_sector;
+    /**
+     * Maximum sector during problem addition.
+     */
     static int abs_max_sector;
+    /**
+     * Maximal sector.
+     */
     static int max_sector;
     /**@}*/
 
     /** @name Database wrapper members.*/
     /**@{*/
+    /**
+     * Mutex that controls access to DB.
+     */
     static pthread_mutex_t wrapper_mutex;
+    /**
+     * Mutex that stops main routine until we finish sending signal.
+     */
     static pthread_mutex_t wrapper_submitter_mutex;
+    /**
+     *  Wrapper thread variable.
+     */
     static pthread_t wrapper_thread;
+    /**
+     * Condition variable for communication between wrapper and main routine.
+     */
     static pthread_cond_t wrapper_cond;
+    /**
+     * Request variable.
+     */
     volatile static int database_request;
+    /**
+     * Flag that corresponds to #wrap in config.
+     * True if #wrap is used, false otherwise.
+     */
     static bool wrap_databases;
+    /**
+     * The result of processing the request, filled by wrapper thread, used my main thread.
+     */
     static bool wrapper_result;
     /**@}*/
 
+    /**
+     * Flag that corresponds to selection of #masters option in config.
+     * True if we used #masters, False if #output.
+     */
     static bool only_masters;
 
     /**
@@ -435,6 +485,9 @@ public:
      */
     static bool silent;
 
+    /**
+     * Username of user that launched binary.
+     */
     static char username[128];
 
     /**
@@ -453,9 +506,21 @@ public:
 
     /** @name Pipes for expression communication.*/
     /**@{*/
+    /**
+     * File stream that child is writing to.
+     */
     static FILE *child_stream_from_child;
+    /**
+     * File stream that child is reading from.
+     */
     static FILE *child_stream_to_child;
+    /**
+     * Flag that tells binary that it should receive answers from child. In other words, that it's a parent.
+    */
     static bool receive_from_child;
+    /**
+     * Flag that tells binary that it should send answers to parent. In other words, that it's a child.
+     */
     static bool send_to_parent;
     /**@}*/
 
@@ -514,13 +579,27 @@ public:
 
     /** @name Variables for statistics.*/
     /**@{*/
+    /**
+     * Total calculation time.
+     */
     static uint64_t c_time;
+    /**
+     * Total time spent in thread.
+     */
     static uint64_t thread_time;
+    /**
+     * Total equations, read from database.
+     */
     static unsigned long eqs_total;
+    /**
+     * Maximum equations used, read from database.
+     */
     static unsigned long eqs_max;
     /**@}*/
 
-
+    /**
+     * This flag corresponds to usage of #storage option in config.
+     */
     static bool cpath_on_substitutions;
 
     /**

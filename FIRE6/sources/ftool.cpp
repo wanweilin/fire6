@@ -13,6 +13,9 @@
 string common::FIRE_folder;
 string common::config_file;
 
+/**
+ * Entry point for FTool binaries.
+ */
 int main(int argc, char *argv[]) {
     common::remote_worker = true;
     int sector;
