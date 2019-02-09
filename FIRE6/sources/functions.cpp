@@ -2859,7 +2859,7 @@ void Evaluate() {
     for (unsigned int i = 0; i != common::threads_number; ++i) {
         pthread_create(worker + i, nullptr, worker_thread, (void *) (just_i + i));
     }
-    int last_level = common::max_level;
+    int last_level = common::abs_max_level;
 
     timeval start_time{}, subst_time{}, stop_time{};
     gettimeofday(&start_time, nullptr);
@@ -2874,7 +2874,7 @@ void Evaluate() {
             // list of sectors of this level
             set<unsigned short> sector_set_this_level;
             set<unsigned short>::reverse_iterator sector_set_this_level_itr;
-            for (unsigned short test_sector = 2; test_sector <= common::max_sector; ++test_sector) {
+            for (unsigned short test_sector = 2; test_sector <= common::abs_max_sector; ++test_sector) {
                 vector<t_index> ssector = common::ssectors[test_sector];
 
                 unsigned short current_level = static_cast<unsigned short>(std::count_if(ssector.begin(), ssector.end(),
@@ -3041,7 +3041,7 @@ void Evaluate() {
     // backward substitutions level by level
     if (not common::only_masters) {
         if (!common::cpath_on_substitutions) child_stop = true; // no storage on substitutions means no child communication
-        while (last_level <= common::max_level) {
+        while (last_level <= common::abs_max_level) {
             int inlsectors = 0;
             while (inlsectors != 2) {
                 bool inlsectorsbool = (inlsectors == 0);
@@ -3050,7 +3050,7 @@ void Evaluate() {
                 set<unsigned short> sector_set_this_level;
                 set<unsigned short>::iterator sector_set_this_level_itr;
 
-                for (int i = common::abs_min_sector; i != common::max_sector + 1; i++) {
+                for (int i = 2; i != common::abs_max_sector + 1; i++) {
                     if (database_exists(i) && (positive_index(common::ssectors[i]) == last_level) && (in_lsectors(i) == inlsectorsbool)) {
                         sector_set_this_level.insert(i);
                     }

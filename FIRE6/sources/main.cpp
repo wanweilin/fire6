@@ -274,7 +274,7 @@ int main(int argc, char *argv[]) {
     } else { // now the only masters way
         // we need to locate masters and add them to the final list
         cout << "Identifying master-integrals" << endl;
-        for (unsigned short test_sector = 2; test_sector <= common::max_sector; ++test_sector) {
+        for (unsigned short test_sector = 2; test_sector <= common::abs_max_sector; ++test_sector) {
             if (!database_exists(test_sector)) continue;
             if (common::wrap_databases) {
                 database_to_file_or_back(test_sector, false);

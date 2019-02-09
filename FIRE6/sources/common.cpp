@@ -72,13 +72,12 @@ unsigned short common::port = 0;
 bool common::remote_worker = false;
 bool common::small = false;
 
-int common::abs_min_sector = 2;
 int common::abs_max_sector = 3;
-int common::max_sector = 3;
+
 bool common::memory_db = false;
 
-int common::max_level = 0;
 int common::abs_max_level = 0;
+
 int common::abs_min_level = 100;
 KCDB *common::points[MAX_SECTORS + 1];
 

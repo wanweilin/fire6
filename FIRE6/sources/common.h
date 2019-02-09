@@ -39,7 +39,7 @@ typedef char t_index;
  * 22 indices should be enough for most problems;
  * 5-loop propagator = 20;
  * 6-loop bubble = 21;
- * max_level is set to 15 - this is the maximum for the 6-loop bubble*/
+ */
 
 #define MAX_THREADS 64
 ///<Maximal number of threads, 64 is just a number
@@ -410,29 +410,18 @@ public:
     */
     /**@{*/
     /**
-     * Positive index of highest level.
-     */
-    static int abs_max_level;
-    /**
      * Positive index of lowest level.
      */
     static int abs_min_level;
     /**
      * Highest level.
+     * abs_max_level cannot be higher than 15 - this is the maximum for the 6-loop bubble
      */
-    static int max_level;
+    static int abs_max_level;
     /**
-     * Lowest sector.
-     */
-    static int abs_min_sector;
-    /**
-     * Maximum sector during problem addition.
+     * Maximal sector number. Minimal sector number is always 2 in our enumeration
      */
     static int abs_max_sector;
-    /**
-     * Maximal sector.
-     */
-    static int max_sector;
     /**@}*/
 
     /** @name Database wrapper members.*/

@@ -1598,7 +1598,6 @@ bool add_problem(const unsigned short problem_number, const char *cc, const unsi
             if (common::sector_numbers_fast[sector_fast(*lowest)] == static_cast<unsigned short>(-1)) {
                 common::sector_numbers_fast[sector_fast(*lowest)] = current_sector;
                 common::ssectors.push_back(*lowest);
-                if (positive_index(*lowest) > common::abs_max_level) { common::abs_max_level = positive_index(*lowest); }
                 if (positive_index(*lowest) < common::abs_min_level) { common::abs_min_level = positive_index(*lowest); }
 
                 ++current_sector;
@@ -1632,7 +1631,7 @@ bool add_problem(const unsigned short problem_number, const char *cc, const unsi
 
     common::abs_max_sector = current_sector - 1;
     if (common::abs_min_level == 0) {
-        cout << "Non-zero zero sector";
+        cout << "Non-zero zero sector (no restrictions at all)";
         throw 1;
     }
 
@@ -2310,9 +2309,7 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
                 }
 
                 for (int i = 1; i != common::abs_max_sector + 1; i++) {
-                    if ((i == 1) || (i >= common::abs_min_sector)) {
-                        common::buckets[i] = bucket_value - 4;
-                    }
+                    common::buckets[i] = bucket_value - 4;
                 }
             } else if (str.substr(0, 5) == "#hint") {
                 size_t pos = 6;
@@ -2522,8 +2519,8 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
                 }
 
                 if ((sector == 0) && (!common::remote_worker)) {
-                    common::max_level = common::abs_min_level;
-                    common::max_sector = common::abs_max_sector;
+                    common::abs_max_level = common::abs_min_level;
+
                     size_t pos = 10;
                     while (str[pos] == ' ') pos++;
                     str = str.substr(pos);
@@ -2582,8 +2579,11 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
                             points.insert(p);
                             int level = positive_index(common::ssectors[p.s_number()]);
                             int s_number = p.s_number();
-                            if (level > common::max_level) { common::max_level = level; }
-                            if (s_number > common::max_sector) { common::max_sector = s_number; }
+                            if (level > common::abs_max_level) { common::abs_max_level = level; }
+                            if (s_number > common::abs_max_sector) {
+                                cout << "Integral in a sector that does not exist!"<<endl;
+                                throw 1;
+                            }
                         }
                         equation::initial.emplace(v, p); //mapping from requested vectors to our points
 
