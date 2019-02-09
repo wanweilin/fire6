@@ -152,9 +152,11 @@ bool p_is_empty(const point &, unsigned short fixed_database_sector = 0);
 * @param p point, from which we get monoms and coefficients.
 * @param terms container of monoms which we fill from database
 * @param dsector destination sector where we are working
+* @param len the size of terms
+* @param res buffer being analyzed (obtained from database)
 */
 template<class I>
-void p_get_internal(const point &, I& terms, unsigned short dsector, unsigned short len, char* res);
+void p_get_internal(const point &p, I& terms, unsigned short dsector, unsigned short len, char* res);
 
 /**
  * Wrapper for template p_get_internal(), for vectors.
@@ -305,7 +307,7 @@ struct fermat_worker_params {
 
 /**
  * Fermat worker thread.
- * @param parameters for worker, is pointer to fermat_worker_params.
+ * @param par parameters for worker, is pointer to fermat_worker_params.
  * @return unused, needed due pthread specifications.
  */
 void *f_worker(void *par);

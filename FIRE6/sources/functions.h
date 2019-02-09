@@ -39,6 +39,8 @@ void process_mem_usage(bool silent = false);
 
 /**
  * Print used memory.
+ * @param mem memory ammount measured in bytes
+ * @param power_level make output in: 0=bytes, 1=kilo, 2=mega, 3=giga
  * @param silent 1 - force silent, -1 - force non-silent, 0 - executable default (common::silent)
  */
 void print_memory(__uint64_t mem, int power_level, int silent = 0);

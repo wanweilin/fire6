@@ -448,8 +448,8 @@ public:
      */
     volatile static int database_request;
     /**
-     * Flag that corresponds to #wrap in config.
-     * True if #wrap is used, false otherwise.
+     * Flag that corresponds to \#wrap in config.
+     * True if \#wrap is used, false otherwise.
      */
     static bool wrap_databases;
     /**
@@ -459,8 +459,8 @@ public:
     /**@}*/
 
     /**
-     * Flag that corresponds to selection of #masters option in config.
-     * True if we used #masters, False if #output.
+     * Flag that corresponds to selection of \#masters option in config.
+     * True if we used \#masters, False if \#output.
      */
     static bool only_masters;
 
@@ -597,12 +597,12 @@ public:
     /**@}*/
 
     /**
-     * This flag corresponds to usage of #storage option in config.
+     * This flag corresponds to usage of \#storage option in config.
      */
     static bool cpath_on_substitutions;
 
     /**
-     * True if we use all IBPs. See #allIBP in configuration file.
+     * True if we use all IBPs. See \#allIBP in configuration file.
      */
     static bool all_ibps;
 
@@ -712,11 +712,11 @@ public:
      */
     static map<string, string> variable_replacements;
     /**
-     * True if #small is in configuration file.
+     * True if \#small is in configuration file.
      */
     static bool small;
     /**
-     * True if we use hints. See #hint in configuration file.
+     * True if we use hints. See \#hint in configuration file.
      */
     static bool hint;
 

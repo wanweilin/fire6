@@ -47,10 +47,12 @@ public:
 
     /**
      * Constructor from point_fast.
+     * @param pf the fast version of the point
+     * @param n dimension
      * @param virt number of a virtual point, 0 if point isn't virtual.
      * @param ssector sector number if we know it, -1 otherwise.
      */
-    point(const point_fast &, unsigned short, virt_t virt = 0, SECTOR ssector = -1);
+    point(const point_fast &pf, unsigned short n, virt_t virt = 0, SECTOR ssector = -1);
 
     /**
      * Constructor from point and added shift point_fast in case sector is not changed.
@@ -66,9 +68,11 @@ public:
 
     /**
      * Constructor from vector of indices in case sector is not changed.
+     * @param v the vector of indices
+     * @param virt the masking number, normal integral if zero
      * @param ssector sector number if we know it, -1 otherwise.
      */
-    point(const vector<t_index> &, virt_t virt = 0, SECTOR ssector = -1);
+    point(const vector<t_index> &v, virt_t virt = 0, SECTOR ssector = -1);
 
     /** Constructor from safe buffer.
      *  @param buf the buffer filled by safe_string().
@@ -182,7 +186,7 @@ public:
      */
     friend bool operator<(const point &, const point &);
 
-    friend ostream &operator<<(ostream &, const point &);
+    friend ostream &operator<<(ostream &out, const point &p);
 
     /** Globally known Lee internal symmetries for points. */
     static map<pair<unsigned short, unsigned short>,
@@ -312,6 +316,8 @@ bool over_fast(const point_fast &l, const point_fast &r);
  * Get set of points on a level
  * @param dimension maximum used dimension
  * @param s starting point
+ * @param pos number of dots
+ * @param neg number of numerators
  * @return set of primitive points on a level
  */
 set<point_fast>
