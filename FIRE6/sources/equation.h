@@ -218,7 +218,7 @@ vector<point> p_get_monoms(const point &p, unsigned short fixed_database_sector 
  */
 void calc_wrapper(string &s, unsigned short thread_number);// if null, not clearing
 
-#ifndef PRIME
+#if !defined(PRIME) || defined(DOXYGEN_DOCUMENTATION)
 
 /**
  * Usual terms normalization via fermat.

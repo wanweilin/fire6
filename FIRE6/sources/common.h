@@ -71,9 +71,10 @@ typedef uint32_t SECTOR;
  * Is a number, if used in prime version of FIRE, string in normal version.
  */
 struct COEFF {
-#ifdef PRIME
+#if defined(PRIME) || defined(DOXYGEN_DOCUMENTATION)
     unsigned long long n; ///< Exact value of coefficient modulo selected prime, used in PRIME mode.
-#else
+#endif
+#if !defined(PRIME) || defined(DOXYGEN_DOCUMENTATION)
     std::string s; ///< String representation of coefficient, used in normal mode.
 #endif
 };

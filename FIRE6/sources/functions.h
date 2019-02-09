@@ -74,7 +74,7 @@ bool express_and_pass_back(map<point, vector<pair<point, COEFF> >, indirect_more
 void pass_back(const set<point, indirect_more> &, set<point, indirect_more>::const_reverse_iterator ritr,
           unsigned short fixed_database_sector);
 
-#ifdef PRIME
+#if defined(PRIME) || defined(DOXYGEN_DOCUMENTATION)
 /**
  * @brief Create tail masking and virtual integrals.
  *
@@ -87,7 +87,8 @@ void pass_back(const set<point, indirect_more> &, set<point, indirect_more>::con
  */
 list<pair<point, COEFF>, ALLOCATOR2 >::iterator
 split(list<pair<point, COEFF>, ALLOCATOR2 > &, unsigned short sector_number);
-#else
+#endif
+#if !defined(PRIME) || defined(DOXYGEN_DOCUMENTATION)
 /**
  * @brief Create tail masking and virtual integrals.
  *
@@ -105,7 +106,7 @@ void split(vector<pair<point, COEFF> > &, unsigned short sector_number);
  */
 vector<t_index> apply_find_highest(const vector<vector<t_index> > &m, SECTOR sector);
 
-#ifdef PRIME
+#if defined(PRIME) || defined(DOXYGEN_DOCUMENTATION)
 /**
  * Wrapper for templated add_to(), for case when the added terms are in vector. Only in PRIME version of FIRE.
  */
@@ -123,7 +124,8 @@ void add_to(list<pair<point, COEFF>, ALLOCATOR2 > &terms1, const list<pair<point
  */
 template<class I>
 void add_to(list<pair<point, COEFF>, ALLOCATOR2 > &terms1, I termsB, I termsE, const COEFF &coeff, bool skip_last);
-#else
+#endif
+#if !defined(PRIME) || defined(DOXYGEN_DOCUMENTATION)
 /**
  * Sum terms1 and terms2 and write result to rterms.
  * Used in non-PRIME version of FIRE.
