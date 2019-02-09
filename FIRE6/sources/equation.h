@@ -293,7 +293,13 @@ struct indirect_more {
  * @brief Parameters for the fermat workers. Used when creating pthreads.
  */
 struct fermat_worker_params {
+    /**
+     * Number of queue of jobs used by this worker.
+     */
     unsigned short queue_number;
+    /**
+     * Number of fermat thread that this fermat worker will use.
+     */
     unsigned short fermat_number;
 };
 

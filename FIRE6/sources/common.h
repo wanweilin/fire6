@@ -487,7 +487,14 @@ public:
 
     /** @name Database bucket settings and sizes.*/
     /**@{*/
+    /**
+     * Property of database, see kyotocabinet documentation for details.
+     */
     static int buckets[MAX_SECTORS + 1];
+    /**
+     * Value that stores extra information about database. It's related to
+     * buckets in the following way: buckets_full[i] == 2^buckets[i].
+     */
     static int64_t buckets_full[MAX_SECTORS + 1];
     /**@}*/
 

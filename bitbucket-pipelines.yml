@@ -15,10 +15,12 @@ pipelines:
             - apt-get update
             - apt-get install -y cmake
             - apt-get install -y zlib1g-dev
+            - apt-get install -y doxygen
             - cd FIRE6
-            - ./configure --enable-zlib --enable-snappy --enable-lthreads --enable-tcmalloc --enable-debug
+            - ./configure --enable-zlib --enable-zstd --enable-snappy --enable-lthreads --enable-tcmalloc --enable-debug
             - (ls usr/lib/liblz4.a >> /dev/null 2>&1) || make dep -j 8
             - make -j 8
+            - make doc
             - make test
 definitions:
   caches:
