@@ -309,6 +309,12 @@ void p_get_internal(const point &p, I &terms, unsigned short dsector, unsigned s
 
 
 /** @brief call back function for an existing record, that is to be modified
+ * @param kbuf the buffer of the record key
+ * @param ksiz key size
+ * @param vbuf the buffer of the visited record value
+ * @param vsiz value size
+ * @param sp size of new entry written
+ * @param opq buffer passed with the new entry and extra data
  * @return the start of the buffer to write into the database
  */
 const char *visitfullset(const char *kbuf, size_t ksiz, const char *vbuf, size_t vsiz, size_t *sp, void *opq) {
@@ -343,6 +349,10 @@ const char *visitfullset(const char *kbuf, size_t ksiz, const char *vbuf, size_t
 
 
 /** @brief call back function for an empty record space, writing anew
+ * @param kbuf the buffer of the record key
+ * @param ksiz key size
+ * @param sp size of new entry written
+ * @param opq buffer passed with the new entry and extra data
  * @return the start of the buffer to write into the database
  */
 const char *visitemptyset(const char *kbuf, size_t ksiz, size_t *sp, void *opq) {

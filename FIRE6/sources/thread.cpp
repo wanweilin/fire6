@@ -59,6 +59,9 @@ void handler(int sig) {
 * FLAME binaries can be started manually to work in a particular sector with -sector sector_number,
 * but only with already existing database.
 * Positive numbers mean forward pass, negative - backward.
+* @param argc number of arguments
+* @param argv array of arguments
+* @return successfullness
 */
 int main(int argc, char *argv[]) {
 

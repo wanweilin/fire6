@@ -117,6 +117,9 @@ inline static void invers(double m[M][M], const int N) {
 * 2) existence of an sbasis
 * 3) lsectors - make sectors without Lee symmetries lower
 * 4) compare by indices
+* @param v1 first sector vector
+* @param v2 second second vector
+* @return true if first is smaller
 */
 bool sector_sort_function(const vector<t_index> &v1, const vector<t_index> &v2) {
     unsigned long l = v1.size();

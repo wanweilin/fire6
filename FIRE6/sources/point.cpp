@@ -49,30 +49,6 @@ point_fast::point_fast(const point_fast &p) {
     memcpy(buf, p.buf, MAX_IND);
 }
 
-bool operator==(const point_fast &p1, const point_fast &p2) {
-    return !memcmp(p1.buf, p2.buf, MAX_IND);
-}
-
-bool operator!=(const point_fast &p1, const point_fast &p2) {
-    return memcmp(p1.buf, p2.buf, MAX_IND);
-}
-
-bool operator<(const point_fast &p1, const point_fast &p2) {
-    return (memcmp(p1.buf, p2.buf, MAX_IND) < 0);
-}
-
-bool operator<=(const point_fast &p1, const point_fast &p2) {
-    return (memcmp(p1.buf, p2.buf, MAX_IND) <= 0);
-}
-
-point_fast operator+(const point_fast &p1, const point_fast &p2) {
-    point_fast result;
-    const t_index *pos1 = p1.buf;
-    const t_index *pos2 = p2.buf;
-    for (unsigned short i = 0; i != MAX_IND; ++i, ++pos1, ++pos2) result.buf[i] = *pos1 + *pos2;
-    return result;
-}
-
 SECTOR point_fast::sector_fast(size_t max) const {
     SECTOR result = 0;
     const t_index *pos_begin = this->buf;
@@ -372,35 +348,6 @@ string point::number() const {
 #endif
     }
     return ss.str();
-}
-
-bool operator==(const point &p1, const point &p2) {
-#ifndef SMALL_POINT
-    if (reinterpret_cast<const uint64_t *>(p1.ww)[2] ^ reinterpret_cast<const uint64_t *>(p2.ww)[2]) return false;
-#endif
-    if (reinterpret_cast<const uint64_t *>(p1.ww)[1] ^ reinterpret_cast<const uint64_t *>(p2.ww)[1]) return false;
-    if (reinterpret_cast<const uint64_t *>(p1.ww)[0] ^ reinterpret_cast<const uint64_t *>(p2.ww)[0]) return false;
-    return true;
-}
-
-bool operator!=(const point &p1, const point &p2) {
-    return (!(p1 == p2));
-}
-
-bool operator<(const point &p1, const point &p2) {
-#ifndef SMALL_POINT
-    if (reinterpret_cast<const uint64_t *>(p1.ww)[2] ^ reinterpret_cast<const uint64_t *>(p2.ww)[2]) {
-        return reinterpret_cast<const uint64_t *>(p1.ww)[2] < reinterpret_cast<const uint64_t *>(p2.ww)[2];
-    }
-#endif
-    if (reinterpret_cast<const uint64_t *>(p1.ww)[1] ^ reinterpret_cast<const uint64_t *>(p2.ww)[1]) {
-        return reinterpret_cast<const uint64_t *>(p1.ww)[1] < reinterpret_cast<const uint64_t *>(p2.ww)[1];
-    }
-    return reinterpret_cast<const uint64_t *>(p1.ww)[0] < reinterpret_cast<const uint64_t *>(p2.ww)[0];
-}
-
-bool operator<=(const point &p1, const point &p2) {
-    return (p1 == p2 || p1 < p2);
 }
 
 bool point::is_zero() const {

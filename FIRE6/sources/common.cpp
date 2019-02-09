@@ -523,7 +523,6 @@ int positive_index(vector<t_index> v) {
     return res;
 }
 
-// my version of printing an int with leading zeros
 string int2string(int i) {
     stringstream ss(stringstream::out);
     if (i < 1000) ss << 0;

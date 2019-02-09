@@ -297,36 +297,48 @@ private:
 // declarations of functions
 /**
  * Calculate number of positive indices in a sector.
+ * @param v vector of indices
+ * @return the number of positive indices
  */
-int positive_index(vector<t_index>);
+int positive_index(vector<t_index> v);
 
 /**
  * Calculate the sector corresponding the current integral.
+ * @param v vector of indices
+ * @return corresponding vector of 1 and -1
  */
 vector<t_index> sector(const vector<t_index> &v);
 
 /**
  * Calculate corner - the corner integral corresponding the current integral.
+ * @param v vector of indices
+ * @return corresponding vector of 1 and 0
  */
-vector<t_index> corner(const vector<t_index> &);
+vector<t_index> corner(const vector<t_index> &v);
 
 /**
  * Calculate degree. Degree is the shift from the corner integral.
+ * @param v vector of indices
+ * @return corresponding vector of degrees
  */
-vector<t_index> degree(const vector<t_index> &);
+vector<t_index> degree(const vector<t_index> &v);
 
 /**
- * Calculate level. Level is complexity of a point - the number of dots and the number of irreducible denominators.
+ * Calculate level.
+ * @param v vector of indices
+ * @return complexity of a point - the number of dots and the number of irreducible denominators.
  */
-vector<unsigned int> level(const vector<t_index> &);
+vector<unsigned int> level(const vector<t_index> &v);
 
 /**
  * Print vector of indices.
+ * @param v vector of indices
  */
 void print_vector(const vector<t_index> &v);
 
 /**
  * Print indices stored in SECTOR variable.
+ * @param sf compressed vector of indices.
  */
 void print_sector_fast(const SECTOR &sf);
 
@@ -345,19 +357,27 @@ void make_ordering(t_index *, const vector<t_index> &);
 
 /**
  * List all sectors to be considered during solution.
+ * @param d dimension
+ * @param positive maximal index that can be positive
+ * @param positive_start minimal index that can be positive
+ * @return vector of all sectors
  */
 vector<vector<t_index> > all_sectors(unsigned int d, int positive, int positive_start);
 
 /**
  * Self-made conversion from int to string with leading zeroes.
+ * @param i number
+ * @return resulting string
  */
-string int2string(int);
+string int2string(int i);
 
 // fast versions
 /**
  * Calculate the sector corresponding the current integral and store it in compressed manner.
+ * @param v vector of indices
+ * @return compressed sector
  */
-SECTOR sector_fast(const vector<t_index> &);
+SECTOR sector_fast(const vector<t_index> &v);
 
 /**
  * @brief Contains only static members used globally in FIRE.
@@ -730,64 +750,90 @@ public:
 // some more function declarations
 /**
  * Check existence of database by its number.
+ * @param number sector number
+ * @return true if exists on disk
  */
 bool database_exists(int number);
 
 /**
  * Remove the database by its number.
+ * @param number sector number
  */
 void clear_database(int number);
 
 /**
  * Open a database (either on disk, or in RAM).
+ * @param db poinder to database array
+ * @param msiz databae tuning option
+ * @param number sector number
+ * @param reorganize request to refresh database structure
  */
 void open_database(KCDB **db, int msiz, int number, bool reorganize = false);
 
 /**
  * Reopen database by number.
+ * @param db poinder to database array
+ * @param msiz databae tuning option
+ * @param number sector number
  */
 void reopen_database(KCDB **db, int msiz, int number);
 
 /**
  * Close database by number.
+ * @param db poinder to database array
+ * @param number sector number
  */
 void close_database(KCDB **db, int number);
 
 /**
- * Copy database by number.
+ * Copy database by number to or from storage.
+ * @param number
+ * sector number
+ * @param from_storage copy direction
  */
 void copy_database(unsigned short number, bool from_storage);
 
 /**
- * Call database wrapper on specific numbers and write from database to file or backwards.
+ * @brief Call database wrapper on specific numbers and write from database to file or backwards.
  *
  * number = 0 and back = false is used to start the wrapper thread
  * number = 0 and back = true is used to stop the wrapper thread
  *
  * Use number of sector directly to write sector,
  * number|65536 to check existence of sector.
+ * @param number sector number
+ * @param back direction
+ * @return successfullness of the operation
  */
 bool database_to_file_or_back(int number, bool back);
 
 /**
  * Check whether a sector is in the list of sectors with Lee rules.
+ * @param test_sector sector number
+ * @return check result
  */
 bool in_lsectors(unsigned short test_sector);
 
 /**
- * Read from stream_from_child into *buf with size of *buf_size.
- * Both *buf and *buf_size are updated if preallocated memory wasn't enough.
+ * Read from stream when communicating via pipe
+ * @param buf buffer to write to, can be reallocated if size is not enough
+ * @param buf_size location of the size to be written to, can be allocated
+ * @param stream_from_child stream to read from
  */
 void read_from_stream(char **buf, int *buf_size, FILE *stream_from_child);
 
 /**
  * Instruct operating system to stop caching the file at path.
+ * @param path full path to the file.
  */
 void file_not_needed(string path);
 
 /**
  * Used in inverting the denominator of fraction when working in PRIME mode,
  * It is essential for a and b to be relative primes.
+ * @param a first number
+ * @param b second number
+ * @return a/b modular common::prime
  */
 int128_t mul_inv(int128_t a, int128_t b);
 
@@ -814,6 +860,7 @@ string ReplaceAll(string str, const string &from, const string &to);
 
 /**
  * Substitute all variables from common::variable_replacements in str, using ReplaceAll().
+ * @param str input string
  * @return copy of updated string
  */
 string ReplaceAllVariables(string str);

@@ -179,12 +179,20 @@ void p_get(const point &p, list<pair<point, COEFF>, ALLOCATOR2> &terms, unsigned
 
 /**
  * Wrapper for template p_set(), for vectors.
+ * @param p point, for which we set monoms and coefficients.
+ * @param terms vector of terms to be set
+ * @param level level needed up to, where 255 is master, 254 is absolutely needed, for other cases it is level*2, but for lsymmetries level*2+1
+ * @param fixed_database_sector sector where we are looking, 0 if we need point's default.
  */
 void p_set(const point &p, const vector<pair<point, COEFF> > &terms, unsigned char level,
            unsigned short fixed_database_sector = 0);
 
 /**
  * Wrapper for template p_set(), for lists.
+ * @param p point, for which we set monoms and coefficients.
+ * @param terms list of terms to be set
+ * @param level level needed up to, where 255 is master, 254 is absolutely needed, for other cases it is level*2, but for lsymmetries level*2+1
+ * @param fixed_database_sector sector where we are looking, 0 if we need point's default.
  */
 void p_set(const point &p, const list<pair<point, COEFF>, ALLOCATOR2 > &terms, unsigned char level,
            unsigned short fixed_database_sector = 0);

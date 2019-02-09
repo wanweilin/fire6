@@ -652,7 +652,12 @@ point_fast lowest_in_sector_orbit_fast(const point_fast &p, unsigned int n, SECT
  */
 struct ibp_comparator {
     SECTOR s; ///< sector passes to the comparator
-    bool operator()(pair<string, vector<vector<t_index> > > lhs, pair<string, vector<vector<t_index> > > rhs) {/// compares highest term shifts from the corner
+    /**the internal comparator; compares highest term shifts from the corner
+    * @param lhs first vector
+    * @param rhs first vector
+    * @return compare result, true if first is smaller
+    */
+    bool operator()(pair<string, vector<vector<t_index> > > lhs, pair<string, vector<vector<t_index> > > rhs) {
         const vector<vector<t_index> > &m1 = rhs.second;
         const vector<vector<t_index> > &m2 = lhs.second;
         return vector_smaller_in_sector(apply_find_highest(m1, s), apply_find_highest(m2, s), s);
@@ -811,7 +816,12 @@ void mark_master_integrals(const point &Corner, const unsigned int pos, const un
  * Functor for comparing levels of points (using dots and numerators).
  */
 struct level_smaller {
-    bool operator()(const vector<unsigned int> &lhs, const vector<unsigned int> &rhs) const {///the internal comparator; levels are compared by their sums (total shift from the corner), in case of equal the priority is to have less dots
+    /**the internal comparator; levels are compared by their sums (total shift from the corner), in case of equal the priority is to have less dots
+    * @param lhs first vector
+    * @param rhs first vector
+    * @return compare result, true if first is smaller
+    */
+    bool operator()(const vector<unsigned int> &lhs, const vector<unsigned int> &rhs) const {
         if (lhs[0] + lhs[1] < rhs[0] + rhs[1]) return true;
         if (lhs[0] + lhs[1] > rhs[0] + rhs[1]) return false;
         return lhs[0] < rhs[0];

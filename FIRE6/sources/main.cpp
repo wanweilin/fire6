@@ -93,6 +93,9 @@ void handler(int sig) {
 
 /**
  * Launches reduction. For the list of options see the paper.
+ * @param argc number of arguments
+ * @param argv array of arguments
+ * @return successfullness
  */
 int main(int argc, char *argv[]) {
 #ifdef WITH_DEBUG

@@ -17,7 +17,9 @@ typedef uint32_t virt_t;
 #include <semaphore.h>
 #include <iomanip>
 
+#ifndef DOXYGEN_DOCUMENTATION
 class point_fast;
+#endif
 
 /**
  * @brief Ordered point class.
@@ -42,8 +44,10 @@ public:
 
     /**
      * Constructor from another point.
+     * @param p another point
+     * @return new point
      */
-    point(const point &);
+    point(const point &p);
 
     /**
      * Constructor from point_fast.
@@ -57,8 +61,13 @@ public:
     /**
      * Constructor from point and added shift point_fast in case sector is not changed.
      * We must know and specify ssector.
+     * @param p initial point
+     * @param n dimension
+     * @param v shift to be added
+     * @param ssector sector number
+     * @param not_preferred whether the new point is not preferred
      */
-    point(const point &, unsigned short, const point_fast &, SECTOR ssector, bool not_preferred);
+    point(const point &p, unsigned short n, const point_fast &v, SECTOR ssector, bool not_preferred);
 
     /** @fn operator=(const point &) const
      * @brief Set one point equal to enother
@@ -157,21 +166,38 @@ public:
 
     /** @fn operator==(const point &, const point &) const
      * @brief Compare two points
+     * @param p1 first point
+     * @param p2 second point
      * @return True if they are equal
      */
-    friend bool operator==(const point &, const point &);
+    friend bool operator==(const point &p1, const point &p2) {
+    #ifndef SMALL_POINT
+        if (reinterpret_cast<const uint64_t *>(p1.ww)[2] ^ reinterpret_cast<const uint64_t *>(p2.ww)[2]) return false;
+    #endif
+        if (reinterpret_cast<const uint64_t *>(p1.ww)[1] ^ reinterpret_cast<const uint64_t *>(p2.ww)[1]) return false;
+        if (reinterpret_cast<const uint64_t *>(p1.ww)[0] ^ reinterpret_cast<const uint64_t *>(p2.ww)[0]) return false;
+        return true;
+    }
 
     /** @fn operator!=(const point &, const point &) const
      * @brief Compare two points
+     * @param p1 first point
+     * @param p2 second point
      * @return True if they are not equal
      */
-    friend bool operator!=(const point &, const point &);
+    friend bool operator!=(const point &p1, const point &p2) {
+        return (!(p1 == p2));
+    }
 
     /** @fn operator<=(const point &, const point &) const
      * @brief Compare two points
+     * @param p1 first point
+     * @param p2 second point
      * @return True if they are equal or first is less
      */
-    friend bool operator<=(const point &, const point &);
+    friend bool operator<=(const point &p1, const point &p2) {
+        return (p1 == p2 || p1 < p2);
+    }
 
     /**
      * @fn operator<(const point &, const point &) const
@@ -182,9 +208,22 @@ public:
      * vectors are interpreted by ints, so direction is backwards to agree with memory orderings.
      * h1 that used to be in compare stands in memory after buf[22], so plays the role of top 2 bytes.
      * MAX_IND = 22 is principally important.
+     * @param p1 first point
+     * @param p2 second point
      * @return true if p1 < p2, false otherwise
      */
-    friend bool operator<(const point &, const point &);
+    friend bool operator<(const point &p1, const point &p2) {
+    #ifndef SMALL_POINT
+        if (reinterpret_cast<const uint64_t *>(p1.ww)[2] ^ reinterpret_cast<const uint64_t *>(p2.ww)[2]) {
+            return reinterpret_cast<const uint64_t *>(p1.ww)[2] < reinterpret_cast<const uint64_t *>(p2.ww)[2];
+        }
+    #endif
+        if (reinterpret_cast<const uint64_t *>(p1.ww)[1] ^ reinterpret_cast<const uint64_t *>(p2.ww)[1]) {
+            return reinterpret_cast<const uint64_t *>(p1.ww)[1] < reinterpret_cast<const uint64_t *>(p2.ww)[1];
+        }
+        return reinterpret_cast<const uint64_t *>(p1.ww)[0] < reinterpret_cast<const uint64_t *>(p2.ww)[0];
+    }
+
 
     friend ostream &operator<<(ostream &out, const point &p);
 
@@ -215,13 +254,13 @@ public:
                     >
             >
     > dbases;
-}///@cond INTERNAL
+}
 #ifdef SMALL_POINT
-__attribute__ ((aligned (16))); // size is 16
+__attribute__((aligned (16))); // size is 16, so is alignment
 #else
-__attribute__ ((aligned (8))); // size is 24
+__attribute__((aligned (8))); // size is 24, so align by 8
 #endif
-///@endcond
+
 
 /** @brief Primitive point class.
  *
@@ -261,33 +300,57 @@ public:
 
     /** @fn operator==(const point_fast &, const point_fast &) const
      * @brief Compare two points
+     * @param p1 first point
+     * @param p2 second point
      * @return True if they are equal
      */
-    friend bool operator==(const point_fast &, const point_fast &);
+    friend bool operator==(const point_fast &p1, const point_fast &p2) {
+        return !memcmp(p1.buf, p2.buf, MAX_IND);
+    }
 
     /** @fn operator!=(const point_fast &, const point_fast &) const
      * @brief Compare two points
+     * @param p1 first point
+     * @param p2 second point
      * @return True if they are not equal
      */
-    friend bool operator!=(const point_fast &, const point_fast &);
+    friend bool operator!=(const point_fast &p1, const point_fast &p2) {
+        return memcmp(p1.buf, p2.buf, MAX_IND);
+    }
 
     /** @fn operator<=(const point_fast &, const point_fast &) const
      * @brief Compare two points
+     * @param p1 first point
+     * @param p2 second point
      * @return True if they are equal or first is less
      */
-    friend bool operator<=(const point_fast &, const point_fast &);
+    friend bool operator<=(const point_fast &p1, const point_fast &p2) {
+        return (memcmp(p1.buf, p2.buf, MAX_IND) <= 0);
+    }
 
     /** @fn operator<(const point_fast &, const point_fast &) const
      * @brief Compare two points
+     * @param p1 first point
+     * @param p2 second point
      * @return True if first is less. This is just an alphabetic comparisson having no relation with the ordering
      */
-    friend bool operator<(const point_fast &, const point_fast &);
+    friend bool operator<(const point_fast &p1, const point_fast &p2) {
+        return (memcmp(p1.buf, p2.buf, MAX_IND) < 0);
+    }
 
     /** @fn operator+(const point_fast &, const point_fast &) const
      * @brief Add points as vectors. Used in IBP generation.
+     * @param p1 first point
+     * @param p2 second point
      * @return Resulting point
      */
-    friend point_fast operator+(const point_fast &, const point_fast &);
+    friend point_fast operator+(const point_fast &p1, const point_fast &p2) {
+        point_fast result;
+        const t_index *pos1 = p1.buf;
+        const t_index *pos2 = p2.buf;
+        for (unsigned short i = 0; i != MAX_IND; ++i, ++pos1, ++pos2) result.buf[i] = *pos1 + *pos2;
+        return result;
+    }
 
     /**
      * @param max real dimension of point
@@ -308,6 +371,8 @@ public:
 /**
  * Compare fast points l and r degree wise
  * This is a partial sorting function, for example, points in different sectors of same level cannot be compared
+ * @param l first point
+ * @param r second point
  * @return true if l is above r or equal, meaning all indices are greater or equal pairwise
  */
 bool over_fast(const point_fast &l, const point_fast &r);
