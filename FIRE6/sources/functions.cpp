@@ -2261,7 +2261,7 @@ void run_child(int *pipe_from_child, int *pipe_to_child, int test_sector, int th
     sprintf(par[count], "%s", common::path.c_str());
     ++count;
 
-    if (common::mpi_series) {
+    if (common::parallel_mode) {
         sprintf(par[count], "-parallel");
         ++count;
     }

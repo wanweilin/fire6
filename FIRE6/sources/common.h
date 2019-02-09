@@ -443,7 +443,7 @@ public:
      */
     static pthread_cond_t wrapper_cond;
     /**
-     * Request variable.
+     * Request variable for a database to be wrapped or unwrapped.
      */
     volatile static int database_request;
     /**
@@ -508,7 +508,7 @@ public:
     */
     static bool receive_from_child;
     /**
-     * Flag that tells binary that it should send answers to parent. In other words, that it's a child.
+     * Flag that tells binary that it should send answers to parent. In other words, that it's a child working in no-separate fermat mode.
      */
     static bool send_to_parent;
     /**@}*/
@@ -524,13 +524,15 @@ public:
      */
     static bool keep_all;
 
-    /** True if we are remote worker. In example, FLAME binary called with 0. */
+    /** True if we are remote worker, that is FLAME binary called with sector 0. */
     static bool remote_worker;
 
     /**
-     * True if FIRE was run from mpi executable.
+     * True if FIRE was run in parallel mode.
+     * That is a call from the MPI binary or simply by providing the -parallel option.
+     * The result is separation of database paths and semapthore names.
      */
-    static bool mpi_series;
+    static bool parallel_mode;
 
     /** @name Stored paths to folders and files.*/
     /**@{*/
@@ -550,7 +552,7 @@ public:
     static string path;
 
     /**
-     * Path to copies of databases (if we use them).
+     * Path to the so-called storage, copies of databases (if we use them).
      */
     static string cpath;
 
@@ -562,7 +564,7 @@ public:
 
 
     /**
-     * Database tuning.
+     * Database tuning, see kyotocabinet documentation for details.
      */
     static int msiz;
 

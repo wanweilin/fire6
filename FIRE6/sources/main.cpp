@@ -173,7 +173,7 @@ int main(int argc, char *argv[]) {
             }
         }
 
-        if (!common::mpi_series) {
+        if (!common::parallel_mode) {
             ofstream write;
             if (common::cpath != "") {
                 write.open((common::cpath + "IP").c_str(), ios::out | ios::binary);
@@ -442,7 +442,7 @@ int main(int argc, char *argv[]) {
         }
     }
     free(common::orderings_fast);
-    if (common::mpi_series) {
+    if (common::parallel_mode) {
         char sys_command[100];
         sprintf(sys_command, "rm -r %s", common::path.c_str());
         if (system(sys_command)) {

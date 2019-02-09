@@ -45,7 +45,7 @@ char common::username[128];
 
 int common::virtual_sector = 0;
 
-bool common::mpi_series = false;
+bool common::parallel_mode = false;
 
 string common::path = "";
 string common::cpath;

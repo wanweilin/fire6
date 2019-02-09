@@ -1841,7 +1841,7 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
                 int port;
                 s2i(str.data(), port);
                 common::port = port;
-                if (common::mpi_series && common::port) {
+                if (common::parallel_mode && common::port) {
                     if (!common::silent) { cout << "Running MPI, can't use ports!" << endl; }
                     common::port = 0;
                 }
@@ -2159,7 +2159,7 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
             if (cdatabase[cdatabase.size() - 1] == '/') { cdatabase = cdatabase.substr(0, cdatabase.size() - 1); }
 
             // pid folder is this process pid in case of FIRE and parent pid in case of FLAME
-            if (common::mpi_series) {
+            if (common::parallel_mode) {
                 if (!sector) common::path += pid_folder;
                 cdatabase += pid_folder;
             }
@@ -2715,7 +2715,7 @@ pair<int,int> parseArgcArgv(int argc, char *argv[], bool main) {
             s2i(argv[i+1], sector);
         }
         if (!strcmp(argv[i],"-parallel")) {
-            common::mpi_series = true;
+            common::parallel_mode = true;
         }
         if (!strcmp(argv[i],"-silent")) {
             common::silent = true;
@@ -2766,7 +2766,7 @@ pair<int,int> parseArgcArgv(int argc, char *argv[], bool main) {
         throw 1;
     }
 
-    if (common::mpi_series) {
+    if (common::parallel_mode) {
         common::port = 0;
     }
 
