@@ -391,7 +391,7 @@ void open_database(KCDB **db, int msiz, int number, bool reorganize) {
         }
 
         if (!ldb->open("*", KCOWRITER | KCOCREATE)) {
-            cerr << "Error opening database, exiting" << endl;
+            cout << "Error opening database, exiting" << endl;
             delete(ldb);
             throw 1;
         }
@@ -434,7 +434,7 @@ void open_database(KCDB **db, int msiz, int number, bool reorganize) {
             case C_NONE:;
         }
         if (!ldb->open(common::path + int2string(number) + ".kch", flags)) {
-            cerr << "Error opening database (" << ldb->error().message() << "), exiting" << endl;
+            cout << "Error opening database (" << ldb->error().message() << "), exiting" << endl;
             delete(ldb);
             throw 1;
         }
@@ -539,7 +539,7 @@ void read_from_stream(char **buf, int *buf_size, FILE *stream_from_child) {
         char * temp = fgets(pos, rem_size, stream_from_child);
         if (feof(stream_from_child)) return;
         if (!temp || ferror(stream_from_child)) {
-            cerr << "Error reading from stream" << endl;
+            cout << "Error reading from stream" << endl;
             throw 1;
         }
         if (pos[rem_size - 2] == '\r')
@@ -608,7 +608,7 @@ void *database_wrapper(void *) {
     // open the wrapper database
     if (!db.open(common::path + "wrapper" + ".kch",
                  kyotocabinet::HashDB::OWRITER | kyotocabinet::HashDB::OCREATE | kyotocabinet::HashDB::OTRUNCATE)) {
-        cerr << "Wrapper open error: " << db.error().name() << endl;
+        cout << "Wrapper open error: " << db.error().name() << endl;
         throw 1;
     }
 

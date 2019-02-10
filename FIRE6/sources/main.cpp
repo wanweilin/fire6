@@ -102,7 +102,7 @@ int main(int argc, char *argv[]) {
     signal(SIGSEGV, handler);  //install handler to print errors
     signal(SIGBUS, handler);  //bus error, significant memory problems
 #endif
-    cout << "FIRE 6.0" << endl;
+    cout << "FIRE 6.1" << endl;
     if ((argc == 2) && !strcmp(argv[1], "-test")) {
         printf("Ok\n");
         return 0;
@@ -309,7 +309,7 @@ int main(int argc, char *argv[]) {
             visitor.masters = &masters;
 
             if (!pdb->iterate(&visitor, false)) {
-                cerr << "Iterate error on master collection: " << test_sector << endl;
+                cout << "Iterate error on master collection: " << test_sector << endl;
                 throw 1;
             }
 

@@ -186,8 +186,8 @@ int s2v(const char *digit, vector<t_index> &result) {
     int move = 0;
     while (*(digit + move) == ' ') { move++; }
     if (*(digit + move) != '{') {
-        cerr << "!error in s2v" << (string) (digit) << "!" << endl;
-        cerr << endl;
+        cout << "!error in s2v" << (string) (digit) << "!" << endl;
+        cout << endl;
         throw 1;
     }
     move++;
@@ -204,8 +204,8 @@ int s2v(const char *digit, vector<t_index> &result) {
             break;
         }
         if (*(digit + move) != ',') {
-            cerr << "!error in s2v" << (string) (digit) << "!" << endl;
-            cerr << endl;
+            cout << "!error in s2v" << (string) (digit) << "!" << endl;
+            cout << endl;
             throw 1;
         }
         move++;
@@ -219,8 +219,8 @@ int s2sf(const char *digit, SECTOR &result) {
     int move = 0;
     while (*(digit + move) == ' ') { move++; }
     if (*(digit + move) != '{') {
-        cerr << "!error in s2v" << (string) (digit) << "!" << endl;
-        cerr << endl;
+        cout << "!error in s2v" << (string) (digit) << "!" << endl;
+        cout << endl;
         throw 1;
     }
     move++;
@@ -241,8 +241,8 @@ int s2sf(const char *digit, SECTOR &result) {
             break;
         }
         if (*(digit + move) != ',') {
-            cerr << "!error in s2sf" << (string) (digit) << "!" << endl;
-            cerr << endl;
+            cout << "!error in s2sf" << (string) (digit) << "!" << endl;
+            cout << endl;
             throw 1;
         }
         move++;
@@ -275,7 +275,7 @@ int s2vv(const char *digit, vector<vector<t_index> > &result) {
             break;
         }
         if (*(digit + move) != ',') {
-            cerr << "error in s2vv" << *(digit + move) << endl;
+            cout << "error in s2vv" << *(digit + move) << endl;
             throw 1;
         }
         { move++; }
@@ -289,7 +289,7 @@ int s2vvv(const char *digit, vector<vector<vector<t_index> > > &result) {
     int move = 0;
     while (*(digit + move) == ' ') { move++; }
     if (*digit != '{') {
-        cout << "error in s2vvv";
+        cout << "error in s2vvv" <<endl;
         throw 1;
     }
     move++;
@@ -305,7 +305,7 @@ int s2vvv(const char *digit, vector<vector<vector<t_index> > > &result) {
             break;
         }
         if (*(digit + move) != ',') {
-            cerr << "error in s2vvv" << *(digit + move) << endl;
+            cout << "error in s2vvv" << *(digit + move) << endl;
             throw 1;
         }
         { move++; }
@@ -2389,7 +2389,7 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
                         output = ReplaceAll(output, ".tables", "-" + common::tables_prefix + ".tables");
                         cout << "Tables will be saved to " << output << endl;
                     }
-
+                    else cout << "Tables will be saved to " << output << endl;
                 }
             } else if (str.substr(0, 8) == "#masters") {
                 if ((sector == 0) && (!common::remote_worker)) {
