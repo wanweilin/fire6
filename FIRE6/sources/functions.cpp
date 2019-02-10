@@ -67,7 +67,7 @@ pthread_t level_worker[MAX_THREADS];
 /**
  * List if levels to be done.
  */
-list<vector<unsigned int> > level_tasks;
+list<pair<unsigned int, unsigned int> > level_tasks;
 /**
  * Flag is raised, when work on level should be stopped.
  */
@@ -682,7 +682,7 @@ struct ibp_comparator {
 } ibpcompare; ///< Instance of ibp_comparator.
 
 
-unsigned int sort_ibps(const point &p, const set<vector<unsigned int> > &current_levels,
+unsigned int sort_ibps(const point &p, const set<pair<unsigned int, unsigned int> > &current_levels,
                        vector<pair<point, pair<point_fast, unsigned short> > > &ibps,
                        const vector<point_fast> &IBPdegree,
                        const vector<point_fast> &IBPdegreeFull) {
@@ -691,8 +691,8 @@ unsigned int sort_ibps(const point &p, const set<vector<unsigned int> > &current
     SECTOR sector = p_fast.sector_fast(dimension);
     set<point_fast> s_fast;
     for (const auto &current_level : current_levels) {
-        const unsigned int pos = current_level[0];
-        const unsigned int neg = current_level[1];
+        const unsigned int pos = current_level.first;
+        const unsigned int neg = current_level.second;
         set<point_fast> s0 = level_points_fast(dimension, p_fast, pos, neg);
         for (const auto &fp : s0) { s_fast.insert(fp); }
         if (neg == 1) {
@@ -756,17 +756,14 @@ unsigned int sort_ibps(const point &p, const set<vector<unsigned int> > &current
 };
 
 
-vector<vector<unsigned int> > under_levels(const unsigned int p0, const unsigned int m0) {
+vector<pair<unsigned int, unsigned int> > under_levels(const unsigned int p0, const unsigned int m0) {
     unsigned int p = p0;
     unsigned int m = m0;
-    vector<vector<unsigned int> > result;
+    vector<pair<unsigned int, unsigned int> > result;
     while ((m > 0) || (p > 0)) {
         while (p > 0) {
-            vector<unsigned int> now;
-            now.push_back(p);
-            now.push_back(m);
             if ((p <= p0) && (m <= m0) && (m > 0)) {
-                result.push_back(now);
+                result.push_back(make_pair(p,m));
             }
             p--;
             m++;
@@ -834,14 +831,14 @@ void mark_master_integrals(const point &Corner, const unsigned int pos, const un
  */
 struct level_smaller {
     /**the internal comparator; levels are compared by their sums (total shift from the corner), in case of equal the priority is to have less dots
-    * @param lhs first vector
-    * @param rhs first vector
+    * @param lhs first level
+    * @param rhs first level
     * @return compare result, true if first is smaller
     */
-    bool operator()(const vector<unsigned int> &lhs, const vector<unsigned int> &rhs) const {
-        if (lhs[0] + lhs[1] < rhs[0] + rhs[1]) return true;
-        if (lhs[0] + lhs[1] > rhs[0] + rhs[1]) return false;
-        return lhs[0] < rhs[0];
+    bool operator()(const pair<unsigned int, unsigned int> &lhs, const pair<unsigned int, unsigned int> &rhs) const {
+        if (lhs.first + lhs.second < rhs.first + rhs.second) return true;
+        if (lhs.first + lhs.second > rhs.first + rhs.second) return false;
+        return lhs.first < rhs.first;
     }
 };
 
@@ -1077,28 +1074,28 @@ void forward_stage(unsigned short thread_number, unsigned short ssector_number) 
                 return;
             }
         }
-        set<vector<unsigned int> > input_levels;
-        set<vector<unsigned int> > real_input_levels;
+        set<pair<unsigned int, unsigned int> > input_levels;
+        set<pair<unsigned int, unsigned int> > real_input_levels;
         for (const auto &read : *needed) {
             const vector<t_index> v = read.get_vector();
-            vector<unsigned int> l = level(v);
-            if (l[0] == 0) {
-                l[0] = 1;
+            auto l = level(v);
+            if (l.first == 0) {
+                l.first = 1;
             }
-            if (l[1] == 0) {
-                l[1] = 1;
+            if (l.second == 0) {
+                l.second = 1;
             }
             real_input_levels.insert(l);
             l = level(v);
             // using needed_level right here
             if (first_pass) {
-                l[0] = l[0] + 1;
-                if (l[1] == 0) {
-                    l[1] = 1;
+                l.first = l.first + 1;
+                if (l.second == 0) {
+                    l.second = 1;
                 }
             } else {
-                l[0] = l[0] + 1;
-                l[1] = l[1] + 1;
+                l.first = l.first + 1;
+                l.second = l.second + 1;
             }
             input_levels.insert(l);
             ivpl.insert(read);
@@ -1376,17 +1373,17 @@ void forward_stage(unsigned short thread_number, unsigned short ssector_number) 
         if (!common::silent) {
             cout << "Thread " << thread_number << " really requested: ";
             for (const auto &current_level : real_input_levels) {
-                cout << "(" << current_level[0] << "," << current_level[1] << ") ";
+                cout << "(" << current_level.first << "," << current_level.second << ") ";
             }
             cout << endl;
         }
 
-        set<vector<unsigned int>, level_smaller> levels;
+        set<pair<unsigned int, unsigned int>, level_smaller> levels;
         for (const auto &input_level : input_levels) {
-            vector<vector<unsigned int> > here_levels = under_levels(input_level[0], input_level[1]);
+            auto here_levels = under_levels(input_level.first, input_level.second);
             for (const auto &current_level : here_levels) {
                 char buf[128];
-                sprintf(buf, "$USED_%d_%d", current_level[0], current_level[1]);
+                sprintf(buf, "$USED_%d_%d", current_level.first, current_level.second);
                 size_t size;
                 levels.insert(current_level);  // we will be using all levels, and it's ok
                 if (common::keep_all) {
@@ -1475,14 +1472,9 @@ void forward_stage(unsigned short thread_number, unsigned short ssector_number) 
         auto itr = levels.begin();
 
         for (unsigned int current_sum = 2; (itr != levels.end()); ++current_sum) {
-            set<vector<unsigned int> > current_levels;
-            while ((itr != levels.end()) && (((*itr)[0]) + ((*itr)[1]) <= current_sum)) {
-                vector<unsigned int> current_level = *itr;
-                pair<pair<unsigned short, vector<t_index> >, pair<int, int> > triple = pair<pair<unsigned short, vector<t_index> >, pair<int, int> >
-                        (pair<unsigned short, vector<t_index> >(common::global_pn, ssector),
-                         pair<int, int>(current_level[0], current_level[1]));
-
-                current_levels.insert(current_level);
+            set<pair<unsigned int, unsigned int> > current_levels;
+            while ((itr != levels.end()) && (((*itr).first) + ((*itr).second) <= current_sum)) {
+                current_levels.insert(*itr);
                 ++itr;
             }
             if (current_levels.empty()) {
@@ -1499,7 +1491,7 @@ void forward_stage(unsigned short thread_number, unsigned short ssector_number) 
             if (!common::silent) {
                 cout << "Thread " << thread_number << " (sector " << ssector_number << "): ";
                 for (const auto &current_level : current_levels) {
-                    cout << "(" << current_level[0] << "," << current_level[1] << ") ";
+                    cout << "(" << current_level.first << "," << current_level.second << ") ";
                 }
                 cout << endl;
             }
@@ -1511,8 +1503,8 @@ void forward_stage(unsigned short thread_number, unsigned short ssector_number) 
 
             int symmetries = 0;
             for (const auto &current_level : current_levels) {
-                if ((current_level[0] <= common::pos_pref) && (current_level[1] == 1)) {
-                    symmetries += write_symmetries(Corner, current_level[0], current_level[1], sector_level);
+                if ((current_level.first <= common::pos_pref) && (current_level.second == 1)) {
+                    symmetries += write_symmetries(Corner, current_level.first, current_level.second, sector_level);
                 }
             }
             if (symmetries != 0) {
@@ -1555,10 +1547,10 @@ void forward_stage(unsigned short thread_number, unsigned short ssector_number) 
             for (const auto &current_level : current_levels) {
                 if (common::keep_all) {
                     char buf[128];
-                    sprintf(buf, "$USED_%d_%d", current_level[0], current_level[1]);
+                    sprintf(buf, "$USED_%d_%d", current_level.first, current_level.second);
                     kcdbset(common::points[ssector_number], buf, strlen(buf), "True", 4);
                 }
-                mark_master_integrals(Corner, current_level[0], current_level[1]);
+                mark_master_integrals(Corner, current_level.first, current_level.second);
             }
 
             ivpl.clear();
@@ -1718,7 +1710,7 @@ void *reduce_in_level(void *par) {
         }
 
         pthread_mutex_lock(&level_mutex); // to be safe. we lock the mutex to access the std list
-        set<vector<unsigned int> > current_levels;
+        set<pair<unsigned int, unsigned int> > current_levels;
         current_levels.insert(level_tasks.front()); // we take the first task from the queue
         level_tasks.pop_front(); // and pop it from the queue
         pthread_mutex_unlock(&level_mutex); // and unlock the mutex; now we can start working
@@ -1730,8 +1722,8 @@ void *reduce_in_level(void *par) {
         char buf[64];
         // we are expecting length 1 in current_levels now, keeping multiple for easy checks
         if (common::hint) {
-            sprintf(buf, "%s-%d-{%d,%d}.m", common::hint_path.data(), (int) ssector_number,
-                    (int) (*current_levels.begin()->begin()), (int) (current_levels.begin()->back()));
+            sprintf(buf, "%s-%d-{%u,%u}.m", common::hint_path.data(), (int) ssector_number,
+                    current_levels.begin()->first, current_levels.begin()->second);
             in.open(buf, fstream::in);
             if (in.good()) {
                 hint_exists = true;

@@ -164,8 +164,7 @@ vector<t_index> degree(const vector<t_index> &v) {
 }
 
 
-vector<unsigned int> level(const vector<t_index> &v) {
-    vector<unsigned int> result;
+pair<unsigned int, unsigned int> level(const vector<t_index> &v) {
     unsigned int p = 0;
     unsigned int m = 0;
     for (const t_index i : v)
@@ -174,9 +173,7 @@ vector<unsigned int> level(const vector<t_index> &v) {
         } else {
             m += (-i);
         }
-    result.push_back(p);
-    result.push_back(m);
-    return result;
+    return make_pair(p,m);
 }
 
 

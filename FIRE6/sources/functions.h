@@ -257,7 +257,7 @@ void work_with_master();
  * @param IBPdegreeFull vector if ibp degrees without index substitution (any shift)
  * @return number of IBPs to be generated
  */
-unsigned int sort_ibps(const point &p, const set<vector<unsigned int> > &current_levels,
+unsigned int sort_ibps(const point &p, const set<pair<unsigned int, unsigned int> > &current_levels,
                        vector<pair<point, pair<point_fast, unsigned short> > > &ibps,
                        const vector<point_fast> &IBPdegree,
                        const vector<point_fast> &IBPdegreeFull);
@@ -305,7 +305,7 @@ void mark_master_integrals(const point &Corner, const unsigned int pos, const un
  * @param m0 number of numerators
  * @return vector of resulting levels (pairs)
  */
-vector<vector<unsigned int> > under_levels(const unsigned int p0, const unsigned int m0);
+vector<pair<unsigned int, unsigned int> > under_levels(const unsigned int p0, const unsigned int m0);
 
 /**
  * Add the point to the list of points needed in lower sectors.

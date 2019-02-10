@@ -328,7 +328,7 @@ vector<t_index> degree(const vector<t_index> &v);
  * @param v vector of indices
  * @return complexity of a point - the number of dots and the number of irreducible denominators.
  */
-vector<unsigned int> level(const vector<t_index> &v);
+pair<unsigned int, unsigned int> level(const vector<t_index> &v);
 
 /**
  * Print vector of indices.
