@@ -1,15 +1,28 @@
+/**
+ * @file gateToFermat.cpp
+ * @author Mikhail Tentyukov <tentukov@physik.uni-bielefeld.de>
+ *
+ * This file is a part of the program gateToFermat.
+ * Copyright (C) Mikhail Tentyukov <tentukov@physik.uni-bielefeld.de>
+ *
+ * This is the wrapper to the program FERMAT
+ * http://www.bway.net/~lewis
+
+ * There are the following environment variables recognized by the program:
+ *  * GTF_THEPATH - full path to the Fermat executable.
+ */
+
 /*
-This file is a part of the program gateToFermat.
-Copyright (C) Mikhail Tentyukov <tentukov@physik.uni-bielefeld.de>
+ *  This file is a part of the program gateToFermat.
+ *  Copyright (C) Mikhail Tentyukov <tentukov@physik.uni-bielefeld.de>
+ *  This program is free software; you can redistribute it and/or modify
+ *  it under the terms of the GNU General Public License version 2 as
+ *  published by the Free Software Foundation.
 
-This program is free software; you can redistribute it and/or modify
-it under the terms of the GNU General Public License version 2 as
-published by the Free Software Foundation.
-
-This program is distributed in the hope that it will be useful,
-but WITHOUT ANY WARRANTY; without even the implied warranty of
-MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-GNU General Public License for more details.
+ *  This program is distributed in the hope that it will be useful,
+ *  but WITHOUT ANY WARRANTY; without even the implied warranty of
+ *  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ *  GNU General Public License for more details.
 */
 
 #include <cstdlib>
@@ -25,23 +38,17 @@ GNU General Public License for more details.
 
 #include "gateToFermat.h"
 
-/*
-This is the wrapper to the program FERMAT
-http://www.bway.net/~lewis
-
-There are the following environment variables recognized by the program:
-
-GTF_THEPATH - full path to the Fermat executable.
-
-GTF_FASTPOLYGCD  - if 0, then the  fastest shortcut polygcd is off;
-otherwise, it is on (default) (it is buggy in fermat-3.6.4!)
-*/
-
+/**
+ * Minimum memory allocation step for buffers.
+ */
 #define DELTA_OUT 128
+/**
+ * Default read buffer size.
+ */
 #define FROMFERMATBUFSIZE 1024
 
 static const char *g_thepath = nullptr;
-static int g_fermatExecNum = 0;/*number of running Fermats*/
+static int g_fermatExecNum = 0;
 
 /*The output buffer (baseout) and related control p_refers.
 stopout p_refs to the end of allocated space, fullout p_refs to
@@ -157,8 +164,7 @@ static pid_t initFermat(FILE **to, FILE **from, const char *pvars, int thread_nu
 
     readup("> Prompt", 8, thread_number);
     readup("Elapsed", 7, thread_number);
-    char *temp = nullptr;
-    temp = fgets(g_fbuf[thread_number], FROMFERMATBUFSIZE, *from);
+    char *temp = fgets(g_fbuf[thread_number], FROMFERMATBUFSIZE, *from);
     if (!temp) {
         printf("Fermat init error\n");
         throw 1;
@@ -281,7 +287,6 @@ int iniCalc(const char *path, const char *pvars, int threads) {
     return 0;
 }
 
-/*Public function:*/
 char *calc(const char *buf, int thread_number) {
     const char *c;
     /*Feed the buffer to Fermat:*/
@@ -340,7 +345,6 @@ char *calc(const char *buf, int thread_number) {
 
 /*Public function:*/
 void closeCalc() {
-    /*Stop Fermat:*/
     for (int thread_number = 0; thread_number != g_fermatExecNum; ++thread_number) {
         fputs("&q\n", g_to[thread_number]);
         fflush(g_to[thread_number]);

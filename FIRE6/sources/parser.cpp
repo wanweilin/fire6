@@ -1,29 +1,45 @@
-/* parser.cpp by Alexander Smirnov
-* This file is a part of the FIRE package
+/** @file parser.cpp
+ *  @author Alexander Smirnov
+ *
+ *  This file is a part of the FIRE package.
 */
 
 
 #include "parser.h"
 
-#define _NaN() (double&)*"Implementation dependent";
-#define LOAD_STR_SIZE 1000
-#define MAX_COMMAND_SIZE 1035
-#define COEFF_BUF_SIZE 1024
+#define _NaN() (double&)*"Implementation dependent"; ///< NaN macros
+#define LOAD_STR_SIZE 1000 ///<size of the string loaded from files
+#define MAX_COMMAND_SIZE 1035 ///<size of system command buffer
+#define COEFF_BUF_SIZE 1024 ///<size of buffer for parsing coefficients
 
+/**
+ * Parameters for each Fermat worker thread.
+ */
 fermat_worker_params paramsF[MAX_THREADS];
 
-extern unsigned long long primes[128]; //comes from primes.cpp
-// folder other paths can use as relative
+/**
+ * List of primes from primes.cpp.
+ */
+extern unsigned long long primes[128];
+
+/**
+ * String to store temporary relative folder paths.
+ */
 string folder;
-// the following is used to invert the ordering matrix. called only during parsing
-int gaus_ostatok;
-long gaus_deter;
-double gaus_minved;
 
 extern unsigned long long primes[128];
 
+/**
+ * In-place inversion of ordering matrix, called only during parsing.
+ * @tparam M allocated dimension.
+ * @param m pointer to square matrix of size M*M.
+ * @param N real dimension of matrix.
+ */
 template<int M>
 inline static void invers(double m[M][M], const int N) {
+    int gaus_ostatok;
+    long gaus_deter;
+    double gaus_minved;
     int rn[N], cn[N];
     int j, k;
 
@@ -36,7 +52,7 @@ inline static void invers(double m[M][M], const int N) {
         int jved{}, kved{};
         double vved = -1, t;
 
-        // поиск ведущего
+        // search of leading element
         for (j = N; j--;) {
             if (~rn[j]) {
                 for (k = N; k--;) {
@@ -67,7 +83,7 @@ inline static void invers(double m[M][M], const int N) {
 
         int jt = rn[jved], kt = cn[kved];
 
-        // перестановки
+        // rearrangement
         for (j = N; j--;)
             t = m[kt][j], m[kt][j] = m[jved][j], m[jved][j] = t;
         for (j = N; j--;)
@@ -96,11 +112,14 @@ inline static void invers(double m[M][M], const int N) {
     }
 }
 
-/* compares sector priority
+/** Compare sector priority:
 * 1) total number of positive entries
 * 2) existence of an sbasis
 * 3) lsectors - make sectors without Lee symmetries lower
-* 4) just some way to compare
+* 4) compare by indices
+* @param v1 first sector vector
+* @param v2 second second vector
+* @return true if first is smaller
 */
 bool sector_sort_function(const vector<t_index> &v1, const vector<t_index> &v2) {
     unsigned long l = v1.size();
@@ -112,17 +131,8 @@ bool sector_sort_function(const vector<t_index> &v1, const vector<t_index> &v2) 
     if (c < 0) return true;
     if (c > 0) return false;
 
-    unsigned long l1 = 0;
-    unsigned long l2 = 0;
-    if (common::sbases.find(pair<unsigned short, vector<t_index> >(common::global_pn, v1)) != common::sbases.end())
-        l1 = common::sbases.find(pair<unsigned short, vector<t_index> >(common::global_pn, v1))->second.size();
-    if (common::sbases.find(pair<unsigned short, vector<t_index> >(common::global_pn, v2)) != common::sbases.end())
-        l2 = common::sbases.find(pair<unsigned short, vector<t_index> >(common::global_pn, v2))->second.size();
-    if (l1 < l2) return false;
-    if (l2 < l1) return true;
-
-    auto it1 = common::lsectors.find(pair<unsigned short, vector<t_index> >(common::global_pn, v1));
-    auto it2 = common::lsectors.find(pair<unsigned short, vector<t_index> >(common::global_pn, v2));
+    auto it1 = common::lsectors.find(sector_fast(v1));
+    auto it2 = common::lsectors.find(sector_fast(v2));
 
     if ((it1 == common::lsectors.end()) && (it2 != common::lsectors.end())) return false;
     if ((it2 == common::lsectors.end()) && (it1 != common::lsectors.end())) return true;
@@ -136,8 +146,7 @@ bool sector_sort_function(const vector<t_index> &v1, const vector<t_index> &v2) 
     return false;
 }
 
-// the following functions read an integer, a vector, a double vector or a triple vector from a string
-//
+
 int s2i(const char *digit, int &result) {
     int sign = 1;
     result = 0;
@@ -155,7 +164,6 @@ int s2i(const char *digit, int &result) {
     return move;
 }
 
-// unsigned int
 int s2u(const char *digit, unsigned int &result) {
     result = 0;
     int move = 0;
@@ -174,11 +182,12 @@ int s2u(const char *digit, unsigned int &result) {
 
 int s2v(const char *digit, vector<t_index> &result) {
     result.clear();
+    result.reserve(common::dimension);
     int move = 0;
     while (*(digit + move) == ' ') { move++; }
     if (*(digit + move) != '{') {
-        cerr << "!error in s2v" << (string) (digit) << "!" << endl;
-        cerr << endl;
+        cout << "!error in s2v" << (string) (digit) << "!" << endl;
+        cout << endl;
         throw 1;
     }
     move++;
@@ -195,8 +204,45 @@ int s2v(const char *digit, vector<t_index> &result) {
             break;
         }
         if (*(digit + move) != ',') {
-            cerr << "!error in s2v" << (string) (digit) << "!" << endl;
-            cerr << endl;
+            cout << "!error in s2v" << (string) (digit) << "!" << endl;
+            cout << endl;
+            throw 1;
+        }
+        move++;
+        while (*(digit + move) == ' ') { move++; }
+    }
+    return move;
+}
+
+int s2sf(const char *digit, SECTOR &result) {
+    result = 0;
+    int move = 0;
+    while (*(digit + move) == ' ') { move++; }
+    if (*(digit + move) != '{') {
+        cout << "!error in s2v" << (string) (digit) << "!" << endl;
+        cout << endl;
+        throw 1;
+    }
+    move++;
+    while (*(digit + move) == ' ') { move++; }
+    while (*digit != '}') {
+        int number;
+        int move_now = s2i(digit + move, number);
+        if (number > 0) {
+            result = ((result << 1) ^ 1);
+        } else {
+            result = result << 1;
+        }
+        move += move_now;
+
+        while (*(digit + move) == ' ') { move++; }
+        if (*(digit + move) == '}') {
+            move++;
+            break;
+        }
+        if (*(digit + move) != ',') {
+            cout << "!error in s2sf" << (string) (digit) << "!" << endl;
+            cout << endl;
             throw 1;
         }
         move++;
@@ -229,7 +275,7 @@ int s2vv(const char *digit, vector<vector<t_index> > &result) {
             break;
         }
         if (*(digit + move) != ',') {
-            cerr << "error in s2vv" << *(digit + move) << endl;
+            cout << "error in s2vv" << *(digit + move) << endl;
             throw 1;
         }
         { move++; }
@@ -243,7 +289,7 @@ int s2vvv(const char *digit, vector<vector<vector<t_index> > > &result) {
     int move = 0;
     while (*(digit + move) == ' ') { move++; }
     if (*digit != '{') {
-        cout << "error in s2vvv";
+        cout << "error in s2vvv" <<endl;
         throw 1;
     }
     move++;
@@ -259,7 +305,7 @@ int s2vvv(const char *digit, vector<vector<vector<t_index> > > &result) {
             break;
         }
         if (*(digit + move) != ',') {
-            cerr << "error in s2vvv" << *(digit + move) << endl;
+            cout << "error in s2vvv" << *(digit + move) << endl;
             throw 1;
         }
         { move++; }
@@ -268,6 +314,15 @@ int s2vvv(const char *digit, vector<vector<vector<t_index> > > &result) {
     return move;
 }
 
+
+/**
+ * @brief Generate coefficient from coefficient string in LiteRed
+ * @param cc coefficient string.
+ * @param ssector the ssector we are working in
+ * The coefficient is free meaning it does not contain any index dependencies as most things in LiteRed do
+ * Variable substitutions are performed and fermat is called in the prime version to simplify it to a number.
+ * @return coefficient.
+ */
 COEFF generate_free_coeff_from_string(string cc, const unsigned short ssector) {
     for (const char &symb : cc) {
         if (symb == '[' || symb == ']') {
@@ -293,7 +348,13 @@ COEFF generate_free_coeff_from_string(string cc, const unsigned short ssector) {
     return c;
 }
 
-// parser of an lbases (Lee rules and symmetries) file
+
+/**
+ * Parse lbases (Lee rules and symmetries) file.
+ * @param c lbases file filename.
+ * @param ssector number of sector we are working in.
+ * @return true if lbases were parsed successfully, false otherwise.
+ */
 bool add_lbases(const char *c, const unsigned short ssector) {
     FILE *file;
     char load_string[LOAD_STR_SIZE] = "none";
@@ -362,12 +423,13 @@ bool add_lbases(const char *c, const unsigned short ssector) {
             cout << "wrong start of sector" << endl;
             throw 1;
         }
-        move = s2v(it, v);
+        SECTOR sf;
+        move = s2sf(it, sf);
         it += move;
-        unsigned short sn = sector_number(v);
+        unsigned short sn = common::sector_numbers_fast[sf];
         if ((sn == 0) && (ssector == 0)) {
             cout << "Undefined sector: {" << n << ", ";
-            print_vector(v);
+            print_sector_fast(sf);
             cout << "}" << endl;
         }
         if (*it != '}') {
@@ -548,7 +610,7 @@ bool add_lbases(const char *c, const unsigned short ssector) {
         if (*it == ',') it++;
         while (*it == ' ') it++;
         if ((sn != 0) && (ssector == sn)) {   // loading it only for our sector
-            auto it0 = common::lbases.find(pair<unsigned short, unsigned short>(common::global_pn, sn));
+            auto it0 = common::lbases.find(sn);
             vector<pair<vector<pair<vector<t_index>, pair<short, bool> > >, vector<pair<string, vector<pair<vector<t_index>, short> > > > > > lbasis;
             if (it0 != common::lbases.end()) {
                 lbasis = it0->second;
@@ -557,7 +619,7 @@ bool add_lbases(const char *c, const unsigned short ssector) {
             if (it0 != common::lbases.end()) {
                 it0->second = lbasis;
             } else {
-                common::lbases.emplace(pair<unsigned short, unsigned short>(common::global_pn, sn), lbasis);
+                common::lbases.emplace(sn, lbasis);
             }
         }
     }
@@ -585,7 +647,7 @@ bool add_lbases(const char *c, const unsigned short ssector) {
         }
         it++;
         while (*it == ' ') { it++; }
-        vector<t_index> sector;
+
         int here_pn;
         if (*it != '{') {
             cout << "wrong start of a point in delayed rule" << *it << endl;
@@ -609,7 +671,8 @@ bool add_lbases(const char *c, const unsigned short ssector) {
             cout << "wrong start of a sector" << *it << endl;
             throw 1;
         }
-        move = s2v(it, sector);
+        SECTOR sf;
+        move = s2sf(it, sf);
         it += move;
         while (*it == ' ') it++;
         if (*it != '}') {
@@ -623,11 +686,11 @@ bool add_lbases(const char *c, const unsigned short ssector) {
             throw 1;
         }
         it++;
-        unsigned short sn = sector_number(sector);
+        unsigned short sn = common::sector_numbers_fast[sf];
         if (((sn == 0) || (sn == 1) || (sn == common::virtual_sector))
                 && (ssector == 0)) {  // printing only in main thread
             cout << "Ignoring rule for sector: {" << common::global_pn << ", ";
-            print_vector(sector);
+            print_sector_fast(sf);
             cout << "}, reason: ";
             if (sn == 0) { cout << "zero sector"; }
             if (sn == 1) { cout << "sector does not exist"; }
@@ -690,7 +753,7 @@ bool add_lbases(const char *c, const unsigned short ssector) {
                 *itw = '\0';
 
                 string cc = (string) it;
-                term.first = generate_free_coeff_from_string(cc, ssector);
+                if (sn == ssector) term.first = generate_free_coeff_from_string(cc, ssector);
 
                 it += move;
                 it++;
@@ -744,12 +807,12 @@ bool add_lbases(const char *c, const unsigned short ssector) {
             right.second.push_back(pterm);
         }
         if ((sn != 0) && (sn != 1) && (sn != common::virtual_sector) && (ssector == sn)) {  // loading only our sector
-            auto it0 = point::dbases.find(pair<unsigned short, unsigned short>(common::global_pn, sn));
+            auto it0 = point::dbases.find(sn);
             if (it0 != point::dbases.end()) {
                 cout << "Repeated delayed rule!!!";
                 throw 1;
             }
-            point::dbases.emplace(pair<unsigned short, unsigned short>(common::global_pn, sn), right);
+            point::dbases.emplace(sn, right);
         }
         it++;
         while (*it == ' ') it++;
@@ -785,7 +848,6 @@ bool add_lbases(const char *c, const unsigned short ssector) {
             }
             it++;
             while (*it == ' ') it++;
-            vector<t_index> sector;
             int here_pn;
             if (*it != '{') {
                 cout << "wrong start of a point in symmetry rule" << *it << endl;
@@ -809,7 +871,8 @@ bool add_lbases(const char *c, const unsigned short ssector) {
                 cout << "wrong start of a sector" << *it << endl;
                 throw 1;
             }
-            move = s2v(it, sector);
+            SECTOR sf;
+            move = s2sf(it, sf);
             it += move;
             while (*it == ' ') it++;
             if (*it != '}') {
@@ -823,11 +886,11 @@ bool add_lbases(const char *c, const unsigned short ssector) {
                 throw 1;
             }
             it++;
-            unsigned short sn = sector_number(sector);
+            unsigned short sn = common::sector_numbers_fast[sf];
             if (((sn == 0) || (sn == 1) || (sn == common::virtual_sector)) &&
                 (ssector == 0)) {  // printing only in main thread
                 cout << "Ignoring rule for sector: {" << common::global_pn << ", ";
-                print_vector(sector);
+                print_sector_fast(sf);
                 cout << "}, reason: ";
                 if (sn == 0) cout << "zero sector";
                 if (sn == 1) cout << "sector does not exist";
@@ -890,7 +953,7 @@ bool add_lbases(const char *c, const unsigned short ssector) {
                     *itw = '\0';
 
                     string cc = (string) it;
-                    term.first = generate_free_coeff_from_string(cc, ssector);
+                    if (sn == ssector) term.first = generate_free_coeff_from_string(cc, ssector);
 
                     it += move;
                     it++;
@@ -945,7 +1008,7 @@ bool add_lbases(const char *c, const unsigned short ssector) {
 
             // loading only our sector
             if ((sn != 0) && (sn != 1) && (sn != common::virtual_sector) && (ssector == sn)) {
-                auto it0 = point::ibases.find(pair<unsigned short, unsigned short>(common::global_pn, sn));
+                auto it0 = point::ibases.find(sn);
                 vector<pair<vector<t_index>, vector<pair<vector<pair<COEFF, point_fast> >, t_index> > > > irules;
                 if (it0 != point::ibases.end()) {
                     irules = it0->second;
@@ -955,7 +1018,7 @@ bool add_lbases(const char *c, const unsigned short ssector) {
                 if (it0 != point::ibases.end()) {
                     it0->second = irules;
                 } else {
-                    point::ibases.emplace(pair<unsigned short, unsigned short>(common::global_pn, sn), irules);
+                    point::ibases.emplace(sn, irules);
                 }
             }
 
@@ -985,6 +1048,10 @@ bool add_lbases(const char *c, const unsigned short ssector) {
     return true;
 }
 
+/**
+ * Add a point to list of preferred points in point's sector.
+ * @param v vector of point's simple coefficients.
+ */
 void add_single_preferred(const vector<t_index> &v) {
     SECTOR s = sector_fast(v);
     unsigned short sn = common::sector_numbers_fast[s];
@@ -992,7 +1059,12 @@ void add_single_preferred(const vector<t_index> &v) {
     point::preferred_fast[sn].insert(point_fast(v));
 }
 
-// parser of rules (master integral mappings)
+/**
+ * Parse rules (master integral mappings) file.
+ * @param c rules file filename.
+ * @param sector number of sector we are working in.
+ * @return true if lbases were parsed successfully, false otherwise.
+ */
 bool add_rules(const char *c, const unsigned short sector) {
     FILE *file;
     char load_string[LOAD_STR_SIZE] = "none";
@@ -1101,12 +1173,8 @@ bool add_rules(const char *c, const unsigned short sector) {
                         masters.insert(p2);
                         if (!common::silent) cout << "New master integral: " << (p2) << endl;
                     }
-                    v2.insert(v2.begin(), 1); // moving to front for sector_fast to work properly. sector1 will always one bit higher
 
-                    // special point in sector 1
-                    add_single_preferred(v2);
-
-                    point p3 = point_reference(v2);
+                    point p3(v2, 0, -2); // sending to sector 1
                     COEFF one;
                     COEFF minus_one;
 #ifdef PRIME
@@ -1210,7 +1278,13 @@ bool add_rules(const char *c, const unsigned short sector) {
     return true;
 }
 
-// parser of start or sbases file
+/**
+ * Add corresponding problem to global data, parsing of start file or sbases file.
+ * @param problem_number number of problem.
+ * @param cc problem specification.
+ * @param sector number of sector.
+ * @return true if problem was added successfully, false otherwise.
+ */
 bool add_problem(const unsigned short problem_number, const char *cc, const unsigned short sector) {
     common::global_pn = problem_number;
     int positive = 0;
@@ -1258,7 +1332,7 @@ bool add_problem(const unsigned short problem_number, const char *cc, const unsi
     vector<vector<vector<t_index> > > local_symmetries;
 
 
-    int dimension = -1;
+    int dimension = 0;
     while (fgets(load_string, sizeof(load_string), file)) {
         if (load_string[1] == '\n' || load_string[0] == '\n' || load_string[0] == '\r' || load_string[1] == '\r') {
             for (auto & symb : str) {
@@ -1279,10 +1353,18 @@ bool add_problem(const unsigned short problem_number, const char *cc, const unsi
 
                 common::dimension = n;
                 common::orderings_fast = (t_index **)malloc(sizeof(t_index *) * (1 << (n)));
+                if (!common::orderings_fast) {
+                    cout<< "Cannot malloc in add_problem"<<endl;
+                    throw 1;
+                }
                 memset(common::orderings_fast, 0, 8 * (1u << n));
 
-                size_t max_sectors = (1u << (n + 1));
+                size_t max_sectors = (1u << n);
                 common::sector_numbers_fast = (unsigned short *)malloc(sizeof(unsigned short) * max_sectors);
+                if (!common::sector_numbers_fast) {
+                    cout<< "Cannot malloc in add_problem"<<endl;
+                    throw 1;
+                }
                 point::preferred.reserve(max_sectors);
                 point::preferred_fast.reserve(max_sectors);
                 for (unsigned int i = 0; i != max_sectors; ++i) {
@@ -1291,9 +1373,16 @@ bool add_problem(const unsigned short problem_number, const char *cc, const unsi
                 }
 
                 // for fast getting sector numbers
-                // we fill it with zeros now, and the high part with 1 (sector 1 everywhere for longer points)
+                // we fill it with -1 now and set 0 for non-existing sectors
                 for (uint32_t i = 0; i != max_sectors; ++i) {
-                    common::sector_numbers_fast[i] = (i >> n);
+                    if (i >> (n - positive_start +1))  {
+                        // highest bits correspond to first indices
+                        common::sector_numbers_fast[i] = 0;
+                    }
+                    else if (i & ((1 << (n - positive)) - 1))  {
+                        common::sector_numbers_fast[i] = 0;
+                    }
+                    else common::sector_numbers_fast[i] = static_cast<unsigned short>(-1); // number will be given later
                 }
                 str = "";
                 continue;
@@ -1318,11 +1407,10 @@ bool add_problem(const unsigned short problem_number, const char *cc, const unsi
                 if (found != string::npos) {
                     found = str.find(',');
                     str_p = str.substr(found + 2);
-                    vector<t_index> v;
-                    s2v(str_p.data(), v);
+                    SECTOR sf;
+                    s2sf(str_p.data(), sf);
 
-                    common::sector_numbers.emplace(pair<unsigned short, vector<t_index> >(problem_number, v), 0);
-                    common::sector_numbers_fast[sector_fast(v)] = 0; // probably not needed, it should be already 0
+                    common::sector_numbers_fast[sf] = 0; // needed, unnumbered are -1
                 }
                 str = "";
                 continue;
@@ -1405,9 +1493,11 @@ bool add_problem(const unsigned short problem_number, const char *cc, const unsi
                 found = str.find(',');
                 str = str.substr(found + 1);
                 const char *pos = str.c_str();
-                vector<t_index> sec;
-                s2v(pos, sec);
-                common::lsectors.emplace(problem_number, sec);
+                SECTOR sf;
+                s2sf(pos, sf);
+                if (common::sector_numbers_fast[sf]) {
+                    common::lsectors.emplace(sf); // only if this is a non-zero sector (actually -1 at this point);
+                }
                 str = "";
                 continue;
             }
@@ -1429,6 +1519,10 @@ bool add_problem(const unsigned short problem_number, const char *cc, const unsi
 
 
                 common::orderings_fast[sector_fast(sec)] = (t_index *)malloc(common::dimension * common::dimension);
+                if (!common::orderings_fast[sector_fast(sec)]) {
+                    cout<< "Cannot malloc in add_problem"<<endl;
+                    throw 1;
+                }
                 t_index *mat = common::orderings_fast[sector_fast(sec)];
                 int row = 0;
                 for (auto itr_row = ord.begin(); itr_row != ord.end(); ++itr_row, ++row) {
@@ -1452,9 +1546,8 @@ bool add_problem(const unsigned short problem_number, const char *cc, const unsi
 
     vector<pair<string, vector<vector<t_index> > > > ibps;
     for (unsigned int i = 0; i < is.size(); ++i) {
-        ibps.emplace_back(is[i], im[i]);
+        common::ibps.emplace_back(is[i], im[i]);
     }
-    common::ibps.emplace(problem_number, ibps);
 
     vector<t_index> uuuu;
     uuuu.push_back(positive);
@@ -1462,8 +1555,8 @@ bool add_problem(const unsigned short problem_number, const char *cc, const unsi
         local_symmetry.push_back(uuuu);
     }
 
-    common::symmetries.emplace(problem_number, local_symmetries);
-    if (dimension == -1) {
+    common::symmetries = local_symmetries;
+    if (dimension == 0) {
         cout << "Something weird in add_problem - dimension wasn't set!" << endl;
         throw 1;
     }
@@ -1472,7 +1565,7 @@ bool add_problem(const unsigned short problem_number, const char *cc, const unsi
     all.reserve(all0.size());
 
     for (const auto & sector_in_all : all0) {
-        if (common::sector_numbers.find(pair<unsigned short, vector<t_index> >(common::global_pn, sector_in_all)) == common::sector_numbers.end()) {
+        if (common::sector_numbers_fast[sector_fast(sector_in_all)] == static_cast<unsigned short>(-1)) {
             all.push_back(sector_in_all);
         }
         // non-zero sectors
@@ -1498,15 +1591,13 @@ bool add_problem(const unsigned short problem_number, const char *cc, const unsi
                 itr++;
             }
 
-            if (common::sector_numbers.find(pair<unsigned short, vector<t_index> >(problem_number, *lowest)) == common::sector_numbers.end()) {
-                common::sector_numbers.emplace(pair<unsigned short, vector<t_index> >(problem_number, *lowest), current_sector);
+            if (common::sector_numbers_fast[sector_fast(*lowest)] == static_cast<unsigned short>(-1)) {
                 common::sector_numbers_fast[sector_fast(*lowest)] = current_sector;
                 common::ssectors.push_back(*lowest);
-                if (positive_index(*lowest) > common::abs_max_level) { common::abs_max_level = positive_index(*lowest); }
                 if (positive_index(*lowest) < common::abs_min_level) { common::abs_min_level = positive_index(*lowest); }
 
                 ++current_sector;
-                if (current_sector == MAX_SECTORS - 1) {
+                if (current_sector == MAX_SECTORS - 2) {
                     cerr << "Too many non-zero sectors!";
                     return false;
                 }
@@ -1518,8 +1609,7 @@ bool add_problem(const unsigned short problem_number, const char *cc, const unsi
     for (const auto &l_sector : all) {
         // we do not enumerate sectors with level 16+
         if (positive_index(l_sector) <= 15) {
-            if (common::sector_numbers.find(pair<unsigned short, vector<t_index> >(problem_number, l_sector)) == common::sector_numbers.end()) {
-                common::sector_numbers.emplace(pair<unsigned short, vector<t_index> >(problem_number, l_sector), common::virtual_sector);
+            if (common::sector_numbers_fast[sector_fast(l_sector)] == static_cast<unsigned short>(-1)) {
                 common::sector_numbers_fast[sector_fast(l_sector)] = common::virtual_sector;
                 // all sectors in higher symmetry orbits are marked as common::virtual_sector for faster comparing
             }
@@ -1537,52 +1627,60 @@ bool add_problem(const unsigned short problem_number, const char *cc, const unsi
 
     common::abs_max_sector = current_sector - 1;
     if (common::abs_min_level == 0) {
-        cout << "Non-zero zero sector";
+        cout << "Non-zero zero sector (no restrictions at all)";
         throw 1;
     }
 
     // invert orderings
-    for (const auto &sector_number : common::sector_numbers) {
-        if (sector_number.first.first == problem_number) {
-            int sn = sector_number.second;
-            if (sn != 0) {
-                if (common::orderings_fast[sector_fast(sector_number.first.second)] == nullptr) {
-                    common::orderings_fast[sector_fast(sector_number.first.second)] = (t_index*) malloc(common::dimension * common::dimension);
-                    make_ordering(common::orderings_fast[sector_fast(sector_number.first.second)], sector_number.first.second);
-                }
-                if (dimension == -1) {
-                    cout << "Something weird in add_problem - dimension wasn't set!" << endl;
+    int sn = 0;
+    for (const auto &ssector : common::ssectors) {
+        if (sn > 1) {
+            if (common::orderings_fast[sector_fast(ssector)] == nullptr) {
+                common::orderings_fast[sector_fast(ssector)] = (t_index*) malloc(common::dimension * common::dimension);
+                if (!common::orderings_fast[sector_fast(ssector)]) {
+                    cout<< "Cannot malloc in add_problem"<<endl;
                     throw 1;
                 }
-                double matrix[MAX_IND][MAX_IND];
-                for (int i = 0; i != dimension; ++i) {
-                    for (int j = 0; j != dimension; ++j) {
-                        matrix[i][j] = (common::orderings_fast[sector_fast(sector_number.first.second)][i * common::dimension + j]);
-                    }
-                }
-
-                invers(matrix, dimension);
-                vector<vector<t_index> > iord;
-                for (int i = 0; i != dimension; ++i) {
-                    vector<t_index> temp;
-                    for (int j = 0; j != dimension; ++j) {
-                        if ((double) (t_index) matrix[i][j] != matrix[i][j]) {
-                            cout << "Bad inverse!" << endl;
-                            throw 1;
-                        }
-                        temp.push_back((t_index) matrix[i][j]);
-                    }
-                    iord.push_back(temp);
-                }
-                common::iorderings.emplace(pair<unsigned short, unsigned short>(sector_number.first.first, sn), iord);
+                make_ordering(common::orderings_fast[sector_fast(ssector)], ssector);
             }
+            if (dimension == -1) {
+                cout << "Something weird in add_problem - dimension wasn't set!" << endl;
+                throw 1;
+            }
+            double matrix[MAX_IND][MAX_IND];
+            for (int i = 0; i != dimension; ++i) {
+                for (int j = 0; j != dimension; ++j) {
+                    matrix[i][j] = (common::orderings_fast[sector_fast(ssector)][i * common::dimension + j]);
+                }
+            }
+
+            invers(matrix, dimension);
+            vector<vector<t_index> > iord;
+            for (int i = 0; i != dimension; ++i) {
+                vector<t_index> temp;
+                for (int j = 0; j != dimension; ++j) {
+                    if ((double) (t_index) matrix[i][j] != matrix[i][j]) {
+                        cout << "Bad inverse!" << endl;
+                        throw 1;
+                    }
+                    temp.push_back((t_index) matrix[i][j]);
+                }
+                iord.push_back(temp);
+            }
+            common::iorderings.emplace(sn, iord);
         }
+        ++sn;
     }
     fclose(file);
     return true;
 }
 
-// advanced recursive mkdir
+/**
+ * Advanced recursive mkdir.
+ * @param s path to create.
+ * @param mode file permission.
+ * @return error code, 0 on success.
+ */
 int mkpath(std::string s, mode_t mode) {
     size_t pre = 0, pos;
     std::string dir;
@@ -1602,6 +1700,11 @@ int mkpath(std::string s, mode_t mode) {
     return 0;
 }
 
+/**
+ * List created semaphores for specific sector number.
+ * @param sector sector number for which we list semaphores.
+ * @return error code, 0 on success.
+ */
 int sem_list(const int sector) {
     FILE *fp;
     char str[MAX_COMMAND_SIZE];
@@ -1620,7 +1723,6 @@ int sem_list(const int sector) {
     return 0;
 }
 
-// parses the config file and calls other parsers
 int parse_config(const char *filename, set<point, indirect_more> &points, string &output, const int sector, const bool force_no_send_to_parent) {
     if (sector == 0) {
         common::receive_from_child = true;
@@ -1655,7 +1757,7 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
     string cdatabase;
     common::threads_number = 0;
     common::f_queues = 1;   // always one queue now, either in thread, or general pool
-    common::f_number = 0;
+    common::fthreads_number = 0;
     bool started = false;
     char finput[LOAD_STR_SIZE] = "none";
     int bucket_value = 20;
@@ -1665,6 +1767,7 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
 #else
     fermat = common::FIRE_folder + "../extra/ferl64/fer64";
 #endif
+    bool loaded_rules = false; // we should not load rules before preferred
 
     while (fgets(finput, sizeof(finput), config_file)) {
         string str = finput;
@@ -1682,6 +1785,7 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
             compressor[compressor.find('\n')] = '\0';
 
             if (!strcmp(compressor.c_str(), "lz4")) common::compressor = C_LZ4;
+            else if (!strcmp(compressor.c_str(), "lz4fast")) common::compressor = C_LZ4FAST;
 #ifdef WITH_ZLIB
             else if (!strcmp(compressor.c_str(),"zlib")) common::compressor = C_ZLIB;
 #endif
@@ -1689,11 +1793,14 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
 #ifdef WITH_SNAPPY
             else if (!strcmp(compressor.c_str(),"snappy")) common::compressor = C_SNAPPY;
 #endif
+#ifdef WITH_ZSTD
+            else if (!strcmp(compressor.c_str(),"zstd")) common::compressor = C_ZSTD;
+#endif
             else if (!strcmp(compressor.c_str(), "lz4hc")) common::compressor = C_LZ4HC;
             else {
-                cerr << "Incorrect compressor!" << endl
-                << "Options that are are always valid are lz4 (default), lz4hc, none." << endl
-                << "Depending on the ./configure options one can also have zlib, snappy." << endl;
+                cerr << "Incorrect compressor: " << compressor << endl
+                << "Options that are are always valid are lz4 (default), lz4fast, lz4hc, none." << endl
+                << "Depending on the ./configure options one can also have zlib, snappy, zstd." << endl;
                 throw 1;
             }
         } else if (str.substr(0, 8) == "#threads") {
@@ -1702,7 +1809,7 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
             str = str.substr(pos);
             s2u(str.data(), common::threads_number);
             if (common::sthreads_number == 0) common::sthreads_number = common::threads_number;
-            if (common::f_number == 0) common::f_number = common::threads_number;
+            if (common::fthreads_number == 0) common::fthreads_number = common::threads_number;
             if (sector == 0 && !common::silent) cout << "Threads: " << common::threads_number << endl;
         } else if (str.substr(0, 9) == "#sthreads") {
             size_t pos = 9;
@@ -1730,7 +1837,7 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
                 int port;
                 s2i(str.data(), port);
                 common::port = port;
-                if (common::mpi_series && common::port) {
+                if (common::parallel_mode && common::port) {
                     if (!common::silent) { cout << "Running MPI, can't use ports!" << endl; }
                     common::port = 0;
                 }
@@ -1751,8 +1858,8 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
                 pos++;
             }
             str = str.substr(pos);
-            s2u(str.data(), common::f_number);
-            if ((sector == 0) && (!common::silent)) { cout << "Fermat: " << common::f_number; }
+            s2u(str.data(), common::fthreads_number);
+            if ((sector == 0) && (!common::silent)) { cout << "Fermat: " << common::fthreads_number; }
             if (fermat_separate) {
                 common::receive_from_child = false;
                 common::send_to_parent = false;
@@ -1954,13 +2061,13 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
 #endif
 
             if (sector != 0) {
-                common::f_number /= common::threads_number; // child has less workers
+                common::fthreads_number /= common::threads_number; // child has less workers
                 common::threads_number = 1; // only one thread inside
                 // however if sending parent, we are not even launching those workers
             }
 
             if (((sector != 0) && (!common::send_to_parent)) || ((sector == 0) && (common::receive_from_child))) {
-                if (iniCalc(fermat.c_str(), variables.c_str(), common::f_number) != 0) {
+                if (iniCalc(fermat.c_str(), variables.c_str(), common::fthreads_number) != 0) {
                     cerr << "Error starting fermat, exiting" << endl;
                     return 1;
                 }
@@ -2009,7 +2116,7 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
                     }
                 }
 
-                for (unsigned int i = 0; i != common::f_number; ++i) {
+                for (unsigned int i = 0; i != common::fthreads_number; ++i) {
                     paramsF[i].fermat_number = i;
                     paramsF[i].queue_number = i % common::f_queues;
                     pthread_create(&(equation::f_threads[i]), nullptr, f_worker, (void *)(&(paramsF[i])));
@@ -2030,8 +2137,14 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
                 case C_LZ4:
                     if (sector == 0 && !common::silent) cout << "Compressor: lz4" << endl;
                     break;
+                case C_LZ4FAST:
+                    if (sector == 0 && !common::silent) cout << "Compressor: lz4fast" << endl;
+                    break;
                 case C_LZ4HC:
                     if (sector == 0 && !common::silent) cout << "Compressor: lz4hc" << endl;
+                    break;
+                case C_ZSTD:
+                    if (sector == 0 && !common::silent) cout << "Compressor: zstd" << endl;
                     break;
                 default:
                     cerr << "Incorrect compressor" << endl;
@@ -2042,7 +2155,7 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
             if (cdatabase[cdatabase.size() - 1] == '/') { cdatabase = cdatabase.substr(0, cdatabase.size() - 1); }
 
             // pid folder is this process pid in case of FIRE and parent pid in case of FLAME
-            if (common::mpi_series) {
+            if (common::parallel_mode) {
                 if (!sector) common::path += pid_folder;
                 cdatabase += pid_folder;
             }
@@ -2159,7 +2272,6 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
             }
             started = true;
         } else {
-            bool loaded_rules = false; // we should not load rules before preferred
             if (!started) {
                 cerr << "#start directive missing, exiting" << endl;
                 return 1;
@@ -2193,9 +2305,7 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
                 }
 
                 for (int i = 1; i != common::abs_max_sector + 1; i++) {
-                    if ((i == 1) || (i >= common::abs_min_sector)) {
-                        common::buckets[i] = bucket_value - 4;
-                    }
+                    common::buckets[i] = bucket_value - 4;
                 }
             } else if (str.substr(0, 5) == "#hint") {
                 size_t pos = 6;
@@ -2234,8 +2344,8 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
                     if ((sector == 0) && (!common::receive_from_child)) {
                         closeCalc();
                     }
-                    loaded_rules = true;
                 }
+                loaded_rules = true;
             } else if (str.substr(0, 7) == "#lbases") {
                 if ((sector > 0) || ((sector == 0) && (!common::remote_worker))) {  // only for particular sector work, but still for the main thread to produce warnings
                     size_t pos = 7;
@@ -2279,7 +2389,7 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
                         output = ReplaceAll(output, ".tables", "-" + common::tables_prefix + ".tables");
                         cout << "Tables will be saved to " << output << endl;
                     }
-
+                    else cout << "Tables will be saved to " << output << endl;
                 }
             } else if (str.substr(0, 8) == "#masters") {
                 if ((sector == 0) && (!common::remote_worker)) {
@@ -2332,6 +2442,7 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
                     }
                     const char *all = contents.c_str();
                     int move = 0;
+                    int pref_count = 0;
                     while (all[move] != '}') {
                         while (all[move] == ' ') move++;
                         if (all[move] != '{') {
@@ -2342,7 +2453,7 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
                         while (all[move] == ' ') move++;
                         int i;
                         move += s2i(all + move, i);
-                        if (common::symmetries.find(i) == common::symmetries.end()) {
+                        if (i != common::global_pn) {
                             cerr << "Unknown problem number " << i << endl;
                             return -1;
                         }
@@ -2358,6 +2469,7 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
 
                         // the set of manually set preferred
                         add_single_preferred(v);
+                        ++pref_count;
 
                         while (all[move] == ' ') move++;
                         if (all[move] != '}') {
@@ -2373,6 +2485,7 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
                         }
                         move++;
                     }
+                    if (!sector && !common::silent) cout<< "Loaded "<<pref_count<< " preferred points"<<endl;
                 }
             } else if (str.substr(0, 10) == "#integrals") { // parse integrals right here
                 for (int i = 2; i != common::abs_max_sector; ++i) {
@@ -2382,7 +2495,7 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
                         vector<t_index> c = corner(v);
                         point Corner = point_reference(c);
                         for (unsigned int j = 0; j != common::pos_pref + 1; ++j) {
-                            set<point_fast> new_pref = level_points_fast(common::dimension, Corner, j, 0);
+                            set<point_fast> new_pref = level_points_fast(Corner, j, 0);
                             for (const auto &fast_pnt : new_pref) {
                                 point p = point(fast_pnt, common::dimension);
                                 vector<t_index> vec = p.get_vector();
@@ -2402,8 +2515,8 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
                 }
 
                 if ((sector == 0) && (!common::remote_worker)) {
-                    common::max_level = common::abs_min_level;
-                    common::max_sector = common::abs_max_sector;
+                    common::abs_max_level = common::abs_min_level;
+
                     size_t pos = 10;
                     while (str[pos] == ' ') pos++;
                     str = str.substr(pos);
@@ -2442,7 +2555,7 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
                         while (all[move] == ' ') move++;
                         int i;
                         move += s2i(all + move, i);
-                        if (common::symmetries.find(i) == common::symmetries.end()) {
+                        if (i != common::global_pn) {
                             cerr << "Unknown problem number " << i << endl;
                             return -1;
                         }
@@ -2462,8 +2575,11 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
                             points.insert(p);
                             int level = positive_index(common::ssectors[p.s_number()]);
                             int s_number = p.s_number();
-                            if (level > common::max_level) { common::max_level = level; }
-                            if (s_number > common::max_sector) { common::max_sector = s_number; }
+                            if (level > common::abs_max_level) { common::abs_max_level = level; }
+                            if (s_number > common::abs_max_sector) {
+                                cout << "Integral in a sector that does not exist!"<<endl;
+                                throw 1;
+                            }
                         }
                         equation::initial.emplace(v, p); //mapping from requested vectors to our points
 
@@ -2567,7 +2683,7 @@ vector<vector<COEFF> > split_coeffs(const string &s) {
 }
 
 pair<int,int> parseArgcArgv(int argc, char *argv[], bool main) {
-    int thread_number = 0;
+    int thread_number = -1;
     int sector = 0;
     for (int i = 1; i < argc; ++i) {
         if ((i + 1 != argc) && (!strcmp(argv[i],"-c"))) {
@@ -2595,7 +2711,7 @@ pair<int,int> parseArgcArgv(int argc, char *argv[], bool main) {
             s2i(argv[i+1], sector);
         }
         if (!strcmp(argv[i],"-parallel")) {
-            common::mpi_series = true;
+            common::parallel_mode = true;
         }
         if (!strcmp(argv[i],"-silent")) {
             common::silent = true;
@@ -2646,7 +2762,7 @@ pair<int,int> parseArgcArgv(int argc, char *argv[], bool main) {
         throw 1;
     }
 
-    if (common::mpi_series) {
+    if (common::parallel_mode) {
         common::port = 0;
     }
 

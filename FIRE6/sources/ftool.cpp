@@ -1,12 +1,24 @@
-/* thread.cpp by Alexander Smirnov
-* This file is a part of the FIRE package
-*/
+/** @file ftool.cpp
+ *  @author Alexander Smirnov
+ *
+ *  This file is a part of the FIRE package.
+ *  This main is used to compile FTool binaries.
+ *
+ *  The FTool binaries are used to print relations from an existing database.
+ *  The arguments of binaries are same as for FIRE.
+ */
 #include "functions.h"
 #include "parser.h"
 
 string common::FIRE_folder;
 string common::config_file;
 
+/**
+ * Entry point for FTool binaries. Used for printing all entries in a database.
+ * @param argc number of arguments
+ * @param argv array of arguments
+ * @return successfullness
+ */
 int main(int argc, char *argv[]) {
     common::remote_worker = true;
     int sector;
@@ -20,7 +32,7 @@ int main(int argc, char *argv[]) {
 
     char current[PATH_MAX];
     if (!getcwd(current, PATH_MAX)) {
-        cerr << "Can't get current dir name" << endl;
+        cout << "Can't get current dir name" << endl;
         return 1;
     }
     string scurrent = (string) current;
@@ -126,7 +138,7 @@ int main(int argc, char *argv[]) {
     visitor.sector = sector;
 
     if (!pdb->iterate(&visitor, false)) {
-        cerr << "Iterate error" << sector << endl;
+        cout << "Iterate error" << sector << endl;
         throw 1;
     }
 

@@ -18,7 +18,7 @@ clean_temp:
 	rm -rf ${TESTSDIR}/storage/*
 	@echo ""
 
-compressors: | clean_temp basiccomp zlib snappy
+compressors: | clean_temp basiccomp zlib zstd snappy
 
 basiccomp:
 	@echo "*** Testing #memory option"
@@ -27,6 +27,8 @@ basiccomp:
 	diff ${TESTSDIR}/etalon/box.tables ${TESTSDIR}/outputs/c_none.tables
 	${EXEC} -c ${TESTSDIR}/c_lz4 > /dev/null
 	diff ${TESTSDIR}/etalon/box.tables ${TESTSDIR}/outputs/c_lz4.tables
+	${EXEC} -c ${TESTSDIR}/c_lz4fast > /dev/null
+	diff ${TESTSDIR}/etalon/box.tables ${TESTSDIR}/outputs/c_lz4fast.tables
 	${EXEC} -c ${TESTSDIR}/c_lz4hc > /dev/null
 	diff ${TESTSDIR}/etalon/box.tables ${TESTSDIR}/outputs/c_lz4hc.tables
 	@echo ""
@@ -37,7 +39,16 @@ zlib:
 	diff ${TESTSDIR}/etalon/box.tables ${TESTSDIR}/outputs/c_zlib.tables
 else
 zlib:
-	@echo "*** zlib compressor options skipped"
+	@echo "*** zlib compressor option skipped"
+endif
+
+ifeq ($(findstring --enable-zstd,$(shell cat previous_options)),--enable-zstd)
+zstd:
+	${EXEC} -c ${TESTSDIR}/c_zstd > /dev/null
+	diff ${TESTSDIR}/etalon/box.tables ${TESTSDIR}/outputs/c_zstd.tables
+else
+zstd:
+	@echo "*** zstd compressor option skipped"
 endif
 
 ifeq ($(findstring --enable-snappy,$(shell cat previous_options)),--enable-snappy)

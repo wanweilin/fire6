@@ -1,11 +1,13 @@
-#include "common.h"
-
-/* common.h by Alexander Smirnov
-* This file is a part of the FIRE package
-* It contains the initializations of static variables in the common class
-* and a number of general functions used in other parts of the program
+/** @file common.cpp
+ *  @author Alexander Smirnov
+*
+*  This file is a part of the FIRE package.
+*  It contains the initializations of static variables in the common class
+*  and a number of general functions used in other parts of the program.
 */
 
+
+#include "common.h"
 
 /* initializations of static variables
 * refer to common.h for details
@@ -22,8 +24,6 @@ unsigned int common::pos_pref = 1;
 bool common::silent = false;
 
 bool common::ftool = false;
-
-bool common::ksub = false;
 
 bool common::hint;
 string common::hint_path;
@@ -45,7 +45,7 @@ char common::username[128];
 
 int common::virtual_sector = 0;
 
-bool common::mpi_series = false;
+bool common::parallel_mode = false;
 
 string common::path = "";
 string common::cpath;
@@ -72,13 +72,12 @@ unsigned short common::port = 0;
 bool common::remote_worker = false;
 bool common::small = false;
 
-int common::abs_min_sector = 2;
 int common::abs_max_sector = 3;
-int common::max_sector = 3;
+
 bool common::memory_db = false;
 
-int common::max_level = 0;
 int common::abs_max_level = 0;
+
 int common::abs_min_level = 100;
 KCDB *common::points[MAX_SECTORS + 1];
 
@@ -94,33 +93,31 @@ unsigned short common::global_pn = 0;
 unsigned int common::threads_number = 0;
 unsigned int common::lthreads_number = 1;
 unsigned int common::sthreads_number = 0;
-unsigned int common::f_number = 0;
+unsigned int common::fthreads_number = 0;
 unsigned int common::f_queues = 1;
 
-map<unsigned short, vector<pair<string, vector<vector<t_index> > > > > common::ibps;
-map<pair<unsigned short, vector<t_index> >, vector<pair<pair<pair<string, vector<vector<t_index> > >, vector<vector<t_index> > >, pair<vector<t_index>, vector<vector<t_index> > > > > > common::sbases;
+vector<pair<string, vector<vector<t_index> > > >  common::ibps;
 
-map<pair<unsigned short, unsigned short>, vector<vector<t_index> > > common::iorderings;
-map<pair<unsigned short, vector<t_index> >, unsigned short> common::sector_numbers;
-map<unsigned short, vector<vector<vector<t_index> > > > common::symmetries;
+map<unsigned short, vector<vector<t_index> > > common::iorderings;
+
+vector<vector<vector<t_index> > > common::symmetries;
 
 vector<vector<t_index> > common::ssectors;
-set<pair<unsigned short, vector<t_index> > > common::lsectors;
+set<SECTOR> common::lsectors;
 
-map<pair<unsigned short, unsigned short>, vector<pair<vector<pair<vector<t_index>, pair<short, bool> > >, vector<pair<string, vector<pair<vector<t_index>, short> > > > > > > common::lbases;
-//           pn             sector    condition+result        coefficients  free term   eq                 coeff     indices:   coefficients and free term
+map<unsigned short, vector<pair<vector<pair<vector<t_index>, pair<short, bool> > >, vector<pair<string, vector<pair<vector<t_index>, short> > > > > > > common::lbases;
+//      sector    condition+result        coefficients  free term   eq                 coeff     indices:   coefficients and free term
 
 // database wrapper things
 pthread_mutex_t common::wrapper_mutex;
 pthread_mutex_t common::wrapper_submitter_mutex;
 pthread_t common::wrapper_thread;
 pthread_cond_t common::wrapper_cond;
-int common::database_request;
+volatile int common::database_request;
 bool common::wrap_databases;
 bool common::wrapper_result;
 
 
-// the sector corresponding the current integral
 vector<t_index> sector(const vector<t_index> &v) {
     vector<t_index> result;
     for (const t_index i : v)
@@ -143,7 +140,6 @@ SECTOR sector_fast(const vector<t_index> &v) {
     return result;
 }
 
-// the corner integral corresponding the current integral
 vector<t_index> corner(const vector<t_index> &v) {
     vector<t_index> result;
     for (const t_index i : v)
@@ -155,7 +151,7 @@ vector<t_index> corner(const vector<t_index> &v) {
     return result;
 }
 
-// the shift from the corner integral
+
 vector<t_index> degree(const vector<t_index> &v) {
     vector<t_index> result;
     for (const t_index i : v)
@@ -168,9 +164,7 @@ vector<t_index> degree(const vector<t_index> &v) {
 }
 
 
-// a complexity of a point - the number of dots and the number of irreducible denominators
-vector<unsigned int> level(const vector<t_index> &v) {
-    vector<unsigned int> result;
+pair<unsigned int, unsigned int> level(const vector<t_index> &v) {
     unsigned int p = 0;
     unsigned int m = 0;
     for (const t_index i : v)
@@ -179,9 +173,7 @@ vector<unsigned int> level(const vector<t_index> &v) {
         } else {
             m += (-i);
         }
-    result.push_back(p);
-    result.push_back(m);
-    return result;
+    return make_pair(p,m);
 }
 
 
@@ -196,7 +188,19 @@ void print_vector(const vector<t_index> &v) {
     cout << "}";
 }
 
-// symmetry orbit of a point
+// output routines for vectors and double vectors
+void print_sector_fast(const SECTOR &sf) {
+    if (common::silent) return;
+    SECTOR i = 1;
+    i <<= (common::dimension -1);
+    cout << "{" << (i&sf ? 1 : -1);
+    for (i>>=1; i; i>>=1) {
+        cout << "," << (i&sf ? 1 : -1);
+    }
+    cout << "}";
+}
+
+
 void Orbit(const vector<t_index> &v, vector<vector<t_index> > &orbit, vector<vector<vector<t_index> > > &sym) {
     for (const auto &values : sym) {
         if (values.size() == 4) {
@@ -221,18 +225,6 @@ void Orbit(const vector<t_index> &v, vector<vector<t_index> > &orbit, vector<vec
     }
 }
 
-
-// sector number (all sectors are enumerated)
-unsigned short sector_number(const vector<t_index> &v) {
-    auto iter = common::sector_numbers.find(pair<unsigned short, vector<t_index> >(common::global_pn, v));
-    if (iter == common::sector_numbers.end()) {
-        return 1;
-    }
-    return (iter->second);
-}
-
-
-// creates an ordering for the sector (called in the initialization stage)
 void make_ordering(t_index *mat, const vector<t_index> &sector) {
     vector<vector<t_index> > result;
     result.reserve(sector.size());
@@ -311,7 +303,6 @@ void make_ordering(t_index *mat, const vector<t_index> &sector) {
 }
 
 
-// lists all sectors that have to be considered
 vector<vector<t_index> > all_sectors(unsigned int d, int positive, int positive_start) {
     vector<t_index> vv3;
     for (unsigned int i = 0; i != d; ++i) vv3.push_back(-1);
@@ -329,7 +320,6 @@ vector<vector<t_index> > all_sectors(unsigned int d, int positive, int positive_
 };
 
 
-// remove the database by its number
 void clear_database(int number) {
     if (number != 0) {
         remove((common::path + int2string(number) + ".kch").c_str());
@@ -348,7 +338,6 @@ bool database_exists(int number) {
     return result;
 }
 
-// open a database (either on disk, or in RAM)
 void open_database(KCDB **db, int msiz, int number, bool reorganize) {
     common::buckets_full[number] = (1ll << common::buckets[number]);
     if (common::memory_db) {
@@ -387,14 +376,23 @@ void open_database(KCDB **db, int msiz, int number, bool reorganize) {
             case C_LZ4:
                 ldb->tune_compressor(new LZ4Compressor);
                 break;
+            case C_LZ4FAST:
+                ldb->tune_compressor(new LZ4FastCompressor);
+                break;
             case C_LZ4HC:
                 ldb->tune_compressor(new LZ4HCCompressor);
+                break;
+            case C_ZSTD:
+#ifdef WITH_ZSTD
+                ldb->tune_compressor(new ZstdCompressor);
+#endif
                 break;
             case C_NONE:;
         }
 
         if (!ldb->open("*", KCOWRITER | KCOCREATE)) {
-            cerr << "Error opening database, exiting" << endl;
+            cout << "Error opening database, exiting" << endl;
+            delete(ldb);
             throw 1;
         }
         pdb->type_ = kyotocabinet::BasicDB::TYPECACHE;
@@ -422,13 +420,22 @@ void open_database(KCDB **db, int msiz, int number, bool reorganize) {
             case C_LZ4:
                 ldb->tune_compressor(new LZ4Compressor);
                 break;
+            case C_LZ4FAST:
+                ldb->tune_compressor(new LZ4FastCompressor);
+                break;
             case C_LZ4HC:
                 ldb->tune_compressor(new LZ4HCCompressor);
+                break;
+                case C_ZSTD:
+#ifdef WITH_ZSTD
+                ldb->tune_compressor(new ZstdCompressor);
+#endif
                 break;
             case C_NONE:;
         }
         if (!ldb->open(common::path + int2string(number) + ".kch", flags)) {
-            cerr << "Error opening database (" << ldb->error().message() << "), exiting" << endl;
+            cout << "Error opening database (" << ldb->error().message() << "), exiting" << endl;
+            delete(ldb);
             throw 1;
         }
         pdb->type_ = kyotocabinet::BasicDB::TYPEHASH;
@@ -445,7 +452,6 @@ void open_database(KCDB **db, int msiz, int number, bool reorganize) {
 }
 
 
-// an instruction to the operating system to stop caching the file
 void file_not_needed(string path) {
     int fd;
     fd = open(path.c_str(), O_RDONLY);
@@ -470,7 +476,6 @@ void file_not_needed(string path) {
 }
 
 
-// reopen database by number
 void reopen_database(KCDB **db, int msiz, int number) {
     if (!common::silent) {
         cout << "Reopening database " << number << " with bucket=" << common::buckets[number] << endl;
@@ -484,7 +489,6 @@ void reopen_database(KCDB **db, int msiz, int number) {
     file_not_needed(path);
 }
 
-// close database by number
 void close_database(KCDB **db, int number) {
     if (common::memory_db) {
         kcdbdumpsnap(*db, (common::path + int2string(number) + ".tmp").c_str());
@@ -503,14 +507,11 @@ void close_database(KCDB **db, int number) {
 }
 
 
-// whether a sector is in the list of sectors with Lee rules
 bool in_lsectors(unsigned short test_sector) {
-    return (common::lsectors.find(pair<unsigned short, vector<t_index> >(common::global_pn, common::ssectors[test_sector]))
-            != common::lsectors.end());
+    return (common::lsectors.find(sector_fast(common::ssectors[test_sector]))!= common::lsectors.end());
 }
 
 
-// the number of positive indices in a sector
 int positive_index(vector<t_index> v) {
     int res = 0;
     for (unsigned int i = 0; i != v.size(); ++i) {
@@ -519,7 +520,6 @@ int positive_index(vector<t_index> v) {
     return res;
 }
 
-// my version of printing an int with leading zeros
 string int2string(int i) {
     stringstream ss(stringstream::out);
     if (i < 1000) ss << 0;
@@ -539,7 +539,7 @@ void read_from_stream(char **buf, int *buf_size, FILE *stream_from_child) {
         char * temp = fgets(pos, rem_size, stream_from_child);
         if (feof(stream_from_child)) return;
         if (!temp || ferror(stream_from_child)) {
-            cerr << "Error reading from stream" << endl;
+            cout << "Error reading from stream" << endl;
             throw 1;
         }
         if (pos[rem_size - 2] == '\r')
@@ -569,7 +569,9 @@ void copy_database(unsigned short number, bool from_storage) {
     file_not_needed(common::cpath + name);
 }
 
-
+/**
+* a thread worker that wraps and unwraps databases into a global database on request (needed to minimize the number of files on disk)
+*/
 void *database_wrapper(void *) {
     kyotocabinet::HashDB db;
     db.tune_buckets(4096);
@@ -589,8 +591,16 @@ void *database_wrapper(void *) {
         case C_LZ4:
             db.tune_compressor(new LZ4Compressor);
             break;
+        case C_LZ4FAST:
+            db.tune_compressor(new LZ4FastCompressor);
+            break;
         case C_LZ4HC:
             db.tune_compressor(new LZ4HCCompressor);
+            break;
+        case C_ZSTD:
+#ifdef WITH_ZSTD
+            db.tune_compressor(new ZstdCompressor);
+#endif
             break;
         case C_NONE:;
     }
@@ -598,7 +608,7 @@ void *database_wrapper(void *) {
     // open the wrapper database
     if (!db.open(common::path + "wrapper" + ".kch",
                  kyotocabinet::HashDB::OWRITER | kyotocabinet::HashDB::OCREATE | kyotocabinet::HashDB::OTRUNCATE)) {
-        cerr << "Wrapper open error: " << db.error().name() << endl;
+        cout << "Wrapper open error: " << db.error().name() << endl;
         throw 1;
     }
 

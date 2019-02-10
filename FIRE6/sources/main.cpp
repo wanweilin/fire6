@@ -1,5 +1,8 @@
-/* main.cpp by Alexander Smirnov
- * This file is a part of the FIRE package
+/**
+ * @file main.cpp
+ * @author Alexander Smirnov
+ *
+ * This file is a part of the FIRE package.
  */
 
 #include "common.h"
@@ -19,12 +22,25 @@
 
 
 // routines to save and load temporary tables
+/**
+ * Temporary tables.
+ */
 map<point, vector<pair<point, COEFF> > > temp;
 
-void p_set_temp(const point &p, vector<pair<point, COEFF> > &terms) {
-    temp.insert(make_pair(p, terms));
+/**
+ * Set terms for specific point in temporary tables.
+ * @param p point for which we are adding terms to temporary tables.
+ * @param terms terms which we are writing in temporary tables.
+ */
+void p_set_temp(const point &p, const vector<pair<point, COEFF> > &terms) {
+    temp.emplace(p, terms);
 }
 
+/**
+ * Get terms for point from temporary tables.
+ * @param p point for which we are searching terms.
+ * @param terms result vector where we'll place found terms, if there're any.
+ */
 void p_get_temp(const point &p, vector<pair<point, COEFF> > &terms) {
     auto itr = temp.find(p);
     if (itr == temp.end()) {
@@ -75,12 +91,18 @@ void handler(int sig) {
 }
 #endif
 
+/**
+ * Launches reduction. For the list of options see the paper.
+ * @param argc number of arguments
+ * @param argv array of arguments
+ * @return successfullness
+ */
 int main(int argc, char *argv[]) {
 #ifdef WITH_DEBUG
     signal(SIGSEGV, handler);  //install handler to print errors
     signal(SIGBUS, handler);  //bus error, significant memory problems
 #endif
-    cout << "FIRE 6.0" << endl;
+    cout << "FIRE 6.1" << endl;
     if ((argc == 2) && !strcmp(argv[1], "-test")) {
         printf("Ok\n");
         return 0;
@@ -104,10 +126,17 @@ int main(int argc, char *argv[]) {
         common::FIRE_folder = scurrent + "/" + srun;
     }
 
+#ifndef SMALL_POINT
     if (sizeof(point) != 24) {
         cout << "Strange size of point: " << sizeof(point) << endl;
         throw 1;
     }
+#else
+    if (sizeof(point) != 16) {
+        cout << "Strange size of point: " << sizeof(point) << endl;
+        throw 1;
+    }
+#endif
 
     parseArgcArgv(argc, argv, true);
 
@@ -147,7 +176,7 @@ int main(int argc, char *argv[]) {
             }
         }
 
-        if (!common::mpi_series) {
+        if (!common::parallel_mode) {
             ofstream write;
             if (common::cpath != "") {
                 write.open((common::cpath + "IP").c_str(), ios::out | ios::binary);
@@ -193,10 +222,10 @@ int main(int argc, char *argv[]) {
         closeCalc();
         equation::f_stop = true;
 
-        for (unsigned int i = 0; i != common::f_number; ++i) {
+        for (unsigned int i = 0; i != common::fthreads_number; ++i) {
             sem_post(equation::f_submit_sem[i % common::f_queues]);
         }
-        for (unsigned int i = 0; i != common::f_number; ++i) {
+        for (unsigned int i = 0; i != common::fthreads_number; ++i) {
             pthread_join(equation::f_threads[i], nullptr);
         }
 
@@ -248,7 +277,7 @@ int main(int argc, char *argv[]) {
     } else { // now the only masters way
         // we need to locate masters and add them to the final list
         cout << "Identifying master-integrals" << endl;
-        for (unsigned short test_sector = 2; test_sector <= common::max_sector; ++test_sector) {
+        for (unsigned short test_sector = 2; test_sector <= common::abs_max_sector; ++test_sector) {
             if (!database_exists(test_sector)) continue;
             if (common::wrap_databases) {
                 database_to_file_or_back(test_sector, false);
@@ -280,7 +309,7 @@ int main(int argc, char *argv[]) {
             visitor.masters = &masters;
 
             if (!pdb->iterate(&visitor, false)) {
-                cerr << "Iterate error on master collection: " << test_sector << endl;
+                cout << "Iterate error on master collection: " << test_sector << endl;
                 throw 1;
             }
 
@@ -416,7 +445,7 @@ int main(int argc, char *argv[]) {
         }
     }
     free(common::orderings_fast);
-    if (common::mpi_series) {
+    if (common::parallel_mode) {
         char sys_command[100];
         sprintf(sys_command, "rm -r %s", common::path.c_str());
         if (system(sys_command)) {

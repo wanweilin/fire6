@@ -1,6 +1,8 @@
-/* primes.cpp by Alexander Smirnov
- * This file is a part of the FIRE package
- * It contains the precalculated big prime numbers for the reduction
+/** @file primes.cpp
+ *  @author Alexander Smirnov
+ *
+ *  This file is a part of the FIRE package.
+ *  It contains the precalculated big prime numbers for the reduction.
  */
 
 unsigned long long primes[128] = {

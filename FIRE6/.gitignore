@@ -2,6 +2,9 @@
 *~
 *backup
 *kate-swp
+documentation/
+!documentation/Doxyfile
+!documentation/README
 poly/FIRE6
 poly/FLAME6
 poly/Ftool6
@@ -250,3 +253,4 @@ previous_options
 mpi/FIRE_MPI
 .tags
 tests/db
+strace_out

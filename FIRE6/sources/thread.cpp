@@ -1,5 +1,10 @@
-/* thread.cpp by Alexander Smirnov
-* This file is a part of the FIRE package
+/**
+ * @file thread.cpp
+ * @author Alexander Smirnov
+ *
+ * This file is a part of the FIRE package.
+ * This file is used to compile FLAME binaries.
+ *
 */
 
 #include "functions.h"
@@ -48,7 +53,22 @@ void handler(int sig) {
 }
 #endif
 
+/**
+* FLAME binaries can be started either the same way like FIRE for the port connection (see first test)
+* or called by FIRE.
+* FLAME binaries can be started manually to work in a particular sector with -sector sector_number,
+* but only with already existing database.
+* Positive numbers mean forward pass, negative - backward.
+* @param argc number of arguments
+* @param argv array of arguments
+* @return successfullness
+*/
 int main(int argc, char *argv[]) {
+
+    timeval start_time{};
+    gettimeofday(&start_time, nullptr);
+
+
 #ifdef WITH_DEBUG
     signal(SIGSEGV, handler);  //install handler to print errors
     signal(SIGBUS, handler);   //bus error, significant memory problems
@@ -103,7 +123,7 @@ int main(int argc, char *argv[]) {
     }
 
     if (sector > 0) { // forward or just the one pass in case of reverse mode!
-        Laporta(thread_number, sector);
+        forward_stage(thread_number, sector);
     } else if (sector < 0) {// backward
         perform_substitution(thread_number, -sector);
     } else { // receive tasks from master
@@ -132,10 +152,10 @@ int main(int argc, char *argv[]) {
         closeCalc();
         equation::f_stop = true;
 
-        for (unsigned int i = 0; i != common::f_number; ++i) {
+        for (unsigned int i = 0; i != common::fthreads_number; ++i) {
             sem_post(equation::f_submit_sem[i % common::f_queues]);
         }
-        for (unsigned int i = 0; i != common::f_number; ++i) {
+        for (unsigned int i = 0; i != common::fthreads_number; ++i) {
             pthread_join(equation::f_threads[i], nullptr);
         }
 
@@ -160,5 +180,15 @@ int main(int argc, char *argv[]) {
     }
     free(common::orderings_fast);
     if (!sector) cout<<"Done"<<endl;
+
+
+    timeval stop_time{};
+    gettimeofday(&stop_time, nullptr);
+    timeval diff_time{};
+    timeval_subtract(&diff_time, &stop_time, &start_time);
+    if (!common::silent) {
+        cout << "FLAME time ("<<sector<<"): " << (double) diff_time.tv_sec + ((double) diff_time.tv_usec / 1000000.0) << endl;
+    }
+
     return 0;
 }

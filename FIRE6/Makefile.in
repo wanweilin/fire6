@@ -7,15 +7,51 @@ all:
 	$(MAKE) -C ./prime
 	$(MAKE) -C ./mpi
 
-.PHONY: mpi
+poly:
+	$(MAKE) -C ./poly
+
+prime:
+	$(MAKE) -C ./prime
+
+.PHONY: mpi poly prime
 mpi:
 	$(MAKE) -C ./mpi
 
 test:
 	make -f tests.makefile
 
+.PHONY: doc documentation doc_pdf showdoc
+doc: documentation
+
+documentation:
+	doxygen ./documentation/Doxyfile
+
+showdoc:
+	xdg-open documentation/html/index.html
+
+doc_pdf:
+	if [ ! -f documentation/latex/Makefile ]; then $(MAKE) doc; fi;
+	$(MAKE) -C ./documentation/latex/
+	mv ./documentation/latex/refman.pdf ./documentation/
+
+.PHONY: cleandoc
+cleandoc:
+	rm -rf ./documentation/latex/
+	rm -rf ./documentation/html/
+	rm -f ./documentation/refman.pdf
+
+pvs:
+	make clean
+	make cleanbin
+	pvs-studio-analyzer trace -- make poly
+	pvs-studio-analyzer analyze -o temp/poly.log -e usr/
+	plog-converter -a GA:1,2 -t tasklist -o temp/poly.tasks temp/poly.log
+	pvs-studio-analyzer trace -- make prime
+	pvs-studio-analyzer analyze -o temp/prime.log -e usr/
+	plog-converter -a GA:1,2 -t tasklist -o temp/prime.tasks temp/prime.log
+
 .PHONY: cleanall
-cleanall: clean cleanbin cleanbak cleandep cleantemp cleanmake
+cleanall: clean cleanbin cleanbak cleandep cleantemp cleandoc cleanmake
 
 .PHONY: cleanmake
 cleanmake:
@@ -69,7 +105,8 @@ depend:
 	$(MAKE) -C ./extra/gperftools-2.7
 	$(MAKE) -C ./extra/gperftools-2.7 install
 	cp extra/FSBAllocator.hh usr/include/
-
+	$(MAKE) -C ./extra/zstd-1.3.8
+	$(MAKE) -C ./extra/zstd-1.3.8 install
 
 cleandep:
 	rm -rf usr/include/*

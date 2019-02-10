@@ -1,3 +1,10 @@
+/** @file mpi_run_single.cpp
+ * @author Fedor Chukharev
+ *
+ * This file is a part of the FIRE package.
+ *
+ * Used to launch and control result of work of many instances of FIRE6p and have them run in parallel.
+*/
 #include "mpi.h"
 #include <stdio.h>
 #include <string.h>
@@ -9,17 +16,37 @@
 #include <limits.h>
 #include <dirent.h>
 
-
+/**
+ * MPI tag for command message.
+ */
 #define COMMAND 0
+/**
+ * MPI tag for message with data.
+ */
 #define DATA 1
+/**
+ * MPI tag for message with results of work.
+ */
 #define RESULT 2
+/**
+ * Default string buffer size,
+ */
 #define STR_SIZE 256
+/**
+ * Maximum index of a prime from primes.cpp
+ */
 #define MAX_P_INDEX 127
 
+/**
+ * Type of command send from master process.
+ */
 enum command_type {
     FINISH, EVAL
 };
 
+/**
+ * State of FIRE6p result table.
+ */
 enum table_state {
     NO_TABLE = -1,
     NONEXISTENT = 0,
@@ -65,9 +92,23 @@ void handler(int sig) {
 }
 #endif
 
+/**
+ * Path to FIRE6p executable.
+ */
 char EXEC_PATH[128];
+
+/**
+ * Default path to problem.
+ */
 char ARG_PATH[STR_SIZE] = "examples/box";
 
+/**
+ * Get next set of arguments for next FIRE6p invocation.
+ * @param tables_state matrix of table states
+ * @param tables_off resulting offset from the matrix start
+ * @param tables_off_min minimal offset to start checking from
+ * @param tables_am length of the matrix
+ */
 void get_arg(int *tables_state, int *tables_off, int *tables_off_min, int tables_am) {
     while (*tables_off_min != tables_am) {
         if (tables_state[*tables_off_min] == CREATED) {
@@ -85,6 +126,11 @@ void get_arg(int *tables_state, int *tables_off, int *tables_off_min, int tables
     *tables_off = NO_TABLE;
 }
 
+/**
+ * Self-made recursive directory removal function.
+ * @param dirname full path
+ * @return successfullness
+ */
 int removedirectoryrecursively(const char *dirname) {
     DIR *dir;
     struct dirent *entry;
@@ -115,6 +161,12 @@ int removedirectoryrecursively(const char *dirname) {
     return 1;
 }
 
+/**
+ * Entry point for mpi_run_single.cpp.
+ * @param argc number of arguments
+ * @param argv array of arguments
+ * @return successfullness
+ */
 int main(int argc, char *argv[]) {
     int NET_SIZE, RANK, tmp;
     char proc_name[STR_SIZE];
