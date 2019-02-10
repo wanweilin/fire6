@@ -2389,7 +2389,7 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
                         output = ReplaceAll(output, ".tables", "-" + common::tables_prefix + ".tables");
                         cout << "Tables will be saved to " << output << endl;
                     }
-
+                    else cout << "Tables will be saved to " << output << endl;
                 }
             } else if (str.substr(0, 8) == "#masters") {
                 if ((sector == 0) && (!common::remote_worker)) {
