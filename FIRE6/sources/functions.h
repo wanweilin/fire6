@@ -198,23 +198,20 @@ void add(const vector<pair<point, COEFF> > &terms1, const vector<pair<point, COE
  * @param m vector of point shifts
  * @param v point to apply in
  * @param ssector_fast sector where ibp is applied
- * @param n dimension
  * @param eq location where to write result
  * @param thread_number number of thread for fermat usage
  */
 void apply(const vector<vector<COEFF> > &cc, const vector<point_fast> &m, point_fast v, const SECTOR ssector_fast,
-           const unsigned int n, equation **eq, unsigned int thread_number);
+           equation **eq, unsigned int thread_number);
 
 /**
  * Fast way to find lowest in sector under the assumption that it is the lowest sector in orbit.
  * @param p point in question
- * @param n length of p (the number of indices)
  * @param s a sector corresponding to p
  * @param sym symmetries
  * @return lowest point in sector
  */
-point_fast lowest_in_sector_orbit_fast(const point_fast &p, unsigned int n, SECTOR s,
-                                       const vector<vector<vector<t_index> > > &sym);
+point_fast lowest_in_sector_orbit_fast(const point_fast &p, SECTOR s, const vector<vector<vector<t_index> > > &sym);
 
 
 /**

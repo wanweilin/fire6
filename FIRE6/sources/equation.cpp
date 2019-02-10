@@ -524,24 +524,24 @@ bool pair_point_COEFF_smaller(const pair<point, COEFF> &lhs, const pair<point, C
 }
 
 
-bool point_fast_smaller_in_sector(const point_fast & pf1, const point_fast & pf2, unsigned int n, SECTOR s) {
+bool point_fast_smaller_in_sector(const point_fast & pf1, const point_fast & pf2, SECTOR s) {
     if (pf1 == pf2) return false;
     t_index *ordering_now = common::orderings_fast[s];
-    point_fast d1 = pf1.degree(n);
-    point_fast d2 = pf2.degree(n);
+    point_fast d1 = pf1.degree();
+    point_fast d2 = pf2.degree();
 
-    for (unsigned int i = 0; i != n; ++i) {
+    for (unsigned int i = 0; i != common::dimension; ++i) {
         int pr = 0;
-        for (unsigned int j = 0; j != n; ++j) {
+        for (unsigned int j = 0; j != common::dimension; ++j) {
             if (ordering_now[i * common::dimension + j] == 1) pr += (d1.buf[j] - d2.buf[j]);
         }
         if (pr < 0) return true;
         if (pr > 0) return false;
     }
     cout << "impossible point compare" << endl;
-    for (unsigned int i = 0; i != n; ++i) cout << (int) pf1.buf[i] << ";";
+    for (unsigned int i = 0; i != common::dimension; ++i) cout << (int) pf1.buf[i] << ";";
     cout << endl;
-    for (unsigned int i = 0; i != n; ++i) cout << (int) pf2.buf[i] << ";";
+    for (unsigned int i = 0; i != common::dimension; ++i) cout << (int) pf2.buf[i] << ";";
     cout << endl;
     cout << "impossible point compare" << endl;
     throw 1;// this should not happen
@@ -549,14 +549,14 @@ bool point_fast_smaller_in_sector(const point_fast & pf1, const point_fast & pf2
 
 
 // point reference version without std
-point point_reference_fast(const point_fast &v, unsigned int n) {
-    SECTOR ssector = v.sector_fast(n);
+point point_reference_fast(const point_fast &v) {
+    SECTOR ssector = v.sector_fast();
     unsigned short sn = common::sector_numbers_fast[ssector];
     if (sn == 0) {
         return point();
     }
     if (sn == 1) {
-        return point(v, n, 0, ssector);
+        return point(v, 0, ssector);
     }
 
     if (common::symmetries.size() > 1) {  //there are symmetries
@@ -568,7 +568,7 @@ point point_reference_fast(const point_fast &v, unsigned int n) {
             const vector<t_index> &permutation = values[0];
             point_fast p_new;
 
-            for (unsigned int i = 0; i != n; ++i) { p_new.buf[i] = v.buf[permutation[i] - 1]; }
+            for (unsigned int i = 0; i != common::dimension; ++i) { p_new.buf[i] = v.buf[permutation[i] - 1]; }
 
             // we only use the first part of symmetries, but I do not even know whether the other parts used to work properly
             // part 3 can be added only at parser time and means something related to part 2 = conditional symmetries
@@ -577,7 +577,7 @@ point point_reference_fast(const point_fast &v, unsigned int n) {
             // now we need to compare the points and choose the lowest
             // best_sector is either common::virtual_sector or some good sector;
 
-            SECTOR new_sector = p_new.sector_fast(n);
+            SECTOR new_sector = p_new.sector_fast();
             unsigned short new_sn = common::sector_numbers_fast[new_sector];
             if (new_sn == common::virtual_sector) {
                 continue; // it is a higher virtual point
@@ -591,13 +591,13 @@ point point_reference_fast(const point_fast &v, unsigned int n) {
             }
 
             // here we are left with the case when both new and old are virtual; this means they are in the same sector
-            if (point_fast_smaller_in_sector(p_new, best, n, best_sector)) {
+            if (point_fast_smaller_in_sector(p_new, best, best_sector)) {
                 best = p_new;
             }
         }
-        return point(best, n, 0, best_sector);
+        return point(best, 0, best_sector);
     } else {
-        return point(v, n, 0, ssector);
+        return point(v, 0, ssector);
     }
 }
 
