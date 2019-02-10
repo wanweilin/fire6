@@ -135,7 +135,7 @@ Cleanup[] := (
 );
 
 CodeInfo[]:=Module[{temp}, (*just some usefull output*)
-    Print["FIRE, version 6.0"];
+    Print["FIRE, version 6.1"];
 ]
 
 CodeInfo[] (*and we run it when loading the code*)
@@ -4464,4 +4464,3 @@ Tables2Rules[filename_, Func_: Identity, JoinTerms_: True] := Module[{temp, GGG,
     ];
     Rule @@@ temp
  ]
- 
