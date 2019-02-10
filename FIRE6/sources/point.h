@@ -228,7 +228,7 @@ public:
     friend ostream &operator<<(ostream &out, const point &p);
 
     /** Globally known Lee internal symmetries for points. */
-    static map<pair<unsigned short, unsigned short>,
+    static map<unsigned short,
             vector< // because there can be multiple
                     pair<vector<t_index>,
                             vector<
@@ -243,7 +243,7 @@ public:
     > ibases;
 
     /** Globally known Lee external symmetries for points. */
-    static map<pair<unsigned short, unsigned short>,
+    static map<unsigned short,
             pair<vector<t_index>,
                     vector<
                             pair<

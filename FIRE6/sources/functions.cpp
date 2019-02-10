@@ -276,9 +276,7 @@ void apply(const vector<vector<COEFF> > &cc, const vector<point_fast> &m, point_
     unsigned short sn = common::sector_numbers_fast[ssector_fast];
     point p_orig(v,n,0,ssector_fast);
 
-    auto f = common::symmetries.find(common::global_pn);
-    bool there_are_symmetries = ((f != common::symmetries.end()) && (f->second.size() > 1));
-
+    bool there_are_symmetries = (common::symmetries.size() > 1);
 
     for (auto read = m.begin(); read != m.end(); ++read, ++citr) {
         point_fast new_v = (*read) + v;
@@ -512,7 +510,7 @@ map<point_fast, COEFF> calculate_product(const list<vector<pair<COEFF, point_fas
 int write_symmetries(const point &p_start, const unsigned int pos, const unsigned int neg, int sector_level) {
     int result = 0;
     int n = p_start.get_vector().size();
-    auto iitr = point::ibases.find(pair<unsigned short, unsigned short>(common::global_pn, p_start.s_number()));
+    auto iitr = point::ibases.find(p_start.s_number());
     if (iitr != point::ibases.end()) {
         point_fast p_fast = point_fast(p_start);
         set<point_fast> s = level_points_fast(n, p_fast, pos, neg);
@@ -709,10 +707,8 @@ unsigned int sort_ibps(const point &p, const set<pair<unsigned int, unsigned int
         }
     }
 
-    auto f = common::symmetries.find(common::global_pn);
-
-    if ((f != common::symmetries.end()) && (f->second.size() > 1)) {  //there are symmetries
-        vector<vector<vector<t_index> > > &sym = f->second;
+    if (common::symmetries.size() > 1) {  //there are symmetries
+        vector<vector<vector<t_index> > > &sym = common::symmetries;
         set<point_fast> s_new_fast;
 
         // now taking only lowest in orbits
@@ -805,9 +801,8 @@ void mark_master_integrals(const point &Corner, const unsigned int pos, const un
     if ((pos > 0) && (neg > 0)) {
         set<point_fast> p_refs_fast = level_points_fast(n, point_fast(Corner), pos - 1, neg - 1);
         // now taking lower orbit values
-        auto f = common::symmetries.find(common::global_pn);
-        if ((f != common::symmetries.end()) && (f->second.size() > 1)) {  //there are symmetries
-            vector<vector<vector<t_index> > > &sym = f->second;
+        if (common::symmetries.size() > 1) {  //there are symmetries
+            vector<vector<vector<t_index> > > &sym = common::symmetries;
             set<point_fast> p_refs_fast_new;
             // now taking only lowest in orbits
             for (const auto &fp : p_refs_fast) {
@@ -1102,7 +1097,7 @@ void forward_stage(unsigned short thread_number, unsigned short ssector_number) 
         }
 
         // now checking for a new LBASIS
-        auto litr = common::lbases.find(pair<unsigned short, unsigned short>(common::global_pn, ssector_number));
+        auto litr = common::lbases.find(ssector_number);
 
         if (litr != common::lbases.end()) {
             if (!common::silent) {
@@ -1236,7 +1231,7 @@ void forward_stage(unsigned short thread_number, unsigned short ssector_number) 
         }
 
         // should not we change ivpl to point_fast ???
-        auto ditr = point::dbases.find(pair<unsigned short, unsigned short>(common::global_pn, ssector_number));
+        auto ditr = point::dbases.find(ssector_number);
         if (ditr != point::dbases.end()) {
             pair<vector<t_index>, vector<pair<vector<pair<COEFF, point_fast> >, t_index> > > dbasis = ditr->second;
             if (!common::silent) {
@@ -1409,7 +1404,7 @@ void forward_stage(unsigned short thread_number, unsigned short ssector_number) 
         point_fast p_fast(Corner);
         SECTOR sector_fast = p_fast.sector_fast(n);
 
-        vector<pair<string, vector<vector<t_index> > > > ibps = common::ibps.find(common::global_pn)->second;
+        auto ibps = common::ibps;
 
         //sort ibps in a high point
         ibpcompare.s = sector_fast;

@@ -14,11 +14,11 @@ vector<set<point_fast> > point::preferred_fast;
 bool point::print_g = false;
 
 // we had to move them here to avoid circular dependencies
-map<pair<unsigned short, unsigned short>, vector<pair<vector<t_index>, vector<pair<vector<pair<COEFF, point_fast> >, t_index> > > > > point::ibases;
-//           pn             sector       variants    permutation    product     sum         coefficient   indices       powers
+map<unsigned short, vector<pair<vector<t_index>, vector<pair<vector<pair<COEFF, point_fast> >, t_index> > > > > point::ibases;
+//        sector       variants    permutation    product     sum         coefficient   indices       powers
 
-map<pair<unsigned short, unsigned short>, pair<vector<t_index>, vector<pair<vector<pair<COEFF, point_fast> >, t_index> > > > point::dbases;
-//           pn             sector           permutation    product     sum         coefficient   indices       powers
+map<unsigned short, pair<vector<t_index>, vector<pair<vector<pair<COEFF, point_fast> >, t_index> > > > point::dbases;
+//        sector           permutation    product     sum         coefficient   indices       powers
 
 
 point_fast::point_fast() {
@@ -398,8 +398,7 @@ vector<t_index> point::get_vector() const {
 #endif
         }
     } else {
-        vector<vector<t_index> > &iordering = common::iorderings.find(
-                pair<unsigned short, unsigned short>(common::global_pn, sn))->second;
+        vector<vector<t_index> > &iordering = common::iorderings.find(sn)->second;
         vector<t_index> ssector = common::ssectors[sn];
         int l = iordering.size();
         for (int i = 0; i != l; ++i) {

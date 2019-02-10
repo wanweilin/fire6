@@ -559,9 +559,8 @@ point point_reference_fast(const point_fast &v, unsigned int n) {
         return point(v, n, 0, ssector);
     }
 
-    auto f = common::symmetries.find(common::global_pn);
-    if ((f != common::symmetries.end()) && (f->second.size() > 1)) {  //there are symmetries
-        vector<vector<vector<t_index> > > &sym = f->second;
+    if (common::symmetries.size() > 1) {  //there are symmetries
+        vector<vector<vector<t_index> > > &sym = common::symmetries;
         point_fast best = v;
         SECTOR best_sector = ssector;
         unsigned short best_sn = sn;
@@ -614,10 +613,8 @@ point point_reference(const vector<t_index> &v) {
         return point(v, 0, ssector);
     }
 
-    auto f = common::symmetries.find(common::global_pn);
-
-    if ((f != common::symmetries.end()) && (f->second.size() > 1)) {  //there are symmetries
-        vector<vector<vector<t_index> > > &sym = f->second;
+    if (common::symmetries.size() > 1) {  //there are symmetries
+        vector<vector<vector<t_index> > > &sym = common::symmetries;
         vector<vector<t_index> > orbit;
         Orbit(v, orbit, sym);
         vector<t_index> *lowest = &(*orbit.begin());
