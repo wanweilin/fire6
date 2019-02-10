@@ -32,7 +32,7 @@ int main(int argc, char *argv[]) {
 
     char current[PATH_MAX];
     if (!getcwd(current, PATH_MAX)) {
-        cerr << "Can't get current dir name" << endl;
+        cout << "Can't get current dir name" << endl;
         return 1;
     }
     string scurrent = (string) current;
@@ -138,7 +138,7 @@ int main(int argc, char *argv[]) {
     visitor.sector = sector;
 
     if (!pdb->iterate(&visitor, false)) {
-        cerr << "Iterate error" << sector << endl;
+        cout << "Iterate error" << sector << endl;
         throw 1;
     }
 

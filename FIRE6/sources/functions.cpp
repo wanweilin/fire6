@@ -171,7 +171,8 @@ inline char digit2char(const int i) {
     if (0 <= i && i <= 9) {
         return static_cast<char>('0' + i);
     }
-    throw 2;
+    cout << "Error in digit2char" << endl;
+    throw 1;
 }
 
 /**
@@ -183,7 +184,8 @@ inline unsigned int char2digit(const char i) {
     if ('0' <= i && i <= '9') {
         return static_cast<unsigned int>(i - '0');
     }
-    throw 2;
+    cout << "Error in char2digit" << endl;
+    throw 1;
 }
 
 
@@ -897,7 +899,7 @@ void finish_sector(const set<point> &needed_lower_temp, unsigned short test_sect
         }
 
         if (!kcdbset(common::points[test_sector], "lower", 5, (const char *) points, needed_lower_temp.size() * sizeof(point))) {
-            cerr << "Can't write" << endl;
+            cout << "Can't write in finish_sector" << endl;
             throw 1;
         }
         free(points);
@@ -1008,7 +1010,7 @@ void forward_stage(unsigned short thread_number, unsigned short ssector_number) 
     visitor.sector = ssector_number;
 
     if (!pdb->iterate(&visitor, false)) {
-        cerr << "Iterate error on Laporta start: " << ssector_number << endl;
+        cout << "Iterate error on Laporta start: " << ssector_number << endl;
         throw 1;
     }
 
@@ -1364,7 +1366,7 @@ void forward_stage(unsigned short thread_number, unsigned short ssector_number) 
 
         // ok, back to Laporta
         if (!common::silent) {
-            cout << "Thread " << thread_number << " really requested: ";
+            cout << "Thread " << thread_number << " requested: ";
             for (const auto &current_level : real_input_levels) {
                 cout << "(" << current_level.first << "," << current_level.second << ") ";
             }
@@ -2065,7 +2067,7 @@ void clear_sector(unsigned short sn, set<point, indirect_more> *ivpl) {
         visitor.ivpl = ivpl;
 
         if (!pdb->iterate(&visitor, false)) {
-            cerr << "iterate error: " << sn << endl;
+            cout << "iterate error: " << sn << endl;
             throw 1;
         }
     };
@@ -2137,7 +2139,7 @@ void perform_substitution(unsigned short thread_number, unsigned short ssector_n
     visitor.total = pdb->count();
     visitor.thread_number = thread_number;
     if (!pdb->iterate(&visitor, false)) {
-        cerr << "iterate error: " << ssector_number << endl;
+        cout << "iterate error: " << ssector_number << endl;
         throw 1;
     }
     set<point, indirect_more> &needed = visitor.s;
@@ -2215,7 +2217,7 @@ void perform_substitution(unsigned short thread_number, unsigned short ssector_n
     clearing_visitor.thread_number = thread_number;
     clearing_visitor.removed = 0;
     if (!pdb->iterate(&clearing_visitor, false)) {
-        cerr << "iterate error on clearing: " << ssector_number << endl;
+        cout << "iterate error on clearing: " << ssector_number << endl;
         throw 1;
     }
     close_database(common::points + ssector_number, ssector_number);
@@ -2321,12 +2323,12 @@ void watch_child(int *pipe_from_child, int *pipe_to_child, int test_sector, int 
     close(pipe_to_child[0]);
     FILE *stream_from_child = fdopen(pipe_from_child[0], "r");
     if (stream_from_child == nullptr) {
-        cerr << "Could not open stream from child" << endl;
+        cout << "Could not open stream from child" << endl;
         throw 1;
     }
     FILE *stream_to_child = fdopen(pipe_to_child[1], "w");
     if (stream_to_child == nullptr) {
-        cerr << "Could not open stream to child" << endl;
+        cout << "Could not open stream to child" << endl;
         throw 1;
     }
 
@@ -2388,7 +2390,7 @@ void watch_child(int *pipe_from_child, int *pipe_to_child, int test_sector, int 
 
     pid_t return_value = waitpid(pid, &status, 0);
     if ((return_value == -1) || (!WIFEXITED(status)) || (WEXITSTATUS(status))) {
-        cerr << "Child " << test_sector << " exited abnormally" << endl << "Status: " << status << endl;
+        cout << "Child " << test_sector << " exited abnormally" << endl << "Status: " << status << endl;
         cout << "Signaled is " << WIFSIGNALED(status) << endl;
         cout << "Signal is " << WTERMSIG(status) << endl;
         cout << "Exited is " << WIFEXITED(status) << endl;
@@ -2453,7 +2455,7 @@ void *worker_thread(void *par) {
 
         pid_t pid = fork();
         if (pid == -1) {
-            cerr << "Error on fork" << endl;
+            cout << "Error on fork" << endl;
             throw 1;
         } else if (pid > 0) {
             watch_child(pipe_from_child, pipe_to_child, test_sector, thread_ready, pid);
@@ -2948,7 +2950,7 @@ void Evaluate() {
                         throw 1;
                     }
                     if (!kcdbgetbuf(common::points[test_sector], "lower", 5, points, new_size * sizeof(point))) {
-                        cerr << "Can't read" << endl;
+                        cout << "Can't read in Evaluate" << endl;
                         throw 1;
                     }
                     for (int i = 0; i != new_size; ++i) {
@@ -3099,7 +3101,7 @@ void Evaluate() {
                             throw 1;
                         }
                         if (!kcdbgetbuf(common::points[test_sector], "lower", 5, points, new_size * sizeof(point))) {
-                            cerr << "Can't read" << endl;
+                            cout << "Can't read in Evaluate" << endl;
                             throw 1;
                         }
                         for (int i = 0; i != new_size; ++i) {
@@ -3120,12 +3122,12 @@ void Evaluate() {
                             size_t size;
                             char *res = kcdbget(common::points[sector.first], (const char *) &p, sizeof(point), &size);
                             if (res == nullptr) {
-                                cerr << "Error on point transfer: " << p.s_number() << p
+                                cout << "Error on point transfer: " << p.s_number() << p
                                      << ((string) kcdbemsg(common::points[sector.first])) << endl;
                                 throw 1;
                             }
                             if (!kcdbset(common::points[test_sector], (const char *) &p, sizeof(point), res, size)) {
-                                cerr << "Can't write on point transfer" << endl;
+                                cout << "Can't write on point transfer" << endl;
                                 throw 1;
                             }
                             kcfree(res);

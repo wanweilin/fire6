@@ -309,7 +309,7 @@ int main(int argc, char *argv[]) {
             visitor.masters = &masters;
 
             if (!pdb->iterate(&visitor, false)) {
-                cerr << "Iterate error on master collection: " << test_sector << endl;
+                cout << "Iterate error on master collection: " << test_sector << endl;
                 throw 1;
             }
 

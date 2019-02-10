@@ -28,7 +28,7 @@ vector<point> p_get_monoms(const point &p, unsigned short fixed_database_sector)
     char *res = kcdbget(common::points[dsector], (const char *) &p, sizeof(point), &size);
     if (res == nullptr) {
         if (kcdbecode(common::points[dsector]) != KCENOREC) {
-            cerr << p.s_number() << p << ((string) kcdbemsg(common::points[dsector])) << endl;
+            cout << p.s_number() << p << ((string) kcdbemsg(common::points[dsector])) << endl;
             throw 1;
         }
         return result;
@@ -103,11 +103,11 @@ vector<point> p_get_monoms(const point &p, unsigned short fixed_database_sector)
 
     kcfree(res);
     if ((len != 0) && (p != result.back())) {
-        cerr << "get_monoms error" << endl;
-        cerr << p << endl;
-        cerr << result.size() << endl;
+        cout << "get_monoms error" << endl;
+        cout << p << endl;
+        cout << result.size() << endl;
         for (const auto & pnt : result) {
-            cerr << pnt << endl;
+            cout << pnt << endl;
         }
         throw 1;
     }
@@ -120,7 +120,7 @@ bool p_is_empty(const point &p, unsigned short fixed_database_sector) {
     char *res = kcdbget(common::points[dsector], (const char *) &p, sizeof(point), &size);
     if (res == nullptr) {
         if (kcdbecode(common::points[dsector]) != KCENOREC) {
-            cerr << p.s_number() << p << ((string) kcdbemsg(common::points[dsector])) << endl;
+            cout << p.s_number() << p << ((string) kcdbemsg(common::points[dsector])) << endl;
             throw 1;
         }
         return true;
@@ -136,7 +136,7 @@ void p_get(const point &p, vector<pair<point, COEFF> > &terms, unsigned short fi
     char *res = kcdbget(common::points[dsector], (const char *) &p, sizeof(point), &size);
     if (res == nullptr) {
         if (kcdbecode(common::points[dsector]) != KCENOREC) {
-            cerr << p.s_number() << p << ((string) kcdbemsg(common::points[dsector])) << endl;
+            cout << p.s_number() << p << ((string) kcdbemsg(common::points[dsector])) << endl;
             throw 1;
         }
         terms.clear();
@@ -161,7 +161,7 @@ void p_get(const point &p, list<pair<point, COEFF>, ALLOCATOR2> &terms, unsigned
     char *res = kcdbget(common::points[dsector], (const char *) &p, sizeof(point), &size);
     if (res == nullptr) {
         if (kcdbecode(common::points[dsector]) != KCENOREC) {
-            cerr << p.s_number() << p << ((string) kcdbemsg(common::points[dsector])) << endl;
+            cout << p.s_number() << p << ((string) kcdbemsg(common::points[dsector])) << endl;
             throw 1;
         }
         terms.clear();
@@ -297,11 +297,11 @@ void p_get_internal(const point &p, I &terms, unsigned short dsector, unsigned s
 
     kcfree(res);
     if ((len != 0) && (p != terms.back().first)) {
-        cerr << "p_get error" << endl;
-        cerr << p << endl;
-        cerr << terms.size() << endl;
+        cout << "p_get error" << endl;
+        cout << p << endl;
+        cout << terms.size() << endl;
         for (const auto & term : terms) {
-            cerr << term.first << endl;
+            cout << term.first << endl;
         }
         throw 1;
     }
@@ -461,10 +461,10 @@ void p_set(const point &p, unsigned int n, I termsB, I termsE, unsigned char lev
         auto terms_itr = termsE;
         --terms_itr;
         if (p != terms_itr->first) {
-            cerr << "p_set error" << endl;
-            cerr << p << endl;
-            cerr << n << endl;
-            for (auto itr = termsB; itr != termsE; ++itr) { cerr << itr->first << endl; }
+            cout << "p_set error" << endl;
+            cout << p << endl;
+            cout << n << endl;
+            for (auto itr = termsB; itr != termsE; ++itr) { cout << itr->first << endl; }
             throw 1;
         }
     }
