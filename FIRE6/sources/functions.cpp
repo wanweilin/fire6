@@ -164,6 +164,8 @@ int64_t realsize(KCDB *db) {
 
 /**
  * Selfmade function that returns digit character representation.
+ * @param i integer that should be in digit range
+ * @return char representation
  */
 inline char digit2char(const int i) {
     if (0 <= i && i <= 9) {
@@ -174,6 +176,8 @@ inline char digit2char(const int i) {
 
 /**
 * Selfmade function that returns digit from it's character representation.
+* @param i char that should represent a number
+* @return the corresponding number
 */
 inline unsigned int char2digit(const char i) {
     if ('0' <= i && i <= '9') {
@@ -185,6 +189,8 @@ inline unsigned int char2digit(const char i) {
 
 /**
  * Substitute indices into a coefficient string without fermat calls, but with string operations.
+ * @param str string containing a[i] like insertions
+ * @param v vector of substitutions
  */
 void subs2(string &str, const vector<t_index> &v) {
     size_t length = str.size();
@@ -375,7 +381,10 @@ void apply(const vector<vector<COEFF> > &cc, const vector<point_fast> &m, point_
 }
 
 /**
- * Compare vectors of indices in sector.
+ * Compare vectors of indices in sector with the use of sector ordering
+ * @param lhs first vector
+ * @param rhs second vector
+ * @param s sector
  * @return true if lhs is smaller than rhs, false otherwise.
  */
 bool vector_smaller_in_sector(const vector<t_index> &lhs, const vector<t_index> &rhs, SECTOR s) {
@@ -426,6 +435,9 @@ vector<t_index> apply_find_highest(const vector<vector<t_index> > &m, SECTOR sec
 
 /**
  * Calculate final product from list of terms.
+ * @param product the list of vectors of terms that are multipled
+ * @param n dimension
+ * @return resulting product
  */
 map<point_fast, COEFF> calculate_product(const list<vector<pair<COEFF, point_fast> > > &product, unsigned int n) {
     // let's calculate the product
@@ -491,6 +503,11 @@ map<point_fast, COEFF> calculate_product(const list<vector<pair<COEFF, point_fas
 
 /**
  * Writes Lee symmetries with the given complexity level to the database.
+ * @param p_start corner of the sector
+ * @param pos number of dots
+ * @param neg number of numerators
+ * @param sector_level number of positive indices in this sector
+ * @return number of symmetries written
  */
 int write_symmetries(const point &p_start, const unsigned int pos, const unsigned int neg, int sector_level) {
     int result = 0;
@@ -829,7 +846,7 @@ struct level_smaller {
 };
 
 
-int timeval_subtract(timeval *result, timeval *x, timeval *y) {
+void timeval_subtract(timeval *result, timeval *x, timeval *y) {
     /* Perform the carry for the later subtraction by updating y. */
     if (x->tv_usec < y->tv_usec) {
         int nsec = (y->tv_usec - x->tv_usec) / 1000000 + 1;
@@ -847,8 +864,6 @@ int timeval_subtract(timeval *result, timeval *x, timeval *y) {
     result->tv_sec = x->tv_sec - y->tv_sec;
     result->tv_usec = x->tv_usec - y->tv_usec;
 
-    /* Return 1 if result is negative. */
-    return x->tv_sec < y->tv_sec;
 }
 
 
@@ -876,6 +891,8 @@ timeval thread_stop_time;
 
 /**
  * Finish calculations in sector, save results in database and print statistics.
+ * @param needed_lower_temp set in integrals at are needed in lower sectors and should be written to corresponding databases
+ * @param test_sector sector we work in
  */
 void finish_sector(const set<point> &needed_lower_temp, unsigned short test_sector) {
     if (!needed_lower_temp.empty()) {
@@ -1650,6 +1667,8 @@ void forward_stage(unsigned short thread_number, unsigned short ssector_number) 
 
 /**
  * Function that compares two equations.
+ * @param lhs first equation
+ * @param rhs second equation
  * @return true if lhs is less than rhs, false otherwise.
  */
 bool equations_less(const equation *lhs, const equation *rhs) {
@@ -2138,10 +2157,9 @@ void perform_substitution(unsigned short thread_number, unsigned short ssector_n
         throw 1;
     }
     set<point, indirect_more> &needed = visitor.s;
-    set<point> no;
     set<point, indirect_more>::reverse_iterator ritr;
     if (common::keep_all) {
-        ritr = expressed_by(needed, no, ssector_number, nullptr);  // if all entries are kept we have to pick the remaining
+        ritr = expressed_by(needed, ssector_number);  // if all entries are kept we have to pick the remaining
     } else {
         ritr = needed.rbegin();
     }
@@ -2406,12 +2424,12 @@ void watch_child(int *pipe_from_child, int *pipe_to_child, int test_sector, int 
 /**
  * List of sectors done by remote workers.
  */
-list<int> remote_done_sectors; // in child only
+list<int> remote_done_sectors;
 
-// worker.  // it is inside the main routine, remote or local
 /**
  * Worker thread, can be either used for forward reduction or for substitution.
  * Forks and creates child process, maintaining connection between main program and forked process.
+ * @param par containg the thread number
  */
 void *worker_thread(void *par) {
     int test_sector;
@@ -2474,6 +2492,14 @@ void *worker_thread(void *par) {
     pthread_exit(nullptr);
 }
 
+/**
+ * Map of remote tasks associated with socket.
+ */
+map<int, set<int> > remote_tasks; // first in map is socket number
+/**
+ * Map of conditional variables, associated with sockets, that remote workers use to signal that they are open for new tasks.
+ */
+map<int, pthread_cond_t *> remote_signals; // the remote thread has free workers
 
 // when we start it, socket_reader always waits for "Done" from the child, indicating that another work is done
 // the socket_writer always waits fora job to appear, when it is ready, writes it to the child
@@ -2489,16 +2515,8 @@ void *worker_thread(void *par) {
 // evaluate joins socket_listen
 
 /**
- * Map of remote tasks associated with socket.
- */
-map<int, set<int> > remote_tasks; // first in map is socket number
-/**
- * Map of conditional variables, associated with sockets, that remote workers use to signal that they are open for new tasks.
- */
-map<int, pthread_cond_t *> remote_signals; // the remote thread has free workers
-
-/**
  * Thread reading from specified socket the number of finished sector. Used in socket_listen_thread().
+ * @param par contains the socket to read from
  */
 void *socket_reader_thread(void *par) {   // parent reading from child
     char buffer[256];
@@ -2551,6 +2569,7 @@ void *socket_reader_thread(void *par) {   // parent reading from child
 /**
  * Thread writing to specified socket. It impelements communication between parent and child processes,
  * and also sends jobs to child, when there are any waiting to be sent.
+ * @param par contains the socket to write to
  */
 void *socket_writer_thread(void *par) {  // parent writing to child
     char buffer[256];
@@ -2607,6 +2626,7 @@ void *socket_writer_thread(void *par) {  // parent writing to child
 
 /**
  * Thread listening for outer connections from processes like FLAME on socket.
+ * @param par ignored but should exist by threading conventions
  */
 void *socket_listen_thread(void *par) {
     struct sockaddr_in serv_addr{};
@@ -2692,6 +2712,7 @@ void *socket_listen_thread(void *par) {
 
 /**
  * Thread of child process, that reads commands from parent - master process.
+ * @param par contains the socket to read from
  */
 void *master_receiver_thread(void *par) {   // child reads from parent
     int sockfd = *((int *) par);
@@ -3266,15 +3287,10 @@ bool express_and_pass_back(map<point, vector<pair<point, COEFF> >, indirect_more
 }
 
 
-set<point, indirect_more>::reverse_iterator
-expressed_by(set<point, indirect_more> &to_test, const set<point> &no, unsigned short sector_number, bool *has_high) {
-    //returns a return iterator from where to start substitutions
-    if (has_high != nullptr) {
-        *has_high = false;
-    }
+set<point, indirect_more>::reverse_iterator expressed_by(set<point, indirect_more> &to_test, unsigned short sector_number) {
     for (auto itr = to_test.begin(); itr != to_test.end(); ) {
         point p = *itr;
-        if ((p.s_number() != sector_number) || (p.virt() && (has_high != nullptr))) {
+        if (p.s_number() != sector_number) {
             return set<point, indirect_more>::reverse_iterator(itr);
         }
         vector<point> monoms = p_get_monoms(p, sector_number);
@@ -3282,18 +3298,12 @@ expressed_by(set<point, indirect_more> &to_test, const set<point> &no, unsigned 
             auto last = monoms.end();
             last--;
             for (auto mitr = monoms.begin(); mitr != last; ++mitr) {
-                // last is equal to p. not to check it all the time
-                if ((mitr->s_number() == sector_number) && ((!mitr->virt()) || (has_high == nullptr))) {
+                if (mitr->s_number() == sector_number) {
                     to_test.insert(itr, (*mitr));
                 }
             }
             ++itr;
         } else {
-            if (no.find(p) == no.end()) {
-                if (has_high != nullptr) {
-                    *has_high = true;
-                }
-            }
             to_test.erase(itr++);
         }
     }
@@ -3537,7 +3547,6 @@ void apply_table(const vector<pair<point, COEFF> > &terms, bool forward_mode, bo
 #endif
 }
 
-/* Only substitutions are made but they have to be done from lowest integrals upwards.*/
 void pass_back(const set<point, indirect_more> &cur_set, set<point, indirect_more>::const_reverse_iterator ritr,
                unsigned short fixed_database_sector) {
     for (auto itr = ritr; itr != cur_set.rend(); ++itr) {

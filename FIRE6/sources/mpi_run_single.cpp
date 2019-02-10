@@ -104,6 +104,10 @@ char ARG_PATH[STR_SIZE] = "examples/box";
 
 /**
  * Get next set of arguments for next FIRE6p invocation.
+ * @param tables_state matrix of table states
+ * @param tables_off resulting offset from the matrix start
+ * @param tables_off_min minimal offset to start checking from
+ * @param tables_am length of the matrix
  */
 void get_arg(int *tables_state, int *tables_off, int *tables_off_min, int tables_am) {
     while (*tables_off_min != tables_am) {
@@ -124,6 +128,8 @@ void get_arg(int *tables_state, int *tables_off, int *tables_off_min, int tables
 
 /**
  * Self-made recursive directory removal function.
+ * @param dirname full path
+ * @return successfullness
  */
 int removedirectoryrecursively(const char *dirname) {
     DIR *dir;
@@ -157,6 +163,9 @@ int removedirectoryrecursively(const char *dirname) {
 
 /**
  * Entry point for mpi_run_single.cpp.
+ * @param argc number of arguments
+ * @param argv array of arguments
+ * @return successfullness
  */
 int main(int argc, char *argv[]) {
     int NET_SIZE, RANK, tmp;
