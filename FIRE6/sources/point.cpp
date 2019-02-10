@@ -114,9 +114,6 @@ int point::level() const {
     return positive_index(common::ssectors[s_number()]);
 }
 
-/* main point constructor by a vector v
- * if v is longer, the sector_number can't find it and returns 1, hence it is a special point
- */
 point::point(const vector<t_index> &v, virt_t virt, SECTOR ssector) {
 #ifndef SMALL_POINT
     reinterpret_cast<uint64_t *>(ww)[2] = 0;
@@ -126,7 +123,13 @@ point::point(const vector<t_index> &v, virt_t virt, SECTOR ssector) {
 
     SECTOR s = ssector;
     if (s == static_cast<SECTOR>(-1)) s = sector_fast(v);
-    unsigned short sn = common::sector_numbers_fast[s];
+    unsigned short sn;
+    if (s == static_cast<SECTOR>(-2)) {
+        sn = 1;
+    } else {
+        sn = common::sector_numbers_fast[s];
+    }
+
     *h1p() = (((uint64_t) sn) << 1);
     if (sn == 0) {
         cout << s << endl;
@@ -141,21 +144,14 @@ point::point(const vector<t_index> &v, virt_t virt, SECTOR ssector) {
     }
 
     if ((sn == 1) || (sn == common::virtual_sector)) {
-        //we save length-1 -> we don't need MAX_IND+1
-        unsigned int step = 0;
-        if (sn == 1) ++step;
-        // sector 1 is a dirty trick. it appears only when a longer vector is sent.
-        // this happens in case of rules and also zero integrals
-        // sector 1 means no symmetries, no orderings, and we save the vector itself
-        // but we ignore the first member that resulted in leading to sector 1
         for (unsigned int i = 0; i != common::dimension; ++i) {
 #ifdef SMALL_POINT
             if (i & 1)
-                ww[sizeof(point) - (i>>1) - 3] |= (8 + v[i + step]);
+                ww[sizeof(point) - (i>>1) - 3] |= (8 + v[i]);
             else
-                ww[sizeof(point) - (i>>1) - 3] = (8 + v[i + step])<<4;
+                ww[sizeof(point) - (i>>1) - 3] = (8 + v[i])<<4;
 #else
-            ww[MAX_IND - i - 1] = (common::small ? 8 : 128) + v[i + step];
+            ww[MAX_IND - i - 1] = (common::small ? 8 : 128) + v[i];
 #endif
         }
     } else {

@@ -1173,12 +1173,8 @@ bool add_rules(const char *c, const unsigned short sector) {
                         masters.insert(p2);
                         if (!common::silent) cout << "New master integral: " << (p2) << endl;
                     }
-                    v2.insert(v2.begin(), 1); // moving to front for sector_fast to work properly. sector1 will always one bit higher
 
-                    // special point in sector 1
-                    add_single_preferred(v2);
-
-                    point p3 = point_reference(v2);
+                    point p3(v2, 0, -2); // sending to sector 1
                     COEFF one;
                     COEFF minus_one;
 #ifdef PRIME
@@ -1363,7 +1359,7 @@ bool add_problem(const unsigned short problem_number, const char *cc, const unsi
                 }
                 memset(common::orderings_fast, 0, 8 * (1u << n));
 
-                size_t max_sectors = (1u << (n + 1));
+                size_t max_sectors = (1u << n);
                 common::sector_numbers_fast = (unsigned short *)malloc(sizeof(unsigned short) * max_sectors);
                 if (!common::sector_numbers_fast) {
                     cout<< "Cannot malloc in add_problem"<<endl;
@@ -1377,11 +1373,9 @@ bool add_problem(const unsigned short problem_number, const char *cc, const unsi
                 }
 
                 // for fast getting sector numbers
-                // we fill it with -1 now, and the high part with 1 (sector 1 everywhere for longer points)
+                // we fill it with -1 now and set 0 for non-existing sectors
                 for (uint32_t i = 0; i != max_sectors; ++i) {
-                    if ((i >> n) == 1)
-                        common::sector_numbers_fast[i] = 1;
-                    else if (i >> (n - positive_start +1))  {
+                    if (i >> (n - positive_start +1))  {
                         // highest bits correspond to first indices
                         common::sector_numbers_fast[i] = 0;
                     }

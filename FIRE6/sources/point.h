@@ -53,7 +53,7 @@ public:
      * Constructor from point_fast.
      * @param pf the fast version of the point
      * @param virt number of a virtual point, 0 if point isn't virtual.
-     * @param ssector sector number if we know it, -1 otherwise.
+     * @param ssector sector (not number) if we know it, -1 otherwise. -2 means the sector 1
      */
     point(const point_fast &pf, virt_t virt = 0, SECTOR ssector = -1);
 

@@ -776,8 +776,8 @@ void make_master(const point &p) {
     }
 
     vector<t_index> v2 = p.get_vector();
-    v2.insert(v2.begin(), 1); // sector 1
-    point p2 = point_reference(v2);
+
+    point p2(v2, 0, -2);
     COEFF one;
     COEFF minus_one;
 #ifdef PRIME
