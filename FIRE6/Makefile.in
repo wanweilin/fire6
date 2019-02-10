@@ -20,11 +20,14 @@ mpi:
 test:
 	make -f tests.makefile
 
-.PHONY: doc documentation doc_pdf
+.PHONY: doc documentation doc_pdf showdoc
 doc: documentation
 
 documentation:
 	doxygen ./documentation/Doxyfile
+
+showdoc:
+	xdg-open documentation/html/index.html
 
 doc_pdf:
 	if [ ! -f documentation/latex/Makefile ]; then $(MAKE) doc; fi;
