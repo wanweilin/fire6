@@ -20,47 +20,127 @@
  */
 uint64_t total_size = 0;
 
+/**
+ * Storage for call parameters for maximum amount of threads.
+ */
 reduce_in_level_params level_params[MAX_THREADS];
 
-// mutex things, laporta worker threads and their options
+/**
+ * Mutex to protect interactions of workers with list of tasks worker_tasks.
+ */
 pthread_mutex_t worker_mutex = PTHREAD_MUTEX_INITIALIZER;
-sem_t *worker_sem; // when there is some job to do
-sem_t *worker_done_sem; // job is done
+/**
+ * Semaphore is raised when there is some job to do for worker.
+ */
+sem_t *worker_sem;
+/**
+ * Semaphore is raised by worker to signal that he has finished a job.
+ */
+sem_t *worker_done_sem;
+/**
+ * Worker threads.
+ */
 pthread_t worker[MAX_THREADS];
+/**
+ * Flag is raised, when all sector workers should be stopped.
+ */
 bool worker_stop = false; // time to stop for all workers
-bool child_stop = false; // time to stop for child jobs
-list<int> worker_tasks; // protected by the worker_mutex
+/**
+ * Flag is raised, when all manually started FLAME jobs should be stopped.
+ */
+bool child_stop = false;
+/**
+ * List of tasks, protected by the worker_mutex.
+ */
+list<int> worker_tasks;
 
-
+/**
+ * Mutex that controls access to the set of jobs to be done.
+ */
 pthread_mutex_t level_mutex = PTHREAD_MUTEX_INITIALIZER;
+
+/**
+ *  Array of threads that will have reduce_in_level() routine.
+ */
 pthread_t level_worker[MAX_THREADS];
+
+/**
+ * List if levels to be done.
+ */
 list<vector<unsigned int> > level_tasks;
+/**
+ * Flag is raised, when work on level should be stopped.
+ */
 bool level_stop = false;
-sem_t *level_sem; // when there is some level to work with
-sem_t *level_done_sem; // level is done
+/**
+ * Semaphore is raised, when there is some level to work with.
+ */
+sem_t *level_sem;
+/**
+ * Semaphore is raised to signal that level is done.
+ */
+sem_t *level_done_sem;
 
-
+/** @name Memory-related statistics variables.*/
+/**@{*/
+/**
+ * Virtual memory used by main thread.
+ */
 __uint64_t max_vsize = 0;
+
+/**
+ * Resident memory used by main thread.
+ */
 __uint64_t max_rss = 0;
 
-
+/**
+ * Maximum virtual memory used by main thread.
+ */
 __uint64_t max_vsi_main = 0;
+/**
+ * Maximum resident memory used by main thread.
+ */
 __uint64_t max_rss_main = 0;
+/**
+ * Thread virtual memory usage estimation by top sthreads_number sectors.
+ */
 __uint64_t max_vsi_est = 0;
+/**
+ * Thread resident memory usage estimation by top sthreads_number sectors.
+ */
 __uint64_t max_rss_est = 0;
-
+/**@}*/
 
 /**
  * Count of substitution points.
  */
 int64_t total_substituted = 0;
 
+/**
+ * Number of virtual points.
+ */
 uint64_t virts_number = 1;
+
+/** @name Equation-related statistics variables.*/
+/**@{*/
+/**
+ * Number of equations in a sector by thread.
+ */
 uint64_t eqs_number_global = 0;
+/**
+ * Number of used equations in a sector by thread.
+ */
 uint64_t used_number_global = 0;
 
+/**
+ * Total number of equations in a sector by all threads in forward stage.
+ */
 uint64_t eqs_number_global_total = 0;
+/**
+ * Total number of used equations in a sector by all threads in forward stage.
+ */
 uint64_t used_number_global_total = 0;
+/**@}*/
 
 string GBsize(int64_t size) {
     stringstream ss(stringstream::out);
@@ -82,7 +162,11 @@ int64_t realsize(KCDB *db) {
     }
 }
 
-
+/**
+ * Selfmade function that returns digit character representation.
+ * @param i integer that should be in digit range
+ * @return char representation
+ */
 inline char digit2char(const int i) {
     if (0 <= i && i <= 9) {
         return static_cast<char>('0' + i);
@@ -90,7 +174,11 @@ inline char digit2char(const int i) {
     throw 2;
 }
 
-
+/**
+* Selfmade function that returns digit from it's character representation.
+* @param i char that should represent a number
+* @return the corresponding number
+*/
 inline unsigned int char2digit(const char i) {
     if ('0' <= i && i <= '9') {
         return static_cast<unsigned int>(i - '0');
@@ -101,6 +189,8 @@ inline unsigned int char2digit(const char i) {
 
 /**
  * Substitute indices into a coefficient string without fermat calls, but with string operations.
+ * @param str string containing a[i] like insertions
+ * @param v vector of substitutions
  */
 void subs2(string &str, const vector<t_index> &v) {
     size_t length = str.size();
@@ -291,7 +381,10 @@ void apply(const vector<vector<COEFF> > &cc, const vector<point_fast> &m, point_
 }
 
 /**
- * Compare vectors of indices in sector.
+ * Compare vectors of indices in sector with the use of sector ordering
+ * @param lhs first vector
+ * @param rhs second vector
+ * @param s sector
  * @return true if lhs is smaller than rhs, false otherwise.
  */
 bool vector_smaller_in_sector(const vector<t_index> &lhs, const vector<t_index> &rhs, SECTOR s) {
@@ -340,6 +433,12 @@ vector<t_index> apply_find_highest(const vector<vector<t_index> > &m, SECTOR sec
 }
 
 
+/**
+ * Calculate final product from list of terms.
+ * @param product the list of vectors of terms that are multipled
+ * @param n dimension
+ * @return resulting product
+ */
 map<point_fast, COEFF> calculate_product(const list<vector<pair<COEFF, point_fast> > > &product, unsigned int n) {
     // let's calculate the product
     map<point_fast, COEFF> local_coeffs;
@@ -404,6 +503,11 @@ map<point_fast, COEFF> calculate_product(const list<vector<pair<COEFF, point_fas
 
 /**
  * Writes Lee symmetries with the given complexity level to the database.
+ * @param p_start corner of the sector
+ * @param pos number of dots
+ * @param neg number of numerators
+ * @param sector_level number of positive indices in this sector
+ * @return number of symmetries written
  */
 int write_symmetries(const point &p_start, const unsigned int pos, const unsigned int neg, int sector_level) {
     int result = 0;
@@ -564,13 +668,18 @@ point_fast lowest_in_sector_orbit_fast(const point_fast &p, unsigned int n, SECT
  * Comparison functor - to compare ibps applied in a sector according to Lee rules.
  */
 struct ibp_comparator {
-    SECTOR s;
+    SECTOR s; ///< sector passes to the comparator
+    /**the internal comparator; compares highest term shifts from the corner
+    * @param lhs first vector
+    * @param rhs first vector
+    * @return compare result, true if first is smaller
+    */
     bool operator()(pair<string, vector<vector<t_index> > > lhs, pair<string, vector<vector<t_index> > > rhs) {
         const vector<vector<t_index> > &m1 = rhs.second;
         const vector<vector<t_index> > &m2 = lhs.second;
         return vector_smaller_in_sector(apply_find_highest(m1, s), apply_find_highest(m2, s), s);
     }
-} ibpcompare;
+} ibpcompare; ///< Instance of ibp_comparator.
 
 
 unsigned int sort_ibps(const point &p, const set<vector<unsigned int> > &current_levels,
@@ -724,6 +833,11 @@ void mark_master_integrals(const point &Corner, const unsigned int pos, const un
  * Functor for comparing levels of points (using dots and numerators).
  */
 struct level_smaller {
+    /**the internal comparator; levels are compared by their sums (total shift from the corner), in case of equal the priority is to have less dots
+    * @param lhs first vector
+    * @param rhs first vector
+    * @return compare result, true if first is smaller
+    */
     bool operator()(const vector<unsigned int> &lhs, const vector<unsigned int> &rhs) const {
         if (lhs[0] + lhs[1] < rhs[0] + rhs[1]) return true;
         if (lhs[0] + lhs[1] > rhs[0] + rhs[1]) return false;
@@ -732,7 +846,7 @@ struct level_smaller {
 };
 
 
-int timeval_subtract(timeval *result, timeval *x, timeval *y) {
+void timeval_subtract(timeval *result, timeval *x, timeval *y) {
     /* Perform the carry for the later subtraction by updating y. */
     if (x->tv_usec < y->tv_usec) {
         int nsec = (y->tv_usec - x->tv_usec) / 1000000 + 1;
@@ -750,8 +864,6 @@ int timeval_subtract(timeval *result, timeval *x, timeval *y) {
     result->tv_sec = x->tv_sec - y->tv_sec;
     result->tv_usec = x->tv_usec - y->tv_usec;
 
-    /* Return 1 if result is negative. */
-    return x->tv_sec < y->tv_sec;
 }
 
 
@@ -767,9 +879,21 @@ void add_needed(map<unsigned short, set<point> > &needed_lower, const point &p) 
     }
 }
 
-timeval thread_start_time, thread_stop_time;
+/**
+ * Timestamp of beginning of work of a thread for statistics.
+ */
+timeval thread_start_time;
+/**
+ * Timestamp of end of work of a thread for statistics.
+ */
+timeval thread_stop_time;
 
 
+/**
+ * Finish calculations in sector, save results in database and print statistics.
+ * @param needed_lower_temp set in integrals at are needed in lower sectors and should be written to corresponding databases
+ * @param test_sector sector we work in
+ */
 void finish_sector(const set<point> &needed_lower_temp, unsigned short test_sector) {
     if (!needed_lower_temp.empty()) {
         void *points = malloc(sizeof(point) * needed_lower_temp.size());
@@ -1223,7 +1347,7 @@ void forward_stage(unsigned short thread_number, unsigned short ssector_number) 
 
                 // product ready, now sorting, joining, evaluating
                 sort(mon.begin(), mon.end(), sort_pair_point_coeff_by_point);
-                mon = group_equal_in_sorted(mon);;
+                mon = group_equal_in_sorted(mon);
                 if ((mon.empty()) || mon[mon.size() - 1].first != p) {
                     cout << "LSymmetry ordering error: " << p << " -> " << endl;
                     for (const auto &it : mon) {
@@ -1543,6 +1667,8 @@ void forward_stage(unsigned short thread_number, unsigned short ssector_number) 
 
 /**
  * Function that compares two equations.
+ * @param lhs first equation
+ * @param rhs second equation
  * @return true if lhs is less than rhs, false otherwise.
  */
 bool equations_less(const equation *lhs, const equation *rhs) {
@@ -1875,7 +2001,7 @@ void *reduce_in_level(void *par) {
                     terms.emplace_back(eqs[k]->terms[i]->p, eqs[k]->terms[i]->c);
                 }
 
-                apply_table(terms, true, false, ssector_number, sector_level, thread_number, false);
+                apply_table(terms, true, false, ssector_number, sector_level, thread_number);
                 delete eqs[k];
 #endif
             }
@@ -2031,10 +2157,9 @@ void perform_substitution(unsigned short thread_number, unsigned short ssector_n
         throw 1;
     }
     set<point, indirect_more> &needed = visitor.s;
-    set<point> no;
     set<point, indirect_more>::reverse_iterator ritr;
     if (common::keep_all) {
-        ritr = expressed_by(needed, no, ssector_number, nullptr);  // if all entries are kept we have to pick the remaining
+        ritr = expressed_by(needed, ssector_number);  // if all entries are kept we have to pick the remaining
     } else {
         ritr = needed.rbegin();
     }
@@ -2164,7 +2289,7 @@ void run_child(int *pipe_from_child, int *pipe_to_child, int test_sector, int th
     sprintf(par[count], "%s", common::path.c_str());
     ++count;
 
-    if (common::mpi_series) {
+    if (common::parallel_mode) {
         sprintf(par[count], "-parallel");
         ++count;
     }
@@ -2296,10 +2421,16 @@ void watch_child(int *pipe_from_child, int *pipe_to_child, int test_sector, int 
     fclose(stream_to_child);
 }
 
+/**
+ * List of sectors done by remote workers.
+ */
+list<int> remote_done_sectors;
 
-list<int> remote_done_sectors; // in child only
-
-// worker. either forward reduction or substitution  // it is inside the main routine, remote or local
+/**
+ * Worker thread, can be either used for forward reduction or for substitution.
+ * Forks and creates child process, maintaining connection between main program and forked process.
+ * @param par containg the thread number
+ */
 void *worker_thread(void *par) {
     int test_sector;
     unsigned short thread_ready = ((unsigned short *) par)[0];
@@ -2361,6 +2492,14 @@ void *worker_thread(void *par) {
     pthread_exit(nullptr);
 }
 
+/**
+ * Map of remote tasks associated with socket.
+ */
+map<int, set<int> > remote_tasks; // first in map is socket number
+/**
+ * Map of conditional variables, associated with sockets, that remote workers use to signal that they are open for new tasks.
+ */
+map<int, pthread_cond_t *> remote_signals; // the remote thread has free workers
 
 // when we start it, socket_reader always waits for "Done" from the child, indicating that another work is done
 // the socket_writer always waits fora job to appear, when it is ready, writes it to the child
@@ -2375,9 +2514,10 @@ void *worker_thread(void *par) {
 // socket_listen_thread joins both
 // evaluate joins socket_listen
 
-map<int, set<int> > remote_tasks; // first in map is socket number
-map<int, pthread_cond_t *> remote_signals; // the remote thread has free workers
-
+/**
+ * Thread reading from specified socket the number of finished sector. Used in socket_listen_thread().
+ * @param par contains the socket to read from
+ */
 void *socket_reader_thread(void *par) {   // parent reading from child
     char buffer[256];
     bzero(buffer, 256);
@@ -2426,7 +2566,11 @@ void *socket_reader_thread(void *par) {   // parent reading from child
     pthread_exit(nullptr);
 }
 
-
+/**
+ * Thread writing to specified socket. It impelements communication between parent and child processes,
+ * and also sends jobs to child, when there are any waiting to be sent.
+ * @param par contains the socket to write to
+ */
 void *socket_writer_thread(void *par) {  // parent writing to child
     char buffer[256];
     bzero(buffer, 256);
@@ -2480,7 +2624,10 @@ void *socket_writer_thread(void *par) {  // parent writing to child
     pthread_exit(nullptr);
 }
 
-
+/**
+ * Thread listening for outer connections from processes like FLAME on socket.
+ * @param par ignored but should exist by threading conventions
+ */
 void *socket_listen_thread(void *par) {
     struct sockaddr_in serv_addr{};
     int sockfd;
@@ -2563,7 +2710,10 @@ void *socket_listen_thread(void *par) {
     return nullptr;
 }
 
-
+/**
+ * Thread of child process, that reads commands from parent - master process.
+ * @param par contains the socket to read from
+ */
 void *master_receiver_thread(void *par) {   // child reads from parent
     int sockfd = *((int *) par);
     while (true) {
@@ -2740,7 +2890,7 @@ void Evaluate() {
     for (unsigned int i = 0; i != common::threads_number; ++i) {
         pthread_create(worker + i, nullptr, worker_thread, (void *) (just_i + i));
     }
-    int last_level = common::max_level;
+    int last_level = common::abs_max_level;
 
     timeval start_time{}, subst_time{}, stop_time{};
     gettimeofday(&start_time, nullptr);
@@ -2755,7 +2905,7 @@ void Evaluate() {
             // list of sectors of this level
             set<unsigned short> sector_set_this_level;
             set<unsigned short>::reverse_iterator sector_set_this_level_itr;
-            for (unsigned short test_sector = 2; test_sector <= common::max_sector; ++test_sector) {
+            for (unsigned short test_sector = 2; test_sector <= common::abs_max_sector; ++test_sector) {
                 vector<t_index> ssector = common::ssectors[test_sector];
 
                 unsigned short current_level = static_cast<unsigned short>(std::count_if(ssector.begin(), ssector.end(),
@@ -2922,7 +3072,7 @@ void Evaluate() {
     // backward substitutions level by level
     if (not common::only_masters) {
         if (!common::cpath_on_substitutions) child_stop = true; // no storage on substitutions means no child communication
-        while (last_level <= common::max_level) {
+        while (last_level <= common::abs_max_level) {
             int inlsectors = 0;
             while (inlsectors != 2) {
                 bool inlsectorsbool = (inlsectors == 0);
@@ -2931,7 +3081,7 @@ void Evaluate() {
                 set<unsigned short> sector_set_this_level;
                 set<unsigned short>::iterator sector_set_this_level_itr;
 
-                for (int i = common::abs_min_sector; i != common::max_sector + 1; i++) {
+                for (int i = 2; i != common::abs_max_sector + 1; i++) {
                     if (database_exists(i) && (positive_index(common::ssectors[i]) == last_level) && (in_lsectors(i) == inlsectorsbool)) {
                         sector_set_this_level.insert(i);
                     }
@@ -3130,22 +3280,17 @@ bool express_and_pass_back(map<point, vector<pair<point, COEFF> >, indirect_more
     for (auto itr = ritr; itr != to_test.rend(); ++itr) {
         vector<pair<point, COEFF> > &terms = itr->second;
         if (!terms.empty()) {
-            apply_table(terms, true, true, sector, 0, thread_number, false);
+            apply_table(terms, true, true, sector, 0, thread_number);
         }
     }
     return true;
 }
 
 
-set<point, indirect_more>::reverse_iterator
-expressed_by(set<point, indirect_more> &to_test, const set<point> &no, unsigned short sector_number, bool *has_high) {
-    //returns a return iterator from where to start substitutions
-    if (has_high != nullptr) {
-        *has_high = false;
-    }
+set<point, indirect_more>::reverse_iterator expressed_by(set<point, indirect_more> &to_test, unsigned short sector_number) {
     for (auto itr = to_test.begin(); itr != to_test.end(); ) {
         point p = *itr;
-        if ((p.s_number() != sector_number) || (p.virt() && (has_high != nullptr))) {
+        if (p.s_number() != sector_number) {
             return set<point, indirect_more>::reverse_iterator(itr);
         }
         vector<point> monoms = p_get_monoms(p, sector_number);
@@ -3153,18 +3298,12 @@ expressed_by(set<point, indirect_more> &to_test, const set<point> &no, unsigned 
             auto last = monoms.end();
             last--;
             for (auto mitr = monoms.begin(); mitr != last; ++mitr) {
-                // last is equal to p. not to check it all the time
-                if ((mitr->s_number() == sector_number) && ((!mitr->virt()) || (has_high == nullptr))) {
+                if (mitr->s_number() == sector_number) {
                     to_test.insert(itr, (*mitr));
                 }
             }
             ++itr;
         } else {
-            if (no.find(p) == no.end()) {
-                if (has_high != nullptr) {
-                    *has_high = true;
-                }
-            }
             to_test.erase(itr++);
         }
     }
@@ -3223,7 +3362,7 @@ void add_to(list<pair<point, COEFF>, ALLOCATOR2 > &terms1, I termsB, I termsE, c
 #else
 
 void add(const vector<pair<point, COEFF> > &terms1, const vector<pair<point, COEFF> > &terms2,
-         vector<pair<point, COEFF> > &rterms, const COEFF &coeff, bool skip_last, bool kira_norm) {
+         vector<pair<point, COEFF> > &rterms, const COEFF &coeff, bool skip_last) {
     rterms.reserve(terms1.size() + terms2.size());
     rterms.clear();
 
@@ -3252,12 +3391,7 @@ void add(const vector<pair<point, COEFF> > &terms1, const vector<pair<point, COE
         } else { // both equations. have to multiply and add
             string s;
             s += itr1->second.s;
-            if (kira_norm) {
-                s += "|"; // separator instead of addition
-            }
-            else {
-                s += "+";
-            }
+            s += "+";
             s += coeff.s;
             s += "*(";
             s += itr2->second.s;
@@ -3278,8 +3412,7 @@ void add(const vector<pair<point, COEFF> > &terms1, const vector<pair<point, COE
 #endif
 
 void apply_table(const vector<pair<point, COEFF> > &terms, bool forward_mode, bool fixed_last,
-                 unsigned short fixed_database_sector, unsigned short sector_level, unsigned int thread_number,
-                 bool kira_norm) {
+                 unsigned short fixed_database_sector, unsigned short sector_level, unsigned int thread_number) {
 
     bool changed = false;
     auto end = terms.cend();
@@ -3360,10 +3493,10 @@ void apply_table(const vector<pair<point, COEFF> > &terms, bool forward_mode, bo
                 COEFF c;
                 c.s = "-(" + itr->second.s + ")/(" + terms2.back().second.s + ")";
                 if (first) {
-                    add(rterms1, terms2, rterms2, c, true, kira_norm);
+                    add(rterms1, terms2, rterms2, c, true);
                     first = false;
                 } else {
-                    add(rterms2, terms2, rterms1, c, true, kira_norm);
+                    add(rterms2, terms2, rterms1, c, true);
                     first = true;
                 }
             }
@@ -3400,11 +3533,7 @@ void apply_table(const vector<pair<point, COEFF> > &terms, bool forward_mode, bo
         return;
     }
 
-    if (kira_norm) {
-        normalize_k(rterms, thread_number);
-    } else {
-        normalize(rterms, thread_number);
-    }
+    normalize(rterms, thread_number);
 
     if (rterms.empty()) return;
 
@@ -3418,7 +3547,6 @@ void apply_table(const vector<pair<point, COEFF> > &terms, bool forward_mode, bo
 #endif
 }
 
-/* Only substitutions are made but they have to be done from lowest integrals upwards.*/
 void pass_back(const set<point, indirect_more> &cur_set, set<point, indirect_more>::const_reverse_iterator ritr,
                unsigned short fixed_database_sector) {
     for (auto itr = ritr; itr != cur_set.rend(); ++itr) {
@@ -3426,7 +3554,7 @@ void pass_back(const set<point, indirect_more> &cur_set, set<point, indirect_mor
         vector<pair<point, COEFF> > terms;
         p_get(p, terms, fixed_database_sector);
         if (!terms.empty()) {
-            apply_table(terms, false, true, fixed_database_sector, 0, 0, common::ksub);  // backward reduction with 0 as sector and 0 as thread_number
+            apply_table(terms, false, true, fixed_database_sector, 0, 0);  // backward reduction with 0 as sector and 0 as thread_number
         }
     }
 }

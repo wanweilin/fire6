@@ -38,7 +38,13 @@
 
 #include "gateToFermat.h"
 
+/**
+ * Minimum memory allocation step for buffers.
+ */
 #define DELTA_OUT 128
+/**
+ * Default read buffer size.
+ */
 #define FROMFERMATBUFSIZE 1024
 
 static const char *g_thepath = nullptr;

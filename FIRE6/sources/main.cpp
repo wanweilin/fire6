@@ -91,6 +91,12 @@ void handler(int sig) {
 }
 #endif
 
+/**
+ * Launches reduction. For the list of options see the paper.
+ * @param argc number of arguments
+ * @param argv array of arguments
+ * @return successfullness
+ */
 int main(int argc, char *argv[]) {
 #ifdef WITH_DEBUG
     signal(SIGSEGV, handler);  //install handler to print errors
@@ -170,7 +176,7 @@ int main(int argc, char *argv[]) {
             }
         }
 
-        if (!common::mpi_series) {
+        if (!common::parallel_mode) {
             ofstream write;
             if (common::cpath != "") {
                 write.open((common::cpath + "IP").c_str(), ios::out | ios::binary);
@@ -271,7 +277,7 @@ int main(int argc, char *argv[]) {
     } else { // now the only masters way
         // we need to locate masters and add them to the final list
         cout << "Identifying master-integrals" << endl;
-        for (unsigned short test_sector = 2; test_sector <= common::max_sector; ++test_sector) {
+        for (unsigned short test_sector = 2; test_sector <= common::abs_max_sector; ++test_sector) {
             if (!database_exists(test_sector)) continue;
             if (common::wrap_databases) {
                 database_to_file_or_back(test_sector, false);
@@ -439,7 +445,7 @@ int main(int argc, char *argv[]) {
         }
     }
     free(common::orderings_fast);
-    if (common::mpi_series) {
+    if (common::parallel_mode) {
         char sys_command[100];
         sprintf(sys_command, "rm -r %s", common::path.c_str());
         if (system(sys_command)) {

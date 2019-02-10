@@ -13,6 +13,12 @@
 string common::FIRE_folder;
 string common::config_file;
 
+/**
+ * Entry point for FTool binaries. Used for printing all entries in a database.
+ * @param argc number of arguments
+ * @param argv array of arguments
+ * @return successfullness
+ */
 int main(int argc, char *argv[]) {
     common::remote_worker = true;
     int sector;

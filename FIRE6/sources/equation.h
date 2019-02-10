@@ -14,17 +14,18 @@
 #include "FSBAllocator.hh"
 
 #define ALLOCATOR1 FSBAllocator2<pair<const point, vector<pair<point,COEFF> > > >
-//#define ALLOCATOR2 FSBAllocator2<pair<point,COEFF> >
+///<faster allocation for maps
 #define ALLOCATOR2 allocator<pair<point,COEFF> >
+///<currently a placeholder for the default allocator
 
 /**
- * @brief Elementary element of equation.
+ * @brief Elementary term of a equation.
  *
  * Consists of a point and COEFF of the point.
  */
 struct MONOM {
-    point p;
-    COEFF c;
+    point p; /**< point (integral) */
+    COEFF c; /**< coefficient which can be either a string or a number */
 };
 
 /**
@@ -40,12 +41,29 @@ public:
      */
     static map<vector<t_index>, point> initial;
 
-    // mutexes, semaphores and threads
+    /** @name Fermat mutexes, semaphores and threads. */
+    /**@{*/
+    /**
+    *  Array of mutexes for each fermat thread that control submission of job to queue.
+    */
     static pthread_mutex_t f_submit_mutex[MAX_THREADS];
+    /**
+  *  Array of mutexes for each fermat thread that control receiving of job to queue.
+  */
     static pthread_mutex_t f_receive_mutex[MAX_THREADS];
+    /**
+    *  Array of semaphores for each fermat thread that control submission of job to queue. Used to wait for availability.
+    */
     static sem_t *f_submit_sem[MAX_THREADS];
+    /**
+    *  Array of semaphores for each fermat thread that control submission of job to queue. Used to wait for availability.
+    */
     static sem_t *f_receive_sem[MAX_THREADS];
+    /**
+    *  Array of threads that will have f_worker() routine.
+    */
     static pthread_t f_threads[MAX_THREADS];
+    /**@}*/
 
     /**
      * List of jobs for fermat workers.
@@ -134,9 +152,11 @@ bool p_is_empty(const point &, unsigned short fixed_database_sector = 0);
 * @param p point, from which we get monoms and coefficients.
 * @param terms container of monoms which we fill from database
 * @param dsector destination sector where we are working
+* @param len the size of terms
+* @param res buffer being analyzed (obtained from database)
 */
 template<class I>
-void p_get_internal(const point &, I& terms, unsigned short dsector, unsigned short len, char* res);
+void p_get_internal(const point &p, I& terms, unsigned short dsector, unsigned short len, char* res);
 
 /**
  * Wrapper for template p_get_internal(), for vectors.
@@ -159,12 +179,20 @@ void p_get(const point &p, list<pair<point, COEFF>, ALLOCATOR2> &terms, unsigned
 
 /**
  * Wrapper for template p_set(), for vectors.
+ * @param p point, for which we set monoms and coefficients.
+ * @param terms vector of terms to be set
+ * @param level level needed up to, where 255 is master, 254 is absolutely needed, for other cases it is level*2, but for lsymmetries level*2+1
+ * @param fixed_database_sector sector where we are looking, 0 if we need point's default.
  */
 void p_set(const point &p, const vector<pair<point, COEFF> > &terms, unsigned char level,
            unsigned short fixed_database_sector = 0);
 
 /**
  * Wrapper for template p_set(), for lists.
+ * @param p point, for which we set monoms and coefficients.
+ * @param terms list of terms to be set
+ * @param level level needed up to, where 255 is master, 254 is absolutely needed, for other cases it is level*2, but for lsymmetries level*2+1
+ * @param fixed_database_sector sector where we are looking, 0 if we need point's default.
  */
 void p_set(const point &p, const list<pair<point, COEFF>, ALLOCATOR2 > &terms, unsigned char level,
            unsigned short fixed_database_sector = 0);
@@ -177,7 +205,7 @@ void p_set(const point &p, const list<pair<point, COEFF>, ALLOCATOR2 > &terms, u
  * @param n size of equation.
  * @param termsB beginning of container of monoms which we will write to database.
  * @param termsE end of container of monoms which we will write to database.
- * @param level sector level
+ * @param level level needed up to, where 255 is master, 254 is absolutely needed, for other cases it is level*2, but for lsymmetries level*2+1
  * @param fixed_database_sector sector where we are looking, 0 if we need point's default.
  */
 template<class I>
@@ -191,7 +219,7 @@ void p_set(const point &p, unsigned int n, I termsB, I termsE,
  * @param fixed_database_sector sector where we are looking, 0 if we need point's default.
  * @return vector of points, essentially monoms with coefficients equal to 1.
  */
-vector<point> p_get_monoms(const point &, unsigned short fixed_database_sector = 0);
+vector<point> p_get_monoms(const point &p, unsigned short fixed_database_sector = 0);
 
 /**
  * Submit equation to fermat evaluation queue and wait for the result.
@@ -200,20 +228,10 @@ vector<point> p_get_monoms(const point &, unsigned short fixed_database_sector =
  */
 void calc_wrapper(string &s, unsigned short thread_number);// if null, not clearing
 
-#ifndef PRIME
-/**
- * The kira-inspired way to normalize equations.
- * Can work as a slower replacement to normalize but
- * should become really efficient if coefficients come as sequences of '|' separated coefficients.
- * Used in non modular arithmetic version.
- * Used in non-PRIME version of FIRE.
- * @param terms terms to be normalized. Result is also written here.
- * @param thread_number fermat thread, in which queue we submit equation.
- */
-void normalize_k(vector<pair<point, COEFF> > &terms, unsigned short thread_number);
+#if !defined(PRIME) || defined(DOXYGEN_DOCUMENTATION)
 
 /**
- * Usual terms normalization.
+ * Usual terms normalization via fermat.
  * Used in non modular arithmetic version.
  * Used in non-PRIME version of FIRE.
  * @param terms terms to be normalized. Result is also written here.
@@ -285,13 +303,19 @@ struct indirect_more {
  * @brief Parameters for the fermat workers. Used when creating pthreads.
  */
 struct fermat_worker_params {
+    /**
+     * Number of queue of jobs used by this worker.
+     */
     unsigned short queue_number;
+    /**
+     * Number of fermat thread that this fermat worker will use.
+     */
     unsigned short fermat_number;
 };
 
 /**
  * Fermat worker thread.
- * @param parameters for worker, is pointer to fermat_worker_params.
+ * @param par parameters for worker, is pointer to fermat_worker_params.
  * @return unused, needed due pthread specifications.
  */
 void *f_worker(void *par);

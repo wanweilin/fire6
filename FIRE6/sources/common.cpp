@@ -25,8 +25,6 @@ bool common::silent = false;
 
 bool common::ftool = false;
 
-bool common::ksub = false;
-
 bool common::hint;
 string common::hint_path;
 
@@ -47,7 +45,7 @@ char common::username[128];
 
 int common::virtual_sector = 0;
 
-bool common::mpi_series = false;
+bool common::parallel_mode = false;
 
 string common::path = "";
 string common::cpath;
@@ -74,13 +72,12 @@ unsigned short common::port = 0;
 bool common::remote_worker = false;
 bool common::small = false;
 
-int common::abs_min_sector = 2;
 int common::abs_max_sector = 3;
-int common::max_sector = 3;
+
 bool common::memory_db = false;
 
-int common::max_level = 0;
 int common::abs_max_level = 0;
+
 int common::abs_min_level = 100;
 KCDB *common::points[MAX_SECTORS + 1];
 
@@ -526,7 +523,6 @@ int positive_index(vector<t_index> v) {
     return res;
 }
 
-// my version of printing an int with leading zeros
 string int2string(int i) {
     stringstream ss(stringstream::out);
     if (i < 1000) ss << 0;
@@ -576,7 +572,9 @@ void copy_database(unsigned short number, bool from_storage) {
     file_not_needed(common::cpath + name);
 }
 
-
+/**
+* a thread worker that wraps and unwraps databases into a global database on request (needed to minimize the number of files on disk)
+*/
 void *database_wrapper(void *) {
     kyotocabinet::HashDB db;
     db.tune_buckets(4096);

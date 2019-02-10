@@ -7,10 +7,10 @@
 
 #include "parser.h"
 
-#define _NaN() (double&)*"Implementation dependent";
-#define LOAD_STR_SIZE 1000
-#define MAX_COMMAND_SIZE 1035
-#define COEFF_BUF_SIZE 1024
+#define _NaN() (double&)*"Implementation dependent"; ///< NaN macros
+#define LOAD_STR_SIZE 1000 ///<size of the string loaded from files
+#define MAX_COMMAND_SIZE 1035 ///<size of system command buffer
+#define COEFF_BUF_SIZE 1024 ///<size of buffer for parsing coefficients
 
 /**
  * Parameters for each Fermat worker thread.
@@ -26,10 +26,6 @@ extern unsigned long long primes[128];
  * String to store temporary relative folder paths.
  */
 string folder;
-// the following is used to invert the ordering matrix. called only during parsing
-int gaus_ostatok;
-long gaus_deter;
-double gaus_minved;
 
 extern unsigned long long primes[128];
 
@@ -41,6 +37,9 @@ extern unsigned long long primes[128];
  */
 template<int M>
 inline static void invers(double m[M][M], const int N) {
+    int gaus_ostatok;
+    long gaus_deter;
+    double gaus_minved;
     int rn[N], cn[N];
     int j, k;
 
@@ -53,7 +52,7 @@ inline static void invers(double m[M][M], const int N) {
         int jved{}, kved{};
         double vved = -1, t;
 
-        // поиск ведущего
+        // search of leading element
         for (j = N; j--;) {
             if (~rn[j]) {
                 for (k = N; k--;) {
@@ -84,7 +83,7 @@ inline static void invers(double m[M][M], const int N) {
 
         int jt = rn[jved], kt = cn[kved];
 
-        // перестановки
+        // rearrangement
         for (j = N; j--;)
             t = m[kt][j], m[kt][j] = m[jved][j], m[jved][j] = t;
         for (j = N; j--;)
@@ -113,11 +112,14 @@ inline static void invers(double m[M][M], const int N) {
     }
 }
 
-/* compares sector priority
+/** Compare sector priority:
 * 1) total number of positive entries
 * 2) existence of an sbasis
 * 3) lsectors - make sectors without Lee symmetries lower
-* 4) just some way to compare
+* 4) compare by indices
+* @param v1 first sector vector
+* @param v2 second second vector
+* @return true if first is smaller
 */
 bool sector_sort_function(const vector<t_index> &v1, const vector<t_index> &v2) {
     unsigned long l = v1.size();
@@ -1599,7 +1601,6 @@ bool add_problem(const unsigned short problem_number, const char *cc, const unsi
             if (common::sector_numbers_fast[sector_fast(*lowest)] == static_cast<unsigned short>(-1)) {
                 common::sector_numbers_fast[sector_fast(*lowest)] = current_sector;
                 common::ssectors.push_back(*lowest);
-                if (positive_index(*lowest) > common::abs_max_level) { common::abs_max_level = positive_index(*lowest); }
                 if (positive_index(*lowest) < common::abs_min_level) { common::abs_min_level = positive_index(*lowest); }
 
                 ++current_sector;
@@ -1633,7 +1634,7 @@ bool add_problem(const unsigned short problem_number, const char *cc, const unsi
 
     common::abs_max_sector = current_sector - 1;
     if (common::abs_min_level == 0) {
-        cout << "Non-zero zero sector";
+        cout << "Non-zero zero sector (no restrictions at all)";
         throw 1;
     }
 
@@ -1843,7 +1844,7 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
                 int port;
                 s2i(str.data(), port);
                 common::port = port;
-                if (common::mpi_series && common::port) {
+                if (common::parallel_mode && common::port) {
                     if (!common::silent) { cout << "Running MPI, can't use ports!" << endl; }
                     common::port = 0;
                 }
@@ -2161,7 +2162,7 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
             if (cdatabase[cdatabase.size() - 1] == '/') { cdatabase = cdatabase.substr(0, cdatabase.size() - 1); }
 
             // pid folder is this process pid in case of FIRE and parent pid in case of FLAME
-            if (common::mpi_series) {
+            if (common::parallel_mode) {
                 if (!sector) common::path += pid_folder;
                 cdatabase += pid_folder;
             }
@@ -2311,9 +2312,7 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
                 }
 
                 for (int i = 1; i != common::abs_max_sector + 1; i++) {
-                    if ((i == 1) || (i >= common::abs_min_sector)) {
-                        common::buckets[i] = bucket_value - 4;
-                    }
+                    common::buckets[i] = bucket_value - 4;
                 }
             } else if (str.substr(0, 5) == "#hint") {
                 size_t pos = 6;
@@ -2523,8 +2522,8 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
                 }
 
                 if ((sector == 0) && (!common::remote_worker)) {
-                    common::max_level = common::abs_min_level;
-                    common::max_sector = common::abs_max_sector;
+                    common::abs_max_level = common::abs_min_level;
+
                     size_t pos = 10;
                     while (str[pos] == ' ') pos++;
                     str = str.substr(pos);
@@ -2583,8 +2582,11 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
                             points.insert(p);
                             int level = positive_index(common::ssectors[p.s_number()]);
                             int s_number = p.s_number();
-                            if (level > common::max_level) { common::max_level = level; }
-                            if (s_number > common::max_sector) { common::max_sector = s_number; }
+                            if (level > common::abs_max_level) { common::abs_max_level = level; }
+                            if (s_number > common::abs_max_sector) {
+                                cout << "Integral in a sector that does not exist!"<<endl;
+                                throw 1;
+                            }
                         }
                         equation::initial.emplace(v, p); //mapping from requested vectors to our points
 
@@ -2716,7 +2718,7 @@ pair<int,int> parseArgcArgv(int argc, char *argv[], bool main) {
             s2i(argv[i+1], sector);
         }
         if (!strcmp(argv[i],"-parallel")) {
-            common::mpi_series = true;
+            common::parallel_mode = true;
         }
         if (!strcmp(argv[i],"-silent")) {
             common::silent = true;
@@ -2767,7 +2769,7 @@ pair<int,int> parseArgcArgv(int argc, char *argv[], bool main) {
         throw 1;
     }
 
-    if (common::mpi_series) {
+    if (common::parallel_mode) {
         common::port = 0;
     }
 
