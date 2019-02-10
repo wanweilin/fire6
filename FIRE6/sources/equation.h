@@ -259,20 +259,18 @@ point point_reference(const vector<t_index> &v);
 /**
  * Get the right symmetry point by point_fast object.
  * @param v simple point_fast object, which contains array of coordinates.
- * @param n real dimension of problem.
  * @return correct symmetry point.
  */
-point point_reference_fast(const point_fast &v, unsigned int n);
+point point_reference_fast(const point_fast &v);
 
 /**
  * Correctly compare point_fast objects in a specific sector.
  * @param pf1 first point_fast object.
- * @param pf2 second point_fast object.
- * @param n real dimension of problem.
+ * @param pf2 second point_fast object. 
  * @param s number of sector where comparison is made.
  * @return true if pf1 < pf2 in this sector, false otherwise.
  */
-bool point_fast_smaller_in_sector(const point_fast & pf1, const point_fast & pf2, unsigned int n, SECTOR s);
+bool point_fast_smaller_in_sector(const point_fast & pf1, const point_fast & pf2, SECTOR s);
 
 
 /**

@@ -198,23 +198,20 @@ void add(const vector<pair<point, COEFF> > &terms1, const vector<pair<point, COE
  * @param m vector of point shifts
  * @param v point to apply in
  * @param ssector_fast sector where ibp is applied
- * @param n dimension
  * @param eq location where to write result
  * @param thread_number number of thread for fermat usage
  */
 void apply(const vector<vector<COEFF> > &cc, const vector<point_fast> &m, point_fast v, const SECTOR ssector_fast,
-           const unsigned int n, equation **eq, unsigned int thread_number);
+           equation **eq, unsigned int thread_number);
 
 /**
  * Fast way to find lowest in sector under the assumption that it is the lowest sector in orbit.
  * @param p point in question
- * @param n length of p (the number of indices)
  * @param s a sector corresponding to p
  * @param sym symmetries
  * @return lowest point in sector
  */
-point_fast lowest_in_sector_orbit_fast(const point_fast &p, unsigned int n, SECTOR s,
-                                       const vector<vector<vector<t_index> > > &sym);
+point_fast lowest_in_sector_orbit_fast(const point_fast &p, SECTOR s, const vector<vector<vector<t_index> > > &sym);
 
 
 /**
@@ -257,7 +254,7 @@ void work_with_master();
  * @param IBPdegreeFull vector if ibp degrees without index substitution (any shift)
  * @return number of IBPs to be generated
  */
-unsigned int sort_ibps(const point &p, const set<vector<unsigned int> > &current_levels,
+unsigned int sort_ibps(const point &p, const set<pair<unsigned int, unsigned int> > &current_levels,
                        vector<pair<point, pair<point_fast, unsigned short> > > &ibps,
                        const vector<point_fast> &IBPdegree,
                        const vector<point_fast> &IBPdegreeFull);
@@ -305,7 +302,7 @@ void mark_master_integrals(const point &Corner, const unsigned int pos, const un
  * @param m0 number of numerators
  * @return vector of resulting levels (pairs)
  */
-vector<vector<unsigned int> > under_levels(const unsigned int p0, const unsigned int m0);
+vector<pair<unsigned int, unsigned int> > under_levels(const unsigned int p0, const unsigned int m0);
 
 /**
  * Add the point to the list of points needed in lower sectors.

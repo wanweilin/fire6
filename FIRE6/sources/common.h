@@ -328,7 +328,7 @@ vector<t_index> degree(const vector<t_index> &v);
  * @param v vector of indices
  * @return complexity of a point - the number of dots and the number of irreducible denominators.
  */
-vector<unsigned int> level(const vector<t_index> &v);
+pair<unsigned int, unsigned int> level(const vector<t_index> &v);
 
 /**
  * Print vector of indices.
@@ -628,14 +628,14 @@ public:
 
 
     /**
-     * Integration by part relations (without substituting indices). Map of relations.
+     * Integration by part relations (without substituting indices). Vector of pairs being a string of coefficients and a vector of monoms.
      */
-    static map<unsigned short, vector<pair<string, vector<vector<t_index> > > > > ibps;
+    static vector<pair<string, vector<vector<t_index> > > > ibps;
 
     /**
-     * Orderings in sectors and their inverse
+     * Inverse orderings in sectors (matrices)
      */
-    static map<pair<unsigned short, unsigned short>, vector<vector<t_index> > > iorderings;
+    static map<unsigned short, vector<vector<t_index> > > iorderings;
 
     /**
      * Maps sectors (as vectors) to numbers.
@@ -645,7 +645,7 @@ public:
     /**
      * Global symmetries.
      */
-    static map<unsigned short, vector<vector<vector<t_index> > > > symmetries;
+    static vector<vector<vector<t_index> > >  symmetries;
 
     /**
      * Set of sectors lower than others in their level.
@@ -655,7 +655,7 @@ public:
     /**
      * Lee bases.
      */
-    static map<pair<unsigned short, unsigned short>,
+    static map<unsigned short,
             vector<
                     pair<
                             vector<

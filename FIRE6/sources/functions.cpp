@@ -67,7 +67,7 @@ pthread_t level_worker[MAX_THREADS];
 /**
  * List if levels to be done.
  */
-list<vector<unsigned int> > level_tasks;
+list<pair<unsigned int, unsigned int> > level_tasks;
 /**
  * Flag is raised, when work on level should be stopped.
  */
@@ -269,20 +269,18 @@ bool MONOM_smaller(const MONOM *lhs, const MONOM *rhs) {
 
 
 void apply(const vector<vector<COEFF> > &cc, const vector<point_fast> &m, point_fast v, const SECTOR ssector_fast,
-           unsigned int n, equation **eq, unsigned int thread_number) {
+           equation **eq, unsigned int thread_number) {
     *eq = new equation(m.size());
     unsigned int length = 0;
     auto citr = cc.begin();
     unsigned short sn = common::sector_numbers_fast[ssector_fast];
-    point p_orig(v,n,0,ssector_fast);
+    point p_orig(v,0,ssector_fast);
 
-    auto f = common::symmetries.find(common::global_pn);
-    bool there_are_symmetries = ((f != common::symmetries.end()) && (f->second.size() > 1));
-
+    bool there_are_symmetries = (common::symmetries.size() > 1);
 
     for (auto read = m.begin(); read != m.end(); ++read, ++citr) {
         point_fast new_v = (*read) + v;
-        SECTOR s1 = new_v.sector_fast(n);
+        SECTOR s1 = new_v.sector_fast();
 
         if ((s1 != ssector_fast) && (~(ssector_fast | (~s1)))) { continue; }
         //bitwise not to s1, or ssector_fast is full of 1 if sector_fast is over s1. now again bitwise not, and it should become 0 only if sector_fast is over s1
@@ -290,16 +288,16 @@ void apply(const vector<vector<COEFF> > &cc, const vector<point_fast> &m, point_
         point new_p;
 
         if (!there_are_symmetries && (s1 == ssector_fast))  {
-            new_p = point(p_orig,n,*read,ssector_fast, point::preferred_fast[sn].find(new_v) == point::preferred_fast[sn].end());
+            new_p = point(p_orig,*read,ssector_fast, point::preferred_fast[sn].find(new_v) == point::preferred_fast[sn].end());
         } else {
-            new_p = point_reference_fast(new_v, n);
+            new_p = point_reference_fast(new_v);
         }
 
         if (new_p.is_zero()) { continue; }
 #ifdef PRIME
         int128_t res = (*citr)[0].n;
         t_index *pos = v.buf;
-        for (unsigned short i = 0; i != n; ++i, ++pos) {
+        for (unsigned short i = 0; i != common::dimension; ++i, ++pos) {
             res += ((int128_t) (*pos) * (*citr)[i + 1].n);
         }
         res %= common::prime;
@@ -316,7 +314,7 @@ void apply(const vector<vector<COEFF> > &cc, const vector<point_fast> &m, point_
         if (cfast.empty()) cfast = "0";
         t_index *pos = v.buf;
         char buf[16];
-        for (unsigned short i = 0; i != n; ++i, ++pos) {
+        for (unsigned short i = 0; i != common::dimension; ++i, ++pos) {
             if (!(*citr)[i + 1].s.empty()) {
                 cfast += "+(";
                 cfast += (*citr)[i + 1].s;
@@ -512,27 +510,27 @@ map<point_fast, COEFF> calculate_product(const list<vector<pair<COEFF, point_fas
 int write_symmetries(const point &p_start, const unsigned int pos, const unsigned int neg, int sector_level) {
     int result = 0;
     int n = p_start.get_vector().size();
-    auto iitr = point::ibases.find(pair<unsigned short, unsigned short>(common::global_pn, p_start.s_number()));
+    auto iitr = point::ibases.find(p_start.s_number());
     if (iitr != point::ibases.end()) {
         point_fast p_fast = point_fast(p_start);
-        set<point_fast> s = level_points_fast(n, p_fast, pos, neg);
+        set<point_fast> s = level_points_fast(p_fast, pos, neg);
         if (neg == 1) {
-            set<point_fast> s2 = level_points_fast(n, p_fast, pos, 0);
+            set<point_fast> s2 = level_points_fast(p_fast, pos, 0);
             for (const auto &pp : s2) s.insert(pp);
         }
         if (pos == 1) {
-            set<point_fast> s2 = level_points_fast(n, p_fast, 0, neg);
+            set<point_fast> s2 = level_points_fast(p_fast, 0, neg);
             for (const auto &pp : s2) s.insert(pp);
         }
         if ((neg == 1) && (pos == 1)) {
-            set<point_fast> s2 = level_points_fast(n, p_fast, 0, 0);
+            set<point_fast> s2 = level_points_fast(p_fast, 0, 0);
             for (const auto &pp : s2) s.insert(pp);
         }
         for (const auto &pp : s) {
             // go through points
             // no need for symmetries here more
             // y is pp.buf
-            point p = point_reference_fast(pp, n);
+            point p = point_reference_fast(pp);
             if (!p_is_empty(p)) {
                 continue;
             }
@@ -604,7 +602,7 @@ int write_symmetries(const point &p_start, const unsigned int pos, const unsigne
                     if (local_coeff.second.s != "0")
 #endif
                     {
-                        point new_p = point_reference_fast(local_coeff.first, n);
+                        point new_p = point_reference_fast(local_coeff.first);
                         if (new_p.is_zero()) continue;
                         if (new_p.s_number() == 1) { // it can send to sector 1???
                             cout << "Incorrect internal symmetry for " << p << endl;
@@ -642,21 +640,20 @@ int write_symmetries(const point &p_start, const unsigned int pos, const unsigne
 }
 
 
-point_fast lowest_in_sector_orbit_fast(const point_fast &p, unsigned int n, SECTOR s,
-                                       const vector<vector<vector<t_index> > > &sym) {
+point_fast lowest_in_sector_orbit_fast(const point_fast &p, SECTOR s, const vector<vector<vector<t_index> > > &sym) {
     point_fast result = p;
     for (const auto &values : sym) {
         const vector<t_index> &permutation = values[0];
         point_fast p_new;
 
-        for (unsigned int i = 0; i != n; ++i) { p_new.buf[i] = p.buf[permutation[i] - 1]; }
+        for (unsigned int i = 0; i != common::dimension; ++i) { p_new.buf[i] = p.buf[permutation[i] - 1]; }
 
         // we only use the first part of symmetries, but I do not even know whether the other parts used to work properly
         // part 3 can be added only at parser time and means something related to part 2 = conditional symmetries
         // part 1 i odd symmetries, but they did not work properly even in earlier versions
 
         // now we need to compare the points and choose the lowest
-        if ((p_new.sector_fast(n) == s) && point_fast_smaller_in_sector(p_new, result, n, s)) {
+        if ((p_new.sector_fast() == s) && point_fast_smaller_in_sector(p_new, result, s)) {
             result = p_new;
         }
     }
@@ -682,42 +679,40 @@ struct ibp_comparator {
 } ibpcompare; ///< Instance of ibp_comparator.
 
 
-unsigned int sort_ibps(const point &p, const set<vector<unsigned int> > &current_levels,
+unsigned int sort_ibps(const point &p, const set<pair<unsigned int, unsigned int> > &current_levels,
                        vector<pair<point, pair<point_fast, unsigned short> > > &ibps,
                        const vector<point_fast> &IBPdegree,
                        const vector<point_fast> &IBPdegreeFull) {
-    unsigned short dimension = static_cast<unsigned short>(p.get_vector().size());
+
     point_fast p_fast(p);
-    SECTOR sector = p_fast.sector_fast(dimension);
+    SECTOR sector = p_fast.sector_fast();
     set<point_fast> s_fast;
     for (const auto &current_level : current_levels) {
-        const unsigned int pos = current_level[0];
-        const unsigned int neg = current_level[1];
-        set<point_fast> s0 = level_points_fast(dimension, p_fast, pos, neg);
+        const unsigned int pos = current_level.first;
+        const unsigned int neg = current_level.second;
+        set<point_fast> s0 = level_points_fast(p_fast, pos, neg);
         for (const auto &fp : s0) { s_fast.insert(fp); }
         if (neg == 1) {
-            set<point_fast> s2 = level_points_fast(dimension, p_fast, pos, 0);
+            set<point_fast> s2 = level_points_fast(p_fast, pos, 0);
             for (const auto &fp : s2) s_fast.insert(fp);
         }
         if (pos == 1) {
-            set<point_fast> s2 = level_points_fast(dimension, p_fast, 0, neg);
+            set<point_fast> s2 = level_points_fast(p_fast, 0, neg);
             for (const auto &fp : s2) s_fast.insert(fp);
         }
         if ((neg == 1) && (pos == 1)) {
-            set<point_fast> s2 = level_points_fast(dimension, p_fast, 0, 0);
+            set<point_fast> s2 = level_points_fast(p_fast, 0, 0);
             for (const auto &fp : s2) s_fast.insert(fp);
         }
     }
 
-    auto f = common::symmetries.find(common::global_pn);
-
-    if ((f != common::symmetries.end()) && (f->second.size() > 1)) {  //there are symmetries
-        vector<vector<vector<t_index> > > &sym = f->second;
+    if (common::symmetries.size() > 1) {  //there are symmetries
+        vector<vector<vector<t_index> > > &sym = common::symmetries;
         set<point_fast> s_new_fast;
 
         // now taking only lowest in orbits
         for (const auto &fp : s_fast) {
-            s_new_fast.insert(lowest_in_sector_orbit_fast(fp, dimension, sector, sym));
+            s_new_fast.insert(lowest_in_sector_orbit_fast(fp, sector, sym));
         }
         s_fast = s_new_fast;
     }
@@ -726,22 +721,22 @@ unsigned int sort_ibps(const point &p, const set<vector<unsigned int> > &current
     unsigned int counter = 0;
 
     for (const auto &fp : s_fast) {
-        point_fast deg = fp.degree(dimension);
+        point_fast deg = fp.degree();
         for (unsigned int i = 0; i != IBPdegree.size(); ++i) {
             vector<pair<point, COEFF> > terms;
             point_fast highest_fast;
-            for (unsigned short j = 0; j != dimension; ++j) {
+            for (unsigned short j = 0; j != common::dimension; ++j) {
                 highest_fast.buf[j] = fp.buf[j] + IBPdegreeFull[i].buf[j];
             }
-            SECTOR bit = 1u << (dimension - 1);
-            for (unsigned int j = 0; j < dimension; ++j, bit >>= 1) {
+            SECTOR bit = 1u << (common::dimension - 1);
+            for (unsigned int j = 0; j < common::dimension; ++j, bit >>= 1) {
                 if (sector & bit) {
                     highest_fast.buf[j] = max(highest_fast.buf[j], (char) 1);
                 } else {
                     highest_fast.buf[j] = min(highest_fast.buf[j], (char) 0);
                 }
             }
-            ibps.emplace_back(point(highest_fast, dimension), make_pair(fp, (unsigned short) i));
+            ibps.emplace_back(point(highest_fast), make_pair(fp, (unsigned short) i));
             ++counter;
             if (!common::all_ibps) {
                 if (over_fast(deg, IBPdegree[i])) break;
@@ -756,17 +751,14 @@ unsigned int sort_ibps(const point &p, const set<vector<unsigned int> > &current
 };
 
 
-vector<vector<unsigned int> > under_levels(const unsigned int p0, const unsigned int m0) {
+vector<pair<unsigned int, unsigned int> > under_levels(const unsigned int p0, const unsigned int m0) {
     unsigned int p = p0;
     unsigned int m = m0;
-    vector<vector<unsigned int> > result;
+    vector<pair<unsigned int, unsigned int> > result;
     while ((m > 0) || (p > 0)) {
         while (p > 0) {
-            vector<unsigned int> now;
-            now.push_back(p);
-            now.push_back(m);
             if ((p <= p0) && (m <= m0) && (m > 0)) {
-                result.push_back(now);
+                result.push_back(make_pair(p,m));
             }
             p--;
             m++;
@@ -784,8 +776,8 @@ void make_master(const point &p) {
     }
 
     vector<t_index> v2 = p.get_vector();
-    v2.insert(v2.begin(), 1); // sector 1
-    point p2 = point_reference(v2);
+
+    point p2(v2, 0, -2);
     COEFF one;
     COEFF minus_one;
 #ifdef PRIME
@@ -803,24 +795,22 @@ void make_master(const point &p) {
 
 
 void mark_master_integrals(const point &Corner, const unsigned int pos, const unsigned int neg) {
-    unsigned short n = static_cast<unsigned short>(Corner.get_vector().size());
-    SECTOR s = point_fast(Corner).sector_fast(n);
+    SECTOR s = point_fast(Corner).sector_fast();
     if ((pos > 0) && (neg > 0)) {
-        set<point_fast> p_refs_fast = level_points_fast(n, point_fast(Corner), pos - 1, neg - 1);
+        set<point_fast> p_refs_fast = level_points_fast(point_fast(Corner), pos - 1, neg - 1);
         // now taking lower orbit values
-        auto f = common::symmetries.find(common::global_pn);
-        if ((f != common::symmetries.end()) && (f->second.size() > 1)) {  //there are symmetries
-            vector<vector<vector<t_index> > > &sym = f->second;
+        if (common::symmetries.size() > 1) {  //there are symmetries
+            vector<vector<vector<t_index> > > &sym = common::symmetries;
             set<point_fast> p_refs_fast_new;
             // now taking only lowest in orbits
             for (const auto &fp : p_refs_fast) {
-                point_fast lowest = lowest_in_sector_orbit_fast(fp, n, s, sym);
+                point_fast lowest = lowest_in_sector_orbit_fast(fp, s, sym);
                 p_refs_fast_new.insert(lowest);
             }
             p_refs_fast = p_refs_fast_new;
         }
         for (const auto &fp : p_refs_fast) {
-            point p = point(fp, n, 0, s);
+            point p = point(fp, 0, s);
             if (p_is_empty(p)) {
                 make_master(p);
             }
@@ -834,14 +824,14 @@ void mark_master_integrals(const point &Corner, const unsigned int pos, const un
  */
 struct level_smaller {
     /**the internal comparator; levels are compared by their sums (total shift from the corner), in case of equal the priority is to have less dots
-    * @param lhs first vector
-    * @param rhs first vector
+    * @param lhs first level
+    * @param rhs first level
     * @return compare result, true if first is smaller
     */
-    bool operator()(const vector<unsigned int> &lhs, const vector<unsigned int> &rhs) const {
-        if (lhs[0] + lhs[1] < rhs[0] + rhs[1]) return true;
-        if (lhs[0] + lhs[1] > rhs[0] + rhs[1]) return false;
-        return lhs[0] < rhs[0];
+    bool operator()(const pair<unsigned int, unsigned int> &lhs, const pair<unsigned int, unsigned int> &rhs) const {
+        if (lhs.first + lhs.second < rhs.first + rhs.second) return true;
+        if (lhs.first + lhs.second > rhs.first + rhs.second) return false;
+        return lhs.first < rhs.first;
     }
 };
 
@@ -1077,35 +1067,35 @@ void forward_stage(unsigned short thread_number, unsigned short ssector_number) 
                 return;
             }
         }
-        set<vector<unsigned int> > input_levels;
-        set<vector<unsigned int> > real_input_levels;
+        set<pair<unsigned int, unsigned int> > input_levels;
+        set<pair<unsigned int, unsigned int> > real_input_levels;
         for (const auto &read : *needed) {
             const vector<t_index> v = read.get_vector();
-            vector<unsigned int> l = level(v);
-            if (l[0] == 0) {
-                l[0] = 1;
+            auto l = level(v);
+            if (l.first == 0) {
+                l.first = 1;
             }
-            if (l[1] == 0) {
-                l[1] = 1;
+            if (l.second == 0) {
+                l.second = 1;
             }
             real_input_levels.insert(l);
             l = level(v);
             // using needed_level right here
             if (first_pass) {
-                l[0] = l[0] + 1;
-                if (l[1] == 0) {
-                    l[1] = 1;
+                l.first = l.first + 1;
+                if (l.second == 0) {
+                    l.second = 1;
                 }
             } else {
-                l[0] = l[0] + 1;
-                l[1] = l[1] + 1;
+                l.first = l.first + 1;
+                l.second = l.second + 1;
             }
             input_levels.insert(l);
             ivpl.insert(read);
         }
 
         // now checking for a new LBASIS
-        auto litr = common::lbases.find(pair<unsigned short, unsigned short>(common::global_pn, ssector_number));
+        auto litr = common::lbases.find(ssector_number);
 
         if (litr != common::lbases.end()) {
             if (!common::silent) {
@@ -1239,7 +1229,7 @@ void forward_stage(unsigned short thread_number, unsigned short ssector_number) 
         }
 
         // should not we change ivpl to point_fast ???
-        auto ditr = point::dbases.find(pair<unsigned short, unsigned short>(common::global_pn, ssector_number));
+        auto ditr = point::dbases.find(ssector_number);
         if (ditr != point::dbases.end()) {
             pair<vector<t_index>, vector<pair<vector<pair<COEFF, point_fast> >, t_index> > > dbasis = ditr->second;
             if (!common::silent) {
@@ -1313,7 +1303,7 @@ void forward_stage(unsigned short thread_number, unsigned short ssector_number) 
                     if (local_coeff.second.s != "0")
 #endif
                     {
-                        point new_p = point_reference_fast(local_coeff.first, n);
+                        point new_p = point_reference_fast(local_coeff.first);
                         if (new_p.is_zero()) {
                             continue;
                         }
@@ -1376,17 +1366,17 @@ void forward_stage(unsigned short thread_number, unsigned short ssector_number) 
         if (!common::silent) {
             cout << "Thread " << thread_number << " really requested: ";
             for (const auto &current_level : real_input_levels) {
-                cout << "(" << current_level[0] << "," << current_level[1] << ") ";
+                cout << "(" << current_level.first << "," << current_level.second << ") ";
             }
             cout << endl;
         }
 
-        set<vector<unsigned int>, level_smaller> levels;
+        set<pair<unsigned int, unsigned int>, level_smaller> levels;
         for (const auto &input_level : input_levels) {
-            vector<vector<unsigned int> > here_levels = under_levels(input_level[0], input_level[1]);
+            auto here_levels = under_levels(input_level.first, input_level.second);
             for (const auto &current_level : here_levels) {
                 char buf[128];
-                sprintf(buf, "$USED_%d_%d", current_level[0], current_level[1]);
+                sprintf(buf, "$USED_%d_%d", current_level.first, current_level.second);
                 size_t size;
                 levels.insert(current_level);  // we will be using all levels, and it's ok
                 if (common::keep_all) {
@@ -1410,9 +1400,9 @@ void forward_stage(unsigned short thread_number, unsigned short ssector_number) 
 
         // ----------------------          ibp (without indices) preparation start
         point_fast p_fast(Corner);
-        SECTOR sector_fast = p_fast.sector_fast(n);
+        SECTOR sector_fast = p_fast.sector_fast();
 
-        vector<pair<string, vector<vector<t_index> > > > ibps = common::ibps.find(common::global_pn)->second;
+        auto ibps = common::ibps;
 
         //sort ibps in a high point
         ibpcompare.s = sector_fast;
@@ -1475,14 +1465,9 @@ void forward_stage(unsigned short thread_number, unsigned short ssector_number) 
         auto itr = levels.begin();
 
         for (unsigned int current_sum = 2; (itr != levels.end()); ++current_sum) {
-            set<vector<unsigned int> > current_levels;
-            while ((itr != levels.end()) && (((*itr)[0]) + ((*itr)[1]) <= current_sum)) {
-                vector<unsigned int> current_level = *itr;
-                pair<pair<unsigned short, vector<t_index> >, pair<int, int> > triple = pair<pair<unsigned short, vector<t_index> >, pair<int, int> >
-                        (pair<unsigned short, vector<t_index> >(common::global_pn, ssector),
-                         pair<int, int>(current_level[0], current_level[1]));
-
-                current_levels.insert(current_level);
+            set<pair<unsigned int, unsigned int> > current_levels;
+            while ((itr != levels.end()) && (((*itr).first) + ((*itr).second) <= current_sum)) {
+                current_levels.insert(*itr);
                 ++itr;
             }
             if (current_levels.empty()) {
@@ -1499,7 +1484,7 @@ void forward_stage(unsigned short thread_number, unsigned short ssector_number) 
             if (!common::silent) {
                 cout << "Thread " << thread_number << " (sector " << ssector_number << "): ";
                 for (const auto &current_level : current_levels) {
-                    cout << "(" << current_level[0] << "," << current_level[1] << ") ";
+                    cout << "(" << current_level.first << "," << current_level.second << ") ";
                 }
                 cout << endl;
             }
@@ -1511,8 +1496,8 @@ void forward_stage(unsigned short thread_number, unsigned short ssector_number) 
 
             int symmetries = 0;
             for (const auto &current_level : current_levels) {
-                if ((current_level[0] <= common::pos_pref) && (current_level[1] == 1)) {
-                    symmetries += write_symmetries(Corner, current_level[0], current_level[1], sector_level);
+                if ((current_level.first <= common::pos_pref) && (current_level.second == 1)) {
+                    symmetries += write_symmetries(Corner, current_level.first, current_level.second, sector_level);
                 }
             }
             if (symmetries != 0) {
@@ -1555,10 +1540,10 @@ void forward_stage(unsigned short thread_number, unsigned short ssector_number) 
             for (const auto &current_level : current_levels) {
                 if (common::keep_all) {
                     char buf[128];
-                    sprintf(buf, "$USED_%d_%d", current_level[0], current_level[1]);
+                    sprintf(buf, "$USED_%d_%d", current_level.first, current_level.second);
                     kcdbset(common::points[ssector_number], buf, strlen(buf), "True", 4);
                 }
-                mark_master_integrals(Corner, current_level[0], current_level[1]);
+                mark_master_integrals(Corner, current_level.first, current_level.second);
             }
 
             ivpl.clear();
@@ -1696,10 +1681,9 @@ void *reduce_in_level(void *par) {
     unsigned int thread_number = params->thread_number;
     unsigned short ssector_number = Corner.s_number();
 
-    unsigned short n = common::dimension;
     vector<t_index> v = Corner.get_vector();
     point_fast p_fast(Corner);
-    SECTOR sector_fast = p_fast.sector_fast(n);
+    SECTOR sector_fast = p_fast.sector_fast();
 
 #ifndef PRIME
     unsigned short sector_level = 0;
@@ -1718,7 +1702,7 @@ void *reduce_in_level(void *par) {
         }
 
         pthread_mutex_lock(&level_mutex); // to be safe. we lock the mutex to access the std list
-        set<vector<unsigned int> > current_levels;
+        set<pair<unsigned int, unsigned int> > current_levels;
         current_levels.insert(level_tasks.front()); // we take the first task from the queue
         level_tasks.pop_front(); // and pop it from the queue
         pthread_mutex_unlock(&level_mutex); // and unlock the mutex; now we can start working
@@ -1730,8 +1714,8 @@ void *reduce_in_level(void *par) {
         char buf[64];
         // we are expecting length 1 in current_levels now, keeping multiple for easy checks
         if (common::hint) {
-            sprintf(buf, "%s-%d-{%d,%d}.m", common::hint_path.data(), (int) ssector_number,
-                    (int) (*current_levels.begin()->begin()), (int) (current_levels.begin()->back()));
+            sprintf(buf, "%s-%d-{%u,%u}.m", common::hint_path.data(), (int) ssector_number,
+                    current_levels.begin()->first, current_levels.begin()->second);
             in.open(buf, fstream::in);
             if (in.good()) {
                 hint_exists = true;
@@ -1833,7 +1817,7 @@ void *reduce_in_level(void *par) {
                 // just generating the first equation from hint
                 unsigned short i = (ibps_itr)->second.second;
                 const point_fast &p = (ibps_itr)->second.first;
-                apply(sscc[i], mm[i], p, sector_fast, n, eqs, thread_number);
+                apply(sscc[i], mm[i], p, sector_fast, eqs, thread_number);
                 write = 1; //there is just one equation
             } else { // moving until the highest member is changed
                 int dist = 0;
@@ -1852,7 +1836,7 @@ void *reduce_in_level(void *par) {
                     const point_fast &p = (ibps_itr + k)->second.first;
                     eqs[write] = nullptr;
                     // apply will call new
-                    apply(sscc[i], mm[i], p, sector_fast, n, eqs + write, thread_number);
+                    apply(sscc[i], mm[i], p, sector_fast, eqs + write, thread_number);
                     // generating
                     if (eqs[write]) {
                         eqs[write]->source = (ibps_itr + k)->second;

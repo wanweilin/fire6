@@ -96,17 +96,17 @@ unsigned int common::sthreads_number = 0;
 unsigned int common::fthreads_number = 0;
 unsigned int common::f_queues = 1;
 
-map<unsigned short, vector<pair<string, vector<vector<t_index> > > > > common::ibps;
+vector<pair<string, vector<vector<t_index> > > >  common::ibps;
 
-map<pair<unsigned short, unsigned short>, vector<vector<t_index> > > common::iorderings;
+map<unsigned short, vector<vector<t_index> > > common::iorderings;
 
-map<unsigned short, vector<vector<vector<t_index> > > > common::symmetries;
+vector<vector<vector<t_index> > > common::symmetries;
 
 vector<vector<t_index> > common::ssectors;
 set<SECTOR> common::lsectors;
 
-map<pair<unsigned short, unsigned short>, vector<pair<vector<pair<vector<t_index>, pair<short, bool> > >, vector<pair<string, vector<pair<vector<t_index>, short> > > > > > > common::lbases;
-//           pn             sector    condition+result        coefficients  free term   eq                 coeff     indices:   coefficients and free term
+map<unsigned short, vector<pair<vector<pair<vector<t_index>, pair<short, bool> > >, vector<pair<string, vector<pair<vector<t_index>, short> > > > > > > common::lbases;
+//      sector    condition+result        coefficients  free term   eq                 coeff     indices:   coefficients and free term
 
 // database wrapper things
 pthread_mutex_t common::wrapper_mutex;
@@ -164,8 +164,7 @@ vector<t_index> degree(const vector<t_index> &v) {
 }
 
 
-vector<unsigned int> level(const vector<t_index> &v) {
-    vector<unsigned int> result;
+pair<unsigned int, unsigned int> level(const vector<t_index> &v) {
     unsigned int p = 0;
     unsigned int m = 0;
     for (const t_index i : v)
@@ -174,9 +173,7 @@ vector<unsigned int> level(const vector<t_index> &v) {
         } else {
             m += (-i);
         }
-    result.push_back(p);
-    result.push_back(m);
-    return result;
+    return make_pair(p,m);
 }
 
 

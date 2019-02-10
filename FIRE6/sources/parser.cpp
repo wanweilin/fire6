@@ -610,7 +610,7 @@ bool add_lbases(const char *c, const unsigned short ssector) {
         if (*it == ',') it++;
         while (*it == ' ') it++;
         if ((sn != 0) && (ssector == sn)) {   // loading it only for our sector
-            auto it0 = common::lbases.find(pair<unsigned short, unsigned short>(common::global_pn, sn));
+            auto it0 = common::lbases.find(sn);
             vector<pair<vector<pair<vector<t_index>, pair<short, bool> > >, vector<pair<string, vector<pair<vector<t_index>, short> > > > > > lbasis;
             if (it0 != common::lbases.end()) {
                 lbasis = it0->second;
@@ -619,7 +619,7 @@ bool add_lbases(const char *c, const unsigned short ssector) {
             if (it0 != common::lbases.end()) {
                 it0->second = lbasis;
             } else {
-                common::lbases.emplace(pair<unsigned short, unsigned short>(common::global_pn, sn), lbasis);
+                common::lbases.emplace(sn, lbasis);
             }
         }
     }
@@ -807,12 +807,12 @@ bool add_lbases(const char *c, const unsigned short ssector) {
             right.second.push_back(pterm);
         }
         if ((sn != 0) && (sn != 1) && (sn != common::virtual_sector) && (ssector == sn)) {  // loading only our sector
-            auto it0 = point::dbases.find(pair<unsigned short, unsigned short>(common::global_pn, sn));
+            auto it0 = point::dbases.find(sn);
             if (it0 != point::dbases.end()) {
                 cout << "Repeated delayed rule!!!";
                 throw 1;
             }
-            point::dbases.emplace(pair<unsigned short, unsigned short>(common::global_pn, sn), right);
+            point::dbases.emplace(sn, right);
         }
         it++;
         while (*it == ' ') it++;
@@ -1008,7 +1008,7 @@ bool add_lbases(const char *c, const unsigned short ssector) {
 
             // loading only our sector
             if ((sn != 0) && (sn != 1) && (sn != common::virtual_sector) && (ssector == sn)) {
-                auto it0 = point::ibases.find(pair<unsigned short, unsigned short>(common::global_pn, sn));
+                auto it0 = point::ibases.find(sn);
                 vector<pair<vector<t_index>, vector<pair<vector<pair<COEFF, point_fast> >, t_index> > > > irules;
                 if (it0 != point::ibases.end()) {
                     irules = it0->second;
@@ -1018,7 +1018,7 @@ bool add_lbases(const char *c, const unsigned short ssector) {
                 if (it0 != point::ibases.end()) {
                     it0->second = irules;
                 } else {
-                    point::ibases.emplace(pair<unsigned short, unsigned short>(common::global_pn, sn), irules);
+                    point::ibases.emplace(sn, irules);
                 }
             }
 
@@ -1173,12 +1173,8 @@ bool add_rules(const char *c, const unsigned short sector) {
                         masters.insert(p2);
                         if (!common::silent) cout << "New master integral: " << (p2) << endl;
                     }
-                    v2.insert(v2.begin(), 1); // moving to front for sector_fast to work properly. sector1 will always one bit higher
 
-                    // special point in sector 1
-                    add_single_preferred(v2);
-
-                    point p3 = point_reference(v2);
+                    point p3(v2, 0, -2); // sending to sector 1
                     COEFF one;
                     COEFF minus_one;
 #ifdef PRIME
@@ -1363,7 +1359,7 @@ bool add_problem(const unsigned short problem_number, const char *cc, const unsi
                 }
                 memset(common::orderings_fast, 0, 8 * (1u << n));
 
-                size_t max_sectors = (1u << (n + 1));
+                size_t max_sectors = (1u << n);
                 common::sector_numbers_fast = (unsigned short *)malloc(sizeof(unsigned short) * max_sectors);
                 if (!common::sector_numbers_fast) {
                     cout<< "Cannot malloc in add_problem"<<endl;
@@ -1377,11 +1373,9 @@ bool add_problem(const unsigned short problem_number, const char *cc, const unsi
                 }
 
                 // for fast getting sector numbers
-                // we fill it with -1 now, and the high part with 1 (sector 1 everywhere for longer points)
+                // we fill it with -1 now and set 0 for non-existing sectors
                 for (uint32_t i = 0; i != max_sectors; ++i) {
-                    if ((i >> n) == 1)
-                        common::sector_numbers_fast[i] = 1;
-                    else if (i >> (n - positive_start +1))  {
+                    if (i >> (n - positive_start +1))  {
                         // highest bits correspond to first indices
                         common::sector_numbers_fast[i] = 0;
                     }
@@ -1552,9 +1546,8 @@ bool add_problem(const unsigned short problem_number, const char *cc, const unsi
 
     vector<pair<string, vector<vector<t_index> > > > ibps;
     for (unsigned int i = 0; i < is.size(); ++i) {
-        ibps.emplace_back(is[i], im[i]);
+        common::ibps.emplace_back(is[i], im[i]);
     }
-    common::ibps.emplace(problem_number, ibps);
 
     vector<t_index> uuuu;
     uuuu.push_back(positive);
@@ -1562,7 +1555,7 @@ bool add_problem(const unsigned short problem_number, const char *cc, const unsi
         local_symmetry.push_back(uuuu);
     }
 
-    common::symmetries.emplace(problem_number, local_symmetries);
+    common::symmetries = local_symmetries;
     if (dimension == 0) {
         cout << "Something weird in add_problem - dimension wasn't set!" << endl;
         throw 1;
@@ -1674,7 +1667,7 @@ bool add_problem(const unsigned short problem_number, const char *cc, const unsi
                 }
                 iord.push_back(temp);
             }
-            common::iorderings.emplace(pair<unsigned short, unsigned short>(common::global_pn, sn), iord);
+            common::iorderings.emplace(sn, iord);
         }
         ++sn;
     }
@@ -2460,7 +2453,7 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
                         while (all[move] == ' ') move++;
                         int i;
                         move += s2i(all + move, i);
-                        if (common::symmetries.find(i) == common::symmetries.end()) {
+                        if (i != common::global_pn) {
                             cerr << "Unknown problem number " << i << endl;
                             return -1;
                         }
@@ -2502,7 +2495,7 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
                         vector<t_index> c = corner(v);
                         point Corner = point_reference(c);
                         for (unsigned int j = 0; j != common::pos_pref + 1; ++j) {
-                            set<point_fast> new_pref = level_points_fast(common::dimension, Corner, j, 0);
+                            set<point_fast> new_pref = level_points_fast(Corner, j, 0);
                             for (const auto &fast_pnt : new_pref) {
                                 point p = point(fast_pnt, common::dimension);
                                 vector<t_index> vec = p.get_vector();
@@ -2562,7 +2555,7 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
                         while (all[move] == ' ') move++;
                         int i;
                         move += s2i(all + move, i);
-                        if (common::symmetries.find(i) == common::symmetries.end()) {
+                        if (i != common::global_pn) {
                             cerr << "Unknown problem number " << i << endl;
                             return -1;
                         }

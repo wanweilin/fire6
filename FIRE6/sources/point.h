@@ -52,22 +52,20 @@ public:
     /**
      * Constructor from point_fast.
      * @param pf the fast version of the point
-     * @param n dimension
      * @param virt number of a virtual point, 0 if point isn't virtual.
-     * @param ssector sector number if we know it, -1 otherwise.
+     * @param ssector sector (not number) if we know it, -1 otherwise. -2 means the sector 1
      */
-    point(const point_fast &pf, unsigned short n, virt_t virt = 0, SECTOR ssector = -1);
+    point(const point_fast &pf, virt_t virt = 0, SECTOR ssector = -1);
 
     /**
      * Constructor from point and added shift point_fast in case sector is not changed.
      * We must know and specify ssector.
      * @param p initial point
-     * @param n dimension
      * @param v shift to be added
      * @param ssector sector number
      * @param not_preferred whether the new point is not preferred
      */
-    point(const point &p, unsigned short n, const point_fast &v, SECTOR ssector, bool not_preferred);
+    point(const point &p, const point_fast &v, SECTOR ssector, bool not_preferred);
 
     /** @fn operator=(const point &) const
      * @brief Set one point equal to enother
@@ -228,7 +226,7 @@ public:
     friend ostream &operator<<(ostream &out, const point &p);
 
     /** Globally known Lee internal symmetries for points. */
-    static map<pair<unsigned short, unsigned short>,
+    static map<unsigned short,
             vector< // because there can be multiple
                     pair<vector<t_index>,
                             vector<
@@ -243,7 +241,7 @@ public:
     > ibases;
 
     /** Globally known Lee external symmetries for points. */
-    static map<pair<unsigned short, unsigned short>,
+    static map<unsigned short,
             pair<vector<t_index>,
                     vector<
                             pair<
@@ -353,16 +351,16 @@ public:
     }
 
     /**
-     * @param max real dimension of point
-     * @return the degree of the point - the absolute values of the shift from the corresponding sector corner
+     * The degree of the point
+     * @return - the absolute values of the shift from the corresponding sector corner
      */
-    point_fast degree(size_t max) const;
+    point_fast degree() const;
 
     /**
-     * @param max real dimension of point
-     * @return the corresponding sector
+     * Sector corresponding to a point
+     * @return the corresponding sector (1 and -1 indices)
      */
-    SECTOR sector_fast(size_t max) const;
+    SECTOR sector_fast() const;
 
     /** Buffer for point's indices. */
     t_index buf[MAX_IND];
@@ -379,13 +377,11 @@ bool over_fast(const point_fast &l, const point_fast &r);
 
 /**
  * Get set of points on a level
- * @param dimension maximum used dimension
  * @param s starting point
  * @param pos number of dots
  * @param neg number of numerators
  * @return set of primitive points on a level
  */
-set<point_fast>
-level_points_fast(unsigned short dimension, point_fast s, const unsigned int pos, const unsigned int neg);
+set<point_fast> level_points_fast(point_fast s, const unsigned int pos, const unsigned int neg);
 
 #endif
