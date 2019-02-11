@@ -1380,14 +1380,11 @@ void forward_stage(unsigned short thread_number, unsigned short ssector_number) 
                 char buf[128];
                 sprintf(buf, "$USED_%d_%d", current_level.first, current_level.second);
                 size_t size;
-                levels.insert(current_level);  // we will be using all levels, and it's ok
-                if (common::keep_all) {
-                    char *res = kcdbget(common::points[ssector_number], buf, strlen(buf), &size);
-                    if (res == nullptr) {
-                        levels.insert(current_level);
-                    } else {
-                        kcfree(res);
-                    }
+                char *res = kcdbget(common::points[ssector_number], buf, strlen(buf), &size);
+                if (res == nullptr) {
+                    levels.insert(current_level);
+                } else {
+                    kcfree(res);
                 }
             }
         }
@@ -1540,11 +1537,11 @@ void forward_stage(unsigned short thread_number, unsigned short ssector_number) 
             used_number_global_total += used_number_global;
 
             for (const auto &current_level : current_levels) {
-                if (common::keep_all) {
+                //if (common::keep_all) {
                     char buf[128];
                     sprintf(buf, "$USED_%d_%d", current_level.first, current_level.second);
                     kcdbset(common::points[ssector_number], buf, strlen(buf), "True", 4);
-                }
+                //}
                 mark_master_integrals(Corner, current_level.first, current_level.second);
             }
 
