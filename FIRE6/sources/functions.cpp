@@ -1380,14 +1380,11 @@ void forward_stage(unsigned short thread_number, unsigned short ssector_number) 
                 char buf[128];
                 sprintf(buf, "$USED_%d_%d", current_level.first, current_level.second);
                 size_t size;
-                levels.insert(current_level);  // we will be using all levels, and it's ok
-                if (common::keep_all) {
-                    char *res = kcdbget(common::points[ssector_number], buf, strlen(buf), &size);
-                    if (res == nullptr) {
-                        levels.insert(current_level);
-                    } else {
-                        kcfree(res);
-                    }
+                char *res = kcdbget(common::points[ssector_number], buf, strlen(buf), &size);
+                if (res == nullptr) {
+                    levels.insert(current_level);
+                } else {
+                    kcfree(res);
                 }
             }
         }
@@ -1540,11 +1537,11 @@ void forward_stage(unsigned short thread_number, unsigned short ssector_number) 
             used_number_global_total += used_number_global;
 
             for (const auto &current_level : current_levels) {
-                if (common::keep_all) {
+                //if (common::keep_all) {
                     char buf[128];
                     sprintf(buf, "$USED_%d_%d", current_level.first, current_level.second);
                     kcdbset(common::points[ssector_number], buf, strlen(buf), "True", 4);
-                }
+                //}
                 mark_master_integrals(Corner, current_level.first, current_level.second);
             }
 
@@ -1611,7 +1608,7 @@ void forward_stage(unsigned short thread_number, unsigned short ssector_number) 
 
         if (!common::silent) {
             cout << "Thread " << thread_number << ": ";
-            cout << "FAILED TO RESOLVE ALL INTEGRALS, STARTING NEW PASS." << endl;
+            cout << "FAILED TO RESOLVE ALL INTEGRALS, INCREASING LEVELS." << endl;
         }
 
         ivpl.clear();
@@ -1888,21 +1885,27 @@ void *reduce_in_level(void *par) {
                     }
                 }
 
-                if (result.empty()) {
-                    delete eqs[k];
-                    continue;
+                // let's write the table for the current equation if needed
+                if (!result.empty()) {
+                    const point &p = result.rbegin()->first;
+                    if ((p.s_number() == ssector_number) && (!p.virt())) {
+                        split(result, ssector_number);
+                        if (common::hint && !hint_exists) {
+                            unsigned short i = eqs[k]->source.second;
+                            point_fast &p = eqs[k]->source.first;
+                            if (used_number) out << "," << endl;
+                            out << "{{";
+                            for (unsigned j = 0; j + 1 != common::dimension; ++j) {
+                                out << (int) p.buf[j] << ",";
+                            }
+                            out << (int) p.buf[common::dimension - 1] << "}" << "," << i << "}";
+                        }
+                        ++used_number;
+                    }
                 }
+                delete eqs[k];
 
-                const point &p = result.rbegin()->first;
-                if ((p.s_number() < ssector_number) ||
-                    (p.virt()) ||
-                    (p.s_number() == 1)) {
-                    delete eqs[k];
-                    continue; // reduced out
-                }
-
-                split(result, ssector_number);
-
+                // preparing for backward substitution on those we encountered
                 vector<list<pair<point, COEFF>, ALLOCATOR2>::iterator> to_substitute_iterators; // not to search from start each time
                 to_substitute_iterators.reserve(to_substitute.size());
                 for (auto itrTo = to_substitute.begin(); itrTo != to_substitute.end(); ++itrTo) {
@@ -1944,18 +1947,6 @@ void *reduce_in_level(void *par) {
                     }
                 }
 
-                if (common::hint && !hint_exists) {
-                    unsigned short i = eqs[k]->source.second;
-                    point_fast &p = eqs[k]->source.first;
-                    if (used_number) out << "," << endl;
-                    out << "{{";
-                    for (unsigned j = 0; j + 1 != common::dimension; ++j) {
-                        out << (int) p.buf[j] << ",";
-                    }
-                    out << (int) p.buf[common::dimension - 1] << "}" << "," << i << "}";
-                }
-                ++used_number;
-                delete eqs[k];
 
 #else
                 map<point, vector<pair<point, COEFF> >, indirect_more, ALLOCATOR1> to_test;
