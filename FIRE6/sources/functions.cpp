@@ -276,7 +276,7 @@ void apply(const vector<vector<COEFF> > &cc, const vector<point_fast> &m, point_
     unsigned int length = 0;
     auto citr = cc.begin();
     unsigned short sn = common::sector_numbers_fast[ssector_fast];
-    point p_orig(v,0,ssector_fast);
+    point p_orig(v,ssector_fast);
 
     bool there_are_symmetries = (common::symmetries.size() > 1);
 
@@ -812,7 +812,7 @@ void mark_master_integrals(const point &Corner, const unsigned int pos, const un
             p_refs_fast = p_refs_fast_new;
         }
         for (const auto &fp : p_refs_fast) {
-            point p = point(fp, 0, s);
+            point p = point(fp, s);
             if (p_is_empty(p)) {
                 make_master(p);
             }
@@ -1494,9 +1494,17 @@ void forward_stage(unsigned short thread_number, unsigned short ssector_number) 
             gettimeofday(&start_time, nullptr);
 
             int symmetries = 0;
-            for (const auto &current_level : current_levels) {
-                if ((current_level.first <= common::pos_pref) && (current_level.second == 1)) {
-                    symmetries += write_symmetries(Corner, current_level.first, current_level.second, sector_level);
+            if (common::pos_pref) {
+                for (const auto &current_level : current_levels) {
+                    if (common::pos_pref > 0) {
+                        if ((current_level.first <= abs(common::pos_pref)) && (current_level.second == 1)) {
+                            symmetries += write_symmetries(Corner, current_level.first, current_level.second, sector_level);
+                        }
+                    } else {
+                        if ((current_level.first == 1) && (current_level.second <= abs(common::pos_pref))) {
+                            symmetries += write_symmetries(Corner, current_level.first, current_level.second, sector_level);
+                        }
+                    }
                 }
             }
             if (symmetries != 0) {

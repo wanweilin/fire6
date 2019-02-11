@@ -387,7 +387,7 @@ public:
     /**
      * Setting that allows to tweak the choice of master integrals. See #pos_pref in configuration file.
      */
-    static unsigned int pos_pref;
+    static int pos_pref;
     /**
      * Array of sector numbers, takes SECTOR as index.
      */

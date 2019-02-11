@@ -556,7 +556,7 @@ point point_reference_fast(const point_fast &v) {
         return point();
     }
     if (sn == 1) {
-        return point(v, 0, ssector);
+        return point(v, ssector);
     }
 
     if (common::symmetries.size() > 1) {  //there are symmetries
@@ -595,9 +595,9 @@ point point_reference_fast(const point_fast &v) {
                 best = p_new;
             }
         }
-        return point(best, 0, best_sector);
+        return point(best, best_sector);
     } else {
-        return point(v, 0, ssector);
+        return point(v, ssector);
     }
 }
 
