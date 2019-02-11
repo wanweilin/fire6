@@ -356,9 +356,8 @@ int main(int argc, char *argv[]) {
                 }
             } else {  // it is a zero point, mapping it to zero
                 vector<t_index> vv = integral.first;
-                vv.insert(vv.begin(), 1); // the point becomes longer and so the sector function returns 1 for it; the vector is saved without changes
 
-                point new_p(vv);
+                point new_p(vv,0,-2); // get it to sector 1 without changes
                 COEFF c;
 #ifdef PRIME
                 c.n = 1;
