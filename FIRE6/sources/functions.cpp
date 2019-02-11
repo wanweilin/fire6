@@ -1885,21 +1885,27 @@ void *reduce_in_level(void *par) {
                     }
                 }
 
-                if (result.empty()) {
-                    delete eqs[k];
-                    continue;
+                // let's write the table for the current equation if needed
+                if (!result.empty()) {
+                    const point &p = result.rbegin()->first;
+                    if ((p.s_number() == ssector_number) && (!p.virt())) {
+                        split(result, ssector_number);
+                        if (common::hint && !hint_exists) {
+                            unsigned short i = eqs[k]->source.second;
+                            point_fast &p = eqs[k]->source.first;
+                            if (used_number) out << "," << endl;
+                            out << "{{";
+                            for (unsigned j = 0; j + 1 != common::dimension; ++j) {
+                                out << (int) p.buf[j] << ",";
+                            }
+                            out << (int) p.buf[common::dimension - 1] << "}" << "," << i << "}";
+                        }
+                        ++used_number;
+                    }
                 }
+                delete eqs[k];
 
-                const point &p = result.rbegin()->first;
-                if ((p.s_number() < ssector_number) ||
-                    (p.virt()) ||
-                    (p.s_number() == 1)) {
-                    delete eqs[k];
-                    continue; // reduced out
-                }
-
-                split(result, ssector_number);
-
+                // preparing for backward substitution on those we encountered
                 vector<list<pair<point, COEFF>, ALLOCATOR2>::iterator> to_substitute_iterators; // not to search from start each time
                 to_substitute_iterators.reserve(to_substitute.size());
                 for (auto itrTo = to_substitute.begin(); itrTo != to_substitute.end(); ++itrTo) {
@@ -1941,18 +1947,6 @@ void *reduce_in_level(void *par) {
                     }
                 }
 
-                if (common::hint && !hint_exists) {
-                    unsigned short i = eqs[k]->source.second;
-                    point_fast &p = eqs[k]->source.first;
-                    if (used_number) out << "," << endl;
-                    out << "{{";
-                    for (unsigned j = 0; j + 1 != common::dimension; ++j) {
-                        out << (int) p.buf[j] << ",";
-                    }
-                    out << (int) p.buf[common::dimension - 1] << "}" << "," << i << "}";
-                }
-                ++used_number;
-                delete eqs[k];
 
 #else
                 map<point, vector<pair<point, COEFF> >, indirect_more, ALLOCATOR1> to_test;
