@@ -1497,9 +1497,17 @@ void forward_stage(unsigned short thread_number, unsigned short ssector_number) 
             gettimeofday(&start_time, nullptr);
 
             int symmetries = 0;
-            for (const auto &current_level : current_levels) {
-                if ((current_level.first <= common::pos_pref) && (current_level.second == 1)) {
-                    symmetries += write_symmetries(Corner, current_level.first, current_level.second, sector_level);
+            if (common::pos_pref) {
+                for (const auto &current_level : current_levels) {
+                    if (common::pos_pref > 0) {
+                        if ((current_level.first <= abs(common::pos_pref)) && (current_level.second == 1)) {
+                            symmetries += write_symmetries(Corner, current_level.first, current_level.second, sector_level);
+                        }
+                    } else {
+                        if ((current_level.first == 1) && (current_level.second <= abs(common::pos_pref))) {
+                            symmetries += write_symmetries(Corner, current_level.first, current_level.second, sector_level);
+                        }
+                    }
                 }
             }
             if (symmetries != 0) {
