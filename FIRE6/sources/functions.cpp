@@ -1608,7 +1608,7 @@ void forward_stage(unsigned short thread_number, unsigned short ssector_number) 
 
         if (!common::silent) {
             cout << "Thread " << thread_number << ": ";
-            cout << "FAILED TO RESOLVE ALL INTEGRALS, STARTING NEW PASS." << endl;
+            cout << "FAILED TO RESOLVE ALL INTEGRALS, INCREASING LEVELS." << endl;
         }
 
         ivpl.clear();
