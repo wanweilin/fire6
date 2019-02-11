@@ -2497,7 +2497,7 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
                         for (unsigned int j = 0; j != common::pos_pref + 1; ++j) {
                             set<point_fast> new_pref = level_points_fast(Corner, j, 0);
                             for (const auto &fast_pnt : new_pref) {
-                                point p = point(fast_pnt, common::dimension);
+                                point p = point(fast_pnt);
                                 vector<t_index> vec = p.get_vector();
                                 bool to_add = true;
                                 for (const t_index &index : vec) {

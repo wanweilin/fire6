@@ -276,7 +276,7 @@ void apply(const vector<vector<COEFF> > &cc, const vector<point_fast> &m, point_
     unsigned int length = 0;
     auto citr = cc.begin();
     unsigned short sn = common::sector_numbers_fast[ssector_fast];
-    point p_orig(v,0,ssector_fast);
+    point p_orig(v,ssector_fast);
 
     bool there_are_symmetries = (common::symmetries.size() > 1);
 
@@ -812,7 +812,7 @@ void mark_master_integrals(const point &Corner, const unsigned int pos, const un
             p_refs_fast = p_refs_fast_new;
         }
         for (const auto &fp : p_refs_fast) {
-            point p = point(fp, 0, s);
+            point p = point(fp, s);
             if (p_is_empty(p)) {
                 make_master(p);
             }
