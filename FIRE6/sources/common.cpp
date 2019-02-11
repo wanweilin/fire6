@@ -19,7 +19,7 @@ unsigned short common::dimension;
 unsigned short *common::sector_numbers_fast;
 t_index **common::orderings_fast;
 
-unsigned int common::pos_pref = 1;
+int common::pos_pref = 1;
 
 bool common::silent = false;
 

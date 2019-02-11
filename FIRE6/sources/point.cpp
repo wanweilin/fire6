@@ -194,7 +194,7 @@ point::point(const vector<t_index> &v, virt_t virt, SECTOR ssector) {
     }
 }
 
-point::point(const point_fast &pf, virt_t virt, SECTOR ssector) {
+point::point(const point_fast &pf, SECTOR ssector) {
 #ifndef SMALL_POINT
     reinterpret_cast<uint64_t *>(ww)[2] = 0;
 #endif
@@ -209,12 +209,6 @@ point::point(const point_fast &pf, virt_t virt, SECTOR ssector) {
         cout << s << endl;
         cout << endl << "Sector 0" << endl << "Possible error in symmetries" << endl;
         throw 1;
-    }
-
-    if (virt != 0) {
-        *((virt_t * )(ww + sizeof(point) - 7)) = (virt);
-        ww[sizeof(point) - 3] = 0;
-        return;
     }
 
     if (sn == common::virtual_sector) { // we never have sector 1 here

@@ -50,12 +50,12 @@ public:
     point(const point &p);
 
     /**
-     * Constructor from point_fast.
+     * @brief Constructor from point_fast.
+     * Constructs only real points, no sector 1 or masking
      * @param pf the fast version of the point
-     * @param virt number of a virtual point, 0 if point isn't virtual.
-     * @param ssector sector (not number) if we know it, -1 otherwise. -2 means the sector 1
+     * @param ssector sector (not number) if we know it, -1 otherwise.
      */
-    point(const point_fast &pf, virt_t virt = 0, SECTOR ssector = -1);
+    point(const point_fast &pf, SECTOR ssector = -1);
 
     /**
      * Constructor from point and added shift point_fast in case sector is not changed.
