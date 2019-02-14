@@ -1853,19 +1853,17 @@ void *reduce_in_level(void *par) {
                 sort(eqs, eqs + write, equations_less); // sorting those with same highest member
             }
 
+            for (k = 0; k != write; ++k) {  //cycle of same starting point
 
 #ifdef PRIME
-            list<list<pair<point, COEFF>, ALLOCATOR2> > to_substitute;
-
-            for (k = 0; k != write; ++k) {  //cycle of same starting point
-                //cout<<k<<endl;
-                auto to_substitute_location = to_substitute.rbegin();
 
                 list<pair<point, COEFF>, ALLOCATOR2 > result;
                 for (unsigned int i = 0; i != eqs[k]->length; ++i) {
                     result.emplace_back(make_pair(eqs[k]->terms[i]->p, eqs[k]->terms[i]->c));
                 }
 
+                list<list<pair<point, COEFF>, ALLOCATOR2> > to_substitute;
+                //list<vector<pair<point, COEFF> > > to_substitute;
 
                 for (auto itr = result.rbegin(); itr != result.rend(); ++itr) {
                     const point &p = itr->first;
@@ -1874,19 +1872,8 @@ void *reduce_in_level(void *par) {
                         (p.s_number() == 1)) {
                         break; // no need to touch lower
                     } else {
-                        //cout<<p<<endl;
                         list<pair<point, COEFF>, ALLOCATOR2> terms2l;
-                        while (to_substitute_location!= to_substitute.rend() && p<to_substitute_location->back().first) {
-                            //cout<<"move "<<p<<" "<< to_substitute_location->back().first<<endl;
-                            ++to_substitute_location;
-                        }
-
-                        if  (to_substitute_location!= to_substitute.rend() && to_substitute_location->back().first==p) {
-                            terms2l = *to_substitute_location; //we already had it
-                        } else {
-                            p_get(p, terms2l, ssector_number);
-                        }
-
+                        p_get(p, terms2l, ssector_number);
                         if (terms2l.empty()) {
                             continue;
                         } else {
@@ -1900,17 +1887,7 @@ void *reduce_in_level(void *par) {
                             c.n = num;
                             add_to(result, terms2l, c, true); // last term still stays here
                             result.erase(next(itr--).base());
-                            if (to_substitute_location== to_substitute.rend()) {
-                                //cout<<"emplacing"<<endl;
-                                to_substitute.emplace_front(terms2l);
-                                to_substitute_location= to_substitute.rend();
-                            } else if (to_substitute_location->back().first<p) {
-                                //    cout<<"inserting"<<endl;
-                                to_substitute.insert((to_substitute_location++).base(),terms2l);
-                                --to_substitute_location;
-                                //for (const auto& temp: to_substitute) cout<<"now: "<<temp.back().first<<endl;
-                                //throw 1;
-                            }
+                            to_substitute.emplace_front(terms2l);
                             if (result.empty()) break;
                         }
                     }
@@ -1942,8 +1919,6 @@ void *reduce_in_level(void *par) {
                 for (auto itrTo = to_substitute.begin(); itrTo != to_substitute.end(); ++itrTo) {
                     to_substitute_iterators.emplace_back(itrTo->begin());
                 }
-
-                //for (const auto& temp: to_substitute) cout<<"before: "<<temp.back().first<<endl;
 
                 // now substituting back
                 auto itrToIteraror = to_substitute_iterators.begin();
@@ -1979,11 +1954,9 @@ void *reduce_in_level(void *par) {
                         while (itrTo->begin() != new_start) itrTo->pop_front();
                     }
                 }
-                //for (const auto& temp: to_substitute) cout<<"after: "<<temp.back().first<<endl;
 
-            }
+
 #else
-            for (k = 0; k != write; ++k) {  //cycle of same starting point
                 map<point, vector<pair<point, COEFF> >, indirect_more, ALLOCATOR1> to_test;
                 for (unsigned int i = 0; i != eqs[k]->length; ++i) {
                     vector<pair<point, COEFF> > v;
@@ -2015,9 +1988,8 @@ void *reduce_in_level(void *par) {
 
                 apply_table(terms, true, false, ssector_number, sector_level, thread_number);
                 delete eqs[k];
-            }
 #endif
-
+            }
             if (!hint_exists) {
                 free(eqs);
                 ibps_itr = itr2;
