@@ -1674,7 +1674,7 @@ bool equations_less(const equation *lhs, const equation *rhs) {
         --i;
         --j;
     }
-    return i == 0;
+    return i < j;
 }
 
 
