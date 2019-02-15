@@ -750,17 +750,19 @@ pair<unsigned int,unsigned int> sort_ibps(const point &p, const set<pair<unsigne
             for (unsigned int i = 0; i!= common::dimension; ++i) {
                 if (symmetry_indices[i] && (fp.buf[i] != 1)  && (fp.buf[i] != 0)) {
                     use_symmetry = true;
-                    if ((fp.buf[i] != 2)  && (fp.buf[i] != -1)) {
+                //    if ((fp.buf[i] != 2)  && (fp.buf[i] != -1)) {
                         no_relation = true;
-                    }
+                //    }
                     //break;
                 }
             }
             if (use_symmetry) {
-                symmetry_possible(fp,iitr->second,sector_level,true);
-                ++counter_syms;
+                if (symmetry_possible(fp,iitr->second,sector_level,true)) {
+                    ++counter_syms;
+                    continue;
+                }
                 //cout<<"Relation written for "<<point(fp)<<endl;
-                if (no_relation) continue;
+                //if (no_relation) continue;
             }
         }
 
