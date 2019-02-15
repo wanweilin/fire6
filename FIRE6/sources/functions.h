@@ -252,9 +252,9 @@ void work_with_master();
  * @param ibps location to write data to generate IBPs to (pairs of points and equation numbers)
  * @param IBPdegree vector if ibp degrees without index substitution (non-negative shift)
  * @param IBPdegreeFull vector if ibp degrees without index substitution (any shift)
- * @return number of IBPs to be generated
+ * @return number of IBPs to be generated and number of symmetries written
  */
-unsigned int sort_ibps(const point &p, const set<pair<unsigned int, unsigned int> > &current_levels,
+pair<unsigned int,unsigned int> sort_ibps(const point &p, const set<pair<unsigned int, unsigned int> > &current_levels,
                        vector<pair<point, pair<point_fast, unsigned short> > > &ibps,
                        const vector<point_fast> &IBPdegree,
                        const vector<point_fast> &IBPdegreeFull);

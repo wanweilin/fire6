@@ -694,7 +694,7 @@ struct ibp_comparator {
 } ibpcompare; ///< Instance of ibp_comparator.
 
 
-unsigned int sort_ibps(const point &p, const set<pair<unsigned int, unsigned int> > &current_levels,
+pair<unsigned int,unsigned int> sort_ibps(const point &p, const set<pair<unsigned int, unsigned int> > &current_levels,
                        vector<pair<point, pair<point_fast, unsigned short> > > &ibps,
                        const vector<point_fast> &IBPdegree,
                        const vector<point_fast> &IBPdegreeFull) {
@@ -734,6 +734,7 @@ unsigned int sort_ibps(const point &p, const set<pair<unsigned int, unsigned int
 
     ibps.reserve(s_fast.size() * IBPdegree.size());
     unsigned int counter = 0;
+    unsigned int counter_syms = 0;
 
     auto iitr = point::ibases.find(p.s_number());
     unsigned short sector_level = static_cast<unsigned short>(std::count_if(p_fast.buf, p_fast.buf + common::dimension,
@@ -757,6 +758,7 @@ unsigned int sort_ibps(const point &p, const set<pair<unsigned int, unsigned int
             }
             if (use_symmetry) {
                 symmetry_possible(fp,iitr->second,sector_level,true);
+                ++counter_syms;
                 //cout<<"Relation written for "<<point(fp)<<endl;
                 if (no_relation) continue;
             }
@@ -788,7 +790,8 @@ unsigned int sort_ibps(const point &p, const set<pair<unsigned int, unsigned int
                                       const pair<point, pair<point_fast, unsigned short> > &b) -> bool {
         return a.first < b.first;
     });
-    return counter;
+
+    return make_pair(counter,counter_syms);
 };
 
 
@@ -1793,6 +1796,7 @@ void *reduce_in_level(void *par) {
 
         vector<pair<point, pair<point_fast, unsigned short> > > ibps_vector; // the first point is just for sorting by sort_ibps; when loaded from file it can be filled with empty
         unsigned int eqs_number;
+        unsigned int syms_number=0;
 
         if (common::hint && hint_exists) {
             // using the hint file to create lists of ibps
@@ -1846,12 +1850,15 @@ void *reduce_in_level(void *par) {
             }
         } else {
             // preparing ibp lists
-            eqs_number = sort_ibps(Corner, current_levels, ibps_vector, IBPdegree, IBPdegreeFull);
+            auto temp = sort_ibps(Corner, current_levels, ibps_vector, IBPdegree, IBPdegreeFull);
+            eqs_number = temp.first;
+            syms_number = temp.second;
         }
 
         unsigned int used_number = 0;
         int print_counter = 0;
         equation **eqs = nullptr;
+        if (syms_number && !common::silent) cout<<"Thread "<<thread_number<<": wrote "<<syms_number<<" symmetries."<<endl;
 
         if (hint_exists) {
             eqs = (equation **) malloc(sizeof(equation *)); // no need to all this sorting if we already have a hint
