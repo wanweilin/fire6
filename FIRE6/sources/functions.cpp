@@ -750,6 +750,7 @@ pair<unsigned int,unsigned int> sort_ibps(const point &p, const set<pair<unsigne
 
     for (const auto &fp : s_fast) {
         if (!symmetry_indices.empty()) {
+            /*
             bool use_symmetry = false;
             bool no_relation = false;
             for (unsigned int i = 0; i!= common::dimension; ++i) {
@@ -758,19 +759,18 @@ pair<unsigned int,unsigned int> sort_ibps(const point &p, const set<pair<unsigne
                     if ((fp.buf[i] != 2)  && (fp.buf[i] != -1)) {
                         no_relation = true;
                     }
-                    //break;
                 }
             }
-            if (use_symmetry) {
+            if (use_symmetry) {*/
                 vector<pair<point, COEFF> > mon;
                 if (symmetry_possible(fp,iitr->second,sector_level,false,mon)) {
                     ibps.emplace_back(point(fp), make_pair(fp, static_cast<unsigned short>(-1)));
                     ++counter_syms;
-                    if (no_relation) continue;
+                    //if (no_relation) continue;
                 }
                 //cout<<"Relation written for "<<point(fp)<<endl;
                 //
-            }
+            //}
         }
 
         point_fast deg = fp.degree();
