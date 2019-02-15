@@ -509,7 +509,11 @@ map<point_fast, COEFF> calculate_product(const list<vector<pair<COEFF, point_fas
     return local_coeffs;
 }
 
-bool symmetry_possible(const point_fast &pp, const vector<pair<vector<t_index>,vector<pair<vector<pair<COEFF, point_fast> >, t_index> > > > & isym, int sector_level, bool write_symetry) {
+bool symmetry_possible(const point_fast &pp,
+                        const vector<pair<vector<t_index>,vector<pair<vector<pair<COEFF, point_fast> >, t_index> > > > & isym,
+                         int sector_level,
+                         bool write_symetry,
+                     vector<pair<point, COEFF> >& mon) {
 
     point p = point_reference_fast(pp);
     if (!p_is_empty(p)) {
@@ -573,7 +577,7 @@ bool symmetry_possible(const point_fast &pp, const vector<pair<vector<t_index>,v
         }
 
         // now we will convert here to strings, but...
-        vector<pair<point, COEFF> > mon;
+        mon.clear();
         mon.reserve(local_coeffs.size());
 
         for (const auto &local_coeff : local_coeffs) {
@@ -647,9 +651,10 @@ int write_symmetries(const point &p_start, const unsigned int pos, const unsigne
             set<point_fast> s2 = level_points_fast(p_fast, 0, 0);
             for (const auto &pp : s2) s.insert(pp);
         }
-        for (const auto &pp : s) {
-            if (symmetry_possible(pp,iitr->second,sector_level,true)) ++result;
-        }
+        //for (const auto &pp : s) {
+            //if (symmetry_possible(pp,iitr->second,sector_level,true)) ++result;
+            // we do not use write_symmetries now
+        //}
     }
     return result;
 }
@@ -750,19 +755,21 @@ pair<unsigned int,unsigned int> sort_ibps(const point &p, const set<pair<unsigne
             for (unsigned int i = 0; i!= common::dimension; ++i) {
                 if (symmetry_indices[i] && (fp.buf[i] != 1)  && (fp.buf[i] != 0)) {
                     use_symmetry = true;
-                //    if ((fp.buf[i] != 2)  && (fp.buf[i] != -1)) {
+                    if ((fp.buf[i] != 2)  && (fp.buf[i] != -1)) {
                         no_relation = true;
-                //    }
+                    }
                     //break;
                 }
             }
             if (use_symmetry) {
-                if (symmetry_possible(fp,iitr->second,sector_level,true)) {
+                vector<pair<point, COEFF> > mon;
+                if (symmetry_possible(fp,iitr->second,sector_level,false,mon)) {
+                    ibps.emplace_back(point(fp), make_pair(fp, static_cast<unsigned short>(-1)));
                     ++counter_syms;
-                    continue;
+                    if (no_relation) continue;
                 }
                 //cout<<"Relation written for "<<point(fp)<<endl;
-                //if (no_relation) continue;
+                //
             }
         }
 
@@ -1451,7 +1458,8 @@ void forward_stage(unsigned short thread_number, unsigned short ssector_number) 
             for (unsigned int i = 0; i!=common::dimension; ++i) {
                 point_fast check(p_fast);
                 check.buf[i] = check.buf[i] ? 2 : -1;
-                symmetry_indices.push_back(symmetry_possible(check, iitr->second, sector_level, false));
+                vector<pair<point, COEFF> > mon;
+                symmetry_indices.push_back(symmetry_possible(check, iitr->second, sector_level, false,mon));
             }
         }
 
@@ -1550,7 +1558,7 @@ void forward_stage(unsigned short thread_number, unsigned short ssector_number) 
             // (1,1) is minimal and unique at level 1
             timeval start_time{};
             gettimeofday(&start_time, nullptr);
-
+/*
             int symmetries = 0;
             if (common::pos_pref) {
                 for (const auto &current_level : current_levels) {
@@ -1570,7 +1578,7 @@ void forward_stage(unsigned short thread_number, unsigned short ssector_number) 
                     cout << "Thread " << thread_number << ", sector " << ssector_number << ": wrote " << symmetries
                          << " symmetries." << endl;
             }
-
+*/
             // finished writing symmetries --- directly to database
 
             eqs_number_global = 0;
@@ -1749,6 +1757,11 @@ void *reduce_in_level(void *par) {
     vector<t_index> v = Corner.get_vector();
     point_fast p_fast(Corner);
     SECTOR sector_fast = p_fast.sector_fast();
+    unsigned short sector_level = static_cast<unsigned short>(std::count_if(p_fast.buf, p_fast.buf + common::dimension,
+            [&](const t_index &elem) {
+                return elem > 0;
+            }));
+
 
 #ifndef PRIME
     unsigned short sector_level = 0;
@@ -1799,6 +1812,8 @@ void *reduce_in_level(void *par) {
         vector<pair<point, pair<point_fast, unsigned short> > > ibps_vector; // the first point is just for sorting by sort_ibps; when loaded from file it can be filled with empty
         unsigned int eqs_number;
         unsigned int syms_number=0;
+
+        auto iitr = point::ibases.find(ssector_number);
 
         if (common::hint && hint_exists) {
             // using the hint file to create lists of ibps
@@ -1905,7 +1920,21 @@ void *reduce_in_level(void *par) {
                     const point_fast &p = (ibps_itr + k)->second.first;
                     eqs[write] = nullptr;
                     // apply will call new
-                    apply(sscc[i], mm[i], p, sector_fast, eqs + write, thread_number);
+                    if (i != static_cast<unsigned short>(-1)) {
+                        apply(sscc[i], mm[i], p, sector_fast, eqs + write, thread_number);
+                    } else {
+                        // it's a symmetry
+                        vector<pair<point, COEFF> > mon;
+                        symmetry_possible(p,iitr->second,sector_level,false,mon);
+                        eqs[write] = new equation(mon.size());
+                        eqs[write] -> length = mon.size();
+                        int pos = 0;
+                        for (const auto& term:mon) {
+                            eqs[write]->data[pos].p =term.first;
+                            eqs[write]->data[pos].c =term.second;
+                            ++pos;
+                        }
+                    }
                     // generating
                     if (eqs[write]) {
                         eqs[write]->source = (ibps_itr + k)->second;
