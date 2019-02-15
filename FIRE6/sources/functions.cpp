@@ -142,6 +142,14 @@ uint64_t eqs_number_global_total = 0;
 uint64_t used_number_global_total = 0;
 /**@}*/
 
+
+/*
+ * @brief Used to store which indices in a sector can be removed with an internal symmetry transformation
+ * The main thread creats it on sector start, reduce_in_level threads only read
+ */
+vector<bool> symmetry_indices;
+
+
 string GBsize(int64_t size) {
     stringstream ss(stringstream::out);
     ss << (((double) size) / (1024 * 1024 * 1024)) << " GB";
@@ -727,7 +735,33 @@ unsigned int sort_ibps(const point &p, const set<pair<unsigned int, unsigned int
     ibps.reserve(s_fast.size() * IBPdegree.size());
     unsigned int counter = 0;
 
+    auto iitr = point::ibases.find(p.s_number());
+    unsigned short sector_level = static_cast<unsigned short>(std::count_if(p_fast.buf, p_fast.buf + common::dimension,
+            [&](const t_index &elem) {
+                return elem > 0;
+            }));
+
+
     for (const auto &fp : s_fast) {
+        if (!symmetry_indices.empty()) {
+            bool use_symmetry = false;
+            bool no_relation = false;
+            for (unsigned int i = 0; i!= common::dimension; ++i) {
+                if (symmetry_indices[i] && (fp.buf[i] != 1)  && (fp.buf[i] != 0)) {
+                    use_symmetry = true;
+                    if ((fp.buf[i] != 2)  && (fp.buf[i] != -1)) {
+                        no_relation = true;
+                    }
+                    //break;
+                }
+            }
+            if (use_symmetry) {
+                symmetry_possible(fp,iitr->second,sector_level,true);
+                //cout<<"Relation written for "<<point(fp)<<endl;
+                if (no_relation) continue;
+            }
+        }
+
         point_fast deg = fp.degree();
         for (unsigned int i = 0; i != IBPdegree.size(); ++i) {
             vector<pair<point, COEFF> > terms;
@@ -1401,8 +1435,23 @@ void forward_stage(unsigned short thread_number, unsigned short ssector_number) 
             return;
         }
 
+
         // ----------------------          ibp (without indices) preparation start
         point_fast p_fast(Corner);
+
+        auto iitr = point::ibases.find(ssector_number);
+        symmetry_indices.clear();
+        symmetry_indices.reserve(common::dimension);
+        if (iitr != point::ibases.end()) {
+            for (unsigned int i = 0; i!=common::dimension; ++i) {
+                point_fast check(p_fast);
+                check.buf[i] = check.buf[i] ? 2 : -1;
+                symmetry_indices.push_back(symmetry_possible(check, iitr->second, sector_level, false));
+            }
+        }
+
+
+
         SECTOR sector_fast = p_fast.sector_fast();
 
         auto ibps = common::ibps;
