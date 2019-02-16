@@ -44,6 +44,8 @@ int common::print_step = 0;
 bool common::split_masters = false;
 unsigned int common::master_number = 0;
 
+bool common::variables_set_from_command_line = false;
+
 char common::username[128];
 
 int common::virtual_sector = 0;

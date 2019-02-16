@@ -406,7 +406,10 @@ public:
      */
     static bool ftool;
 
-
+    /**
+     * Self-describing. To pass them to FLAME.
+     */
+    static bool variables_set_from_command_line;
     /**
      * Prefix added to tables in PRIME mode.
      */

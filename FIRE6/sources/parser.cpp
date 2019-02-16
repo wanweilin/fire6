@@ -2617,6 +2617,13 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
                             throw 1;
                         }
                     }
+                    char mnb[16];
+                    sprintf(mnb,"%u",common::master_number);
+                    if (common::tables_prefix == "") {
+                        common::tables_prefix = string(mnb);
+                    } else {
+                        common::tables_prefix = common::tables_prefix + "-" + string(mnb);
+                    }
                     string masters_list_file(buf);
                     if (masters_list_file[0] != '/') {
                         masters_list_file = folder + masters_list_file;
@@ -2897,7 +2904,7 @@ pair<int,int> parseArgcArgv(int argc, char *argv[], bool main) {
             #ifdef PRIME
                 const char *argvpos = argv[i + 1];
                 common::tables_prefix = (string) argvpos;
-
+                common::variables_set_from_command_line = true;
                 const char *curpos = argvpos;
                 while (true) {
                     if (*curpos == '-') {

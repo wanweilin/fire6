@@ -2260,7 +2260,7 @@ void run_child(int *pipe_from_child, int *pipe_to_child, int test_sector, int th
     strcpy(par[count], common::config_file.c_str());
     ++count;
 
-    if (common::tables_prefix!="") {
+    if (common::variables_set_from_command_line) {
         sprintf(par[count], "-variables");
         ++count;
         sprintf(par[count], "%s", common::tables_prefix.c_str());
