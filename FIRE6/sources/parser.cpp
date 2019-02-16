@@ -1354,12 +1354,9 @@ bool add_rules(const char *c, const unsigned short sector) {
                 // reading is done, preferred is set, that's all we need for other sectors
                 if (sector == 0) {
                     point p2 = point_reference(v2);
-                    if (masters.find(p2) == masters.end()) {
-                        masters.insert(p2);
-                        if (!common::silent) cout << "New master integral: " << (p2) << endl;
-                    }
 
                     point p3(v2, 0, -2); // sending to sector 1
+
                     COEFF one;
                     COEFF minus_one;
 #ifdef PRIME
@@ -1377,13 +1374,25 @@ bool add_rules(const char *c, const unsigned short sector) {
                         database_to_file_or_back(p2.s_number(), false);
                     }
                     open_database(common::points + p2.s_number(), common::msiz, p2.s_number(), false);
-                    p_set(p2, t, 255);  // the rule right-hand sides are masters
+                    bool non_zero_right_hand_integral = true;
+                    if (common::split_masters) {
+                        if (p_get_monoms(p2,p2.s_number()).size() == 1) {
+                            // that's a zero mapped integral
+                            non_zero_right_hand_integral = false;
+                        }
+                    }
+                    if (non_zero_right_hand_integral) {
+                        p_set(p2, t, 255);  // the rule right-hand sides are masters
+                        mon.emplace_back(p3, current_COEFF);
+                        if (masters.find(p2) == masters.end()) {
+                            masters.insert(p2);
+                            if (!common::silent) cout << "New master integral: " << (p2) << endl;
+                        }
+                    } else masters.insert(p2); //  not to search for it again
                     close_database(common::points + p2.s_number(), p2.s_number());
                     if (common::wrap_databases) {
                         database_to_file_or_back(p2.s_number(), true);
                     }
-
-                    mon.emplace_back(p3, current_COEFF);
                 }
             }
 

@@ -213,7 +213,7 @@ void p_set(const point &p, unsigned int n, I termsB, I termsE,
            unsigned char level, unsigned short fixed_database_sector);
 
 /**
- * Get monoms and coefficients from a point (Feynman integral).
+ * Get monoms from a point (Feynman integral).
  * We access database for this.
  * @param p point, from which we get monoms and coefficients.
  * @param fixed_database_sector sector where we are looking, 0 if we need point's default.
@@ -266,7 +266,7 @@ point point_reference_fast(const point_fast &v);
 /**
  * Correctly compare point_fast objects in a specific sector.
  * @param pf1 first point_fast object.
- * @param pf2 second point_fast object. 
+ * @param pf2 second point_fast object.
  * @param s number of sector where comparison is made.
  * @return true if pf1 < pf2 in this sector, false otherwise.
  */
