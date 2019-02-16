@@ -4471,3 +4471,13 @@ Tables2Masters[filename_] := Module[{data,temp},
     temp = First/@temp;
     Cases[data[[2]],{##,_}][[1,2]]&/@temp
 ]
+
+CombineTables[filename_, numbers_List] := Module[{temp},
+    temp = StringReplace[filename,".tables"->""];
+    temp = (temp<>"-"<>ToString[##]<>".tables")&/@numbers; (*get all file names*)
+    tables = Get /@ temp;
+    temp = Flatten[First/@tables,1]; (* collect all first parts*)
+    temp = Reap[Sow[##[[2]],##[[1]]]&/@temp,_,{#1,Flatten[#2,1]}&][[2]]; (* first part, we collected all by integrals and joined *)
+    temp = {temp,Union[Flatten[Last/@tables,1]]}; (* add list of different integrals *)
+    Put[temp,filename];
+]
