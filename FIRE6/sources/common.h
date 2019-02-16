@@ -444,7 +444,10 @@ public:
      */
     static int abs_max_sector;
     /**@}*/
-
+    /**
+     * Indication that only a part of masters will be used during reduction and substitutions.
+     */
+    static bool split_masters;
     /** @name Database wrapper members.*/
     /**@{*/
     /**

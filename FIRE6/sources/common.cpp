@@ -41,6 +41,8 @@ bool common::all_ibps = false;
 
 int common::print_step = 0;
 
+bool common::split_masters = false;
+
 char common::username[128];
 
 int common::virtual_sector = 0;
