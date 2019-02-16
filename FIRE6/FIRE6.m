@@ -4464,3 +4464,10 @@ Tables2Rules[filename_, Func_: Identity, JoinTerms_: True] := Module[{temp, GGG,
     ];
     Rule @@@ temp
  ]
+
+Tables2Masters[filename_] := Module[{data,temp},
+    data = Get[filename];
+    temp = Select[data[[1]],And[Length[##[[2]]]==1,##[[2,1,1]]==##[[1]]]&];
+    temp = First/@temp;
+    Cases[data[[2]],{##,_}][[1,2]]&/@temp
+]
