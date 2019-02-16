@@ -117,7 +117,7 @@ public:
     /**
      * Actual allocated terms.
      */
-    MONOM *data{};
+    MONOM *data{}; // the actual terms. The terms members are initially pointing at data members;
 
     /**
      * IBP indication.
@@ -266,7 +266,7 @@ point point_reference_fast(const point_fast &v);
 /**
  * Correctly compare point_fast objects in a specific sector.
  * @param pf1 first point_fast object.
- * @param pf2 second point_fast object.
+ * @param pf2 second point_fast object. 
  * @param s number of sector where comparison is made.
  * @return true if pf1 < pf2 in this sector, false otherwise.
  */

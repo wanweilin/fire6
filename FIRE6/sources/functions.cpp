@@ -142,14 +142,6 @@ uint64_t eqs_number_global_total = 0;
 uint64_t used_number_global_total = 0;
 /**@}*/
 
-
-/*
- * @brief Used to store which indices in a sector can be removed with an internal symmetry transformation
- * The main thread creats it on sector start, reduce_in_level threads only read
- */
-vector<bool> symmetry_indices;
-
-
 string GBsize(int64_t size) {
     stringstream ss(stringstream::out);
     ss << (((double) size) / (1024 * 1024 * 1024)) << " GB";
@@ -443,11 +435,11 @@ vector<t_index> apply_find_highest(const vector<vector<t_index> > &m, SECTOR sec
 
 /**
  * Calculate final product from list of terms.
- * this is a shared function in external and internal symmetry generation
  * @param product the list of vectors of terms that are multipled
+ * @param n dimension
  * @return resulting product
  */
-map<point_fast, COEFF> calculate_product(const list<vector<pair<COEFF, point_fast> > > &product) {
+map<point_fast, COEFF> calculate_product(const list<vector<pair<COEFF, point_fast> > > &product, unsigned int n) {
     // let's calculate the product
     map<point_fast, COEFF> local_coeffs;
     for (const auto &v1 : product) {
@@ -460,7 +452,7 @@ map<point_fast, COEFF> calculate_product(const list<vector<pair<COEFF, point_fas
             for (const auto &i1 : v1) {
                 for (const auto &local_coeff : local_coeffs) {
                     point_fast new_v;
-                    for (unsigned short u = 0; u != common::dimension; u++) {
+                    for (unsigned short u = 0; u != n; u++) {
                         new_v.buf[u] = i1.second.buf[u] + local_coeff.first.buf[u];
                     }
                     const auto i3 = new_local_coeffs.find(new_v);
@@ -509,122 +501,6 @@ map<point_fast, COEFF> calculate_product(const list<vector<pair<COEFF, point_fas
     return local_coeffs;
 }
 
-bool symmetry_possible(const point_fast &pp,
-                        const vector<pair<vector<t_index>,vector<pair<vector<pair<COEFF, point_fast> >, t_index> > > > & isym,
-                         int sector_level,
-                         bool write_symetry,
-                     vector<pair<point, COEFF> >& mon) {
-
-    point p = point_reference_fast(pp);
-    if (!p_is_empty(p)) {
-        return false;
-    }
-
-    for (const auto &imapping : isym) {
-        // go through symmetries
-
-        list<vector<pair<COEFF, point_fast> > > product;
-        point_fast new_pp;
-        for (int j = 0; j != common::dimension; ++j) {  // here we use the permutation
-            if (imapping.first[j] == 0) {
-                new_pp.buf[j] = 0;
-            } else {
-                new_pp.buf[j] = pp.buf[imapping.first[j] - 1];
-            }
-        }
-        vector<pair<COEFF, point_fast> > new_term;
-        COEFF c;
-#ifdef PRIME
-        c.n = 1;
-#else
-        c.s = "1";
-#endif
-        new_term.emplace_back(c, new_pp);
-        product.push_back(new_term);  // starting a product, next parts will be in a cycle
-
-        for (const auto &pitr : imapping.second) {
-            int power = -pp.buf[pitr.second - 1];
-            if (power < 0) {
-                cout << "Wrong internal symmetry rule: " << p << endl;
-                throw 1;
-            }
-            for (int j = 0; j != power; j++) {
-                product.push_back(pitr.first);
-            }
-        }
-        map<point_fast, COEFF> local_coeffs = calculate_product(product);
-
-        // product calculated, now it is time to get the rule
-        // let's add -p right here
-        auto itr = local_coeffs.find(pp);
-        if (itr == local_coeffs.end()) {
-            COEFF coeff;
-#ifdef PRIME
-            coeff.n = common::prime - 1;
-#else
-            coeff.s = "-1";
-#endif
-            local_coeffs.emplace(pp, coeff);
-        } else {
-#ifdef PRIME
-            if (itr->second.n)
-                itr->second.n = (itr->second.n - 1) % common::prime;
-            else
-                itr->second.n = (common::prime - 1);
-#else
-            itr->second.s = itr->second.s + " -1";
-#endif
-        }
-
-        // now we will convert here to strings, but...
-        mon.clear();
-        mon.reserve(local_coeffs.size());
-
-        for (const auto &local_coeff : local_coeffs) {
-#ifdef PRIME
-            if (local_coeff.second.n != 0)
-#else
-            if (local_coeff.second.s != "0")
-#endif
-            {
-                point new_p = point_reference_fast(local_coeff.first);
-                if (new_p.is_zero()) continue;
-                if (new_p.s_number() == 1) { // it can send to sector 1???
-                    cout << "Incorrect internal symmetry for " << p << endl;
-                    cout << "Sending to " << new_p << endl;
-                    throw 1;
-                }
-
-                if ((new_p.s_number() != p.s_number())) { // internal symmetry should not map to another sector of same level?
-                    if (new_p.level() >= p.level()) {
-                        cout << "Incorrect internal symmetry for " << p << endl;
-                        cout << "Sending to " << new_p << endl;
-                        throw 1;
-                    }
-                }
-                mon.emplace_back(new_p, local_coeff.second);
-            }
-        }
-
-        // product ready, now sorting, joining, evaluating
-        sort(mon.begin(), mon.end(), sort_pair_point_coeff_by_point);
-        mon = group_equal_in_sorted(mon);
-#ifndef PRIME
-        normalize(mon, 0);  // symmetries are written in main thread, so no need to pass number
-#endif
-        if ((mon.empty()) || mon[mon.size() - 1].first != p) {
-            continue;
-            // trivial or sending higher symmetries are simply ignored
-        }
-        if (write_symetry) {
-            p_set(p, mon, 2 * sector_level);
-        }
-        return true;
-    }
-    return false;
-}
-
-
 /**
  * Writes Lee symmetries with the given complexity level to the database.
  * @param p_start corner of the sector
@@ -635,6 +511,7 @@ bool symmetry_possible(const point_fast &pp,
  */
 int write_symmetries(const point &p_start, const unsigned int pos, const unsigned int neg, int sector_level) {
     int result = 0;
+    int n = p_start.get_vector().size();
     auto iitr = point::ibases.find(p_start.s_number());
     if (iitr != point::ibases.end()) {
         point_fast p_fast = point_fast(p_start);
@@ -651,10 +528,115 @@ int write_symmetries(const point &p_start, const unsigned int pos, const unsigne
             set<point_fast> s2 = level_points_fast(p_fast, 0, 0);
             for (const auto &pp : s2) s.insert(pp);
         }
-        //for (const auto &pp : s) {
-            //if (symmetry_possible(pp,iitr->second,sector_level,true)) ++result;
-            // we do not use write_symmetries now
-        //}
+        for (const auto &pp : s) {
+            // go through points
+            // no need for symmetries here more
+            // y is pp.buf
+            point p = point_reference_fast(pp);
+            if (!p_is_empty(p)) {
+                continue;
+            }
+
+            for (const auto &ibasis : iitr->second) {
+                // go through symmetries
+
+                list<vector<pair<COEFF, point_fast> > > product;
+                point_fast new_pp;
+                for (int j = 0; j != n; ++j) {  // here we use the permutation
+                    if (ibasis.first[j] == 0) {
+                        new_pp.buf[j] = 0;
+                    } else {
+                        new_pp.buf[j] = pp.buf[ibasis.first[j] - 1];
+                    }
+                }
+                vector<pair<COEFF, point_fast> > new_term;
+                COEFF c;
+#ifdef PRIME
+                c.n = 1;
+#else
+                c.s = "1";
+#endif
+                new_term.emplace_back(c, new_pp);
+                product.push_back(new_term);  // starting a product, next parts will be in a cycle
+
+                for (const auto &pitr : ibasis.second) {
+                    int power = -pp.buf[pitr.second - 1];
+                    if (power < 0) {
+                        cout << "Wrong internal symmetry rule: " << p << endl;
+                        throw 1;
+                    }
+                    for (int j = 0; j != power; j++) {
+                        product.push_back(pitr.first);
+                    }
+                }
+                map<point_fast, COEFF> local_coeffs = calculate_product(product, n); // this is a shared function in external and internal symmetry generation
+
+                // product calculated, now it is time to get the rule
+                // let's add -p right here
+                auto itr = local_coeffs.find(pp);
+                if (itr == local_coeffs.end()) {
+                    COEFF coeff;
+#ifdef PRIME
+                    coeff.n = common::prime - 1;
+#else
+                    coeff.s = "-1";
+#endif
+                    local_coeffs.emplace(pp, coeff);
+                } else {
+#ifdef PRIME
+                    if (itr->second.n)
+                        itr->second.n = (itr->second.n - 1) % common::prime;
+                    else
+                        itr->second.n = (common::prime - 1);
+#else
+                    itr->second.s = itr->second.s + " -1";
+#endif
+                }
+
+                // now we will convert here to strings, but...
+                vector<pair<point, COEFF> > mon;
+                mon.reserve(local_coeffs.size());
+
+                for (const auto &local_coeff : local_coeffs) {
+#ifdef PRIME
+                    if (local_coeff.second.n != 0)
+#else
+                    if (local_coeff.second.s != "0")
+#endif
+                    {
+                        point new_p = point_reference_fast(local_coeff.first);
+                        if (new_p.is_zero()) continue;
+                        if (new_p.s_number() == 1) { // it can send to sector 1???
+                            cout << "Incorrect internal symmetry for " << p << endl;
+                            cout << "Sending to " << new_p << endl;
+                            throw 1;
+                        }
+
+                        if ((new_p.s_number() != p.s_number())) { // internal symmetry should not map to another sector of same level?
+                            if (new_p.level() >= p.level()) {
+                                cout << "Incorrect internal symmetry for " << p << endl;
+                                cout << "Sending to " << new_p << endl;
+                                throw 1;
+                            }
+                        }
+                        mon.emplace_back(new_p, local_coeff.second);
+                    }
+                }
+
+                // product ready, now sorting, joining, evaluating
+                sort(mon.begin(), mon.end(), sort_pair_point_coeff_by_point);
+                mon = group_equal_in_sorted(mon);
+#ifndef PRIME
+                normalize(mon, 0);  // symmetries are written in main thread, so no need to pass number
+#endif
+                if ((mon.empty()) || mon[mon.size() - 1].first != p) {
+                    continue;
+                    // trivial or sending higher symmetries are simply ignored
+                }
+                p_set(p, mon, 2 * sector_level);
+                ++result;
+            }
+        }
     }
     return result;
 }
@@ -699,7 +681,7 @@ struct ibp_comparator {
 } ibpcompare; ///< Instance of ibp_comparator.
 
 
-pair<unsigned int,unsigned int> sort_ibps(const point &p, const set<pair<unsigned int, unsigned int> > &current_levels,
+unsigned int sort_ibps(const point &p, const set<pair<unsigned int, unsigned int> > &current_levels,
                        vector<pair<point, pair<point_fast, unsigned short> > > &ibps,
                        const vector<point_fast> &IBPdegree,
                        const vector<point_fast> &IBPdegreeFull) {
@@ -739,40 +721,8 @@ pair<unsigned int,unsigned int> sort_ibps(const point &p, const set<pair<unsigne
 
     ibps.reserve(s_fast.size() * IBPdegree.size());
     unsigned int counter = 0;
-    unsigned int counter_syms = 0;
-
-    auto iitr = point::ibases.find(p.s_number());
-    unsigned short sector_level = static_cast<unsigned short>(std::count_if(p_fast.buf, p_fast.buf + common::dimension,
-            [&](const t_index &elem) {
-                return elem > 0;
-            }));
-
 
     for (const auto &fp : s_fast) {
-        if (!symmetry_indices.empty()) {
-            /*
-            bool use_symmetry = false;
-            bool no_relation = false;
-            for (unsigned int i = 0; i!= common::dimension; ++i) {
-                if (symmetry_indices[i] && (fp.buf[i] != 1)  && (fp.buf[i] != 0)) {
-                    use_symmetry = true;
-                    if ((fp.buf[i] != 2)  && (fp.buf[i] != -1)) {
-                        no_relation = true;
-                    }
-                }
-            }
-            if (use_symmetry) {*/
-                vector<pair<point, COEFF> > mon;
-                if (symmetry_possible(fp,iitr->second,sector_level,false,mon)) {
-                    ibps.emplace_back(point(fp), make_pair(fp, static_cast<unsigned short>(-1)));
-                    ++counter_syms;
-                    //if (no_relation) continue;
-                }
-                //cout<<"Relation written for "<<point(fp)<<endl;
-                //
-            //}
-        }
-
         point_fast deg = fp.degree();
         for (unsigned int i = 0; i != IBPdegree.size(); ++i) {
             vector<pair<point, COEFF> > terms;
@@ -799,8 +749,7 @@ pair<unsigned int,unsigned int> sort_ibps(const point &p, const set<pair<unsigne
                                       const pair<point, pair<point_fast, unsigned short> > &b) -> bool {
         return a.first < b.first;
     });
-
-    return make_pair(counter,counter_syms);
+    return counter;
 };
 
 
@@ -1322,7 +1271,8 @@ void forward_stage(unsigned short thread_number, unsigned short ssector_number) 
                     }
                 }
 
-                map<point_fast, COEFF> local_coeffs = calculate_product(product);
+                map<point_fast, COEFF> local_coeffs = calculate_product(product,
+                                                                        n); // this is a shared function in external and internal symmetry generation
 
                 // let's add -y right here
                 auto itr = local_coeffs.find(y);
@@ -1447,24 +1397,8 @@ void forward_stage(unsigned short thread_number, unsigned short ssector_number) 
             return;
         }
 
-
         // ----------------------          ibp (without indices) preparation start
         point_fast p_fast(Corner);
-
-        auto iitr = point::ibases.find(ssector_number);
-        symmetry_indices.clear();
-        symmetry_indices.reserve(common::dimension);
-        if (iitr != point::ibases.end()) {
-            for (unsigned int i = 0; i!=common::dimension; ++i) {
-                point_fast check(p_fast);
-                check.buf[i] = check.buf[i] ? 2 : -1;
-                vector<pair<point, COEFF> > mon;
-                symmetry_indices.push_back(symmetry_possible(check, iitr->second, sector_level, false,mon));
-            }
-        }
-
-
-
         SECTOR sector_fast = p_fast.sector_fast();
 
         auto ibps = common::ibps;
@@ -1558,7 +1492,7 @@ void forward_stage(unsigned short thread_number, unsigned short ssector_number) 
             // (1,1) is minimal and unique at level 1
             timeval start_time{};
             gettimeofday(&start_time, nullptr);
-/*
+
             int symmetries = 0;
             if (common::pos_pref) {
                 for (const auto &current_level : current_levels) {
@@ -1578,7 +1512,7 @@ void forward_stage(unsigned short thread_number, unsigned short ssector_number) 
                     cout << "Thread " << thread_number << ", sector " << ssector_number << ": wrote " << symmetries
                          << " symmetries." << endl;
             }
-*/
+
             // finished writing symmetries --- directly to database
 
             eqs_number_global = 0;
@@ -1757,11 +1691,6 @@ void *reduce_in_level(void *par) {
     vector<t_index> v = Corner.get_vector();
     point_fast p_fast(Corner);
     SECTOR sector_fast = p_fast.sector_fast();
-    unsigned short sector_level = static_cast<unsigned short>(std::count_if(p_fast.buf, p_fast.buf + common::dimension,
-            [&](const t_index &elem) {
-                return elem > 0;
-            }));
-
 
 #ifndef PRIME
     unsigned short sector_level = 0;
@@ -1811,9 +1740,6 @@ void *reduce_in_level(void *par) {
 
         vector<pair<point, pair<point_fast, unsigned short> > > ibps_vector; // the first point is just for sorting by sort_ibps; when loaded from file it can be filled with empty
         unsigned int eqs_number;
-        unsigned int syms_number=0;
-
-        auto iitr = point::ibases.find(ssector_number);
 
         if (common::hint && hint_exists) {
             // using the hint file to create lists of ibps
@@ -1867,15 +1793,12 @@ void *reduce_in_level(void *par) {
             }
         } else {
             // preparing ibp lists
-            auto temp = sort_ibps(Corner, current_levels, ibps_vector, IBPdegree, IBPdegreeFull);
-            eqs_number = temp.first;
-            syms_number = temp.second;
+            eqs_number = sort_ibps(Corner, current_levels, ibps_vector, IBPdegree, IBPdegreeFull);
         }
 
         unsigned int used_number = 0;
         int print_counter = 0;
         equation **eqs = nullptr;
-        if (syms_number && !common::silent) cout<<"Thread "<<thread_number<<": wrote "<<syms_number<<" symmetries."<<endl;
 
         if (hint_exists) {
             eqs = (equation **) malloc(sizeof(equation *)); // no need to all this sorting if we already have a hint
@@ -1920,21 +1843,7 @@ void *reduce_in_level(void *par) {
                     const point_fast &p = (ibps_itr + k)->second.first;
                     eqs[write] = nullptr;
                     // apply will call new
-                    if (i != static_cast<unsigned short>(-1)) {
-                        apply(sscc[i], mm[i], p, sector_fast, eqs + write, thread_number);
-                    } else {
-                        // it's a symmetry
-                        vector<pair<point, COEFF> > mon;
-                        symmetry_possible(p,iitr->second,sector_level,false,mon);
-                        eqs[write] = new equation(mon.size());
-                        eqs[write] -> length = mon.size();
-                        int pos = 0;
-                        for (const auto& term:mon) {
-                            eqs[write]->data[pos].p =term.first;
-                            eqs[write]->data[pos].c =term.second;
-                            ++pos;
-                        }
-                    }
+                    apply(sscc[i], mm[i], p, sector_fast, eqs + write, thread_number);
                     // generating
                     if (eqs[write]) {
                         eqs[write]->source = (ibps_itr + k)->second;
