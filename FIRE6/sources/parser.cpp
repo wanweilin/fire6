@@ -1133,15 +1133,14 @@ int load_preferred(const char* c) {
 /**
  * Read the list of masters and set most of them to zero
  * @param c masters file filename.
- * @param master_number number of the master to be left non-zero starting from 1.
  */
-void set_masters_to_zero(const char *c, const int master_number) {
+void set_masters_to_zero(const char *c) {
     FILE *file;
     char load_string[LOAD_STR_SIZE] = "none";
     string str;
     string str_p;
     //size_t found;
-    int master_counter = 1;
+    unsigned int master_counter = 1;
 
     file = fopen(c, "r");
     if (file == nullptr) {
@@ -1192,7 +1191,7 @@ void set_masters_to_zero(const char *c, const int master_number) {
             vector<pair<point, COEFF> > terms;
             add_single_preferred(v);
             p = point_reference(v); //once again, now preferred
-            if (master_counter == master_number) {
+            if (master_counter == common::master_number) {
                 if (!common::silent) cout << "New master integral: " << p << endl;
                 COEFF one;
 #ifdef PRIME
@@ -1240,7 +1239,10 @@ void set_masters_to_zero(const char *c, const int master_number) {
         }
         move++;
     }
-
+    if (master_counter <= common::master_number) {
+        cout << "Specified master number ("<<common::master_number<<") is bigger than the number of masters in file ("<<master_counter-1<<")"<<endl;
+        throw 1;
+    }
 }
 
 
@@ -2598,9 +2600,8 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
                         throw 1;
                     }
                     char buf[256];
-                    int master_number = 0;
-                    sscanf(str.data(),"|%d|%s",&master_number,buf);
-                    if (!master_number) {
+                    sscanf(str.data(),"|%u|%s",&common::master_number,buf);
+                    if (!common::master_number) {
                         cout << "Incorrect syntax for master file"<<endl;
                         throw 1;
                     }
@@ -2610,7 +2611,7 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
                     }
                     const char* r = masters_list_file.data();
                     if ((sector == 0) && (!common::remote_worker)) {
-                        set_masters_to_zero(r,master_number);
+                        set_masters_to_zero(r);
                     } else if (sector>0) {
                         load_preferred(r);
                         // load all masters as preferred

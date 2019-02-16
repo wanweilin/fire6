@@ -42,6 +42,7 @@ bool common::all_ibps = false;
 int common::print_step = 0;
 
 bool common::split_masters = false;
+unsigned int common::master_number = 0;
 
 char common::username[128];
 

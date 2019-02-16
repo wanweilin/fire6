@@ -448,6 +448,10 @@ public:
      * Indication that only a part of masters will be used during reduction and substitutions.
      */
     static bool split_masters;
+    /**
+     * The only master-integral that is not set to zero in split_masters mode.
+     */
+    static unsigned int master_number;
     /** @name Database wrapper members.*/
     /**@{*/
     /**
