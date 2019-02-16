@@ -2600,10 +2600,22 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
                         throw 1;
                     }
                     char buf[256];
-                    sscanf(str.data(),"|%u|%s",&common::master_number,buf);
-                    if (!common::master_number) {
-                        cout << "Incorrect syntax for master file"<<endl;
-                        throw 1;
+                    if (common::master_number) {
+                        const char* poss = str.c_str();
+                        ++poss;
+                        while ((*poss) && (*poss!='|')) ++poss;
+                        if (!(*poss)) {
+                            cout << "Incorrect syntax for master file (no second |)"<<endl;
+                            throw 1;
+                        }
+                        str = str.substr(poss+1-str.c_str());
+                        sscanf(str.data(),"%s",buf);
+                    } else {
+                        sscanf(str.data(),"|%u|%s",&common::master_number,buf);
+                        if (!common::master_number) {
+                            cout << "Incorrect syntax for master file"<<endl;
+                            throw 1;
+                        }
                     }
                     string masters_list_file(buf);
                     if (masters_list_file[0] != '/') {
@@ -2863,6 +2875,11 @@ pair<int,int> parseArgcArgv(int argc, char *argv[], bool main) {
         }
         if ((i + 1 != argc) && (!strcmp(argv[i],"-database"))) {
             common::path = (string) argv[i+1];
+        }
+        if ((i + 1 != argc) && (!strcmp(argv[i],"-master"))) {
+            int number;
+            s2i(argv[i+1], number);
+            common::master_number = number;
         }
         if ((i + 1 != argc) && (!strcmp(argv[i],"-thread"))) {
             s2i(argv[i+1], thread_number);
