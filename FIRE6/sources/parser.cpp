@@ -1217,7 +1217,7 @@ void set_masters_to_zero(const char *c) {
             }
             open_database(common::points + p.s_number(), common::msiz, p.s_number(), false);
             //cout<<p.h1()<<endl;
-            p_set(p, terms, 254);
+            p_set(p, terms, 255);
             close_database(common::points + p.s_number(), p.s_number());
             if (common::wrap_databases) {
                 database_to_file_or_back(p.s_number(), true);

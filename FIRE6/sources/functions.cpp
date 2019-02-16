@@ -774,7 +774,10 @@ vector<pair<unsigned int, unsigned int> > under_levels(const unsigned int p0, co
 
 void make_master(const point &p) {
     if (!common::silent) {
-        cout << "New master integral: " << p << endl;
+        if (common::split_masters)
+            cout<<"Setting master integral to zero: "<<p<<endl;
+        else
+            cout << "New master integral: " << p << endl;
     }
 
     vector<t_index> v2 = p.get_vector();
@@ -790,7 +793,7 @@ void make_master(const point &p) {
     minus_one.s = "-1";
 #endif
     vector<pair<point, COEFF> > t;
-    t.emplace_back(p2, one);
+    if (!common::split_masters) t.emplace_back(p2, one);
     t.emplace_back(p, minus_one);
     p_set(p, t, 255, p.s_number());
 }
