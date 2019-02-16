@@ -2267,6 +2267,13 @@ void run_child(int *pipe_from_child, int *pipe_to_child, int test_sector, int th
         ++count;
     }
 
+    if (common::split_masters) {
+        sprintf(par[count], "-master");
+        ++count;
+        sprintf(par[count], "%d", common::master_number);
+        ++count;
+    }
+
     sprintf(par[count], "-sector");
     ++count;
     sprintf(par[count], "%d", test_sector);
