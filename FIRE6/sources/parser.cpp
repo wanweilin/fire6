@@ -2617,7 +2617,7 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
                             }
                             str = str.substr(poss+1-str.c_str());
                         }
-                        sscanf(str.data(),"%s",buf);
+                        sscanf(str.data(),"%255s",buf);
                     } else {
                         const char* poss = str.c_str();
                         ++poss;
@@ -2627,9 +2627,9 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
                             throw 1;
                         }
                         if (*poss == '-') {
-                            sscanf(str.data(),"|%u-%u|%s",&common::master_number_min,&common::master_number_max,buf);
+                            sscanf(str.data(),"|%u-%u|%255s",&common::master_number_min,&common::master_number_max,buf);
                         } else {
-                            sscanf(str.data(),"|%u|%s",&common::master_number_min,buf);
+                            sscanf(str.data(),"|%u|%255s",&common::master_number_min,buf);
                             common::master_number_max = common::master_number_min;
                         }
                         if (!common::master_number_min) {
