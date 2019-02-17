@@ -2806,6 +2806,10 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
             }
         }
     }
+    if (!common::split_masters && common::master_number_min) {
+        cout << "Master numbers set from command line, but #master option missing"<<endl;
+        throw 1;
+    }
     return 0;
 }
 
