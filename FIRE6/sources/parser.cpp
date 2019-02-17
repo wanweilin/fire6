@@ -170,8 +170,12 @@ int s2u(const char *digit, unsigned int &result) {
     //--- Convert each digit char and add into result.
     while ((*(digit + move) >= '0' && *(digit + move) <= '9') || *(digit + move) == '-') {
         if (*(digit + move) == '-') {
-            cout << "Unexpected -"<<endl;
-            throw 1;
+            if (!move) {
+                cout << "Unexpected -"<<endl;
+                throw 1;
+            } else {
+                break;
+            }
         } else {
             result = (result * 10) + (*(digit + move) - '0');
         }
@@ -1191,7 +1195,7 @@ void set_masters_to_zero(const char *c) {
             vector<pair<point, COEFF> > terms;
             add_single_preferred(v);
             p = point_reference(v); //once again, now preferred
-            if (master_counter == common::master_number) {
+            if ((master_counter >= common::master_number_min) && (master_counter <= common::master_number_max)) {
                 if (!common::silent) cout << "New master integral: " << p << endl;
                 COEFF one;
 #ifdef PRIME
@@ -1239,8 +1243,8 @@ void set_masters_to_zero(const char *c) {
         }
         move++;
     }
-    if (master_counter <= common::master_number) {
-        cout << "Specified master number ("<<common::master_number<<") is bigger than the number of masters in file ("<<master_counter-1<<")"<<endl;
+    if (master_counter <= common::master_number_max) {
+        cout << "Specified maximal master number ("<<common::master_number_max<<") is bigger than the number of masters in file ("<<master_counter-1<<")"<<endl;
         throw 1;
     }
 }
@@ -2600,7 +2604,7 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
                         throw 1;
                     }
                     char buf[256];
-                    if (common::master_number) {
+                    if (common::master_number_min) {
                         const char* poss = str.c_str();
                         ++poss;
                         while ((*poss) && (*poss!='|')) ++poss;
@@ -2611,14 +2615,30 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
                         str = str.substr(poss+1-str.c_str());
                         sscanf(str.data(),"%s",buf);
                     } else {
-                        sscanf(str.data(),"|%u|%s",&common::master_number,buf);
-                        if (!common::master_number) {
+                        const char* poss = str.c_str();
+                        ++poss;
+                        while ((*poss) && (*poss!='|') && (*poss!='-')) ++poss;
+                        if (!(*poss)) {
+                            cout << "Incorrect syntax for master file (no second |)"<<endl;
+                            throw 1;
+                        }
+                        if (*poss == '-') {
+                            sscanf(str.data(),"|%u-%u|%s",&common::master_number_min,&common::master_number_max,buf);
+                        } else {
+                            sscanf(str.data(),"|%u|%s",&common::master_number_min,buf);
+                            common::master_number_max = common::master_number_min;
+                        }
+                        if (!common::master_number_min) {
                             cout << "Incorrect syntax for master file"<<endl;
                             throw 1;
                         }
+                        if (common::master_number_max < common::master_number_min) {
+                            cout << "Incorrect range of master integrals"<<endl;
+                            throw 1;
+                        }
                     }
-                    char mnb[16];
-                    sprintf(mnb,"%u",common::master_number);
+                    char mnb[32];
+                    sprintf(mnb,"(%u-%u)",common::master_number_min,common::master_number_max);
                     if (common::tables_prefix == "") {
                         common::tables_prefix = string(mnb);
                     } else {
@@ -2883,10 +2903,17 @@ pair<int,int> parseArgcArgv(int argc, char *argv[], bool main) {
         if ((i + 1 != argc) && (!strcmp(argv[i],"-database"))) {
             common::path = (string) argv[i+1];
         }
+        if ((i + 1 != argc) && (!strcmp(argv[i],"-masters"))) {
+            int pos = s2u(argv[i+1], common::master_number_min);
+            if (argv[i+1][pos]) {
+                s2u(argv[i+1]+pos+1, common::master_number_max);
+            } else {
+                common::master_number_max = common::master_number_min;
+            }
+        }
         if ((i + 1 != argc) && (!strcmp(argv[i],"-master"))) {
-            int number;
-            s2i(argv[i+1], number);
-            common::master_number = number;
+            s2u(argv[i+1], common::master_number_min);
+            common::master_number_max = common::master_number_min;
         }
         if ((i + 1 != argc) && (!strcmp(argv[i],"-thread"))) {
             s2i(argv[i+1], thread_number);

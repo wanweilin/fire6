@@ -2268,9 +2268,9 @@ void run_child(int *pipe_from_child, int *pipe_to_child, int test_sector, int th
     }
 
     if (common::split_masters) {
-        sprintf(par[count], "-master");
+        sprintf(par[count], "-masters");
         ++count;
-        sprintf(par[count], "%d", common::master_number);
+        sprintf(par[count], "%u-%u", common::master_number_min, common::master_number_max);
         ++count;
     }
 

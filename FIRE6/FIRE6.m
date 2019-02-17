@@ -4474,7 +4474,7 @@ Tables2Masters[filename_] := Module[{data,temp},
 
 CombineTables[filename_, numbers_List] := Module[{temp},
     temp = StringReplace[filename,".tables"->""];
-    temp = (temp<>"-"<>ToString[##]<>".tables")&/@numbers; (*get all file names*)
+    temp = (temp<>"-("<>If[TrueQ[NumberQ[##]],ToString[##]<>"-"<>ToString[##],ToString[##[[1]]]<>"-"<>ToString[##[[2]]]]<>").tables")&/@numbers; (*get all file names*)
     tables = Get /@ temp;
     temp = Flatten[First/@tables,1]; (* collect all first parts*)
     temp = Reap[Sow[##[[2]],##[[1]]]&/@temp,_,{#1,Flatten[#2,1]}&][[2]]; (* first part, we collected all by integrals and joined *)
