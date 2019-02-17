@@ -41,6 +41,12 @@ bool common::all_ibps = false;
 
 int common::print_step = 0;
 
+bool common::split_masters = false;
+unsigned int common::master_number_min = 0;
+unsigned int common::master_number_max = 0;
+
+bool common::variables_set_from_command_line = false;
+
 char common::username[128];
 
 int common::virtual_sector = 0;

@@ -406,7 +406,10 @@ public:
      */
     static bool ftool;
 
-
+    /**
+     * Self-describing. To pass them to FLAME.
+     */
+    static bool variables_set_from_command_line;
     /**
      * Prefix added to tables in PRIME mode.
      */
@@ -444,7 +447,18 @@ public:
      */
     static int abs_max_sector;
     /**@}*/
-
+    /**
+     * Indication that only a part of masters will be used during reduction and substitutions.
+     */
+    static bool split_masters;
+    /**
+     * The minimal number of the master-integral that is not set to zero in split_masters mode.
+     */
+    static unsigned int master_number_min;
+    /**
+     * The maximal number of the master-integral that is not set to zero in split_masters mode.
+     */
+    static unsigned int master_number_max;
     /** @name Database wrapper members.*/
     /**@{*/
     /**

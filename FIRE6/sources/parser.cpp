@@ -170,8 +170,12 @@ int s2u(const char *digit, unsigned int &result) {
     //--- Convert each digit char and add into result.
     while ((*(digit + move) >= '0' && *(digit + move) <= '9') || *(digit + move) == '-') {
         if (*(digit + move) == '-') {
-            cout << "Unexpected -"<<endl;
-            throw 1;
+            if (!move) {
+                cout << "Unexpected -"<<endl;
+                throw 1;
+            } else {
+                break;
+            }
         } else {
             result = (result * 10) + (*(digit + move) - '0');
         }
@@ -1060,6 +1064,193 @@ void add_single_preferred(const vector<t_index> &v) {
 }
 
 /**
+ * Read the list of prefered integrals (or masters in case of split master mode) and write them to memory
+ * @param c preferred file filename.
+ * @return the number of integrals in the file
+ */
+int load_preferred(const char* c) {
+    FILE *preferred_int_file = fopen(c,"r");
+    char load_string[LOAD_STR_SIZE] = "none";
+    string contents;
+    if (preferred_int_file == nullptr) {
+        cerr << "File with preferred integrals could not be opened, exiting" << endl;
+        return -1;
+    }
+    while (fgets(load_string, sizeof(load_string), preferred_int_file)) {
+        contents += load_string;
+    }
+    contents = contents.substr(contents.find('{') + 1); //"}"
+    for (unsigned int i = 0; i != contents.size(); ++i) {
+        if (contents[i] == '\n') contents[i] = ' ';
+    }
+    for (unsigned int i = 0; i != contents.size(); ++i) {
+        if (contents[i] == '\r') contents[i] = ' ';
+    }
+    const char *all = contents.c_str();
+    int move = 0;
+    int pref_count = 0;
+    while (all[move] != '}') {
+        while (all[move] == ' ') move++;
+        if (all[move] != '{') {
+            cout << "Error in pref:" << all[move] << endl;
+            throw 1;
+        }
+        move++;
+        while (all[move] == ' ') move++;
+        int i;
+        move += s2i(all + move, i);
+        if (i != common::global_pn) {
+            cerr << "Unknown problem number " << i << endl;
+            return -1;
+        }
+        while (all[move] == ' ') move++;
+        if (all[move] != ',') {
+            cout << "Error in pref:";
+            throw 1;
+        }
+        move++;
+        while (all[move] == ' ') move++;
+        vector<t_index> v;
+        move += s2v(all + move, v);
+
+        // the set of manually set preferred
+        add_single_preferred(v);
+        ++pref_count;
+
+        while (all[move] == ' ') move++;
+        if (all[move] != '}') {
+            cout << "Error in pref:";
+            throw 1;
+        }
+        move++;
+        while (all[move] == ' ') move++;
+        if (all[move] == '}') break;
+        if (all[move] != ',') {
+            cout << "Error in pref:";
+            throw 1;
+        }
+        move++;
+    }
+    return pref_count;
+}
+
+/**
+ * Read the list of masters and set most of them to zero
+ * @param c masters file filename.
+ */
+void set_masters_to_zero(const char *c) {
+    FILE *file;
+    char load_string[LOAD_STR_SIZE] = "none";
+    string str;
+    string str_p;
+    //size_t found;
+    unsigned int master_counter = 1;
+
+    file = fopen(c, "r");
+    if (file == nullptr) {
+        cout << (string) c << endl << "Invalid masters filename, exiting" << endl;
+        throw 1;
+    }
+
+    string contents{};
+    while (fgets(load_string, sizeof(load_string), file)) {
+        contents += load_string;
+    }
+    contents = contents.substr(contents.find('{') + 1); //"}"
+    for (unsigned int i = 0; i != contents.size(); ++i) {
+        if (contents[i] == '\n') contents[i] = ' ';
+    }
+    for (unsigned int i = 0; i != contents.size(); ++i) {
+        if (contents[i] == '\r') contents[i] = ' ';
+    }
+    const char *all = contents.c_str();
+    int move = 0;
+    while (all[move] != '}') {
+        while (all[move] == ' ') move++;
+        if (all[move] != '{') {
+            cout << "Error in masters: " << all[move] << endl;
+            throw 1;
+        }
+        move++;
+        while (all[move] == ' ') move++;
+        int i;
+        move += s2i(all + move, i);
+        if (i != common::global_pn) {
+            cout << "Unknown problem number in master" << i << endl;
+            throw 1;
+        }
+
+        while (all[move] == ' ') move++;
+        if (all[move] != ',') {
+            cout << "Error in integrals, missing comma";
+            throw 1;
+        }
+        move++;
+        while (all[move] == ' ') move++;
+        vector<t_index> v;
+        move += s2v(all + move, v);
+
+        point p = point_reference(v);
+        if (!p.is_zero()) {
+            vector<pair<point, COEFF> > terms;
+            add_single_preferred(v);
+            p = point_reference(v); //once again, now preferred
+            if ((master_counter >= common::master_number_min) && (master_counter <= common::master_number_max)) {
+                if (!common::silent) cout << "New master integral: " << p << endl;
+                COEFF one;
+#ifdef PRIME
+                one.n = 1;
+#else
+                one.s = "1";
+#endif
+                point p1(p.get_vector(), 0, -2); // sending to sector 1
+                terms.emplace_back(p1,one);
+            } else {
+                if (!common::silent) cout<<"Setting master integral to zero: "<<p<<endl;
+            }
+
+            COEFF minus_one;
+#ifdef PRIME
+            minus_one.n = common::prime - 1;
+#else
+            minus_one.s = "-1";
+#endif
+            terms.emplace_back(p, minus_one);
+            if (common::wrap_databases) {
+                database_to_file_or_back(p.s_number(), false);
+            }
+            open_database(common::points + p.s_number(), common::msiz, p.s_number(), false);
+            //cout<<p.h1()<<endl;
+            p_set(p, terms, 255);
+            close_database(common::points + p.s_number(), p.s_number());
+            if (common::wrap_databases) {
+                database_to_file_or_back(p.s_number(), true);
+            }
+            ++master_counter;
+        }
+
+        while (all[move] == ' ') move++;
+        if (all[move] != '}') {
+            cout << "Error in masters, missing closing bracket ";
+            throw 1;
+        }
+        move++;
+        while (all[move] == ' ') move++;
+        if (all[move] == '}') break;
+        if (all[move] != ',') {
+            cout << "Error in masters, missing comma between integrals";
+            throw 1;
+        }
+        move++;
+    }
+    if (master_counter <= common::master_number_max) {
+        cout << "Specified maximal master number ("<<common::master_number_max<<") is bigger than the number of masters in file ("<<master_counter-1<<")"<<endl;
+        throw 1;
+    }
+}
+
+
+/**
  * Parse rules (master integral mappings) file.
  * @param c rules file filename.
  * @param sector number of sector we are working in.
@@ -1169,12 +1360,9 @@ bool add_rules(const char *c, const unsigned short sector) {
                 // reading is done, preferred is set, that's all we need for other sectors
                 if (sector == 0) {
                     point p2 = point_reference(v2);
-                    if (masters.find(p2) == masters.end()) {
-                        masters.insert(p2);
-                        if (!common::silent) cout << "New master integral: " << (p2) << endl;
-                    }
 
                     point p3(v2, 0, -2); // sending to sector 1
+
                     COEFF one;
                     COEFF minus_one;
 #ifdef PRIME
@@ -1192,13 +1380,25 @@ bool add_rules(const char *c, const unsigned short sector) {
                         database_to_file_or_back(p2.s_number(), false);
                     }
                     open_database(common::points + p2.s_number(), common::msiz, p2.s_number(), false);
-                    p_set(p2, t, 255);  // the rule right-hand sides are masters
+                    bool non_zero_right_hand_integral = true;
+                    if (common::split_masters) {
+                        if (p_get_monoms(p2,p2.s_number()).size() == 1) {
+                            // that's a zero mapped integral
+                            non_zero_right_hand_integral = false;
+                        }
+                    }
+                    if (non_zero_right_hand_integral) {
+                        p_set(p2, t, 255);  // the rule right-hand sides are masters
+                        mon.emplace_back(p3, current_COEFF);
+                        if (masters.find(p2) == masters.end()) {
+                            masters.insert(p2);
+                            if (!common::silent) cout << "New master integral: " << (p2) << endl;
+                        }
+                    } else masters.insert(p2); //  not to search for it again
                     close_database(common::points + p2.s_number(), p2.s_number());
                     if (common::wrap_databases) {
                         database_to_file_or_back(p2.s_number(), true);
                     }
-
-                    mon.emplace_back(p3, current_COEFF);
                 }
             }
 
@@ -2392,18 +2592,83 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
                     else cout << "Tables will be saved to " << output << endl;
                 }
             } else if (str.substr(0, 8) == "#masters") {
-                if ((sector == 0) && (!common::remote_worker)) {
-                    size_t pos = 8;
-                    while (str[pos] == ' ') pos++;
-                    str = str.substr(pos);
-                    if (str.find('\n') != string::npos) { str.erase(str.find('\n')); }
-                    if (str[0] == '/') {
-                        output = str;
-                    } else {
-                        output = folder + str;
+                size_t pos = 8;
+                while (str[pos] == ' ') pos++;
+                str = str.substr(pos);
+                if (str.find('\n') != string::npos) { str.erase(str.find('\n')); }
+                if ((str[0] == '|') || (common::master_number_min)) {
+                    // that's the split masters mode
+                    common::split_masters = true;
+                    if (loaded_rules) {
+                        cout << "Masters file for split master mode should be specified before rules!"<<endl;
+                        throw 1;
                     }
+                    char buf[256];
+                    if (common::master_number_min) {
+                        const char* poss = str.c_str();
+                        if (*poss != '|') {
+                            // no vertical line in config, just taking the path
+                        } else {
+                            ++poss;
+                            while ((*poss) && (*poss!='|')) ++poss;
+                            if (!(*poss)) {
+                                cout << "Incorrect syntax for master file with master numbers passed (no second |)"<<endl;
+                                throw 1;
+                            }
+                            str = str.substr(poss+1-str.c_str());
+                        }
+                        sscanf(str.data(),"%255s",buf);
+                    } else {
+                        const char* poss = str.c_str();
+                        ++poss;
+                        while ((*poss) && (*poss!='|') && (*poss!='-')) ++poss;
+                        if (!(*poss)) {
+                            cout << "Incorrect syntax for master file (no second |)"<<endl;
+                            throw 1;
+                        }
+                        if (*poss == '-') {
+                            sscanf(str.data(),"|%u-%u|%255s",&common::master_number_min,&common::master_number_max,buf);
+                        } else {
+                            sscanf(str.data(),"|%u|%255s",&common::master_number_min,buf);
+                            common::master_number_max = common::master_number_min;
+                        }
+                        if (!common::master_number_min) {
+                            cout << "Incorrect syntax for master file"<<endl;
+                            throw 1;
+                        }
+                        if (common::master_number_max < common::master_number_min) {
+                            cout << "Incorrect range of master integrals"<<endl;
+                            throw 1;
+                        }
+                    }
+                    char mnb[32];
+                    sprintf(mnb,"(%u-%u)",common::master_number_min,common::master_number_max);
+                    if (common::tables_prefix == "") {
+                        common::tables_prefix = string(mnb);
+                    } else {
+                        common::tables_prefix = common::tables_prefix + "-" + string(mnb);
+                    }
+                    string masters_list_file(buf);
+                    if (masters_list_file[0] != '/') {
+                        masters_list_file = folder + masters_list_file;
+                    }
+                    const char* r = masters_list_file.data();
+                    if ((sector == 0) && (!common::remote_worker)) {
+                        set_masters_to_zero(r);
+                    } else if (sector>0) {
+                        load_preferred(r);
+                        // load all masters as preferred
+                    }
+                } else {
+                    if ((sector == 0) && (!common::remote_worker)) {
+                        if (str[0] == '/') {
+                            output = str;
+                        } else {
+                            output = folder + str;
+                        }
+                    }
+                    common::only_masters = true;
                 }
-                common::only_masters = true;
             } else if ((str.substr(0, 9) == "#prefered") || (str.substr(0, 10) == "#preferred")) { // parse preferred right here
                 if ((sector > 0) || ((sector == 0) && (!common::remote_worker))) { // on main for rules and in Laporta. it is needed for points creation
                     if (str.substr(0, 9) == "#prefered") {
@@ -2418,73 +2683,9 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
                     while (str[pos] == ' ') pos++;
                     str = str.substr(pos);
                     if (str.find('\n') != string::npos) str.erase(str.find('\n'));
-                    FILE *preferred_int_file;
-                    if (str[0] == '/') {
-                        preferred_int_file = fopen((str).c_str(), "r");
-                    } else {
-                        preferred_int_file = fopen((folder + str).c_str(), "r");
-                    }
-                    char load_string[LOAD_STR_SIZE] = "none";
-                    string contents;
-                    if (preferred_int_file == nullptr) {
-                        cerr << "File with preferred integrals could not be opened, exiting" << endl;
-                        return -1;
-                    }
-                    while (fgets(load_string, sizeof(load_string), preferred_int_file)) {
-                        contents += load_string;
-                    }
-                    contents = contents.substr(contents.find('{') + 1); //"}"
-                    for (unsigned int i = 0; i != contents.size(); ++i) {
-                        if (contents[i] == '\n') contents[i] = ' ';
-                    }
-                    for (unsigned int i = 0; i != contents.size(); ++i) {
-                        if (contents[i] == '\r') contents[i] = ' ';
-                    }
-                    const char *all = contents.c_str();
-                    int move = 0;
-                    int pref_count = 0;
-                    while (all[move] != '}') {
-                        while (all[move] == ' ') move++;
-                        if (all[move] != '{') {
-                            cout << "Error in pref:" << all[move] << endl;
-                            throw 1;
-                        }
-                        move++;
-                        while (all[move] == ' ') move++;
-                        int i;
-                        move += s2i(all + move, i);
-                        if (i != common::global_pn) {
-                            cerr << "Unknown problem number " << i << endl;
-                            return -1;
-                        }
-                        while (all[move] == ' ') move++;
-                        if (all[move] != ',') {
-                            cout << "Error in pref:";
-                            throw 1;
-                        }
-                        move++;
-                        while (all[move] == ' ') move++;
-                        vector<t_index> v;
-                        move += s2v(all + move, v);
-
-                        // the set of manually set preferred
-                        add_single_preferred(v);
-                        ++pref_count;
-
-                        while (all[move] == ' ') move++;
-                        if (all[move] != '}') {
-                            cout << "Error in pref:";
-                            throw 1;
-                        }
-                        move++;
-                        while (all[move] == ' ') move++;
-                        if (all[move] == '}') break;
-                        if (all[move] != ',') {
-                            cout << "Error in pref:";
-                            throw 1;
-                        }
-                        move++;
-                    }
+                    if (str[0]!='/') str = folder + str;
+                    const char* r = str.data();
+                    int pref_count = load_preferred(r);
                     if (!sector && !common::silent) cout<< "Loaded "<<pref_count<< " preferred points"<<endl;
                 }
             } else if (str.substr(0, 10) == "#integrals") { // parse integrals right here
@@ -2605,6 +2806,10 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
             }
         }
     }
+    if (!common::split_masters && common::master_number_min) {
+        cout << "Master numbers set from command line, but #master option missing"<<endl;
+        throw 1;
+    }
     return 0;
 }
 
@@ -2706,6 +2911,18 @@ pair<int,int> parseArgcArgv(int argc, char *argv[], bool main) {
         if ((i + 1 != argc) && (!strcmp(argv[i],"-database"))) {
             common::path = (string) argv[i+1];
         }
+        if ((i + 1 != argc) && (!strcmp(argv[i],"-masters"))) {
+            int pos = s2u(argv[i+1], common::master_number_min);
+            if (argv[i+1][pos]) {
+                s2u(argv[i+1]+pos+1, common::master_number_max);
+            } else {
+                common::master_number_max = common::master_number_min;
+            }
+        }
+        if ((i + 1 != argc) && (!strcmp(argv[i],"-master"))) {
+            s2u(argv[i+1], common::master_number_min);
+            common::master_number_max = common::master_number_min;
+        }
         if ((i + 1 != argc) && (!strcmp(argv[i],"-thread"))) {
             s2i(argv[i+1], thread_number);
         }
@@ -2722,7 +2939,7 @@ pair<int,int> parseArgcArgv(int argc, char *argv[], bool main) {
             #ifdef PRIME
                 const char *argvpos = argv[i + 1];
                 common::tables_prefix = (string) argvpos;
-
+                common::variables_set_from_command_line = true;
                 const char *curpos = argvpos;
                 while (true) {
                     if (*curpos == '-') {
