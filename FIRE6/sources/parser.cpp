@@ -2596,7 +2596,7 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
                 while (str[pos] == ' ') pos++;
                 str = str.substr(pos);
                 if (str.find('\n') != string::npos) { str.erase(str.find('\n')); }
-                if (str[0] == '|') {
+                if ((str[0] == '|') || (common::master_number_min)) {
                     // that's the split masters mode
                     common::split_masters = true;
                     if (loaded_rules) {
@@ -2606,13 +2606,17 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
                     char buf[256];
                     if (common::master_number_min) {
                         const char* poss = str.c_str();
-                        ++poss;
-                        while ((*poss) && (*poss!='|')) ++poss;
-                        if (!(*poss)) {
-                            cout << "Incorrect syntax for master file (no second |)"<<endl;
-                            throw 1;
+                        if (*poss != '|') {
+                            // no vertical line in config, just taking the path
+                        } else {
+                            ++poss;
+                            while ((*poss) && (*poss!='|')) ++poss;
+                            if (!(*poss)) {
+                                cout << "Incorrect syntax for master file with master numbers passed (no second |)"<<endl;
+                                throw 1;
+                            }
+                            str = str.substr(poss+1-str.c_str());
                         }
-                        str = str.substr(poss+1-str.c_str());
                         sscanf(str.data(),"%s",buf);
                     } else {
                         const char* poss = str.c_str();
