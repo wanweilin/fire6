@@ -2667,8 +2667,8 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
                             output = folder + str;
                         }
                     }
+                    common::only_masters = true;
                 }
-                common::only_masters = true;
             } else if ((str.substr(0, 9) == "#prefered") || (str.substr(0, 10) == "#preferred")) { // parse preferred right here
                 if ((sector > 0) || ((sector == 0) && (!common::remote_worker))) { // on main for rules and in Laporta. it is needed for points creation
                     if (str.substr(0, 9) == "#prefered") {
