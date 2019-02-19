@@ -27,7 +27,14 @@ extern unsigned long long primes[128];
  */
 string folder;
 
-extern unsigned long long primes[128];
+/**
+ * Matrix of sector needed by sector relations
+ */
+static vector<vector<bool> > dependencies{};
+/**
+ * Sectors that contain non-zero master integrals in master split mode
+ */
+static vector<bool> needed_sectors{};
 
 /**
  * In-place inversion of ordering matrix, called only during parsing.
@@ -1137,8 +1144,9 @@ int load_preferred(const char* c) {
 /**
  * Read the list of masters and set most of them to zero
  * @param c masters file filename.
+ * @param zero_sector indication whether it is the main process and we should write masters to databases
  */
-void set_masters_to_zero(const char *c) {
+void set_masters_to_zero(const char *c, bool zero_sector =false) {
     FILE *file;
     char load_string[LOAD_STR_SIZE] = "none";
     string str;
@@ -1192,11 +1200,13 @@ void set_masters_to_zero(const char *c) {
 
         point p = point_reference(v);
         if (!p.is_zero()) {
-            vector<pair<point, COEFF> > terms;
             add_single_preferred(v);
+            vector<pair<point, COEFF> > terms;
+
             p = point_reference(v); //once again, now preferred
             if ((master_counter >= common::master_number_min) && (master_counter <= common::master_number_max)) {
-                if (!common::silent) cout << "New master integral: " << p << endl;
+                needed_sectors[p.s_number()] = true;
+                if (!common::silent && zero_sector) cout << "New master integral: " << p << endl;
                 COEFF one;
 #ifdef PRIME
                 one.n = 1;
@@ -1206,7 +1216,7 @@ void set_masters_to_zero(const char *c) {
                 point p1(p.get_vector(), 0, -2); // sending to sector 1
                 terms.emplace_back(p1,one);
             } else {
-                if (!common::silent) cout<<"Setting master integral to zero: "<<p<<endl;
+                if (!common::silent && zero_sector) cout<<"Setting master integral to zero: "<<p<<endl;
             }
 
             COEFF minus_one;
@@ -1215,16 +1225,18 @@ void set_masters_to_zero(const char *c) {
 #else
             minus_one.s = "-1";
 #endif
-            terms.emplace_back(p, minus_one);
-            if (common::wrap_databases) {
-                database_to_file_or_back(p.s_number(), false);
-            }
-            open_database(common::points + p.s_number(), common::msiz, p.s_number(), false);
-            //cout<<p.h1()<<endl;
-            p_set(p, terms, 255);
-            close_database(common::points + p.s_number(), p.s_number());
-            if (common::wrap_databases) {
-                database_to_file_or_back(p.s_number(), true);
+            if (zero_sector) {
+                terms.emplace_back(p, minus_one);
+                if (common::wrap_databases) {
+                    database_to_file_or_back(p.s_number(), false);
+                }
+                open_database(common::points + p.s_number(), common::msiz, p.s_number(), false);
+                //cout<<p.h1()<<endl;
+                p_set(p, terms, 255);
+                close_database(common::points + p.s_number(), p.s_number());
+                if (common::wrap_databases) {
+                    database_to_file_or_back(p.s_number(), true);
+                }
             }
             ++master_counter;
         }
@@ -1769,7 +1781,7 @@ bool add_problem(const unsigned short problem_number, const char *cc, const unsi
             all.push_back(sector_in_all);
         }
         // non-zero sectors
-        // we will enumerate lates, so not changing sector_numbers_fast
+        // we will enumerate later, so not changing sector_numbers_fast
     }
 
     std::sort(all.begin(), all.end(), sector_sort_function);
@@ -1831,6 +1843,7 @@ bool add_problem(const unsigned short problem_number, const char *cc, const unsi
         throw 1;
     }
 
+
     // invert orderings
     int sn = 0;
     for (const auto &ssector : common::ssectors) {
@@ -1873,6 +1886,52 @@ bool add_problem(const unsigned short problem_number, const char *cc, const unsi
     }
     fclose(file);
     return true;
+}
+
+/**
+ * @brief Initialies dependency relations by sectors
+ * Knowing the sector numbers creates proper matrices
+ * For normal sectors writes out the IBP go down relations
+ */
+void initialize_dependencies() {
+    dependencies.reserve(common::abs_max_sector + 1);
+    needed_sectors.reserve(common::abs_max_sector + 1);
+    for (int i = 0; i!=common::abs_max_sector + 1; ++i) {
+        vector<bool> dependency;
+        if (i>1) {
+            dependency.reserve(common::abs_max_sector + 1);
+            for (int j = 0; j!=common::abs_max_sector + 1; ++j) {
+                dependency.push_back(false);
+            }
+            if (in_lsectors(i)) {
+                // normal sector, lets set down dependency right now
+                vector<t_index> v = common::ssectors[i];
+                for (int k=0; k!=common::dimension;++k) {
+                    if (v[k]==1) {
+                        auto v2(v);
+                        v2[k] = -1;
+                        auto num = common::sector_numbers_fast[sector_fast(v2)];
+                        if (num == -1) {
+                            // that's a non lowest sector in an orbit
+                            vector<vector<t_index> > orbit;
+                            Orbit(v2, orbit, common::symmetries);
+                            vector<t_index> *lowest = &(*orbit.begin());
+                            auto itr = orbit.begin();
+                            itr++;
+                            while (itr != orbit.end()) {
+                                if (sector_sort_function(*itr, *lowest)) lowest = &(*itr);
+                                itr++;
+                            }
+                            num = common::sector_numbers_fast[sector_fast(*lowest)];
+                        }
+                        if (num) dependency[num] = true;
+                    }
+                }
+            }
+        }
+        dependencies.emplace_back(dependency);
+        needed_sectors.push_back(false);
+    }
 }
 
 /**
@@ -2653,12 +2712,17 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
                         masters_list_file = folder + masters_list_file;
                     }
                     const char* r = masters_list_file.data();
-                    if ((sector == 0) && (!common::remote_worker)) {
-                        set_masters_to_zero(r);
-                    } else if (sector>0) {
-                        load_preferred(r);
+
+                    initialize_dependencies();
+
+                    set_masters_to_zero(r,(sector == 0) && (!common::remote_worker));
+
+                    //if ((sector == 0) && (!common::remote_worker)) {
+                    //    set_masters_to_zero(r);
+                    //} else if (sector>0) {
+                    //    load_preferred(r);
                         // load all masters as preferred
-                    }
+                    //}
                 } else {
                     if ((sector == 0) && (!common::remote_worker)) {
                         if (str[0] == '/') {
@@ -2810,6 +2874,55 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
         cout << "Master numbers set from command line, but #master option missing"<<endl;
         throw 1;
     }
+
+
+    if (common::split_masters) {
+        //recursvely building dependencies
+        while (true) {
+            bool changed = false;
+            for (int i = 2; i!=common::abs_max_sector + 1; ++i) {
+                for (int j = 2; j!=common::abs_max_sector + 1; ++j) {
+                    if (dependencies[i][j]) {
+                        // i depends on j, let's look further
+                        for (int k = 2; k!=common::abs_max_sector + 1; ++k) {
+                            if (dependencies[j][k] && !dependencies[i][k]) {
+                                dependencies[i][k] = true;
+                                changed = true;
+                            }
+                        }
+                    }
+                }
+            }
+            if (!changed) break;
+        }
+        // create the list of sectors where reduction is needed, set others to zero
+        for (int i = 2; i!=common::abs_max_sector + 1; ++i) {
+            bool needed = false;
+            if (needed_sectors[i]) {
+                needed = true;
+            } else {
+                for (int j = 2; j!=common::abs_max_sector + 1; ++j) {
+                    if (dependencies[i][j] && needed_sectors[j]) {
+                        needed = true;
+                        break;
+                    }
+                }
+            }
+            if (needed) {
+                //if (!sector) cout<<"Needed sector: "<<i<<endl;
+            } else {
+                if (!sector) cout<<"Setting sector to zero: "<<i<<endl;
+                vector<vector<t_index> > orbit;
+                vector<t_index> v = common::ssectors[i];
+                Orbit(v, orbit, common::symmetries);
+                for (auto v2: orbit) {
+                    common::sector_numbers_fast[sector_fast(v2)] = 0;
+                }
+            }
+        }
+    }
+
+
     return 0;
 }
 

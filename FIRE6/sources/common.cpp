@@ -514,6 +514,7 @@ void close_database(KCDB **db, int number) {
 
 
 bool in_lsectors(unsigned short test_sector) {
+    if (common::lsectors.empty()) return true;
     return (common::lsectors.find(sector_fast(common::ssectors[test_sector]))!= common::lsectors.end());
 }
 
