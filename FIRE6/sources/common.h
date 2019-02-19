@@ -652,7 +652,7 @@ public:
     static map<unsigned short, vector<vector<t_index> > > iorderings;
 
     /**
-     * Maps sectors (as vectors) to numbers.
+     * Maps numbers to sectors (as vectors).
      */
     static vector<vector<t_index> > ssectors;
 

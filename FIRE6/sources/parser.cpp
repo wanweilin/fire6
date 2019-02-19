@@ -363,6 +363,58 @@ COEFF generate_free_coeff_from_string(string cc, const unsigned short ssector) {
     return c;
 }
 
+/**
+ * Analyse internal or external symmetries to write out sector dependencies
+ * @param sn of sector we are working in.
+ * @param right the right-hand side of the symmetry that is a permutation and list of sums in different powers
+ */
+void store_symmetry_dependencies(const unsigned short sn,const pair<vector<t_index>, vector<pair<vector<pair<COEFF, point_fast> >, t_index> > >& right) {
+    vector<t_index>& v = common::ssectors[sn];
+    vector<t_index> vres;
+    vres.reserve(common::dimension);
+    for (unsigned int j = 0; j != common::dimension; j++) {
+        if (right.first[j] == 0) {
+            vres.push_back(-1); // no index goes there and sums can have only negative
+        } else {
+            vres.push_back(v[right.first[j] - 1]); // here we get the current index
+        }
+    }
+    for (const auto& sum: right.second) {
+        for (const auto& term: sum.first) {
+            for (unsigned int i = 0; i!=common::dimension; ++i) {
+                if ((term.second.buf[i] < 0) && (vres[i]==1)) {
+                    vres[i]=0; // meaning that this index can be positive and negative
+                }
+            }
+        }
+    }
+    // we have this vres, now we need to build all sectors where 0 goes to -1 or 1;
+    int zeros = count(vres.begin(),vres.end(), 0);
+    vector<vector<t_index> >lower_secs;
+    lower_secs.reserve(1<<zeros);
+    lower_secs.emplace_back(vres);
+    while (zeros) {
+        unsigned int pos = 0;
+        while (lower_secs[0][pos]) ++pos;
+        for (auto& vec: lower_secs) {
+            if (!vec[pos]) { // this check is needed because we are adding new
+                vector<t_index> vec2 = vec;
+                vec[pos] = -1;
+                vec2[pos] = 1;
+                lower_secs.emplace_back(vec2);
+            }
+        }
+        --zeros;
+    }
+    for (auto& vec: lower_secs) {
+        unsigned short sn2 = common::sector_numbers_fast[sector_fast(vec)];
+        if (sn2 && sn!=sn2) {
+            dependencies[sn][sn2] = true;
+            //cout<<sn<<"->"<<sn2<<endl;
+        }
+    }
+}
+
 
 /**
  * Parse lbases (Lee rules and symmetries) file.
@@ -829,6 +881,11 @@ bool add_lbases(const char *c, const unsigned short ssector) {
             }
             point::dbases.emplace(sn, right);
         }
+        if ((sn != 0) && (sn != 1) && (sn != common::virtual_sector)) {
+            if (common::split_masters) {
+                store_symmetry_dependencies(sn,right);
+            }
+        }
         it++;
         while (*it == ' ') it++;
         if (*it != '}') {
@@ -1034,6 +1091,12 @@ bool add_lbases(const char *c, const unsigned short ssector) {
                     it0->second = irules;
                 } else {
                     point::ibases.emplace(sn, irules);
+                }
+            }
+
+            if ((sn != 0) && (sn != 1) && (sn != common::virtual_sector)) {
+                if (common::split_masters) {
+                    store_symmetry_dependencies(sn,right);
                 }
             }
 
@@ -1923,7 +1986,7 @@ void initialize_dependencies() {
                         auto v2(v);
                         v2[k] = -1;
                         auto num = common::sector_numbers_fast[sector_fast(v2)];
-                        if (num == -1) {
+                        if (num == static_cast<unsigned short>(-1)) {
                             // that's a non lowest sector in an orbit
                             vector<vector<t_index> > orbit;
                             Orbit(v2, orbit, common::symmetries);
