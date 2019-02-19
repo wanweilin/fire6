@@ -35,6 +35,10 @@ static vector<vector<bool> > dependencies{};
  * Sectors that contain non-zero master integrals in master split mode
  */
 static vector<bool> needed_sectors{};
+/**
+ * Contains the list of non-zero masters in parser. Used in \#masters and adding rules
+ */
+static set<point> masters;
 
 /**
  * In-place inversion of ordering matrix, called only during parsing.
@@ -1207,6 +1211,7 @@ void set_masters_to_zero(const char *c, bool zero_sector =false) {
             if ((master_counter >= common::master_number_min) && (master_counter <= common::master_number_max)) {
                 needed_sectors[p.s_number()] = true;
                 if (!common::silent && zero_sector) cout << "New master integral: " << p << endl;
+                masters.insert(p);
                 COEFF one;
 #ifdef PRIME
                 one.n = 1;
@@ -1281,7 +1286,6 @@ bool add_rules(const char *c, const unsigned short sector) {
         return false;
     }
 
-    set<point> masters;     // used only here for output
     int rule_counter = 0;
     while (fgets(load_string, sizeof(load_string), file)) {
         for (int j = 0; j != sizeof(load_string); ++j) {
@@ -1389,32 +1393,35 @@ bool add_rules(const char *c, const unsigned short sector) {
                     one.s = "1";
                     minus_one.s = "-1";
 #endif
-
-                    vector<pair<point, COEFF> > t;
-                    t.emplace_back(p3, one);
-                    t.emplace_back(p2, minus_one);
-                    if (common::wrap_databases) {
-                        database_to_file_or_back(p2.s_number(), false);
-                    }
-                    open_database(common::points + p2.s_number(), common::msiz, p2.s_number(), false);
-                    bool non_zero_right_hand_integral = true;
-                    if (common::split_masters) {
-                        if (p_get_monoms(p2,p2.s_number()).size() == 1) {
-                            // that's a zero mapped integral
-                            non_zero_right_hand_integral = false;
+                    if (masters.find(p2) == masters.end()) {
+                        // it's not listed in masters
+                        // either it is split mode, and we have to check if it is zero
+                        // or it is normal mode and we need to write a relation
+                        vector<pair<point, COEFF> > t;
+                        t.emplace_back(p3, one);
+                        t.emplace_back(p2, minus_one);
+                        if (common::wrap_databases) {
+                            database_to_file_or_back(p2.s_number(), false);
                         }
-                    }
-                    if (non_zero_right_hand_integral) {
-                        p_set(p2, t, 255);  // the rule right-hand sides are masters
-                        mon.emplace_back(p3, current_COEFF);
-                        if (masters.find(p2) == masters.end()) {
+                        open_database(common::points + p2.s_number(), common::msiz, p2.s_number(), false);
+
+                        if (common::split_masters) {
+                            if (p_get_monoms(p2,p2.s_number()).size() != 1) {
+                                cout << "Master integral in right-hand side of rules not listed in masters file"<<endl;
+                                throw 1;
+                            }
+                        } else {
+                            p_set(p2, t, 255);  // the rule right-hand sides are masters
                             masters.insert(p2);
+                            mon.emplace_back(p3, current_COEFF);
                             if (!common::silent) cout << "New master integral: " << (p2) << endl;
                         }
-                    } else masters.insert(p2); //  not to search for it again
-                    close_database(common::points + p2.s_number(), p2.s_number());
-                    if (common::wrap_databases) {
-                        database_to_file_or_back(p2.s_number(), true);
+                        close_database(common::points + p2.s_number(), p2.s_number());
+                        if (common::wrap_databases) {
+                            database_to_file_or_back(p2.s_number(), true);
+                        }
+                    } else {
+                        mon.emplace_back(p3, current_COEFF);
                     }
                 }
             }
