@@ -2995,6 +2995,14 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
                 }
             }
         }
+
+        // resetting some of requested points to zero
+        for (auto &vp : equation::initial) {
+            if (!common::sector_numbers_fast[sector_fast(common::ssectors[vp.second.s_number()])]) {
+                points.erase(vp.second);
+                vp.second = point();
+            }
+        }
     }
 
 
