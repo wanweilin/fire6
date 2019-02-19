@@ -1368,10 +1368,15 @@ bool add_rules(const char *c, const unsigned short sector) {
 
                 // right-hand side
                 add_single_preferred(v2);
+                point p2 = point_reference(v2);
+
+                if (common::split_masters) {
+                    dependencies[p.s_number()][p2.s_number()] = true;
+                    //if (!sector) cout<<p.s_number()<<"->"<<p2.s_number()<<endl;
+                }
 
                 // reading is done, preferred is set, that's all we need for other sectors
                 if (sector == 0) {
-                    point p2 = point_reference(v2);
 
                     point p3(v2, 0, -2); // sending to sector 1
 
