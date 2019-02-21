@@ -39,6 +39,10 @@ static vector<bool> needed_sectors{};
  * Contains the list of non-zero masters in parser. Used in \#masters and adding rules
  */
 static set<point> masters;
+/**
+ * Indication whether lbases have been loaded
+ */
+static bool lbases_loaded = false;
 
 /**
  * In-place inversion of ordering matrix, called only during parsing.
@@ -429,6 +433,7 @@ bool add_lbases(const char *c, const unsigned short ssector) {
     vector<t_index> v;
     int move;
     int n;
+    lbases_loaded = true;
 
     file = fopen(c, "r");
     if (file == nullptr) {
@@ -2732,6 +2737,11 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
                 if (str.find('\n') != string::npos) { str.erase(str.find('\n')); }
                 if ((str[0] == '|') || (common::master_number_min)) {
                     // that's the split masters mode
+                    if (lbases_loaded) {
+                        cout<<"Lbases should be loaded after masters in split master mode"<<endl;
+                        throw 1;
+                    }
+
                     common::split_masters = true;
                     if (loaded_rules) {
                         cout << "Masters file for split master mode should be specified before rules!"<<endl;
