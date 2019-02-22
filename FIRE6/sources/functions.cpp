@@ -355,14 +355,11 @@ void apply(const vector<vector<COEFF> > &cc, const vector<point_fast> &m, point_
             (*eq)->terms[k]->c.n = nB;
             if ((*eq)->terms[k]->c.n == 0) {
                 --k;
+                ++i;
                 break; // out of the internal cycle. we will anyway increase i and k
             }
 #else
             (*eq)->terms[k]->c.s += "+(" + (*eq)->terms[i + 1]->c.s + ")";
-            if ((*eq)->terms[k]->c.s == "0") {
-                --k;
-                break; // out of the internal cycle. we will anyway increase i and k
-            }
 #endif
             ++i;
         }
@@ -371,7 +368,7 @@ void apply(const vector<vector<COEFF> > &cc, const vector<point_fast> &m, point_
 
 #ifndef PRIME
     normalize_eq(*eq, thread_number);
-    sort((*eq)->terms, (*eq)->terms + length, MONOM_smaller);
+    sort((*eq)->terms, (*eq)->terms + (*eq)->length, MONOM_smaller);
 #endif
 
     if (((*eq)->length) == 0) {
