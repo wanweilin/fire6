@@ -5,7 +5,7 @@ EXEC= bin/FIRE6
 EXECp= ${EXEC}p
 TESTSDIR = ./tests
 
-all: | clean_temp build port compressors storage hints modular lbases lthreads sep_fermat special preferred_rules
+all: | clean_temp build boxs port compressors storage hints modular lbases lthreads sep_fermat special preferred_rules
 
 build:
 	make -f Makefile
@@ -92,6 +92,12 @@ hints: | clean_temp prime_hint_generator
 	@echo "*** Reading from hint files"
 	${EXEC} -c ${TESTSDIR}/hinted > /dev/null
 	diff ${TESTSDIR}/etalon/hinted_true.tables ${TESTSDIR}/outputs/hinted.tables
+	@echo ""
+
+boxs: clean_temp
+	@echo "*** Basic test with global symmetries"
+	${EXEC} -c ${TESTSDIR}/boxs > /dev/null
+	diff ${TESTSDIR}/etalon/boxs.tables ${TESTSDIR}/outputs/boxs.tables
 	@echo ""
 
 special: clean_temp
