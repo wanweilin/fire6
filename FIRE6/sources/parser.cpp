@@ -1134,12 +1134,15 @@ bool add_lbases(const char *c, const unsigned short ssector) {
 /**
  * Add a point to list of preferred points in point's sector.
  * @param v vector of point's simple coefficients.
+ * @return True if it is a new integral
  */
-void add_single_preferred(const vector<t_index> &v) {
+bool add_single_preferred(const vector<t_index> &v) {
     SECTOR s = sector_fast(v);
     unsigned short sn = common::sector_numbers_fast[s];
+    bool result = (point::preferred[sn].find(v)==point::preferred[sn].end());
     point::preferred[sn].insert(v);
     point::preferred_fast[sn].insert(point_fast(v));
+    return result;
 }
 
 /**
@@ -1193,7 +1196,12 @@ int load_preferred(const char* c) {
         move += s2v(all + move, v);
 
         // the set of manually set preferred
-        add_single_preferred(v);
+        bool new_pref = add_single_preferred(v);
+        if (common::split_masters && new_pref) {
+            cout << "WARNING: PREFERED INTEGRAL THAT IS NOT IN THE LIST OF MASTERS: ";
+            print_vector(v);
+            cout<<endl;
+        }
         ++pref_count;
 
         while (all[move] == ' ') move++;
