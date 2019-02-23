@@ -4472,7 +4472,7 @@ Tables2Masters[filename_] := Module[{data,temp},
     Cases[data[[2]],{##,_}][[1,2]]&/@temp
 ]
 
-CombineTables[filename_, numbers_List] := Module[{temp,GGG},
+CombineTables[filename_, numbers_List] := Module[{temp,tables,GGG},
     temp = StringReplace[filename,".tables"->""];
     temp = (temp<>"-("<>If[TrueQ[NumberQ[##]],ToString[##]<>"-"<>ToString[##],ToString[##[[1]]]<>"-"<>ToString[##[[2]]]]<>").tables")&/@numbers; (*get all file names*)
     tables = Get /@ temp;
@@ -4485,6 +4485,7 @@ CombineTables[filename_, numbers_List] := Module[{temp,GGG},
     tables = {{GGG[##[[1]]],{GGG[##[[1]]],##[[2]]}&/@(##[[2]])}&/@(##[[1]]), {GGG[##[[1]]],##[[2]]}&/@(##[[2]])}&/@tables; (* put GG at all places *)
     GGG=Identity;
     tables = tables;
+    tables = ReplacePart[tables, Rule[Position[tables, "-(1)/(-1)"], "1"] & /@ Position[tables, "-(1)/(-1)"]]; (* to make unique; this is related to master integrals *)
     tables = {Union[##[[1]]],Union[##[[2]]]}&/@tables;
     temp = Flatten[First/@tables,1]; (* collect all first parts*)
     temp = Reap[Sow[##[[2]],##[[1]]]&/@temp,_,{#1,Flatten[#2,1]}&][[2]]; (* first part, we collected all by integrals and joined *)
