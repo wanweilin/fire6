@@ -355,14 +355,11 @@ void apply(const vector<vector<COEFF> > &cc, const vector<point_fast> &m, point_
             (*eq)->terms[k]->c.n = nB;
             if ((*eq)->terms[k]->c.n == 0) {
                 --k;
+                ++i;
                 break; // out of the internal cycle. we will anyway increase i and k
             }
 #else
             (*eq)->terms[k]->c.s += "+(" + (*eq)->terms[i + 1]->c.s + ")";
-            if ((*eq)->terms[k]->c.s == "0") {
-                --k;
-                break; // out of the internal cycle. we will anyway increase i and k
-            }
 #endif
             ++i;
         }
@@ -371,7 +368,7 @@ void apply(const vector<vector<COEFF> > &cc, const vector<point_fast> &m, point_
 
 #ifndef PRIME
     normalize_eq(*eq, thread_number);
-    sort((*eq)->terms, (*eq)->terms + length, MONOM_smaller);
+    sort((*eq)->terms, (*eq)->terms + (*eq)->length, MONOM_smaller);
 #endif
 
     if (((*eq)->length) == 0) {
@@ -774,7 +771,10 @@ vector<pair<unsigned int, unsigned int> > under_levels(const unsigned int p0, co
 
 void make_master(const point &p) {
     if (!common::silent) {
-        cout << "New master integral: " << p << endl;
+        if (common::split_masters)
+            cout<<"Setting master integral to zero: "<<p<<endl;
+        else
+            cout << "New master integral: " << p << endl;
     }
 
     vector<t_index> v2 = p.get_vector();
@@ -790,7 +790,7 @@ void make_master(const point &p) {
     minus_one.s = "-1";
 #endif
     vector<pair<point, COEFF> > t;
-    t.emplace_back(p2, one);
+    if (!common::split_masters) t.emplace_back(p2, one);
     t.emplace_back(p, minus_one);
     p_set(p, t, 255, p.s_number());
 }
@@ -1380,14 +1380,11 @@ void forward_stage(unsigned short thread_number, unsigned short ssector_number) 
                 char buf[128];
                 sprintf(buf, "$USED_%d_%d", current_level.first, current_level.second);
                 size_t size;
-                levels.insert(current_level);  // we will be using all levels, and it's ok
-                if (common::keep_all) {
-                    char *res = kcdbget(common::points[ssector_number], buf, strlen(buf), &size);
-                    if (res == nullptr) {
-                        levels.insert(current_level);
-                    } else {
-                        kcfree(res);
-                    }
+                char *res = kcdbget(common::points[ssector_number], buf, strlen(buf), &size);
+                if (res == nullptr) {
+                    levels.insert(current_level);
+                } else {
+                    kcfree(res);
                 }
             }
         }
@@ -1548,11 +1545,11 @@ void forward_stage(unsigned short thread_number, unsigned short ssector_number) 
             used_number_global_total += used_number_global;
 
             for (const auto &current_level : current_levels) {
-                if (common::keep_all) {
+                //if (common::keep_all) {
                     char buf[128];
                     sprintf(buf, "$USED_%d_%d", current_level.first, current_level.second);
                     kcdbset(common::points[ssector_number], buf, strlen(buf), "True", 4);
-                }
+                //}
                 mark_master_integrals(Corner, current_level.first, current_level.second);
             }
 
@@ -1619,7 +1616,7 @@ void forward_stage(unsigned short thread_number, unsigned short ssector_number) 
 
         if (!common::silent) {
             cout << "Thread " << thread_number << ": ";
-            cout << "FAILED TO RESOLVE ALL INTEGRALS, STARTING NEW PASS." << endl;
+            cout << "FAILED TO RESOLVE ALL INTEGRALS, INCREASING LEVELS." << endl;
         }
 
         ivpl.clear();
@@ -1677,7 +1674,7 @@ bool equations_less(const equation *lhs, const equation *rhs) {
         --i;
         --j;
     }
-    return i == 0;
+    return (j!=0);
 }
 
 
@@ -1896,21 +1893,27 @@ void *reduce_in_level(void *par) {
                     }
                 }
 
-                if (result.empty()) {
-                    delete eqs[k];
-                    continue;
+                // let's write the table for the current equation if needed
+                if (!result.empty()) {
+                    const point &p = result.rbegin()->first;
+                    if ((p.s_number() == ssector_number) && (!p.virt())) {
+                        split(result, ssector_number);
+                        if (common::hint && !hint_exists) {
+                            unsigned short i = eqs[k]->source.second;
+                            point_fast &p = eqs[k]->source.first;
+                            if (used_number) out << "," << endl;
+                            out << "{{";
+                            for (unsigned j = 0; j + 1 != common::dimension; ++j) {
+                                out << (int) p.buf[j] << ",";
+                            }
+                            out << (int) p.buf[common::dimension - 1] << "}" << "," << i << "}";
+                        }
+                        ++used_number;
+                    }
                 }
+                delete eqs[k];
 
-                const point &p = result.rbegin()->first;
-                if ((p.s_number() < ssector_number) ||
-                    (p.virt()) ||
-                    (p.s_number() == 1)) {
-                    delete eqs[k];
-                    continue; // reduced out
-                }
-
-                split(result, ssector_number);
-
+                // preparing for backward substitution on those we encountered
                 vector<list<pair<point, COEFF>, ALLOCATOR2>::iterator> to_substitute_iterators; // not to search from start each time
                 to_substitute_iterators.reserve(to_substitute.size());
                 for (auto itrTo = to_substitute.begin(); itrTo != to_substitute.end(); ++itrTo) {
@@ -1952,18 +1955,6 @@ void *reduce_in_level(void *par) {
                     }
                 }
 
-                if (common::hint && !hint_exists) {
-                    unsigned short i = eqs[k]->source.second;
-                    point_fast &p = eqs[k]->source.first;
-                    if (used_number) out << "," << endl;
-                    out << "{{";
-                    for (unsigned j = 0; j + 1 != common::dimension; ++j) {
-                        out << (int) p.buf[j] << ",";
-                    }
-                    out << (int) p.buf[common::dimension - 1] << "}" << "," << i << "}";
-                }
-                ++used_number;
-                delete eqs[k];
 
 #else
                 map<point, vector<pair<point, COEFF> >, indirect_more, ALLOCATOR1> to_test;
@@ -2266,10 +2257,17 @@ void run_child(int *pipe_from_child, int *pipe_to_child, int test_sector, int th
     strcpy(par[count], common::config_file.c_str());
     ++count;
 
-    if (common::tables_prefix!="") {
+    if (common::variables_set_from_command_line) {
         sprintf(par[count], "-variables");
         ++count;
         sprintf(par[count], "%s", common::tables_prefix.c_str());
+        ++count;
+    }
+
+    if (common::split_masters) {
+        sprintf(par[count], "-masters");
+        ++count;
+        sprintf(par[count], "%u-%u", common::master_number_min, common::master_number_max);
         ++count;
     }
 
@@ -2906,6 +2904,9 @@ void Evaluate() {
                         [&](const t_index &elem) {
                             return elem == 1;
                         }));
+
+                if (!common::sector_numbers_fast[sector_fast(ssector)]) continue;
+
                 if ((inlsectorsbool == in_lsectors(test_sector)) && (current_level == last_level) &&
                     database_exists(test_sector)) {
                     sector_set_this_level.insert(test_sector);
@@ -3076,6 +3077,7 @@ void Evaluate() {
                 set<unsigned short>::iterator sector_set_this_level_itr;
 
                 for (int i = 2; i != common::abs_max_sector + 1; i++) {
+                    if (!common::sector_numbers_fast[sector_fast(common::ssectors[i])]) continue;
                     if (database_exists(i) && (positive_index(common::ssectors[i]) == last_level) && (in_lsectors(i) == inlsectorsbool)) {
                         sector_set_this_level.insert(i);
                     }

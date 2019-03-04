@@ -135,7 +135,7 @@ Cleanup[] := (
 );
 
 CodeInfo[]:=Module[{temp}, (*just some usefull output*)
-    Print["FIRE, version 6.1"];
+    Print["FIRE, version 6.2"];
 ]
 
 CodeInfo[] (*and we run it when loading the code*)
@@ -4464,3 +4464,31 @@ Tables2Rules[filename_, Func_: Identity, JoinTerms_: True] := Module[{temp, GGG,
     ];
     Rule @@@ temp
  ]
+
+Tables2Masters[filename_] := Module[{data,temp},
+    data = Get[filename];
+    temp = Select[data[[1]],And[Length[##[[2]]]==1,##[[2,1,1]]==##[[1]]]&];
+    temp = First/@temp;
+    Cases[data[[2]],{##,_}][[1,2]]&/@temp
+]
+
+CombineTables[filename_, numbers_List] := Module[{temp,tables,GGG},
+    temp = StringReplace[filename,".tables"->""];
+    temp = (temp<>"-("<>If[TrueQ[NumberQ[##]],ToString[##]<>"-"<>ToString[##],ToString[##[[1]]]<>"-"<>ToString[##[[2]]]]<>").tables")&/@numbers; (*get all file names*)
+    tables = Get /@ temp;
+    temp = Union[Flatten[Last/@tables,1]]; (* list of all possible correspondances of numbers to integrals*)
+    temp = Reap[Sow[##[[1]],GGG@@##[[2]]]&/@temp,_,Flatten[#2,1]&][[2]]; (*collect by integrals *)
+    temp = Select[temp,(Length[##]>1)&]; (* search for having more than one equivalent*)
+    temp = Table[{GGG[##[[i]]],GGG[Last[##]]},{i,1,Length[##]-1}]&/@temp;
+    temp = Flatten[temp,1]; (* replacement pairs *)
+    Set@@@temp;
+    tables = {{GGG[##[[1]]],{GGG[##[[1]]],##[[2]]}&/@(##[[2]])}&/@(##[[1]]), {GGG[##[[1]]],##[[2]]}&/@(##[[2]])}&/@tables; (* put GG at all places *)
+    GGG=Identity;
+    tables = tables;
+    tables = ReplacePart[tables, Rule[Position[tables, "-(1)/(-1)"], "1"] & /@ Position[tables, "-(1)/(-1)"]]; (* to make unique; this is related to master integrals *)
+    tables = {Union[##[[1]]],Union[##[[2]]]}&/@tables;
+    temp = Flatten[First/@tables,1]; (* collect all first parts*)
+    temp = Reap[Sow[##[[2]],##[[1]]]&/@temp,_,{#1,Flatten[#2,1]}&][[2]]; (* first part, we collected all by integrals and joined *)
+    temp = {temp,Union[Flatten[Last/@tables,1]]}; (* add list of different integrals *)
+    Put[temp,filename];
+]
