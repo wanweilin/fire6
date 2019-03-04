@@ -2904,6 +2904,9 @@ void Evaluate() {
                         [&](const t_index &elem) {
                             return elem == 1;
                         }));
+
+                if (!common::sector_numbers_fast[sector_fast(ssector)]) continue;
+
                 if ((inlsectorsbool == in_lsectors(test_sector)) && (current_level == last_level) &&
                     database_exists(test_sector)) {
                     sector_set_this_level.insert(test_sector);
@@ -3074,6 +3077,7 @@ void Evaluate() {
                 set<unsigned short>::iterator sector_set_this_level_itr;
 
                 for (int i = 2; i != common::abs_max_sector + 1; i++) {
+                    if (!common::sector_numbers_fast[sector_fast(common::ssectors[i])]) continue;
                     if (database_exists(i) && (positive_index(common::ssectors[i]) == last_level) && (in_lsectors(i) == inlsectorsbool)) {
                         sector_set_this_level.insert(i);
                     }

@@ -652,7 +652,7 @@ public:
     static map<unsigned short, vector<vector<t_index> > > iorderings;
 
     /**
-     * Maps sectors (as vectors) to numbers.
+     * Maps numbers to sectors (as vectors).
      */
     static vector<vector<t_index> > ssectors;
 
@@ -822,7 +822,7 @@ void copy_database(unsigned short number, bool from_storage);
 bool database_to_file_or_back(int number, bool back);
 
 /**
- * Check whether a sector is in the list of sectors with Lee rules.
+ * Check whether a sector is in the list of sectors without Lee external symmetries (lower).
  * @param test_sector sector number
  * @return check result
  */
