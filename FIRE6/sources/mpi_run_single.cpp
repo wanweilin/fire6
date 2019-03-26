@@ -184,7 +184,7 @@ int main(int argc, char *argv[]) {
     // or
     // config, p, dmin, dmax, xmin, xmax, ?lim
 
-    strncpy(EXEC_PATH, argv[0], 128);
+    strncpy(EXEC_PATH, argv[0], 127);
     EXEC_PATH[strlen(EXEC_PATH) - 4] = 'p';
     EXEC_PATH[strlen(EXEC_PATH) - 3] = '\0';
 
@@ -194,7 +194,7 @@ int main(int argc, char *argv[]) {
         return 0;
     }
 
-    strncpy(ARG_PATH, argv[2], STR_SIZE);
+    strncpy(ARG_PATH, argv[2], STR_SIZE-1);
     if (RANK == 0) {
         if (NET_SIZE < 2) {
             printf("At least 2 processes are needed!\n");
@@ -259,7 +259,7 @@ int main(int argc, char *argv[]) {
         int *tables_state = (int *) calloc(X_RANGE * D_RANGE * P_INDEX, sizeof(int));
 
         FILE *file;
-        char filename[128];
+        char filename[512];
         sprintf(filename, "%s.config", ARG_PATH);
         file = fopen(filename, "r");
         if (file == 0) {
@@ -314,7 +314,7 @@ int main(int argc, char *argv[]) {
         for (i = 1; i != P_INDEX + 1; ++i) {
             for (int k = x_start; k != x_start + X_RANGE; ++k) {
                 for (int j = d_start; j != d_start + D_RANGE; ++j) {
-                    char buf[128];
+                    char buf[256];
                     if (argc <= 7) {// no x-variable
                         sprintf(buf, "%s-%d-%d.tables", output_buf, j, i);
                     } else {
@@ -475,7 +475,7 @@ new_table:
         signal(SIGBUS, handler);  //signal 7 that we do not understand
 #endif
         FILE *file;
-        char filename[128];
+        char filename[512];
         sprintf(filename, "%s.config", ARG_PATH);
         file = fopen(filename, "r");
         if (file == 0) {
@@ -616,7 +616,7 @@ new_table:
                     fgetc(file);
                     if (feof(file)) {
                         printf("Reserved tables not created, deleting: %s\n", buf);
-                        char buf2[256];
+                        char buf2[512];
                         sprintf(buf2, "rm %s", buf);
                         if (system(buf2)) {
                             printf("Could not delete temporary tables");
