@@ -2418,8 +2418,8 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
                     cerr << "Error starting fermat, exiting" << endl;
                     return 1;
                 }
-                char sname[32];
-                char rname[32];
+                char sname[256];
+                char rname[256];
                 int pid = (int) getpid();
 
                 for (unsigned int i = 0; i != common::f_queues; ++i) {

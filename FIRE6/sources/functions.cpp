@@ -1450,8 +1450,8 @@ void forward_stage(unsigned short thread_number, unsigned short ssector_number) 
         }
 
         int pid = (int) getpid();
-        char level_sem_name[128];
-        char level_done_sem_name[128];
+        char level_sem_name[256];
+        char level_done_sem_name[256];
         sprintf(level_sem_name, "%s:FIRE_level_%d", common::username, pid);
         level_sem = sem_open(level_sem_name, O_CREAT | O_EXCL, 0666, 0);
         sprintf(level_done_sem_name, "%s:FIRE_level_done_%d", common::username, pid);
@@ -2752,8 +2752,8 @@ void *master_receiver_thread(void *par) {   // child reads from parent
 
 void work_with_master() {
     int pid = (int) getpid();
-    char sname[128];
-    char rname[128];
+    char sname[256];
+    char rname[256];
     sprintf(sname, "%s:FIRE_w%d", common::username, pid);
     worker_sem = sem_open(sname, O_CREAT | O_EXCL, 0666, 0);
     sprintf(rname, "%s:FIRE_d%d", common::username, pid);
@@ -2868,8 +2868,8 @@ void Evaluate() {
     }
 
     int pid = (int) getpid();
-    char sname[128];
-    char rname[128];
+    char sname[256];
+    char rname[256];
     sprintf(sname, "%s:FIRE_w%d", common::username, pid);
     worker_sem = sem_open(sname, O_CREAT | O_EXCL, 0666, 0);
     sprintf(rname, "%s:FIRE_d%d", common::username, pid);
