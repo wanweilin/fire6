@@ -1767,7 +1767,7 @@ bool add_problem(const unsigned short problem_number, const char *cc, const unsi
                     str = str_res;
                     if (good_term) {
 #endif
-                        common::ibps[m - 1].emplace_back(str,v);
+                        common::ibps[m - 1].emplace_back(split_coeff(str),v);
 #ifndef PRIME
                     }
 #endif
@@ -2190,19 +2190,27 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
         } else if (str.substr(0, 9) == "#fthreads") {
             size_t pos = 9;
             while (str[pos] == ' ') pos++;
+#ifndef PRIME
             bool fermat_separate = false;
+#endif
             if (str[pos] == 's') {
+#ifdef PRIME
+                if (!sector) cout<<"Separate fermat mode is ignored in prime version"<<endl;
+#else
                 fermat_separate = true;
+#endif
                 pos++;
             }
             str = str.substr(pos);
             s2u(str.data(), common::fthreads_number);
             if ((sector == 0) && (!common::silent)) { cout << "Fermat: " << common::fthreads_number; }
+#ifndef PRIME
             if (fermat_separate) {
                 common::receive_from_child = false;
                 common::send_to_parent = false;
                 if ((sector == 0) && (!common::silent)) { cout << " separate"; }
             }
+#endif
             if ((sector == 0) && (!common::silent)) { cout << endl; }
         } else if (str.substr(0, 10) == "#variables") {
             size_t pos = 10;

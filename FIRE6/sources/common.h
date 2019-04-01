@@ -644,7 +644,7 @@ public:
     /**
      * Integration by part relations (without substituting indices). Each ibp is a vector of pairs (coefficient and vector shift).
      */
-    static vector<vector<pair<string, vector<t_index> > > > ibps;
+    static vector<vector<pair<vector<COEFF>, vector<t_index> > > > ibps;
 
     /**
      * Inverse orderings in sectors (matrices)

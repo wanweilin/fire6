@@ -415,7 +415,7 @@ bool vector_smaller_in_sector(const vector<t_index> &lhs, const vector<t_index> 
 }
 
 
-vector<t_index> apply_find_highest(const vector<pair<string, vector<t_index> > > &m, SECTOR sector) {
+vector<t_index> apply_find_highest(const vector<pair<vector<COEFF>, vector<t_index> > > &m, SECTOR sector) {
     bool first = true;
     vector<t_index> highest;
     for (const auto &p : m) {
@@ -670,7 +670,7 @@ struct ibp_comparator {
     * @param rhs first vector
     * @return compare result, true if first is smaller
     */
-    bool operator()(vector<pair<string, vector<t_index> > > lhs, vector<pair<string, vector<t_index> > > rhs) {
+    bool operator()(vector<pair<vector<COEFF>, vector<t_index> > > lhs, vector<pair<vector<COEFF>, vector<t_index> > > rhs) {
         return vector_smaller_in_sector(apply_find_highest(rhs, s), apply_find_highest(lhs, s), s);
     }
 } ibpcompare; ///< Instance of ibp_comparator.
@@ -1434,7 +1434,7 @@ void forward_stage(unsigned short thread_number, unsigned short ssector_number) 
 
             for (const auto &sm : ibp) {
                 m.emplace_back(sm.second);
-                scc.emplace_back(split_coeff(sm.first)); // with individual coeffs at a[i]
+                scc.emplace_back(sm.first); // with individual coeffs at a[i]
             }
             sscc.push_back(scc);
             mm.push_back(m);

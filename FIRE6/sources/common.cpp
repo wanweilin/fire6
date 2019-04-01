@@ -102,7 +102,7 @@ unsigned int common::sthreads_number = 0;
 unsigned int common::fthreads_number = 0;
 unsigned int common::f_queues = 1;
 
-vector<vector<pair<string, vector<t_index> > > > common::ibps;
+vector<vector<pair<vector<COEFF>, vector<t_index> > > > common::ibps;
 
 map<unsigned short, vector<vector<t_index> > > common::iorderings;
 
