@@ -140,11 +140,11 @@ void split(vector<pair<point, COEFF> > &terms, unsigned short sector_number);
 
 /**
  * Find highest term in applied IBP (index substitution) relative to current sector.
- * @param m vector of IBP index shifts
+ * @param m vector of IBP index shifts (now containing also coefficients)
  * @param sector sector to work in
  * @return the vector of indices of the highest term (shift)
  */
-vector<t_index> apply_find_highest(const vector<vector<t_index> > &m, SECTOR sector);
+vector<t_index> apply_find_highest(const vector<pair<string, vector<t_index> > > &m, SECTOR sector);
 
 #if defined(PRIME) || defined(DOXYGEN_DOCUMENTATION)
 /**

@@ -1767,8 +1767,7 @@ bool add_problem(const unsigned short problem_number, const char *cc, const unsi
                     str = str_res;
                     if (good_term) {
 #endif
-                        common::ibps[m - 1].first.push_back(str);
-                        common::ibps[m - 1].second.push_back(v);
+                        common::ibps[m - 1].emplace_back(str,v);
 #ifndef PRIME
                     }
 #endif

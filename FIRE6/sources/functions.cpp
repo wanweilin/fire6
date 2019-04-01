@@ -415,15 +415,15 @@ bool vector_smaller_in_sector(const vector<t_index> &lhs, const vector<t_index> 
 }
 
 
-vector<t_index> apply_find_highest(const vector<vector<t_index> > &m, SECTOR sector) {
+vector<t_index> apply_find_highest(const vector<pair<string, vector<t_index> > > &m, SECTOR sector) {
     bool first = true;
     vector<t_index> highest;
     for (const auto &p : m) {
         if (first) {
-            highest = p;
+            highest = p.second;
             first = false;
-        } else if (vector_smaller_in_sector(highest, p, sector)) {
-            highest = p;
+        } else if (vector_smaller_in_sector(highest, p.second, sector)) {
+            highest = p.second;
         }
     }
     return highest;
@@ -670,10 +670,8 @@ struct ibp_comparator {
     * @param rhs first vector
     * @return compare result, true if first is smaller
     */
-    bool operator()(pair<vector<string>, vector<vector<t_index> > > lhs, pair<vector<string>, vector<vector<t_index> > > rhs) {
-        const vector<vector<t_index> > &m1 = rhs.second;
-        const vector<vector<t_index> > &m2 = lhs.second;
-        return vector_smaller_in_sector(apply_find_highest(m1, s), apply_find_highest(m2, s), s);
+    bool operator()(vector<pair<string, vector<t_index> > > lhs, vector<pair<string, vector<t_index> > > rhs) {
+        return vector_smaller_in_sector(apply_find_highest(rhs, s), apply_find_highest(lhs, s), s);
     }
 } ibpcompare; ///< Instance of ibp_comparator.
 
@@ -1415,7 +1413,7 @@ void forward_stage(unsigned short thread_number, unsigned short ssector_number) 
         for (const auto &ibp : ibps) {
             // we fill IBPdegree, sscc and mm based of ibps
             point_fast p;
-            vector<t_index> ah = apply_find_highest(ibp.second, sector_fast);
+            vector<t_index> ah = apply_find_highest(ibp, sector_fast);
             SECTOR bit = 1u << (n - 1);
             for (unsigned int i = 0; i < n; ++i, bit >>= 1)
                 if (sector_fast & bit) {
@@ -1428,13 +1426,15 @@ void forward_stage(unsigned short thread_number, unsigned short ssector_number) 
             IBPdegree.push_back(p);
 
             vector<point_fast> m;
-            m.resize(ibp.second.size());
-            std::copy(ibp.second.begin(), ibp.second.end(), m.begin()); //should be faster than lots of push_back
+            m.reserve(ibp.size());
 
             // now splitting the string coeff into a vector of strings
             vector<vector<COEFF> > scc;
-            for (const auto &s : ibp.first) {
-                scc.emplace_back(split_coeff(s)); // with individual coeffs at a[i]
+            scc.reserve(ibp.size());
+
+            for (const auto &sm : ibp) {
+                m.emplace_back(sm.second);
+                scc.emplace_back(split_coeff(sm.first)); // with individual coeffs at a[i]
             }
             sscc.push_back(scc);
             mm.push_back(m);
