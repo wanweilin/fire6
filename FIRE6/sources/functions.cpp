@@ -270,18 +270,16 @@ bool MONOM_smaller(const MONOM *lhs, const MONOM *rhs) {
 }
 
 
-void apply(const vector<vector<COEFF> > &cc, const vector<point_fast> &m, point_fast v, const SECTOR ssector_fast,
-           equation **eq, unsigned int thread_number) {
-    *eq = new equation(m.size());
+void apply(const vector<pair<vector<COEFF>, vector<t_index> > >& ibp, point_fast v, const SECTOR ssector_fast, equation **eq, unsigned int thread_number) {
+    *eq = new equation(ibp.size());
     unsigned int length = 0;
-    auto citr = cc.begin();
     unsigned short sn = common::sector_numbers_fast[ssector_fast];
     point p_orig(v,ssector_fast);
 
     bool there_are_symmetries = (common::symmetries.size() > 1);
 
-    for (auto read = m.begin(); read != m.end(); ++read, ++citr) {
-        point_fast new_v = (*read) + v;
+    for (auto read = ibp.begin(); read != ibp.end(); ++read) {
+        point_fast new_v = point_fast(read->second) + v;
         SECTOR s1 = new_v.sector_fast();
 
         if ((s1 != ssector_fast) && (~(ssector_fast | (~s1)))) { continue; }
@@ -290,17 +288,17 @@ void apply(const vector<vector<COEFF> > &cc, const vector<point_fast> &m, point_
         point new_p;
 
         if (!there_are_symmetries && (s1 == ssector_fast))  {
-            new_p = point(p_orig,*read,ssector_fast, point::preferred_fast[sn].find(new_v) == point::preferred_fast[sn].end());
+            new_p = point(p_orig,read->second,ssector_fast, point::preferred_fast[sn].find(new_v) == point::preferred_fast[sn].end());
         } else {
             new_p = point_reference_fast(new_v);
         }
 
         if (new_p.is_zero()) { continue; }
 #ifdef PRIME
-        int128_t res = (*citr)[0].n;
+        int128_t res = (read->first)[0].n;
         t_index *pos = v.buf;
         for (unsigned short i = 0; i != common::dimension; ++i, ++pos) {
-            res += ((int128_t) (*pos) * (*citr)[i + 1].n);
+            res += ((int128_t) (*pos) * (read->first)[i + 1].n);
         }
         res %= common::prime;
         if (res < 0) res += common::prime;
@@ -312,14 +310,14 @@ void apply(const vector<vector<COEFF> > &cc, const vector<point_fast> &m, point_
             ++length;
         }
 #else
-        string cfast = (*citr)[0].s; // the free coefficient;
+        string cfast = (read->first)[0].s; // the free coefficient;
         if (cfast.empty()) cfast = "0";
         t_index *pos = v.buf;
         char buf[16];
         for (unsigned short i = 0; i != common::dimension; ++i, ++pos) {
-            if (!(*citr)[i + 1].s.empty()) {
+            if (!(read->first)[i + 1].s.empty()) {
                 cfast += "+(";
-                cfast += (*citr)[i + 1].s;
+                cfast += (read->first)[i + 1].s;
                 cfast += ")*";
                 sprintf(buf, "%d", (int) (*pos));
                 cfast += "(";
@@ -1407,8 +1405,6 @@ void forward_stage(unsigned short thread_number, unsigned short ssector_number) 
 
         vector<point_fast> IBPdegree;
         vector<point_fast> IBPdegreeFull;
-        vector<vector<vector<COEFF> > > sscc;
-        vector<vector<point_fast> > mm;
 
         for (const auto &ibp : ibps) {
             // we fill IBPdegree, sscc and mm based of ibps
@@ -1424,20 +1420,6 @@ void forward_stage(unsigned short thread_number, unsigned short ssector_number) 
 
             IBPdegreeFull.emplace_back(ah);
             IBPdegree.push_back(p);
-
-            vector<point_fast> m;
-            m.reserve(ibp.size());
-
-            // now splitting the string coeff into a vector of strings
-            vector<vector<COEFF> > scc;
-            scc.reserve(ibp.size());
-
-            for (const auto &sm : ibp) {
-                m.emplace_back(sm.second);
-                scc.emplace_back(sm.first); // with individual coeffs at a[i]
-            }
-            sscc.push_back(scc);
-            mm.push_back(m);
         }
         // ----------------------          ibp (without indices) preparation done
 
@@ -1447,8 +1429,7 @@ void forward_stage(unsigned short thread_number, unsigned short ssector_number) 
             level_params[i].Corner = Corner;
             level_params[i].IBPdegree = IBPdegree;
             level_params[i].IBPdegreeFull = IBPdegreeFull;
-            level_params[i].sscc = sscc;
-            level_params[i].mm = mm;
+            level_params[i].ibps = ibps;
             level_params[i].thread_number = i;
         }
 
@@ -1686,8 +1667,7 @@ void *reduce_in_level(void *par) {
     point &Corner = params->Corner;
     vector<point_fast> &IBPdegree = params->IBPdegree;
     vector<point_fast> &IBPdegreeFull = params->IBPdegreeFull;
-    vector<vector<vector<COEFF> > > &sscc = params->sscc;
-    vector<vector<point_fast> > &mm = params->mm;
+    vector<vector<pair<vector<COEFF>, vector<t_index> > > > &ibps = params->ibps;
     unsigned int thread_number = params->thread_number;
     unsigned short ssector_number = Corner.s_number();
 
@@ -1827,7 +1807,7 @@ void *reduce_in_level(void *par) {
                 // just generating the first equation from hint
                 unsigned short i = (ibps_itr)->second.second;
                 const point_fast &p = (ibps_itr)->second.first;
-                apply(sscc[i], mm[i], p, sector_fast, eqs, thread_number);
+                apply(ibps[i], p, sector_fast, eqs, thread_number);
                 write = 1; //there is just one equation
             } else { // moving until the highest member is changed
                 int dist = 0;
@@ -1846,7 +1826,7 @@ void *reduce_in_level(void *par) {
                     const point_fast &p = (ibps_itr + k)->second.first;
                     eqs[write] = nullptr;
                     // apply will call new
-                    apply(sscc[i], mm[i], p, sector_fast, eqs + write, thread_number);
+                    apply(ibps[i], p, sector_fast, eqs + write, thread_number);
                     // generating
                     if (eqs[write]) {
                         eqs[write]->source = (ibps_itr + k)->second;
