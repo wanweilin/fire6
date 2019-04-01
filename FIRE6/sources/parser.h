@@ -34,14 +34,6 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
 vector<COEFF> split_coeff(const string &s);
 
 /**
- * Split "|" separated coefficient strings into vectors and group them in vector.
- * Essentially this is multiple calls of split_coeff(s).
- * @param s string with coefficients substrings, separated by "|" symbol.
- * @return vector of vectors of coefficients, starting from free part and followed with coefficients at a[i].
- */
-vector<vector<COEFF> > split_coeffs(const string &s);
-
-/**
  * Read an integer from a string.
  * @param digit pointer to char array from which we need to read an integer.
  * @param result reference to result integer. Answer is written here.

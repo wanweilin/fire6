@@ -644,7 +644,7 @@ public:
     /**
      * Integration by part relations (without substituting indices). Vector of pairs being a string of coefficients and a vector of monoms.
      */
-    static vector<pair<string, vector<vector<t_index> > > > ibps;
+    static vector<pair<vector<string>, vector<vector<t_index> > > > ibps;
 
     /**
      * Inverse orderings in sectors (matrices)

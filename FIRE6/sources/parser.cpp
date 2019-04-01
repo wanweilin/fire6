@@ -1627,8 +1627,6 @@ bool add_problem(const unsigned short problem_number, const char *cc, const unsi
 
     str = "";
 
-    vector<string> is;
-    vector<vector<vector<t_index> > > im;
     vector<vector<vector<t_index> > > local_symmetries;
 
 
@@ -1694,8 +1692,7 @@ bool add_problem(const unsigned short problem_number, const char *cc, const unsi
                     str = str.substr(found + 2);
                     s2i(str.data(), n);
                     for (int i = 0; i < n; ++i) {
-                        is.emplace_back();
-                        im.emplace_back();
+                        common::ibps.emplace_back();
                     }
                 }
                 str = "";
@@ -1770,8 +1767,8 @@ bool add_problem(const unsigned short problem_number, const char *cc, const unsi
                     str = str_res;
                     if (good_term) {
 #endif
-                        is[m - 1] += (str + "|");
-                        im[m - 1].push_back(v);
+                        common::ibps[m - 1].first.push_back(str);
+                        common::ibps[m - 1].second.push_back(v);
 #ifndef PRIME
                     }
 #endif
@@ -1842,11 +1839,6 @@ bool add_problem(const unsigned short problem_number, const char *cc, const unsi
             str += load_string;
             if (str == string("Null\n")) { str = string(""); }
         }
-    }
-
-    vector<pair<string, vector<vector<t_index> > > > ibps;
-    for (unsigned int i = 0; i < is.size(); ++i) {
-        common::ibps.emplace_back(is[i], im[i]);
     }
 
     vector<t_index> uuuu;
@@ -3085,22 +3077,6 @@ vector<COEFF> split_coeff(const string &s) {
         if (*pos == ',') ++pos;
     }
     return cc;
-}
-
-vector<vector<COEFF> > split_coeffs(const string &s) {
-    const char *pos = s.data();
-    vector<vector<COEFF> > scc;
-    while (*pos != '\0') {
-        string temp_coeff;
-        while ((*pos != '\0') && (*pos != '|')) {
-            temp_coeff += *pos;
-            ++pos;
-        }
-        vector<COEFF> cc = split_coeff(temp_coeff);
-        scc.push_back(cc);
-        if (*pos == '|') ++pos;
-    }
-    return scc;
 }
 
 pair<int,int> parseArgcArgv(int argc, char *argv[], bool main) {

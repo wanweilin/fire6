@@ -670,7 +670,7 @@ struct ibp_comparator {
     * @param rhs first vector
     * @return compare result, true if first is smaller
     */
-    bool operator()(pair<string, vector<vector<t_index> > > lhs, pair<string, vector<vector<t_index> > > rhs) {
+    bool operator()(pair<vector<string>, vector<vector<t_index> > > lhs, pair<vector<string>, vector<vector<t_index> > > rhs) {
         const vector<vector<t_index> > &m1 = rhs.second;
         const vector<vector<t_index> > &m2 = lhs.second;
         return vector_smaller_in_sector(apply_find_highest(m1, s), apply_find_highest(m2, s), s);
@@ -1432,7 +1432,10 @@ void forward_stage(unsigned short thread_number, unsigned short ssector_number) 
             std::copy(ibp.second.begin(), ibp.second.end(), m.begin()); //should be faster than lots of push_back
 
             // now splitting the string coeff into a vector of strings
-            vector<vector<COEFF> > scc = split_coeffs(ibp.first); // with individual coeffs at a[i]
+            vector<vector<COEFF> > scc;
+            for (const auto &s : ibp.first) {
+                scc.emplace_back(split_coeff(s)); // with individual coeffs at a[i]
+            }
             sscc.push_back(scc);
             mm.push_back(m);
         }
