@@ -20,6 +20,7 @@ map<unsigned short, vector<pair<vector<t_index>, vector<pair<vector<pair<COEFF, 
 map<unsigned short, pair<vector<t_index>, vector<pair<vector<pair<COEFF, point_fast> >, t_index> > > > point::dbases;
 //        sector           permutation    product     sum         coefficient   indices       powers
 
+vector<vector<pair<vector<COEFF>, point_fast > > > point::ibps;
 
 point_fast::point_fast() {
     memset(buf, 0, MAX_IND);

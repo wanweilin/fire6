@@ -270,7 +270,7 @@ bool MONOM_smaller(const MONOM *lhs, const MONOM *rhs) {
 }
 
 
-void apply(const vector<pair<vector<COEFF>, vector<t_index> > >& ibp, point_fast v, const SECTOR ssector_fast, equation **eq, unsigned int thread_number) {
+void apply(const vector<pair<vector<COEFF>, point_fast > >& ibp, point_fast v, const SECTOR ssector_fast, equation **eq, unsigned int thread_number) {
     *eq = new equation(ibp.size());
     unsigned int length = 0;
     unsigned short sn = common::sector_numbers_fast[ssector_fast];
@@ -279,7 +279,7 @@ void apply(const vector<pair<vector<COEFF>, vector<t_index> > >& ibp, point_fast
     bool there_are_symmetries = (common::symmetries.size() > 1);
 
     for (auto read = ibp.begin(); read != ibp.end(); ++read) {
-        point_fast new_v = point_fast(read->second) + v;
+        point_fast new_v = read->second + v;
         SECTOR s1 = new_v.sector_fast();
 
         if ((s1 != ssector_fast) && (~(ssector_fast | (~s1)))) { continue; }
@@ -382,28 +382,28 @@ void apply(const vector<pair<vector<COEFF>, vector<t_index> > >& ibp, point_fast
  * @param s sector
  * @return true if lhs is smaller than rhs, false otherwise.
  */
-bool vector_smaller_in_sector(const vector<t_index> &lhs, const vector<t_index> &rhs, SECTOR s) {
+bool vector_smaller_in_sector(const point_fast &lhs, const point_fast &rhs, SECTOR s) {
     if (lhs == rhs){
         return false;
     }
     t_index *ordering_now = common::orderings_fast[s];
-    size_t n = lhs.size();
+
     vector<t_index> d1;
     vector<t_index> d2;
-    SECTOR bit = 1u << (n - 1);
-    for (unsigned int i = 0; i != n; ++i, bit >>= 1) {
+    SECTOR bit = 1u << (common::dimension - 1);
+    for (unsigned int i = 0; i != common::dimension; ++i, bit >>= 1) {
         if (s & bit) {
-            d1.push_back(lhs[i]);
-            d2.push_back(rhs[i]);
+            d1.push_back(lhs.buf[i]);
+            d2.push_back(rhs.buf[i]);
         } else {
-            d1.push_back(-lhs[i]);
-            d2.push_back(-rhs[i]);
+            d1.push_back(-lhs.buf[i]);
+            d2.push_back(-rhs.buf[i]);
         }
     }
 
-    for (unsigned int i = 0; i != n; ++i) {
+    for (unsigned int i = 0; i != common::dimension; ++i) {
         int pr = 0;
-        for (unsigned int j = 0; j != n; ++j) {
+        for (unsigned int j = 0; j != common::dimension; ++j) {
             if (ordering_now[i * common::dimension + j] == 1) pr += (d1[j] - d2[j]);
         }
         if (pr < 0) return true;
@@ -413,10 +413,10 @@ bool vector_smaller_in_sector(const vector<t_index> &lhs, const vector<t_index> 
 }
 
 
-vector<t_index> apply_find_highest(const vector<pair<vector<COEFF>, vector<t_index> > > &m, SECTOR sector) {
+point_fast apply_find_highest(const vector<pair<vector<COEFF>, point_fast > > &ibp, SECTOR sector) {
     bool first = true;
-    vector<t_index> highest;
-    for (const auto &p : m) {
+    point_fast highest;
+    for (const auto &p : ibp) {
         if (first) {
             highest = p.second;
             first = false;
@@ -668,7 +668,7 @@ struct ibp_comparator {
     * @param rhs first vector
     * @return compare result, true if first is smaller
     */
-    bool operator()(const vector<pair<vector<COEFF>, vector<t_index> > >& lhs, const vector<pair<vector<COEFF>, vector<t_index> > >& rhs) {
+    bool operator()(const vector<pair<vector<COEFF>, point_fast > >& lhs, const vector<pair<vector<COEFF>, point_fast > >& rhs) {
         return vector_smaller_in_sector(apply_find_highest(rhs, s), apply_find_highest(lhs, s), s);
     }
 } ibpcompare; ///< Instance of ibp_comparator.
@@ -1397,7 +1397,7 @@ void forward_stage(unsigned short thread_number, unsigned short ssector_number) 
         point_fast p_fast(Corner);
         SECTOR sector_fast = p_fast.sector_fast();
 
-        auto ibps = common::ibps;
+        auto ibps = point::ibps;
 
         //sort ibps in a high point
         ibpcompare.s = sector_fast;
@@ -1409,13 +1409,13 @@ void forward_stage(unsigned short thread_number, unsigned short ssector_number) 
         for (const auto &ibp : ibps) {
             // we fill IBPdegree, sscc and mm based of ibps
             point_fast p;
-            vector<t_index> ah = apply_find_highest(ibp, sector_fast);
+            point_fast ah = apply_find_highest(ibp, sector_fast);
             SECTOR bit = 1u << (n - 1);
             for (unsigned int i = 0; i < n; ++i, bit >>= 1)
                 if (sector_fast & bit) {
-                    p.buf[i] = max(ah[i], (char) 0);
+                    p.buf[i] = max(ah.buf[i], (char) 0);
                 } else {
-                    p.buf[i] = max(-ah[i], 0);
+                    p.buf[i] = max(-ah.buf[i], 0);
                 }
 
             IBPdegreeFull.emplace_back(ah);
@@ -1667,7 +1667,7 @@ void *reduce_in_level(void *par) {
     point &Corner = params->Corner;
     vector<point_fast> &IBPdegree = params->IBPdegree;
     vector<point_fast> &IBPdegreeFull = params->IBPdegreeFull;
-    vector<vector<pair<vector<COEFF>, vector<t_index> > > > &ibps = params->ibps;
+    vector<vector<pair<vector<COEFF>, point_fast > > > &ibps = params->ibps;
     unsigned int thread_number = params->thread_number;
     unsigned short ssector_number = Corner.s_number();
 

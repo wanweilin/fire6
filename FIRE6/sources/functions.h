@@ -140,11 +140,11 @@ void split(vector<pair<point, COEFF> > &terms, unsigned short sector_number);
 
 /**
  * Find highest term in applied IBP (index substitution) relative to current sector.
- * @param m vector of IBP index shifts (now containing also coefficients)
+ * @param ibp vector of IBP index shifts (now containing also coefficients)
  * @param sector sector to work in
  * @return the vector of indices of the highest term (shift)
  */
-vector<t_index> apply_find_highest(const vector<pair<vector<COEFF>, vector<t_index> > > &m, SECTOR sector);
+point_fast apply_find_highest(const vector<pair<vector<COEFF>, point_fast > > &ibp, SECTOR sector);
 
 #if defined(PRIME) || defined(DOXYGEN_DOCUMENTATION)
 /**
@@ -201,7 +201,7 @@ void add(const vector<pair<point, COEFF> > &terms1, const vector<pair<point, COE
  * @param eq location where to write result
  * @param thread_number number of thread for fermat usage
  */
-void apply(const vector<pair<vector<COEFF>, vector<t_index> > >& ibp, point_fast v, const SECTOR ssector_fast,
+void apply(const vector<pair<vector<COEFF>, point_fast > >& ibp, point_fast v, const SECTOR ssector_fast,
            equation **eq, unsigned int thread_number);
 
 /**
@@ -274,7 +274,7 @@ struct reduce_in_level_params {
     point Corner; /**< the corner point of the sector */
     vector<point_fast> IBPdegree; /**< vector of highest term shifts for IBPs, but without negative shifts corresponding to the current sector */
     vector<point_fast> IBPdegreeFull; /**< vector of highest term shifts for IBPs */
-    vector<vector<pair<vector<COEFF>, vector<t_index> > > > ibps; /**< the relations, alredy sorted; COEFFs are split by indices */
+    vector<vector<pair<vector<COEFF>, point_fast > > > ibps; /**< the relations, alredy sorted; COEFFs are split by indices */
     unsigned int thread_number; /**< thread number to separate fermat requests */
 };
 

@@ -640,12 +640,6 @@ public:
      */
     static bool all_ibps;
 
-
-    /**
-     * Integration by part relations (without substituting indices). Each ibp is a vector of pairs (split coefficient and vector shift).
-     */
-    static vector<vector<pair<vector<COEFF>, vector<t_index> > > > ibps;
-
     /**
      * Inverse orderings in sectors (matrices)
      */

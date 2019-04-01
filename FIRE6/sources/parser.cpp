@@ -1692,7 +1692,7 @@ bool add_problem(const unsigned short problem_number, const char *cc, const unsi
                     str = str.substr(found + 2);
                     s2i(str.data(), n);
                     for (int i = 0; i < n; ++i) {
-                        common::ibps.emplace_back();
+                        point::ibps.emplace_back();
                     }
                 }
                 str = "";
@@ -1767,7 +1767,7 @@ bool add_problem(const unsigned short problem_number, const char *cc, const unsi
                     str = str_res;
                     if (good_term) {
 #endif
-                        common::ibps[m - 1].emplace_back(split_coeff(str),v);
+                        point::ibps[m - 1].emplace_back(split_coeff(str),point_fast(v));
 #ifndef PRIME
                     }
 #endif

@@ -252,13 +252,17 @@ public:
                     >
             >
     > dbases;
+
+    /**
+     * Integration by part relations (without substituting indices). Each ibp is a vector of pairs (split coefficient and point shift).
+     */
+    static vector<vector<pair<vector<COEFF>, point_fast > > > ibps;
 }
 #ifdef SMALL_POINT
 __attribute__((aligned (16))); // size is 16, so is alignment
 #else
 __attribute__((aligned (8))); // size is 24, so align by 8
 #endif
-
 
 /** @brief Primitive point class.
  *
