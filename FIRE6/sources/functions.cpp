@@ -670,7 +670,7 @@ struct ibp_comparator {
     * @param rhs first vector
     * @return compare result, true if first is smaller
     */
-    bool operator()(vector<pair<vector<COEFF>, vector<t_index> > > lhs, vector<pair<vector<COEFF>, vector<t_index> > > rhs) {
+    bool operator()(const vector<pair<vector<COEFF>, vector<t_index> > >& lhs, const vector<pair<vector<COEFF>, vector<t_index> > >& rhs) {
         return vector_smaller_in_sector(apply_find_highest(rhs, s), apply_find_highest(lhs, s), s);
     }
 } ibpcompare; ///< Instance of ibp_comparator.
