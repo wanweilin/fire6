@@ -891,13 +891,13 @@ class COEFF {
         #endif
     }
 
-    /** @fn operator+(const COEFF &, const COEFF &) const
+    /** @fn operator+(const COEFF &, const COEFF &)
      * @brief Add two coefficients
      * @param c1 first coefficient
      * @param c2 second coefficient
      * @return Their sum
      */
-    friend COEFF operator+(const COEFF &c1, const COEFF &c2) const {
+    friend COEFF operator+(const COEFF &c1, const COEFF &c2) {
         COEFF result;
 #ifdef PRIME
         int128_t n1 = c1.n;
@@ -916,13 +916,13 @@ class COEFF {
         return result;
     }
 
-    /** @fn operator-(const COEFF &, const COEFF &) const
+    /** @fn operator-(const COEFF &, const COEFF &)
      * @brief Substract two coefficients
      * @param c1 first coefficient
      * @param c2 second coefficient
      * @return Their difference
      */
-    friend COEFF operator-(const COEFF &c1, const COEFF &c2) const {
+    friend COEFF operator-(const COEFF &c1, const COEFF &c2) {
         COEFF result;
 #ifdef PRIME
         int128_t n1 = c1.n;
@@ -942,7 +942,7 @@ class COEFF {
         return result;
     }
 
-    /** @fn operator*(const COEFF &, const COEFF &) const
+    /** @fn operator*(const COEFF &, const COEFF &)
      * @brief Multiply two coefficients
      * @param c1 first coefficient
      * @param c2 second coefficient
