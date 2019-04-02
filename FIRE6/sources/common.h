@@ -879,6 +879,32 @@ class COEFF {
     std::string s; ///< String representation of coefficient, used in normal mode.
 #endif
 
+    COEFF() {
+#ifdef PRIME
+        n = 0;
+#else
+        s = "";
+#endif
+    }
+
+    COEFF(int64_t number) {
+#ifdef PRIME
+        if (number == 1)
+            n = 1;
+        else if (number == -1)
+            n = common::prime - 1;
+        else
+            throw 1;
+#else
+        if (number == 1)
+            s = "1";
+        else if (number == -1)
+            s = "-1";
+        else
+            throw 1;
+#endif
+    }
+
     /**
     * Check whether the coefficient is zero or non-set, universal for both versions of FIRE
     * @return result of the check
@@ -889,6 +915,15 @@ class COEFF {
         #else
             return ((s == "") || (s == "0"));
         #endif
+    }
+
+    friend bool operator==(const COEFF &c1, const COEFF &c2) {
+        COEFF result;
+    #ifdef PRIME
+        return (c1.n == c2.n);
+    #else
+        return (c1.s == c2.s);
+    #endif
     }
 
     /** @fn operator+(const COEFF &, const COEFF &)
