@@ -887,6 +887,11 @@ class COEFF {
 #endif
     }
 
+    /**
+     * Constructor from a number, now supports 1 or -1
+     * @param number a number
+     * @return mew coefficient
+     */
     COEFF(int64_t number) {
 #ifdef PRIME
         if (number == 1)
@@ -917,6 +922,12 @@ class COEFF {
         #endif
     }
 
+    /** @fn operator==(const COEFF &, const COEFF &)
+     * @brief Checks whether two coefficients are equal
+     * @param c1 first coefficient
+     * @param c2 second coefficient
+     * @return Check result
+     */
     friend bool operator==(const COEFF &c1, const COEFF &c2) {
         COEFF result;
     #ifdef PRIME
