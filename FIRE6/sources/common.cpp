@@ -517,6 +517,7 @@ bool in_lsectors(unsigned short test_sector) {
 }
 
 
+
 int positive_index(vector<t_index> v) {
     int res = 0;
     for (unsigned int i = 0; i != v.size(); ++i) {
