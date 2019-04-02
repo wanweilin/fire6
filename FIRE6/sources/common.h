@@ -946,9 +946,9 @@ class COEFF {
     friend COEFF operator+(const COEFF &c1, const COEFF &c2) {
         COEFF result;
 #ifdef PRIME
-        int128_t n1 = c1.n;
-        int128_t n2 = c2.n;
-        int128_t n = n1 + n2;
+        uint128_t n1 = c1.n;
+        uint128_t n2 = c2.n;
+        uint128_t n = n1 + n2;
         n = n % common::prime;
         result.n = n;
 #else
@@ -971,10 +971,11 @@ class COEFF {
     friend COEFF operator-(const COEFF &c1, const COEFF &c2) {
         COEFF result;
 #ifdef PRIME
-        int128_t n1 = c1.n;
-        int128_t n2 = c2.n;
-        n2 = common::prime - n2;
-        int128_t n = n1 + n2;
+        uint128_t n1 = c1.n;
+        uint128_t n2 = c2.n;
+        uint128_t p = common::prime;
+        n2 = p - n2;
+        uint128_t n = n1 + n2;
         n = n % common::prime;
         result.n = n;
 #else
@@ -999,9 +1000,9 @@ class COEFF {
     friend COEFF operator*(const COEFF &c1, const COEFF &c2) {
         COEFF result;
 #ifdef PRIME
-        int128_t n1 = c1.n;
-        int128_t n2 = c2.n;
-        int128_t n = n1 * n2;
+        uint128_t n1 = c1.n;
+        uint128_t n2 = c2.n;
+        uint128_t n = n1 * n2;
         n = n % common::prime;
         result.n = n;
 #else
