@@ -932,8 +932,10 @@ class COEFF {
         n = n % common::prime;
         result.n = n;
 #else
-        if (c1.s == "")
-            result.s = c2.s;
+        if ((c1.s == "") && (c2.s == ""))
+            result.s = "";
+        else if (c1.s == "")
+            result.s = "- (" + c2.s + ")";
         else if (c2.s == "")
             result.s = c1.s;
         else
@@ -962,7 +964,7 @@ class COEFF {
         else if (c2.s == "")
             result.s = "";
         else
-            result.s = "(" + c1.s + ") + (" + c2.s + ")";
+            result.s = "(" + c1.s + ") * (" + c2.s + ")";
 #endif
         return result;
     }
