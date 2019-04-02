@@ -950,7 +950,7 @@ void improve_ibps(vector<vector<pair<vector<COEFF>, point_fast > > >& ibps,SECTO
 
     for (unsigned int i = 0; i!=ibps.size(); ++i) {
         for (unsigned int j = i + 1; j!=ibps.size(); ++j) {
-            if (apply_find_highest(ibps[i],sector_fast) == apply_find_highest(ibps[j],sector_fast)) {
+            if (ibps[i][0].second == ibps[j][0].second) {
                 //cout<<"{"<<i<<","<<j<<"}"<<endl;
                 int existing_index = -1;
                 bool ok = true;
@@ -1012,9 +1012,10 @@ void improve_ibps(vector<vector<pair<vector<COEFF>, point_fast > > >& ibps,SECTO
                         cout<< "Empty!!!"<<endl;
                         throw 1;
                     } else {
-                        cout << "Changing!"<<endl;
+                        //cout << "Changing!"<<endl;
                         ibps[j] = res;
-                        return;
+                        sort(ibps.begin() + j, ibps.end(), ibpcompare);
+                        --j; // it will get added in the cycle and checked again
                     }
                 }
             }
