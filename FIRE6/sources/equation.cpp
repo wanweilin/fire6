@@ -716,6 +716,7 @@ void normalize_eq(equation *eq, unsigned short thread_number) {
 
 // submit to fermat evaluation queue and wait for the result
 void calc_wrapper(string &s, unsigned short thread_number) {
+    if (s=="") return;
     if (common::send_to_parent) {
         fputs("1\n", common::child_stream_from_child);
         fflush(common::child_stream_from_child);

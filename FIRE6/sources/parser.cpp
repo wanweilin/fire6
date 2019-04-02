@@ -1627,8 +1627,6 @@ bool add_problem(const unsigned short problem_number, const char *cc, const unsi
 
     str = "";
 
-    vector<string> is;
-    vector<vector<vector<t_index> > > im;
     vector<vector<vector<t_index> > > local_symmetries;
 
 
@@ -1694,8 +1692,7 @@ bool add_problem(const unsigned short problem_number, const char *cc, const unsi
                     str = str.substr(found + 2);
                     s2i(str.data(), n);
                     for (int i = 0; i < n; ++i) {
-                        is.emplace_back();
-                        im.emplace_back();
+                        point::ibps.emplace_back();
                     }
                 }
                 str = "";
@@ -1770,8 +1767,7 @@ bool add_problem(const unsigned short problem_number, const char *cc, const unsi
                     str = str_res;
                     if (good_term) {
 #endif
-                        is[m - 1] += (str + "|");
-                        im[m - 1].push_back(v);
+                        point::ibps[m - 1].emplace_back(split_coeff(str),point_fast(v));
 #ifndef PRIME
                     }
 #endif
@@ -1842,11 +1838,6 @@ bool add_problem(const unsigned short problem_number, const char *cc, const unsi
             str += load_string;
             if (str == string("Null\n")) { str = string(""); }
         }
-    }
-
-    vector<pair<string, vector<vector<t_index> > > > ibps;
-    for (unsigned int i = 0; i < is.size(); ++i) {
-        common::ibps.emplace_back(is[i], im[i]);
     }
 
     vector<t_index> uuuu;
@@ -2199,19 +2190,27 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
         } else if (str.substr(0, 9) == "#fthreads") {
             size_t pos = 9;
             while (str[pos] == ' ') pos++;
+#ifndef PRIME
             bool fermat_separate = false;
+#endif
             if (str[pos] == 's') {
+#ifdef PRIME
+                if (!sector) cout<<"Separate fermat mode is ignored in prime version"<<endl;
+#else
                 fermat_separate = true;
+#endif
                 pos++;
             }
             str = str.substr(pos);
             s2u(str.data(), common::fthreads_number);
             if ((sector == 0) && (!common::silent)) { cout << "Fermat: " << common::fthreads_number; }
+#ifndef PRIME
             if (fermat_separate) {
                 common::receive_from_child = false;
                 common::send_to_parent = false;
                 if ((sector == 0) && (!common::silent)) { cout << " separate"; }
             }
+#endif
             if ((sector == 0) && (!common::silent)) { cout << endl; }
         } else if (str.substr(0, 10) == "#variables") {
             size_t pos = 10;
@@ -3085,22 +3084,6 @@ vector<COEFF> split_coeff(const string &s) {
         if (*pos == ',') ++pos;
     }
     return cc;
-}
-
-vector<vector<COEFF> > split_coeffs(const string &s) {
-    const char *pos = s.data();
-    vector<vector<COEFF> > scc;
-    while (*pos != '\0') {
-        string temp_coeff;
-        while ((*pos != '\0') && (*pos != '|')) {
-            temp_coeff += *pos;
-            ++pos;
-        }
-        vector<COEFF> cc = split_coeff(temp_coeff);
-        scc.push_back(cc);
-        if (*pos == '|') ++pos;
-    }
-    return scc;
 }
 
 pair<int,int> parseArgcArgv(int argc, char *argv[], bool main) {

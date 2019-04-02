@@ -65,20 +65,6 @@ typedef unsigned __int128 uint128_t;
  */
 typedef uint32_t SECTOR;
 
-/**
- * @brief Wrapper for coefficient in monoms.
- *
- * Is a number, if used in prime version of FIRE, string in normal version.
- */
-struct COEFF {
-#if defined(PRIME) || defined(DOXYGEN_DOCUMENTATION)
-    unsigned long long n; ///< Exact value of coefficient modulo selected prime, used in PRIME mode.
-#endif
-#if !defined(PRIME) || defined(DOXYGEN_DOCUMENTATION)
-    std::string s; ///< String representation of coefficient, used in normal mode.
-#endif
-};
-
 
 using namespace std;
 
@@ -640,12 +626,6 @@ public:
      */
     static bool all_ibps;
 
-
-    /**
-     * Integration by part relations (without substituting indices). Vector of pairs being a string of coefficients and a vector of monoms.
-     */
-    static vector<pair<string, vector<vector<t_index> > > > ibps;
-
     /**
      * Inverse orderings in sectors (matrices)
      */
@@ -884,6 +864,157 @@ string ReplaceAllVariables(string str);
  * @param buf buffer with preallocated space for username
  */
 void getUserName(char *buf);
+
+/**
+ * @brief Wrapper for coefficient in monoms.
+ *
+ * Is a number, if used in prime version of FIRE, string in normal version.
+ */
+class COEFF {
+    public:
+#if defined(PRIME) || defined(DOXYGEN_DOCUMENTATION)
+    unsigned long long n; ///< Exact value of coefficient modulo selected prime, used in PRIME mode.
+#endif
+#if !defined(PRIME) || defined(DOXYGEN_DOCUMENTATION)
+    std::string s; ///< String representation of coefficient, used in normal mode.
+#endif
+
+    COEFF() {
+#ifdef PRIME
+        n = 0;
+#else
+        s = "";
+#endif
+    }
+
+    /**
+     * Constructor from a number, now supports 1 or -1
+     * @param number a number
+     * @return mew coefficient
+     */
+    COEFF(int64_t number) {
+#ifdef PRIME
+        if (number == 1)
+            n = 1;
+        else if (number == -1)
+            n = common::prime - 1;
+        else
+            throw 1;
+#else
+        if (number == 1)
+            s = "1";
+        else if (number == -1)
+            s = "-1";
+        else
+            throw 1;
+#endif
+    }
+
+    /**
+    * Check whether the coefficient is zero or non-set, universal for both versions of FIRE
+    * @return result of the check
+    */
+    bool empty() {
+        #ifdef PRIME
+            return (!n);
+        #else
+            return ((s == "") || (s == "0"));
+        #endif
+    }
+
+    /** @fn operator==(const COEFF &, const COEFF &)
+     * @brief Checks whether two coefficients are equal
+     * @param c1 first coefficient
+     * @param c2 second coefficient
+     * @return Check result
+     */
+    friend bool operator==(const COEFF &c1, const COEFF &c2) {
+        COEFF result;
+    #ifdef PRIME
+        return (c1.n == c2.n);
+    #else
+        return (c1.s == c2.s);
+    #endif
+    }
+
+    /** @fn operator+(const COEFF &, const COEFF &)
+     * @brief Add two coefficients
+     * @param c1 first coefficient
+     * @param c2 second coefficient
+     * @return Their sum
+     */
+    friend COEFF operator+(const COEFF &c1, const COEFF &c2) {
+        COEFF result;
+#ifdef PRIME
+        int128_t n1 = c1.n;
+        int128_t n2 = c2.n;
+        int128_t n = n1 + n2;
+        n = n % common::prime;
+        result.n = n;
+#else
+        if (c1.s == "")
+            result.s = c2.s;
+        else if (c2.s == "")
+            result.s = c1.s;
+        else
+            result.s = "(" + c1.s + ") + (" + c2.s + ")";
+#endif
+        return result;
+    }
+
+    /** @fn operator-(const COEFF &, const COEFF &)
+     * @brief Substract two coefficients
+     * @param c1 first coefficient
+     * @param c2 second coefficient
+     * @return Their difference
+     */
+    friend COEFF operator-(const COEFF &c1, const COEFF &c2) {
+        COEFF result;
+#ifdef PRIME
+        int128_t n1 = c1.n;
+        int128_t n2 = c2.n;
+        n2 = common::prime - n2;
+        int128_t n = n1 + n2;
+        n = n % common::prime;
+        result.n = n;
+#else
+        if ((c1.s == "") && (c2.s == ""))
+            result.s = "";
+        else if (c1.s == "")
+            result.s = "- (" + c2.s + ")";
+        else if (c2.s == "")
+            result.s = c1.s;
+        else
+            result.s = "(" + c1.s + ") - (" + c2.s + ")";
+#endif
+        return result;
+    }
+
+    /** @fn operator*(const COEFF &, const COEFF &)
+     * @brief Multiply two coefficients
+     * @param c1 first coefficient
+     * @param c2 second coefficient
+     * @return Their product
+     */
+    friend COEFF operator*(const COEFF &c1, const COEFF &c2) {
+        COEFF result;
+#ifdef PRIME
+        int128_t n1 = c1.n;
+        int128_t n2 = c2.n;
+        int128_t n = n1 * n2;
+        n = n % common::prime;
+        result.n = n;
+#else
+        if (c1.s == "")
+            result.s = "";
+        else if (c2.s == "")
+            result.s = "";
+        else
+            result.s = "(" + c1.s + ") * (" + c2.s + ")";
+#endif
+        return result;
+    }
+};
 
 
 #endif // COMMON_H_INCLUDED
