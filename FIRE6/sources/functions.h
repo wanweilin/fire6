@@ -194,8 +194,7 @@ void add(const vector<pair<point, COEFF> > &terms1, const vector<pair<point, COE
 
 /**
  * Apply an IBP (index substitution).
- * @param cc vector of coeficients
- * @param m vector of point shifts
+ * @param ibp the ibp to be applied
  * @param v point to apply in
  * @param ssector_fast sector where ibp is applied
  * @param eq location where to write result
@@ -277,6 +276,13 @@ struct reduce_in_level_params {
     vector<vector<pair<vector<COEFF>, point_fast > > > ibps; /**< the relations, alredy sorted; COEFFs are split by indices */
     unsigned int thread_number; /**< thread number to separate fermat requests */
 };
+
+/**
+ * Resolve ibps without substtuting indices. ONLY linear combinations/
+ * @param ibps the set of ibps that will be changed
+ * @param sector_fast sector we work in
+ */
+void improve_ibps(vector<vector<pair<vector<COEFF>, point_fast > > >& ibps,SECTOR sector_fast);
 
 /**
  * Thread routine, works in a particular level (here in means the number of dots and the number of numerators)

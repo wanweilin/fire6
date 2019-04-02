@@ -666,7 +666,7 @@ struct ibp_comparator {
     /**the internal comparator; compares highest term shifts from the corner
     * @param lhs first vector
     * @param rhs first vector
-    * @return compare result, true if first is smaller
+    * @return compare result, true if second is smaller
     */
     bool operator()(const vector<pair<vector<COEFF>, point_fast > >& lhs, const vector<pair<vector<COEFF>, point_fast > >& rhs) {
         return vector_smaller_in_sector(apply_find_highest(rhs, s), apply_find_highest(lhs, s), s);
@@ -935,6 +935,90 @@ void finish_sector(const set<point> &needed_lower_temp, unsigned short test_sect
     //set_needed_lower_sector is not currently used, but it could be another entry
     if (common::cpath != "") {
         copy_database(test_sector, false);
+    }
+}
+
+
+void improve_ibps(vector<vector<pair<vector<COEFF>, point_fast > > >& ibps,SECTOR sector_fast) {
+    for (auto& ibp: ibps) {
+        sort(ibp.begin(),ibp.end(), [&sector_fast](const pair<vector<COEFF>, point_fast > &a,
+                                                    const pair<vector<COEFF>, point_fast > &b) -> bool {
+            return vector_smaller_in_sector(b.second, a.second, sector_fast);
+        });
+    }
+    // first is biggest after sort
+
+    for (unsigned int i = 0; i!=ibps.size(); ++i) {
+        for (unsigned int j = i + 1; j!=ibps.size(); ++j) {
+            if (apply_find_highest(ibps[i],sector_fast) == apply_find_highest(ibps[j],sector_fast)) {
+                //cout<<"{"<<i<<","<<j<<"}"<<endl;
+                int existing_index = -1;
+                bool ok = true;
+                for (int k = 0; k!=common::dimension + 1; ++k) {
+                    if ((!ibps[i][0].first[k].empty()) || (!ibps[i][0].first[k].empty())) {
+                        if (existing_index >= 0) {
+                            ok = false;
+                            break;
+                        } else {
+                            existing_index = k;
+                        }
+                    }
+                }
+                //cout << ok << endl;
+                if (ok) {
+                    // only one index coeff differs
+                    // need to add i to j
+                    COEFF mul_i = ibps[j][0].first[existing_index];
+                    COEFF mul_j = ibps[i][0].first[existing_index];
+                    vector<pair<vector<COEFF>, point_fast > > res;
+                    res.reserve(ibps[i].size()+ibps[j].size());
+                    unsigned int ii=0;
+                    unsigned int jj=0;
+                    while (ii+jj != ibps[i].size()+ibps[j].size()) {
+                        if ((jj == ibps[j].size()) || (((ii != ibps[i].size())) && vector_smaller_in_sector(ibps[j][jj].second,ibps[i][ii].second,sector_fast))) {
+                            // second does not exist or i->ii is bigger
+                            vector<COEFF> mult = ibps[i][ii].first;
+                            for (COEFF &c : mult) c = mul_i*c;
+                            res.emplace_back(mult,ibps[i][ii].second);
+                            ++ii;
+                        } else if ((ii == ibps[i].size()) || (((jj != ibps[j].size())) && vector_smaller_in_sector(ibps[i][ii].second,ibps[j][jj].second,sector_fast))) {
+                            // first does not exist or j->jj is bigger
+                            vector<COEFF> mult = ibps[j][jj].first;
+                            for (COEFF &c : mult) c = COEFF()-mul_j*c;
+                            res.emplace_back(mult,ibps[j][jj].second);
+                            ++jj;
+                        } else {
+                            // they are equal
+                            vector<COEFF> added;
+                            added.reserve(common::dimension + 1);
+                            bool has_nonzero = false;
+                            for (int k = 0; k!=common::dimension + 1; ++k) {
+                                COEFF c = mul_i*ibps[i][ii].first[k] - mul_j*ibps[j][jj].first[k];
+                                #ifndef PRIME
+                                    calc_wrapper(c.s,0);
+                                #endif
+                                if (!c.empty()) has_nonzero = true;
+                                added.push_back(c);
+                            }
+                            if (has_nonzero) {
+                                res.emplace_back(added,ibps[i][ii].second);
+                            }
+                            ++ii;
+                            ++jj;
+                        }
+                    }
+                    // now res is the new relation that should replace j
+                    if (res.empty()) {
+                        cout<< "Empty!!!"<<endl;
+                        throw 1;
+                    } else {
+                        cout << "Changing!"<<endl;
+                        ibps[j] = res;
+                        return;
+                    }
+                }
+            }
+        }
     }
 }
 
@@ -1402,6 +1486,8 @@ void forward_stage(unsigned short thread_number, unsigned short ssector_number) 
         //sort ibps in a high point
         ibpcompare.s = sector_fast;
         sort(ibps.begin(), ibps.end(), ibpcompare);
+
+        improve_ibps(ibps,sector_fast);
 
         vector<point_fast> IBPdegree;
         vector<point_fast> IBPdegreeFull;
