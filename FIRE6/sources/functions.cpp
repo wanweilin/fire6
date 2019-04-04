@@ -669,7 +669,11 @@ struct ibp_comparator {
     * @return compare result, true if second is smaller
     */
     bool operator()(const vector<pair<vector<COEFF>, point_fast > >& lhs, const vector<pair<vector<COEFF>, point_fast > >& rhs) {
-        return vector_smaller_in_sector(apply_find_highest(rhs, s), apply_find_highest(lhs, s), s);
+        auto v1 = apply_find_highest(lhs, s);
+        auto v2 = apply_find_highest(rhs, s);
+        if (vector_smaller_in_sector(v2,v1,s)) return true;
+        if (vector_smaller_in_sector(v1,v2,s)) return false;
+        return lhs.size()<rhs.size();
     }
 } ibpcompare; ///< Instance of ibp_comparator.
 
