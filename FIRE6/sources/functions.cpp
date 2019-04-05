@@ -940,8 +940,13 @@ void improve_ibps(vector<vector<pair<vector<COEFF>, point_fast > > >& ibps,SECTO
     //sort ibps in a high point
     ibpcompare.s = sector_fast;
     sort(ibps.begin(), ibps.end(), ibpcompare);
+    point_fast zero_point{};
 
     for (unsigned int i = 0; i!=ibps.size(); ++i) {
+        if (ibps[i][0].second == zero_point) {
+            // we are not trying to reduce the zero shift, it is already a sector clearing
+            return;
+        }
         for (unsigned int j = i + 1; j!=ibps.size(); ++j) {
             if (ibps[i][0].second == ibps[j][0].second) {
                 //cout<<"{"<<i<<","<<j<<"}"<<endl;
