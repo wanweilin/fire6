@@ -263,7 +263,7 @@ void make_master(const point &);
  */
 struct reduce_in_level_params {
     point Corner; /**< the corner point of the sector */
-    vector<vector<pair<vector<COEFF>, point_fast > > > ibps; /**< the relations, alredy sorted and improved; COEFFs are split by indices */
+    vector<ibp_type> ibps; /**< the relations, alredy sorted and improved; COEFFs are split by indices */
     unsigned int thread_number; /**< thread number to separate fermat requests */
 };
 
@@ -272,7 +272,7 @@ struct reduce_in_level_params {
  * @param ibps the set of ibps that will be changed
  * @param sector_fast sector we work in
  */
-void improve_ibps(vector<vector<pair<vector<COEFF>, point_fast > > >& ibps,SECTOR sector_fast);
+void improve_ibps(vector<ibp_type>& ibps,SECTOR sector_fast);
 
 /**
  * Thread routine, works in a particular level (here in means the number of dots and the number of numerators)

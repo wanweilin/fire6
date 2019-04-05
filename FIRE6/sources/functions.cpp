@@ -928,7 +928,8 @@ void finish_sector(const set<point> &needed_lower_temp, unsigned short test_sect
 }
 
 
-void improve_ibps(vector<vector<pair<vector<COEFF>, point_fast > > >& ibps,SECTOR sector_fast) {
+
+void improve_ibps(vector<ibp_type>& ibps,SECTOR sector_fast) {
     for (auto& ibp: ibps) {
         sort(ibp.begin(),ibp.end(), [&sector_fast](const pair<vector<COEFF>, point_fast > &a,
                                                     const pair<vector<COEFF>, point_fast > &b) -> bool {
@@ -1724,7 +1725,7 @@ bool equations_less(const equation *lhs, const equation *rhs) {
 void *reduce_in_level(void *par) {
     auto *params = reinterpret_cast<reduce_in_level_params *>(par);
     point &Corner = params->Corner;
-    vector<vector<pair<vector<COEFF>, point_fast > > > &ibps = params->ibps;
+    vector<ibp_type> &ibps = params->ibps;
     unsigned int thread_number = params->thread_number;
     unsigned short ssector_number = Corner.s_number();
 
