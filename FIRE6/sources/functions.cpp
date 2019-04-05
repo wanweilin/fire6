@@ -948,7 +948,7 @@ void improve_ibps(vector<vector<pair<vector<COEFF>, point_fast > > >& ibps,SECTO
                 int existing_index = -1;
                 bool ok = true;
                 for (int k = 0; k!=common::dimension + 1; ++k) {
-                    if ((!ibps[i][0].first[k].empty()) || (!ibps[i][0].first[k].empty())) {
+                    if ((!ibps[i][0].first[k].empty()) || (!ibps[j][0].first[k].empty())) {
                         if (existing_index >= 0) {
                             ok = false;
                             break;
