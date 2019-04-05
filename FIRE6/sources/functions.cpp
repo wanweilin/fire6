@@ -1010,10 +1010,9 @@ void improve_ibps(vector<vector<pair<vector<COEFF>, point_fast > > >& ibps,SECTO
                     }
                     // now res is the new relation that should replace j
                     if (res.empty()) {
-                        cout<< "Empty!!!"<<endl;
-                        throw 1;
+                        ibps.erase(ibps.begin()+j);
+                        --j;
                     } else {
-                        //cout << "Changing!"<<endl;
                         ibps[j] = res;
                         sort(ibps.begin() + j, ibps.end(), ibpcompare);
                         --j; // it will get added in the cycle and checked again
