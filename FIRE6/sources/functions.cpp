@@ -664,7 +664,7 @@ struct ibp_comparator {
 
 
 unsigned int sort_ibps(const point &p, const set<pair<unsigned int, unsigned int> > &current_levels,
-                       vector<pair<point, pair<point_fast, unsigned short> > > &ibps,
+                       vector<pair<point, pair<point_fast, unsigned short> > > &ibps_vector,
                        const vector<point_fast> &IBPdegree,
                        const vector<point_fast> &IBPdegreeFull) {
 
@@ -701,7 +701,7 @@ unsigned int sort_ibps(const point &p, const set<pair<unsigned int, unsigned int
         s_fast = s_new_fast;
     }
 
-    ibps.reserve(s_fast.size() * IBPdegree.size());
+    ibps_vector.reserve(s_fast.size() * IBPdegree.size());
     unsigned int counter = 0;
 
     for (const auto &fp : s_fast) {
@@ -720,15 +720,15 @@ unsigned int sort_ibps(const point &p, const set<pair<unsigned int, unsigned int
                     highest_fast.buf[j] = min(highest_fast.buf[j], (char) 0);
                 }
             }
-            ibps.emplace_back(point(highest_fast), make_pair(fp, (unsigned short) i));
+            ibps_vector.emplace_back(point(highest_fast), make_pair(fp, (unsigned short) i));
             ++counter;
             if (!common::all_ibps) {
                 if (over_fast(deg, IBPdegree[i])) break;
             }
         }
     }
-    sort(ibps.begin(), ibps.end(), [](const pair<point, pair<point_fast, unsigned short> > &a,
-                                      const pair<point, pair<point_fast, unsigned short> > &b) -> bool {
+    sort(ibps_vector.begin(), ibps_vector.end(), [](const pair<point, pair<point_fast, unsigned short> > &a,
+                                                    const pair<point, pair<point_fast, unsigned short> > &b) -> bool {
         return a.first < b.first;
     });
     return counter;
@@ -1471,40 +1471,16 @@ void forward_stage(unsigned short thread_number, unsigned short ssector_number) 
             return;
         }
 
-        // ----------------------          ibp (without indices) preparation start
         point_fast p_fast(Corner);
         SECTOR sector_fast = p_fast.sector_fast();
 
         auto ibps = point::ibps;
-
         improve_ibps(ibps,sector_fast);
-
-        vector<point_fast> IBPdegree;
-        vector<point_fast> IBPdegreeFull;
-
-        for (const auto &ibp : ibps) {
-            // we fill IBPdegree, sscc and mm based of ibps
-            point_fast p;
-            point_fast ah = ibp[0].second;
-            SECTOR bit = 1u << (n - 1);
-            for (unsigned int i = 0; i < n; ++i, bit >>= 1)
-                if (sector_fast & bit) {
-                    p.buf[i] = max(ah.buf[i], (char) 0);
-                } else {
-                    p.buf[i] = max(-ah.buf[i], 0);
-                }
-
-            IBPdegreeFull.emplace_back(ah);
-            IBPdegree.push_back(p);
-        }
-        // ----------------------          ibp (without indices) preparation done
 
         // creating threads for level reduction
         // the catch is that goto start will take us above
         for (unsigned int i = 0; i != common::lthreads_number; ++i) {
             level_params[i].Corner = Corner;
-            level_params[i].IBPdegree = IBPdegree;
-            level_params[i].IBPdegreeFull = IBPdegreeFull;
             level_params[i].ibps = ibps;
             level_params[i].thread_number = i;
         }
@@ -1741,8 +1717,6 @@ bool equations_less(const equation *lhs, const equation *rhs) {
 void *reduce_in_level(void *par) {
     auto *params = reinterpret_cast<reduce_in_level_params *>(par);
     point &Corner = params->Corner;
-    vector<point_fast> &IBPdegree = params->IBPdegree;
-    vector<point_fast> &IBPdegreeFull = params->IBPdegreeFull;
     vector<vector<pair<vector<COEFF>, point_fast > > > &ibps = params->ibps;
     unsigned int thread_number = params->thread_number;
     unsigned short ssector_number = Corner.s_number();
@@ -1852,6 +1826,25 @@ void *reduce_in_level(void *par) {
             }
         } else {
             // preparing ibp lists
+            vector<point_fast> IBPdegree;
+            vector<point_fast> IBPdegreeFull;
+
+            for (const auto &ibp : ibps) {
+                // we fill IBPdegree, sscc and mm based of ibps
+                point_fast p;
+                point_fast ah = ibp[0].second;
+                SECTOR bit = 1u << (common::dimension - 1);
+                for (unsigned int i = 0; i < common::dimension; ++i, bit >>= 1)
+                    if (sector_fast & bit) {
+                        p.buf[i] = max(ah.buf[i], (char) 0);
+                    } else {
+                        p.buf[i] = max(-ah.buf[i], 0);
+                    }
+
+                IBPdegreeFull.emplace_back(ah);
+                IBPdegree.emplace_back(p);
+            }
+
             eqs_number = sort_ibps(Corner, current_levels, ibps_vector, IBPdegree, IBPdegreeFull);
         }
 

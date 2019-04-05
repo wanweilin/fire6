@@ -240,13 +240,13 @@ void work_with_master();
  * Sort IBPs using all relevant information without generating them (we know the highest member)
  * @param p corner of the sector to work in
  * @param current_levels levels that IBPs are generated in
- * @param ibps location to write data to generate IBPs to (pairs of points and equation numbers)
+ * @param ibps_vector location to write data to generate IBPs to (pairs of points and equation numbers)
  * @param IBPdegree vector if ibp degrees without index substitution (non-negative shift)
  * @param IBPdegreeFull vector if ibp degrees without index substitution (any shift)
  * @return number of IBPs to be generated
  */
 unsigned int sort_ibps(const point &p, const set<pair<unsigned int, unsigned int> > &current_levels,
-                       vector<pair<point, pair<point_fast, unsigned short> > > &ibps,
+                       vector<pair<point, pair<point_fast, unsigned short> > > &ibps_vector,
                        const vector<point_fast> &IBPdegree,
                        const vector<point_fast> &IBPdegreeFull);
 
@@ -263,9 +263,7 @@ void make_master(const point &);
  */
 struct reduce_in_level_params {
     point Corner; /**< the corner point of the sector */
-    vector<point_fast> IBPdegree; /**< vector of highest term shifts for IBPs, but without negative shifts corresponding to the current sector */
-    vector<point_fast> IBPdegreeFull; /**< vector of highest term shifts for IBPs */
-    vector<vector<pair<vector<COEFF>, point_fast > > > ibps; /**< the relations, alredy sorted; COEFFs are split by indices */
+    vector<vector<pair<vector<COEFF>, point_fast > > > ibps; /**< the relations, alredy sorted and improved; COEFFs are split by indices */
     unsigned int thread_number; /**< thread number to separate fermat requests */
 };
 
