@@ -268,6 +268,25 @@ struct reduce_in_level_params {
 };
 
 /**
+ * Take a linear combination of two ibps
+ * @param first_mul the first coefficient
+ * @param second_mul the second coefficient
+ * @param first the first ibp
+ * @param second the second ibp
+ * @param sector_fast sector we work in, used for sorting
+ * @param result the place to write first_mul*first+second_mul*second
+ */
+void add_ibps(const COEFF& first_mul, const COEFF& second_mul, const ibp_type& first, const ibp_type& second, const SECTOR sector_fast, ibp_type& result);
+
+/**
+ * Find the matching index for two vectors of coefficients at multiplication operators if it is single
+ * @param first the first vector
+ * @param second the second vector
+ * @return -1 if there are no indices or if they are multiple, the index if it single
+ */
+int matching_index(const vector<COEFF>& first, const vector<COEFF>& second);
+
+/**
  * Resolve ibps without substtuting indices. ONLY linear combinations/
  * @param ibps the set of ibps that will be changed
  * @param sector_fast sector we work in

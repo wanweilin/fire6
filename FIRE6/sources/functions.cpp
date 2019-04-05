@@ -927,7 +927,60 @@ void finish_sector(const set<point> &needed_lower_temp, unsigned short test_sect
     }
 }
 
+void add_ibps(const COEFF& first_mul, const COEFF& second_mul, const ibp_type& first, const ibp_type& second, const SECTOR sector_fast, ibp_type& result) {
+    result.clear();
+    result.reserve(first.size()+second.size());
+    unsigned int i=0;
+    unsigned int j=0;
+    while (i+j != first.size()+second.size()) {
+        if ((j == second.size()) || (((i != first.size())) && vector_smaller_in_sector(second[j].second,first[i].second,sector_fast))) {
+            // second does not exist or i is bigger
+            vector<COEFF> mult = first[i].first;
+            for (COEFF &c : mult) c = first_mul*c;
+            result.emplace_back(mult,first[i].second);
+            ++i;
+        } else if ((i == first.size()) || (((j != second.size())) && vector_smaller_in_sector(first[i].second,second[j].second,sector_fast))) {
+            // first does not exist or j is bigger
+            vector<COEFF> mult = second[j].first;
+            for (COEFF &c : mult) c = COEFF()-second_mul*c;
+            result.emplace_back(mult,second[j].second);
+            ++j;
+        } else {
+            // they are equal
+            vector<COEFF> added;
+            added.reserve(common::dimension + 1);
+            bool has_nonzero = false;
+            for (int k = 0; k!=common::dimension + 1; ++k) {
+                COEFF c = first_mul*first[i].first[k] - second_mul*second[j].first[k];
+                #ifndef PRIME
+                    calc_wrapper(c.s,0);
+                #endif
+                if (!c.empty()) has_nonzero = true;
+                added.push_back(c);
+            }
+            if (has_nonzero) {
+                result.emplace_back(added,first[i].second);
+            }
+            ++i;
+            ++j;
+        }
+    }
+}
 
+int matching_index(const vector<COEFF>& first, const vector<COEFF>& second) {
+    int matching_index = -1;
+    for (int k = 0; k!=common::dimension + 1; ++k) {
+        if ((!first[k].empty()) || (!second[k].empty())) {
+            if (matching_index >= 0) {
+                matching_index = -1;
+                break;
+            } else {
+                matching_index = k;
+            }
+        }
+    }
+    return matching_index;
+}
 
 void improve_ibps(vector<ibp_type>& ibps,SECTOR sector_fast) {
     for (auto& ibp: ibps) {
@@ -938,7 +991,6 @@ void improve_ibps(vector<ibp_type>& ibps,SECTOR sector_fast) {
     }
     // sorting each ibp, first are biggest
 
-    //sort ibps in a high point
     ibpcompare.s = sector_fast;
     sort(ibps.begin(), ibps.end(), ibpcompare);
     point_fast zero_point{};
@@ -951,73 +1003,25 @@ void improve_ibps(vector<ibp_type>& ibps,SECTOR sector_fast) {
             ibps.emplace_back(ibp);
             return;
         }
+        //forward pass
         for (unsigned int j = i + 1; j!=ibps.size(); ++j) {
             if (ibps[i][0].second == ibps[j][0].second) {
-                //cout<<"{"<<i<<","<<j<<"}"<<endl;
-                int existing_index = -1;
-                bool ok = true;
-                for (int k = 0; k!=common::dimension + 1; ++k) {
-                    if ((!ibps[i][0].first[k].empty()) || (!ibps[j][0].first[k].empty())) {
-                        if (existing_index >= 0) {
-                            ok = false;
-                            break;
-                        } else {
-                            existing_index = k;
-                        }
-                    }
-                }
-                //cout << ok << endl;
-                if (ok) {
+                int index = matching_index(ibps[i][0].first,ibps[j][0].first);
+                if (index >= 0) {
                     // only one index coeff differs
                     // need to add i to j
-                    COEFF mul_i = ibps[j][0].first[existing_index];
-                    COEFF mul_j = ibps[i][0].first[existing_index];
-                    vector<pair<vector<COEFF>, point_fast > > res;
-                    res.reserve(ibps[i].size()+ibps[j].size());
-                    unsigned int ii=0;
-                    unsigned int jj=0;
-                    while (ii+jj != ibps[i].size()+ibps[j].size()) {
-                        if ((jj == ibps[j].size()) || (((ii != ibps[i].size())) && vector_smaller_in_sector(ibps[j][jj].second,ibps[i][ii].second,sector_fast))) {
-                            // second does not exist or i->ii is bigger
-                            vector<COEFF> mult = ibps[i][ii].first;
-                            for (COEFF &c : mult) c = mul_i*c;
-                            res.emplace_back(mult,ibps[i][ii].second);
-                            ++ii;
-                        } else if ((ii == ibps[i].size()) || (((jj != ibps[j].size())) && vector_smaller_in_sector(ibps[i][ii].second,ibps[j][jj].second,sector_fast))) {
-                            // first does not exist or j->jj is bigger
-                            vector<COEFF> mult = ibps[j][jj].first;
-                            for (COEFF &c : mult) c = COEFF()-mul_j*c;
-                            res.emplace_back(mult,ibps[j][jj].second);
-                            ++jj;
-                        } else {
-                            // they are equal
-                            vector<COEFF> added;
-                            added.reserve(common::dimension + 1);
-                            bool has_nonzero = false;
-                            for (int k = 0; k!=common::dimension + 1; ++k) {
-                                COEFF c = mul_i*ibps[i][ii].first[k] - mul_j*ibps[j][jj].first[k];
-                                #ifndef PRIME
-                                    calc_wrapper(c.s,0);
-                                #endif
-                                if (!c.empty()) has_nonzero = true;
-                                added.push_back(c);
-                            }
-                            if (has_nonzero) {
-                                res.emplace_back(added,ibps[i][ii].second);
-                            }
-                            ++ii;
-                            ++jj;
-                        }
-                    }
+                    COEFF mul_i = ibps[j][0].first[index];
+                    COEFF mul_j = ibps[i][0].first[index];
+                    ibp_type res;
+                    add_ibps(mul_i, mul_j, ibps[i], ibps[j], sector_fast, res);
                     // now res is the new relation that should replace j
                     if (res.empty()) {
                         ibps.erase(ibps.begin()+j);
-                        --j;
                     } else {
                         ibps[j] = res;
                         sort(ibps.begin() + j, ibps.end(), ibpcompare);
-                        --j; // it will get added in the cycle and checked again
                     }
+                    --j;
                 }
             }
         }
