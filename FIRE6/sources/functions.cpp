@@ -945,6 +945,9 @@ void improve_ibps(vector<vector<pair<vector<COEFF>, point_fast > > >& ibps,SECTO
     for (unsigned int i = 0; i!=ibps.size(); ++i) {
         if (ibps[i][0].second == zero_point) {
             // we are not trying to reduce the zero shift, it is already a sector clearing
+            auto ibp = ibps[i];
+            ibps.clear();
+            ibps.emplace_back(ibp);
             return;
         }
         for (unsigned int j = i + 1; j!=ibps.size(); ++j) {
