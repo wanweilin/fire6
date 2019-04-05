@@ -1005,24 +1005,25 @@ void improve_ibps(vector<ibp_type>& ibps,SECTOR sector_fast) {
         }
         //forward pass
         for (unsigned int j = i + 1; j!=ibps.size(); ++j) {
-            if (ibps[i][0].second == ibps[j][0].second) {
-                int index = matching_index(ibps[i][0].first,ibps[j][0].first);
-                if (index >= 0) {
-                    // only one index coeff differs
-                    // need to add i to j
-                    COEFF mul_i = ibps[j][0].first[index];
-                    COEFF mul_j = ibps[i][0].first[index];
-                    ibp_type res;
-                    add_ibps(mul_i, mul_j, ibps[i], ibps[j], sector_fast, res);
-                    // now res is the new relation that should replace j
-                    if (res.empty()) {
-                        ibps.erase(ibps.begin()+j);
-                    } else {
-                        ibps[j] = res;
-                        sort(ibps.begin() + j, ibps.end(), ibpcompare);
-                    }
-                    --j;
+            if (ibps[i][0].second != ibps[j][0].second) {
+                break;
+            }
+            int index = matching_index(ibps[i][0].first,ibps[j][0].first);
+            if (index >= 0) {
+                // only one index coeff differs
+                // need to add i to j
+                COEFF mul_i = ibps[j][0].first[index];
+                COEFF mul_j = ibps[i][0].first[index];
+                ibp_type res;
+                add_ibps(mul_i, mul_j, ibps[i], ibps[j], sector_fast, res);
+                // now res is the new relation that should replace j
+                if (res.empty()) {
+                    ibps.erase(ibps.begin()+j);
+                } else {
+                    ibps[j] = res;
+                    sort(ibps.begin() + j, ibps.end(), ibpcompare);
                 }
+                --j;
             }
         }
     }
