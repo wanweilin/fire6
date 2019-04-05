@@ -138,14 +138,6 @@ split(list<pair<point, COEFF>, ALLOCATOR2 > &terms, unsigned short sector_number
 void split(vector<pair<point, COEFF> > &terms, unsigned short sector_number);
 #endif
 
-/**
- * Find highest term in applied IBP (index substitution) relative to current sector.
- * @param ibp vector of IBP index shifts (now containing also coefficients)
- * @param sector sector to work in
- * @return the vector of indices of the highest term (shift)
- */
-point_fast apply_find_highest(const vector<pair<vector<COEFF>, point_fast > > &ibp, SECTOR sector);
-
 #if defined(PRIME) || defined(DOXYGEN_DOCUMENTATION)
 /**
  * Wrapper for templated add_to(), for case when the added terms are in vector. Only in PRIME version of FIRE.

@@ -412,22 +412,6 @@ bool vector_smaller_in_sector(const point_fast &lhs, const point_fast &rhs, SECT
     return false;
 }
 
-
-point_fast apply_find_highest(const vector<pair<vector<COEFF>, point_fast > > &ibp, SECTOR sector) {
-    bool first = true;
-    point_fast highest;
-    for (const auto &p : ibp) {
-        if (first) {
-            highest = p.second;
-            first = false;
-        } else if (vector_smaller_in_sector(highest, p.second, sector)) {
-            highest = p.second;
-        }
-    }
-    return highest;
-}
-
-
 /**
  * Calculate final product from list of terms.
  * @param product the list of vectors of terms that are multipled
@@ -659,7 +643,8 @@ point_fast lowest_in_sector_orbit_fast(const point_fast &p, SECTOR s, const vect
 
 
 /**
- * Comparison functor - to compare ibps applied in a sector according to Lee rules.
+ * Comparison functor - to compare ibps applied in a sector according to the current ordering
+ * Assumes that every ibp is internally sorted with first being biggest
  */
 struct ibp_comparator {
     SECTOR s; ///< sector passes to the comparator
@@ -669,8 +654,8 @@ struct ibp_comparator {
     * @return compare result, true if second is smaller
     */
     bool operator()(const vector<pair<vector<COEFF>, point_fast > >& lhs, const vector<pair<vector<COEFF>, point_fast > >& rhs) {
-        auto v1 = apply_find_highest(lhs, s);
-        auto v2 = apply_find_highest(rhs, s);
+        auto& v1 = lhs[0].second;
+        auto& v2 = rhs[0].second;
         if (vector_smaller_in_sector(v2,v1,s)) return true;
         if (vector_smaller_in_sector(v1,v2,s)) return false;
         return lhs.size()<rhs.size();
@@ -950,7 +935,11 @@ void improve_ibps(vector<vector<pair<vector<COEFF>, point_fast > > >& ibps,SECTO
             return vector_smaller_in_sector(b.second, a.second, sector_fast);
         });
     }
-    // first is biggest after sort
+    // sorting each ibp, first are biggest
+
+    //sort ibps in a high point
+    ibpcompare.s = sector_fast;
+    sort(ibps.begin(), ibps.end(), ibpcompare);
 
     for (unsigned int i = 0; i!=ibps.size(); ++i) {
         for (unsigned int j = i + 1; j!=ibps.size(); ++j) {
@@ -1488,10 +1477,6 @@ void forward_stage(unsigned short thread_number, unsigned short ssector_number) 
 
         auto ibps = point::ibps;
 
-        //sort ibps in a high point
-        ibpcompare.s = sector_fast;
-        sort(ibps.begin(), ibps.end(), ibpcompare);
-
         improve_ibps(ibps,sector_fast);
 
         vector<point_fast> IBPdegree;
@@ -1500,7 +1485,7 @@ void forward_stage(unsigned short thread_number, unsigned short ssector_number) 
         for (const auto &ibp : ibps) {
             // we fill IBPdegree, sscc and mm based of ibps
             point_fast p;
-            point_fast ah = apply_find_highest(ibp, sector_fast);
+            point_fast ah = ibp[0].second;
             SECTOR bit = 1u << (n - 1);
             for (unsigned int i = 0; i < n; ++i, bit >>= 1)
                 if (sector_fast & bit) {
