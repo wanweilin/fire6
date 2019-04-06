@@ -995,7 +995,6 @@ void improve_ibps(vector<ibp_type>& ibps,SECTOR sector_fast) {
     sort(ibps.begin(), ibps.end(), ibpcompare);
     point_fast zero_point{};
 
-    //forward pass
     for (unsigned int i = 0; i!=ibps.size(); ++i) {
         if (ibps[i][0].second == zero_point) {
             // we are not trying to reduce the zero shift, it is already a sector clearing
@@ -1004,6 +1003,7 @@ void improve_ibps(vector<ibp_type>& ibps,SECTOR sector_fast) {
             ibps.emplace_back(ibp);
             return;
         }
+        //forward pass
         for (unsigned int j = i + 1; j!=ibps.size(); ++j) {
             if (ibps[i][0].second != ibps[j][0].second) {
                 break;
@@ -1024,27 +1024,6 @@ void improve_ibps(vector<ibp_type>& ibps,SECTOR sector_fast) {
                     sort(ibps.begin() + j, ibps.end(), ibpcompare);
                 }
                 --j;
-            }
-        }
-    }
-
-    //backward pass
-    for (unsigned int i = ibps.size(); i != 0; --i) {
-        for (unsigned int j = i - 1; j != 0; --j) {
-            for (unsigned int k = 0; k != ibps[j - 1].size(); ++k) {
-                if (ibps[i - 1][0].second == ibps[j - 1][k].second) {
-                    // we will try to remove this term from ibps[j - 1]
-                    int index = matching_index(ibps[i - 1][0].first,ibps[j - 1][k].first);
-                    if (index >= 0) {
-                        COEFF mul_i = ibps[j - 1][k].first[index];
-                        COEFF mul_j = ibps[i - 1][0].first[index];
-                        ibp_type res;
-                        add_ibps(mul_i, mul_j, ibps[i - 1], ibps[j - 1], sector_fast, res);
-                        // now res is the new relation that should replace j - 1
-                        ibps[j - 1] = res;
-                    }
-                    break; // no repeating terms anyway
-                }
             }
         }
     }
