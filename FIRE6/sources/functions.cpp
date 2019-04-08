@@ -412,22 +412,6 @@ bool vector_smaller_in_sector(const point_fast &lhs, const point_fast &rhs, SECT
     return false;
 }
 
-
-point_fast apply_find_highest(const vector<pair<vector<COEFF>, point_fast > > &ibp, SECTOR sector) {
-    bool first = true;
-    point_fast highest;
-    for (const auto &p : ibp) {
-        if (first) {
-            highest = p.second;
-            first = false;
-        } else if (vector_smaller_in_sector(highest, p.second, sector)) {
-            highest = p.second;
-        }
-    }
-    return highest;
-}
-
-
 /**
  * Calculate final product from list of terms.
  * @param product the list of vectors of terms that are multipled
@@ -659,23 +643,28 @@ point_fast lowest_in_sector_orbit_fast(const point_fast &p, SECTOR s, const vect
 
 
 /**
- * Comparison functor - to compare ibps applied in a sector according to Lee rules.
+ * Comparison functor - to compare ibps applied in a sector according to the current ordering
+ * Assumes that every ibp is internally sorted with first being biggest
  */
 struct ibp_comparator {
     SECTOR s; ///< sector passes to the comparator
     /**the internal comparator; compares highest term shifts from the corner
     * @param lhs first vector
     * @param rhs first vector
-    * @return compare result, true if first is smaller
+    * @return compare result, true if second is smaller
     */
     bool operator()(const vector<pair<vector<COEFF>, point_fast > >& lhs, const vector<pair<vector<COEFF>, point_fast > >& rhs) {
-        return vector_smaller_in_sector(apply_find_highest(rhs, s), apply_find_highest(lhs, s), s);
+        auto& v1 = lhs[0].second;
+        auto& v2 = rhs[0].second;
+        if (vector_smaller_in_sector(v2,v1,s)) return true;
+        if (vector_smaller_in_sector(v1,v2,s)) return false;
+        return lhs.size()<rhs.size();
     }
 } ibpcompare; ///< Instance of ibp_comparator.
 
 
 unsigned int sort_ibps(const point &p, const set<pair<unsigned int, unsigned int> > &current_levels,
-                       vector<pair<point, pair<point_fast, unsigned short> > > &ibps,
+                       vector<pair<point, pair<point_fast, unsigned short> > > &ibps_vector,
                        const vector<point_fast> &IBPdegree,
                        const vector<point_fast> &IBPdegreeFull) {
 
@@ -712,7 +701,7 @@ unsigned int sort_ibps(const point &p, const set<pair<unsigned int, unsigned int
         s_fast = s_new_fast;
     }
 
-    ibps.reserve(s_fast.size() * IBPdegree.size());
+    ibps_vector.reserve(s_fast.size() * IBPdegree.size());
     unsigned int counter = 0;
 
     for (const auto &fp : s_fast) {
@@ -731,15 +720,15 @@ unsigned int sort_ibps(const point &p, const set<pair<unsigned int, unsigned int
                     highest_fast.buf[j] = min(highest_fast.buf[j], (char) 0);
                 }
             }
-            ibps.emplace_back(point(highest_fast), make_pair(fp, (unsigned short) i));
+            ibps_vector.emplace_back(point(highest_fast), make_pair(fp, (unsigned short) i));
             ++counter;
             if (!common::all_ibps) {
                 if (over_fast(deg, IBPdegree[i])) break;
             }
         }
     }
-    sort(ibps.begin(), ibps.end(), [](const pair<point, pair<point_fast, unsigned short> > &a,
-                                      const pair<point, pair<point_fast, unsigned short> > &b) -> bool {
+    sort(ibps_vector.begin(), ibps_vector.end(), [](const pair<point, pair<point_fast, unsigned short> > &a,
+                                                    const pair<point, pair<point_fast, unsigned short> > &b) -> bool {
         return a.first < b.first;
     });
     return counter;
@@ -935,6 +924,108 @@ void finish_sector(const set<point> &needed_lower_temp, unsigned short test_sect
     //set_needed_lower_sector is not currently used, but it could be another entry
     if (common::cpath != "") {
         copy_database(test_sector, false);
+    }
+}
+
+void add_ibps(const COEFF& first_mul, const COEFF& second_mul, const ibp_type& first, const ibp_type& second, const SECTOR sector_fast, ibp_type& result) {
+    result.clear();
+    result.reserve(first.size()+second.size());
+    unsigned int i=0;
+    unsigned int j=0;
+    while (i+j != first.size()+second.size()) {
+        if ((j == second.size()) || (((i != first.size())) && vector_smaller_in_sector(second[j].second,first[i].second,sector_fast))) {
+            // second does not exist or i is bigger
+            vector<COEFF> mult = first[i].first;
+            for (COEFF &c : mult) c = first_mul*c;
+            result.emplace_back(mult,first[i].second);
+            ++i;
+        } else if ((i == first.size()) || (((j != second.size())) && vector_smaller_in_sector(first[i].second,second[j].second,sector_fast))) {
+            // first does not exist or j is bigger
+            vector<COEFF> mult = second[j].first;
+            for (COEFF &c : mult) c = COEFF()-second_mul*c;
+            result.emplace_back(mult,second[j].second);
+            ++j;
+        } else {
+            // they are equal
+            vector<COEFF> added;
+            added.reserve(common::dimension + 1);
+            bool has_nonzero = false;
+            for (int k = 0; k!=common::dimension + 1; ++k) {
+                COEFF c = first_mul*first[i].first[k] - second_mul*second[j].first[k];
+                #ifndef PRIME
+                    calc_wrapper(c.s,0);
+                #endif
+                if (!c.empty()) has_nonzero = true;
+                added.push_back(c);
+            }
+            if (has_nonzero) {
+                result.emplace_back(added,first[i].second);
+            }
+            ++i;
+            ++j;
+        }
+    }
+}
+
+int matching_index(const vector<COEFF>& first, const vector<COEFF>& second) {
+    int matching_index = -1;
+    for (int k = 0; k!=common::dimension + 1; ++k) {
+        if ((!first[k].empty()) || (!second[k].empty())) {
+            if (matching_index >= 0) {
+                matching_index = -1;
+                break;
+            } else {
+                matching_index = k;
+            }
+        }
+    }
+    return matching_index;
+}
+
+void improve_ibps(vector<ibp_type>& ibps,SECTOR sector_fast) {
+    for (auto& ibp: ibps) {
+        sort(ibp.begin(),ibp.end(), [&sector_fast](const pair<vector<COEFF>, point_fast > &a,
+                                                    const pair<vector<COEFF>, point_fast > &b) -> bool {
+            return vector_smaller_in_sector(b.second, a.second, sector_fast);
+        });
+    }
+    // sorting each ibp, first are biggest
+
+    ibpcompare.s = sector_fast;
+    sort(ibps.begin(), ibps.end(), ibpcompare);
+    point_fast zero_point{};
+
+    for (unsigned int i = 0; i!=ibps.size(); ++i) {
+        if (ibps[i][0].second == zero_point) {
+            // we are not trying to reduce the zero shift, it is already a sector clearing
+            auto ibp = ibps[i];
+            ibps.clear();
+            ibps.emplace_back(ibp);
+            return;
+        }
+        //forward pass
+        for (unsigned int j = i + 1; j!=ibps.size(); ++j) {
+            if (ibps[i][0].second != ibps[j][0].second) {
+                break;
+            }
+            int index = matching_index(ibps[i][0].first,ibps[j][0].first);
+            if (index >= 0) {
+                // only one index coeff differs
+                // need to add i to j
+                COEFF mul_i = ibps[j][0].first[index];
+                COEFF mul_j = ibps[i][0].first[index];
+                ibp_type res;
+                add_ibps(mul_i, mul_j, ibps[i], ibps[j], sector_fast, res);
+                // now res is the new relation that should replace j
+                if (res.empty()) {
+                    ibps.erase(ibps.begin()+j);
+                } else {
+                    ibps[j] = res;
+                    sort(ibps.begin() + j, ibps.end(), ibpcompare);
+                }
+                --j;
+            }
+        }
     }
 }
 
@@ -1393,42 +1484,16 @@ void forward_stage(unsigned short thread_number, unsigned short ssector_number) 
             return;
         }
 
-        // ----------------------          ibp (without indices) preparation start
         point_fast p_fast(Corner);
         SECTOR sector_fast = p_fast.sector_fast();
 
         auto ibps = point::ibps;
-
-        //sort ibps in a high point
-        ibpcompare.s = sector_fast;
-        sort(ibps.begin(), ibps.end(), ibpcompare);
-
-        vector<point_fast> IBPdegree;
-        vector<point_fast> IBPdegreeFull;
-
-        for (const auto &ibp : ibps) {
-            // we fill IBPdegree, sscc and mm based of ibps
-            point_fast p;
-            point_fast ah = apply_find_highest(ibp, sector_fast);
-            SECTOR bit = 1u << (n - 1);
-            for (unsigned int i = 0; i < n; ++i, bit >>= 1)
-                if (sector_fast & bit) {
-                    p.buf[i] = max(ah.buf[i], (char) 0);
-                } else {
-                    p.buf[i] = max(-ah.buf[i], 0);
-                }
-
-            IBPdegreeFull.emplace_back(ah);
-            IBPdegree.push_back(p);
-        }
-        // ----------------------          ibp (without indices) preparation done
+        improve_ibps(ibps,sector_fast);
 
         // creating threads for level reduction
         // the catch is that goto start will take us above
         for (unsigned int i = 0; i != common::lthreads_number; ++i) {
             level_params[i].Corner = Corner;
-            level_params[i].IBPdegree = IBPdegree;
-            level_params[i].IBPdegreeFull = IBPdegreeFull;
             level_params[i].ibps = ibps;
             level_params[i].thread_number = i;
         }
@@ -1665,9 +1730,7 @@ bool equations_less(const equation *lhs, const equation *rhs) {
 void *reduce_in_level(void *par) {
     auto *params = reinterpret_cast<reduce_in_level_params *>(par);
     point &Corner = params->Corner;
-    vector<point_fast> &IBPdegree = params->IBPdegree;
-    vector<point_fast> &IBPdegreeFull = params->IBPdegreeFull;
-    vector<vector<pair<vector<COEFF>, point_fast > > > &ibps = params->ibps;
+    vector<ibp_type> &ibps = params->ibps;
     unsigned int thread_number = params->thread_number;
     unsigned short ssector_number = Corner.s_number();
 
@@ -1776,6 +1839,25 @@ void *reduce_in_level(void *par) {
             }
         } else {
             // preparing ibp lists
+            vector<point_fast> IBPdegree;
+            vector<point_fast> IBPdegreeFull;
+
+            for (const auto &ibp : ibps) {
+                // we fill IBPdegree, sscc and mm based of ibps
+                point_fast p;
+                point_fast ah = ibp[0].second;
+                SECTOR bit = 1u << (common::dimension - 1);
+                for (unsigned int i = 0; i < common::dimension; ++i, bit >>= 1)
+                    if (sector_fast & bit) {
+                        p.buf[i] = max(ah.buf[i], (char) 0);
+                    } else {
+                        p.buf[i] = max(-ah.buf[i], 0);
+                    }
+
+                IBPdegreeFull.emplace_back(ah);
+                IBPdegree.emplace_back(p);
+            }
+
             eqs_number = sort_ibps(Corner, current_levels, ibps_vector, IBPdegree, IBPdegreeFull);
         }
 

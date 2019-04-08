@@ -914,7 +914,7 @@ class COEFF {
     * Check whether the coefficient is zero or non-set, universal for both versions of FIRE
     * @return result of the check
     */
-    bool empty() {
+    bool empty() const {
         #ifdef PRIME
             return (!n);
         #else
