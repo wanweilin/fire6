@@ -1918,7 +1918,7 @@ bool add_problem(const unsigned short problem_number, const char *cc, const unsi
 
     common::abs_max_sector = current_sector - 1;
     if (common::abs_min_level == 0) {
-        cout << "Non-zero zero sector (no restrictions at all)";
+        cout << "Non-zero zero sector (no restrictions at all)" << endl;
         throw 1;
     }
 
