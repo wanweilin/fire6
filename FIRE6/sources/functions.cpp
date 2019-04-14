@@ -784,7 +784,19 @@ void make_master(const point &p) {
 void mark_master_integrals(const point &Corner, const unsigned int pos, const unsigned int neg) {
     SECTOR s = point_fast(Corner).sector_fast();
     if ((pos > 0) && (neg > 0)) {
-        set<point_fast> p_refs_fast = level_points_fast(point_fast(Corner), pos - 1, neg - 1);
+        set<point_fast> p_refs_fast = level_points_fast(point_fast(Corner), pos, neg);
+        if (neg == 1) {
+            set<point_fast> s2 = level_points_fast(point_fast(Corner), pos, 0);
+            for (const auto &pp : s2) p_refs_fast.insert(pp);
+        }
+        if (pos == 1) {
+            set<point_fast> s2 = level_points_fast(point_fast(Corner), 0, neg);
+            for (const auto &pp : s2) p_refs_fast.insert(pp);
+        }
+        if ((neg == 1) && (pos == 1)) {
+            set<point_fast> s2 = level_points_fast(point_fast(Corner), 0, 0);
+            for (const auto &pp : s2) p_refs_fast.insert(pp);
+        }
         // now taking lower orbit values
         if (common::symmetries.size() > 1) {  //there are symmetries
             vector<vector<vector<t_index> > > &sym = common::symmetries;
@@ -1166,15 +1178,17 @@ void forward_stage(unsigned short thread_number, unsigned short ssector_number) 
             real_input_levels.insert(l);
             l = level(v);
             // using needed_level right here
-            if (first_pass) {
-                l.first = l.first + 1;
+            //if (first_pass) {
+            if (l.first == 0) {
+                l.first = 1;
+            }
                 if (l.second == 0) {
                     l.second = 1;
                 }
-            } else {
-                l.first = l.first + 1;
-                l.second = l.second + 1;
-            }
+            //} else {
+            //    l.first = l.first + 1;
+            //    l.second = l.second + 1;
+            //}
             input_levels.insert(l);
             ivpl.insert(read);
         }
@@ -1613,6 +1627,7 @@ void forward_stage(unsigned short thread_number, unsigned short ssector_number) 
                         }
                     }
                 } else {
+                    //cout<<"MISSING: "<<p<<endl;
                     done = false;
                     break;
                 }
