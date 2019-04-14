@@ -996,13 +996,6 @@ void improve_ibps(vector<ibp_type>& ibps,SECTOR sector_fast) {
     point_fast zero_point{};
 
     for (unsigned int i = 0; i!=ibps.size(); ++i) {
-        if (ibps[i][0].second == zero_point) {
-            // we are not trying to reduce the zero shift, it is already a sector clearing
-            auto ibp = ibps[i];
-            ibps.clear();
-            ibps.emplace_back(ibp);
-            return;
-        }
         //forward pass
         for (unsigned int j = i + 1; j!=ibps.size(); ++j) {
             if (ibps[i][0].second != ibps[j][0].second) {
@@ -1019,6 +1012,9 @@ void improve_ibps(vector<ibp_type>& ibps,SECTOR sector_fast) {
                 // now res is the new relation that should replace j
                 if (res.empty()) {
                     ibps.erase(ibps.begin()+j);
+                } else if (res[0].second == zero_point) {
+                    // we should not result in ibps with zero top shift since in can have cancelling coefficients!
+                    ++j;
                 } else {
                     ibps[j] = res;
                     sort(ibps.begin() + j, ibps.end(), ibpcompare);
