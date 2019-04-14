@@ -736,20 +736,11 @@ unsigned int sort_ibps(const point &p, const set<pair<unsigned int, unsigned int
 
 
 vector<pair<unsigned int, unsigned int> > under_levels(const unsigned int p0, const unsigned int m0) {
-    unsigned int p = p0;
-    unsigned int m = m0;
     vector<pair<unsigned int, unsigned int> > result;
-    while ((m > 0) || (p > 0)) {
-        while (p > 0) {
-            if ((p <= p0) && (m <= m0) && (m > 0)) {
-                result.push_back(make_pair(p,m));
-            }
-            p--;
-            m++;
+    for (unsigned int p = 1; p <= p0; ++p) {
+        for (unsigned int m = 1; m <= m0; ++m) {
+            result.push_back(make_pair(p,m));
         }
-        // p is now 0, m is positive
-        p = m - 1;
-        m = 0;
     }
     return result;
 }
