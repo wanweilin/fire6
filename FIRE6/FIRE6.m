@@ -2437,7 +2437,7 @@ Label[restart1];
 
 
 
-Prepare[]:=Prepare[AutoDetectRestrictions->True,Parallel->False,LI->True]
+Prepare[]:=Prepare[AutoDetectRestrictions->True,Parallel->False,LI->False]
 
 Prepare[options___Rule]:=Module[{temp,temp2,i,j},
     ProblemNumber=0;
