@@ -736,11 +736,20 @@ unsigned int sort_ibps(const point &p, const set<pair<unsigned int, unsigned int
 
 
 vector<pair<unsigned int, unsigned int> > under_levels(const unsigned int p0, const unsigned int m0) {
+    unsigned int p = p0;
+    unsigned int m = m0;
     vector<pair<unsigned int, unsigned int> > result;
-    for (unsigned int p = 1; p <= p0; ++p) {
-        for (unsigned int m = 1; m <= m0; ++m) {
-            result.push_back(make_pair(p,m));
+    while ((m > 0) || (p > 0)) {
+        while (p > 0) {
+            if ((p <= p0) && (m <= m0) && (m > 0)) {
+                result.push_back(make_pair(p,m));
+            }
+            p--;
+            m++;
         }
+        // p is now 0, m is positive
+        p = m - 1;
+        m = 0;
     }
     return result;
 }
@@ -775,19 +784,7 @@ void make_master(const point &p) {
 void mark_master_integrals(const point &Corner, const unsigned int pos, const unsigned int neg) {
     SECTOR s = point_fast(Corner).sector_fast();
     if ((pos > 0) && (neg > 0)) {
-        set<point_fast> p_refs_fast = level_points_fast(point_fast(Corner), pos, neg);
-        if (neg == 1) {
-            set<point_fast> s2 = level_points_fast(point_fast(Corner), pos, 0);
-            for (const auto &pp : s2) p_refs_fast.insert(pp);
-        }
-        if (pos == 1) {
-            set<point_fast> s2 = level_points_fast(point_fast(Corner), 0, neg);
-            for (const auto &pp : s2) p_refs_fast.insert(pp);
-        }
-        if ((neg == 1) && (pos == 1)) {
-            set<point_fast> s2 = level_points_fast(point_fast(Corner), 0, 0);
-            for (const auto &pp : s2) p_refs_fast.insert(pp);
-        }
+        set<point_fast> p_refs_fast = level_points_fast(point_fast(Corner), pos - 1, neg - 1);
         // now taking lower orbit values
         if (common::symmetries.size() > 1) {  //there are symmetries
             vector<vector<vector<t_index> > > &sym = common::symmetries;
@@ -1103,9 +1100,9 @@ void forward_stage(unsigned short thread_number, unsigned short ssector_number) 
     set<point> *needed = &visitor.needed;
     point Corner = point_reference(corner(ssector));
     unsigned int n = ssector.size();
+    bool first_pass = true;
 
-
-    if (!needed->empty()) {
+    while (!needed->empty()) {
         set<point, indirect_more> ivpl;
         set<point>::iterator ivpl_counter;
         {
@@ -1169,11 +1166,14 @@ void forward_stage(unsigned short thread_number, unsigned short ssector_number) 
             real_input_levels.insert(l);
             l = level(v);
             // using needed_level right here
-            if (l.first == 0) {
-                l.first = 1;
-            }
-            if (l.second == 0) {
-                l.second = 1;
+            if (first_pass) {
+                l.first = l.first + 1;
+                if (l.second == 0) {
+                    l.second = 1;
+                }
+            } else {
+                l.first = l.first + 1;
+                l.second = l.second + 1;
             }
             input_levels.insert(l);
             ivpl.insert(read);
@@ -1508,7 +1508,7 @@ void forward_stage(unsigned short thread_number, unsigned short ssector_number) 
 
         auto itr = levels.begin();
 
-        for (unsigned int current_sum = 2; itr != levels.end(); ++current_sum) {
+        for (unsigned int current_sum = 2; (itr != levels.end()); ++current_sum) {
             set<pair<unsigned int, unsigned int> > current_levels;
             while ((itr != levels.end()) && (((*itr).first) + ((*itr).second) <= current_sum)) {
                 current_levels.insert(*itr);
@@ -1614,18 +1614,75 @@ void forward_stage(unsigned short thread_number, unsigned short ssector_number) 
                     }
                 } else {
                     done = false;
-                    if (itr == levels.end()) {
-                        cout << "STRANGE IRREDUCIBLE: "<<p<<endl;
-                    } else {
-                        break;
-                    }
+                    break;
                 }
             }
 
             if (done) {
-                break;
+                // we can stop the level queues here
+                level_stop = true;
+                for (unsigned int i = 0; i != common::lthreads_number; ++i) {
+                    sem_post(level_sem); // signal level threads to get them out of waiting
+                }
+                for (unsigned int i = 0; i != common::lthreads_number; ++i) {
+                    pthread_join(level_worker[i], nullptr); // join all the level threads
+                    // we do not use the retval
+                }
+
+                sem_unlink(level_sem_name);
+                sem_unlink(level_done_sem_name);
+
+                ivpl.clear();
+                for (const auto &read : *needed) {
+                    ivpl.insert(read);
+                }
+                for (ivpl_counter = ivpl.begin(); ivpl_counter != ivpl.end(); ++ivpl_counter) {
+                    point p = *ivpl_counter;
+                    vector<point> monoms = p_get_monoms(p);
+                    if (!monoms.empty()) {
+                        for (const auto &monom : monoms) {
+                            if (monom.s_number() == ssector_number) {
+                                ivpl.insert(ivpl_counter, monom);
+                            }
+                            if (p.s_number() != monom.s_number()) {
+                                set_needed_lower.insert(monom);
+                                set_needed_lower_sector.insert(monom.s_number());
+                            }
+                        }
+                    } else {
+                        make_master(p);
+                    }
+                }
+                clear_sector(ssector_number, &ivpl);
+                finish_sector(set_needed_lower, ssector_number);
+                return;
             }
         }
+
+        if (!common::silent) {
+            cout << "Thread " << thread_number << ": ";
+            cout << "FAILED TO RESOLVE ALL INTEGRALS, INCREASING LEVELS." << endl;
+        }
+
+        ivpl.clear();
+        for (const auto &read : *needed) {
+            ivpl.insert(read);
+        }
+
+        for (ivpl_counter = ivpl.begin(); ivpl_counter != ivpl.end(); ++ivpl_counter) {
+            point p = *ivpl_counter;
+            vector<point> monoms = p_get_monoms(p);
+            if (!monoms.empty()) {
+                for (const auto &monom : monoms) {
+                    if (monom.s_number() == ssector_number) {
+                        ivpl.insert(ivpl_counter, monom);
+                    }
+                }
+            } else {
+                needed->insert(p);
+            }
+        }
+
         // we can stop the level queues here
         level_stop = true;
         for (unsigned int i = 0; i != common::lthreads_number; ++i) {
@@ -1635,34 +1692,12 @@ void forward_stage(unsigned short thread_number, unsigned short ssector_number) 
             pthread_join(level_worker[i], nullptr); // join all the level threads
             // we do not use the retval
         }
+        level_stop = false;
 
         sem_unlink(level_sem_name);
         sem_unlink(level_done_sem_name);
 
-        ivpl.clear();
-        for (const auto &read : *needed) {
-            ivpl.insert(read);
-        }
-        for (ivpl_counter = ivpl.begin(); ivpl_counter != ivpl.end(); ++ivpl_counter) {
-            point p = *ivpl_counter;
-            vector<point> monoms = p_get_monoms(p);
-            if (!monoms.empty()) {
-                for (const auto &monom : monoms) {
-                    if (monom.s_number() == ssector_number) {
-                        ivpl.insert(ivpl_counter, monom);
-                    }
-                    if (p.s_number() != monom.s_number()) {
-                        set_needed_lower.insert(monom);
-                        set_needed_lower_sector.insert(monom.s_number());
-                    }
-                }
-            } else {
-                make_master(p);
-            }
-        }
-        clear_sector(ssector_number, &ivpl);
-        finish_sector(set_needed_lower, ssector_number);
-        return;
+        first_pass = false;
     }
     finish_sector(set_needed_lower, ssector_number);
 }
