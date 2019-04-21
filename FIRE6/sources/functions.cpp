@@ -756,9 +756,10 @@ vector<pair<unsigned int, unsigned int> > under_levels(const unsigned int p0, co
 
 void make_master(const point &p) {
     if (!common::silent) {
-        if (common::split_masters)
-            cout<<"Setting master integral to zero: "<<p<<endl;
-        else
+        if (common::split_masters) {
+            cout<<"Unspecified master integral in masters mode: "<<p<<endl;
+            throw 1;
+        } else
             cout << "New master integral: " << p << endl;
     }
 
