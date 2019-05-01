@@ -756,9 +756,10 @@ vector<pair<unsigned int, unsigned int> > under_levels(const unsigned int p0, co
 
 void make_master(const point &p) {
     if (!common::silent) {
-        if (common::split_masters)
-            cout<<"Setting master integral to zero: "<<p<<endl;
-        else
+        if (common::split_masters) {
+            cout<<"Unspecified master integral in masters mode: "<<p<<endl;
+            throw 1;
+        } else
             cout << "New master integral: " << p << endl;
     }
 
@@ -1590,12 +1591,17 @@ void forward_stage(unsigned short thread_number, unsigned short ssector_number) 
             used_number_global_total += used_number_global;
 
             for (const auto &current_level : current_levels) {
-                //if (common::keep_all) {
-                    char buf[128];
-                    sprintf(buf, "$USED_%d_%d", current_level.first, current_level.second);
-                    kcdbset(common::points[ssector_number], buf, strlen(buf), "True", 4);
-                //}
-                mark_master_integrals(Corner, current_level.first, current_level.second);
+                char buf[128];
+                sprintf(buf, "$USED_%d_%d", current_level.first, current_level.second);
+                kcdbset(common::points[ssector_number], buf, strlen(buf), "True", 4);
+                if (common::pos_pref > 1 && current_level.first == 1 && current_level.second == 1 && levels.size() > 1) {
+                    // do not mark corner
+                } else if (common::pos_pref > 1 && current_level.first + current_level.second == 3) {
+                    mark_master_integrals(Corner, 1, 1);
+                    mark_master_integrals(Corner, current_level.first, current_level.second);
+                } else {
+                    mark_master_integrals(Corner, current_level.first, current_level.second);
+                }
             }
 
             ivpl.clear();

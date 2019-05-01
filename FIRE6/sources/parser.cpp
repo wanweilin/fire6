@@ -1155,7 +1155,7 @@ int load_preferred(const char* c) {
     char load_string[LOAD_STR_SIZE] = "none";
     string contents;
     if (preferred_int_file == nullptr) {
-        cerr << "File with preferred integrals could not be opened, exiting" << endl;
+        cout << "File with preferred integrals could not be opened, exiting" << endl;
         return -1;
     }
     while (fgets(load_string, sizeof(load_string), preferred_int_file)) {
@@ -2842,6 +2842,9 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
                     if (str[0]!='/') str = folder + str;
                     const char* r = str.data();
                     int pref_count = load_preferred(r);
+                    if (pref_count == -1) {
+                        throw 1;
+                    }
                     if (!sector && !common::silent) cout<< "Loaded "<<pref_count<< " preferred points"<<endl;
                 }
             } else if (str.substr(0, 10) == "#integrals") { // parse integrals right here
