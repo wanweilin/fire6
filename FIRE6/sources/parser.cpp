@@ -2733,9 +2733,13 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
                     common::only_masters = false;
                     if (common::tables_prefix != "") {
                         output = ReplaceAll(output, ".tables", "-" + common::tables_prefix + ".tables");
-                        cout << "Tables will be saved to " << output << endl;
                     }
-                    else cout << "Tables will be saved to " << output << endl;
+                    if (common::split_masters) {
+                        char mnb[32];
+                        sprintf(mnb,"(%u-%u)",common::master_number_min,common::master_number_max);
+                        output = ReplaceAll(output, ".tables", "-" + string(mnb) + ".tables");
+                    }
+                    cout << "Tables will be saved to " << output << endl;
                 }
             } else if (str.substr(0, 8) == "#masters") {
                 size_t pos = 8;
@@ -2791,13 +2795,6 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
                             cout << "Incorrect range of master integrals"<<endl;
                             throw 1;
                         }
-                    }
-                    char mnb[32];
-                    sprintf(mnb,"(%u-%u)",common::master_number_min,common::master_number_max);
-                    if (common::tables_prefix == "") {
-                        common::tables_prefix = string(mnb);
-                    } else {
-                        common::tables_prefix = common::tables_prefix + "-" + string(mnb);
                     }
                     string masters_list_file(buf);
                     if (masters_list_file[0] != '/') {
