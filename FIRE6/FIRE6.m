@@ -96,6 +96,7 @@ Problems;
 Prepare;
 PrepareIBP;
 IBP;
+LI;
 Burn;
 a;Y;Ym;
 G;
@@ -135,7 +136,7 @@ Cleanup[] := (
 );
 
 CodeInfo[]:=Module[{temp}, (*just some usefull output*)
-    Print["FIRE, version 6.2"];
+    Print["FIRE, version 6.3"];
 ]
 
 CodeInfo[] (*and we run it when loading the code*)
@@ -2436,12 +2437,27 @@ Label[restart1];
 
 
 
-Prepare[]:=Prepare[AutoDetectRestrictions->True,Parallel->False]
+Prepare[]:=Prepare[AutoDetectRestrictions->True,Parallel->False,LI->False]
 
-Prepare[options___Rule]:=Module[{temp,temp2,j},
+Prepare[options___Rule]:=Module[{temp,temp2,i,j},
     ProblemNumber=0;
     If[Not[ValueQ[Replacements]],Replacements={}];
-    If[Not[ValueQ[startinglist]],startinglist = Flatten[Outer[(IBP[#1, #2] //. Replacements) &, Internal, Join[Internal, External]], 1]];
+    If[Not[ValueQ[startinglist]],
+        startinglist = Flatten[Outer[(IBP[#1, #2] //. Replacements) &, Internal, Join[Internal, External]], 1];
+        If[(LI /. {options})===True,
+            startinglist = Join[startinglist,
+                Flatten[
+                    Table[
+                        Table[
+                            LI[External[[i]], External[[j]]] //. Replacements,
+                            {j, i+1, Length[External]}
+                        ],
+                        {i, 1, Length[External] - 1}
+                    ], 1
+                ]
+            ];
+        ]
+    ];
     ExampleDimension[ProblemNumber]=Max @@ Apply[## &,Union[Cases[startinglist, Y[y_], {0, Infinity}],Cases[startinglist, Ym[y_], {0, Infinity}], Cases[startinglist, a[y_], {0, Infinity}]], {1}];
     Print["Dimension set to ",ExampleDimension[ProblemNumber]];
     dirs = alldirections;
@@ -2792,6 +2808,16 @@ IBP[x_, y_] := Module[{kk},
                 Length[Propagators]}]] /.
           Table[Y[kk]*Ym[kk] -> 1, {kk, 1, Length[Propagators]}]) + D[y, x]*d
     ]
+LI[q1_, q2_] := Module[{i, k},
+    If[Not[IBPPrepared], Print["Use IBPPrepare[] first"]; Return[]];
+    Expand[
+        Sum[
+            YRepr[q2*External[[i]]]*a[k]*Y[k]*FIRE`YRepr[q1*D[Propagators[[k]], External[[i]]]] -
+            YRepr[q1*External[[i]]]*a[k]*Y[k]*FIRE`YRepr[q2*D[Propagators[[k]], External[[i]]]],
+            {i, 1, Length[External]}, {k, 1, Length[Propagators]}
+        ] //. Replacements
+    ] //. Table[Y[k]*Ym[k] -> 1, {k, 1, Length[Propagators]}]
+]
 
 (*ClearIBP[];*)
 On[General::spell1];

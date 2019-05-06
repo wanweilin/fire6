@@ -138,14 +138,6 @@ split(list<pair<point, COEFF>, ALLOCATOR2 > &terms, unsigned short sector_number
 void split(vector<pair<point, COEFF> > &terms, unsigned short sector_number);
 #endif
 
-/**
- * Find highest term in applied IBP (index substitution) relative to current sector.
- * @param m vector of IBP index shifts
- * @param sector sector to work in
- * @return the vector of indices of the highest term (shift)
- */
-vector<t_index> apply_find_highest(const vector<vector<t_index> > &m, SECTOR sector);
-
 #if defined(PRIME) || defined(DOXYGEN_DOCUMENTATION)
 /**
  * Wrapper for templated add_to(), for case when the added terms are in vector. Only in PRIME version of FIRE.
@@ -194,14 +186,13 @@ void add(const vector<pair<point, COEFF> > &terms1, const vector<pair<point, COE
 
 /**
  * Apply an IBP (index substitution).
- * @param cc vector of coeficients
- * @param m vector of point shifts
+ * @param ibp the ibp to be applied
  * @param v point to apply in
  * @param ssector_fast sector where ibp is applied
  * @param eq location where to write result
  * @param thread_number number of thread for fermat usage
  */
-void apply(const vector<vector<COEFF> > &cc, const vector<point_fast> &m, point_fast v, const SECTOR ssector_fast,
+void apply(const vector<pair<vector<COEFF>, point_fast > >& ibp, point_fast v, const SECTOR ssector_fast,
            equation **eq, unsigned int thread_number);
 
 /**
@@ -249,13 +240,13 @@ void work_with_master();
  * Sort IBPs using all relevant information without generating them (we know the highest member)
  * @param p corner of the sector to work in
  * @param current_levels levels that IBPs are generated in
- * @param ibps location to write data to generate IBPs to (pairs of points and equation numbers)
+ * @param ibps_vector location to write data to generate IBPs to (pairs of points and equation numbers)
  * @param IBPdegree vector if ibp degrees without index substitution (non-negative shift)
  * @param IBPdegreeFull vector if ibp degrees without index substitution (any shift)
  * @return number of IBPs to be generated
  */
 unsigned int sort_ibps(const point &p, const set<pair<unsigned int, unsigned int> > &current_levels,
-                       vector<pair<point, pair<point_fast, unsigned short> > > &ibps,
+                       vector<pair<point, pair<point_fast, unsigned short> > > &ibps_vector,
                        const vector<point_fast> &IBPdegree,
                        const vector<point_fast> &IBPdegreeFull);
 
@@ -272,12 +263,35 @@ void make_master(const point &);
  */
 struct reduce_in_level_params {
     point Corner; /**< the corner point of the sector */
-    vector<point_fast> IBPdegree; /**< vector of highest term shifts for IBPs, but without negative shifts corresponding to the current sector */
-    vector<point_fast> IBPdegreeFull; /**< vector of highest term shifts for IBPs */
-    vector<vector<vector<COEFF> > > sscc; /**< split IBP coefficients */
-    vector<vector<point_fast> > mm; /**< IBP monoms */
+    vector<ibp_type> ibps; /**< the relations, alredy sorted and improved; COEFFs are split by indices */
     unsigned int thread_number; /**< thread number to separate fermat requests */
 };
+
+/**
+ * Take a linear combination of two ibps
+ * @param first_mul the first coefficient
+ * @param second_mul the second coefficient
+ * @param first the first ibp
+ * @param second the second ibp
+ * @param sector_fast sector we work in, used for sorting
+ * @param result the place to write first_mul*first+second_mul*second
+ */
+void add_ibps(const COEFF& first_mul, const COEFF& second_mul, const ibp_type& first, const ibp_type& second, const SECTOR sector_fast, ibp_type& result);
+
+/**
+ * Find the matching index for two vectors of coefficients at multiplication operators if it is single
+ * @param first the first vector
+ * @param second the second vector
+ * @return -1 if there are no indices or if they are multiple, the index if it single
+ */
+int matching_index(const vector<COEFF>& first, const vector<COEFF>& second);
+
+/**
+ * Resolve ibps without substtuting indices. ONLY linear combinations/
+ * @param ibps the set of ibps that will be changed
+ * @param sector_fast sector we work in
+ */
+void improve_ibps(vector<ibp_type>& ibps,SECTOR sector_fast);
 
 /**
  * Thread routine, works in a particular level (here in means the number of dots and the number of numerators)

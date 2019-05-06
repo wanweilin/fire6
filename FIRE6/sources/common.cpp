@@ -102,8 +102,6 @@ unsigned int common::sthreads_number = 0;
 unsigned int common::fthreads_number = 0;
 unsigned int common::f_queues = 1;
 
-vector<pair<string, vector<vector<t_index> > > >  common::ibps;
-
 map<unsigned short, vector<vector<t_index> > > common::iorderings;
 
 vector<vector<vector<t_index> > > common::symmetries;
@@ -517,6 +515,7 @@ bool in_lsectors(unsigned short test_sector) {
     if (common::lsectors.empty()) return true;
     return (common::lsectors.find(sector_fast(common::ssectors[test_sector]))!= common::lsectors.end());
 }
+
 
 
 int positive_index(vector<t_index> v) {

@@ -130,6 +130,9 @@ public:
     unsigned int length{};
 };
 
+const char *visitfullset(const char *, size_t, const char *, size_t, size_t *, void *);
+const char *visitemptyset(const char *, size_t, size_t *, void *opq);
+
 // for function implementations see equation.cpp
 /**
  * Compare pairs of points and coefficients by points only.
@@ -211,6 +214,8 @@ void p_set(const point &p, const list<pair<point, COEFF>, ALLOCATOR2 > &terms, u
 template<class I>
 void p_set(const point &p, unsigned int n, I termsB, I termsE,
            unsigned char level, unsigned short fixed_database_sector);
+
+#include "equation.inl"
 
 /**
  * Get monoms from a point (Feynman integral).

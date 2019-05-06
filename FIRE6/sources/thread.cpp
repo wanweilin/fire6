@@ -160,8 +160,8 @@ int main(int argc, char *argv[]) {
         }
 
         // clean up semaphores
-        char sname[32];
-        char rname[32];
+        char sname[256];
+        char rname[256];
         int pid = (int) getpid();
         for (unsigned int i = 0; i != common::f_queues; ++i) {
             sprintf(sname, "%s:FIRE_fs%d:%d", common::username, i, pid);

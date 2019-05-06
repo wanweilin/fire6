@@ -1155,7 +1155,7 @@ int load_preferred(const char* c) {
     char load_string[LOAD_STR_SIZE] = "none";
     string contents;
     if (preferred_int_file == nullptr) {
-        cerr << "File with preferred integrals could not be opened, exiting" << endl;
+        cout << "File with preferred integrals could not be opened, exiting" << endl;
         return -1;
     }
     while (fgets(load_string, sizeof(load_string), preferred_int_file)) {
@@ -1627,8 +1627,6 @@ bool add_problem(const unsigned short problem_number, const char *cc, const unsi
 
     str = "";
 
-    vector<string> is;
-    vector<vector<vector<t_index> > > im;
     vector<vector<vector<t_index> > > local_symmetries;
 
 
@@ -1694,8 +1692,7 @@ bool add_problem(const unsigned short problem_number, const char *cc, const unsi
                     str = str.substr(found + 2);
                     s2i(str.data(), n);
                     for (int i = 0; i < n; ++i) {
-                        is.emplace_back();
-                        im.emplace_back();
+                        point::ibps.emplace_back();
                     }
                 }
                 str = "";
@@ -1770,8 +1767,7 @@ bool add_problem(const unsigned short problem_number, const char *cc, const unsi
                     str = str_res;
                     if (good_term) {
 #endif
-                        is[m - 1] += (str + "|");
-                        im[m - 1].push_back(v);
+                        point::ibps[m - 1].emplace_back(split_coeff(str),point_fast(v));
 #ifndef PRIME
                     }
 #endif
@@ -1842,11 +1838,6 @@ bool add_problem(const unsigned short problem_number, const char *cc, const unsi
             str += load_string;
             if (str == string("Null\n")) { str = string(""); }
         }
-    }
-
-    vector<pair<string, vector<vector<t_index> > > > ibps;
-    for (unsigned int i = 0; i < is.size(); ++i) {
-        common::ibps.emplace_back(is[i], im[i]);
     }
 
     vector<t_index> uuuu;
@@ -1927,7 +1918,7 @@ bool add_problem(const unsigned short problem_number, const char *cc, const unsi
 
     common::abs_max_sector = current_sector - 1;
     if (common::abs_min_level == 0) {
-        cout << "Non-zero zero sector (no restrictions at all)";
+        cout << "Non-zero zero sector (no restrictions at all)" << endl;
         throw 1;
     }
 
@@ -2199,19 +2190,27 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
         } else if (str.substr(0, 9) == "#fthreads") {
             size_t pos = 9;
             while (str[pos] == ' ') pos++;
+#ifndef PRIME
             bool fermat_separate = false;
+#endif
             if (str[pos] == 's') {
+#ifdef PRIME
+                if (!sector) cout<<"Separate fermat mode is ignored in prime version"<<endl;
+#else
                 fermat_separate = true;
+#endif
                 pos++;
             }
             str = str.substr(pos);
             s2u(str.data(), common::fthreads_number);
             if ((sector == 0) && (!common::silent)) { cout << "Fermat: " << common::fthreads_number; }
+#ifndef PRIME
             if (fermat_separate) {
                 common::receive_from_child = false;
                 common::send_to_parent = false;
                 if ((sector == 0) && (!common::silent)) { cout << " separate"; }
             }
+#endif
             if ((sector == 0) && (!common::silent)) { cout << endl; }
         } else if (str.substr(0, 10) == "#variables") {
             size_t pos = 10;
@@ -2418,8 +2417,8 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
                     cerr << "Error starting fermat, exiting" << endl;
                     return 1;
                 }
-                char sname[32];
-                char rname[32];
+                char sname[256];
+                char rname[256];
                 int pid = (int) getpid();
 
                 for (unsigned int i = 0; i != common::f_queues; ++i) {
@@ -2734,9 +2733,13 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
                     common::only_masters = false;
                     if (common::tables_prefix != "") {
                         output = ReplaceAll(output, ".tables", "-" + common::tables_prefix + ".tables");
-                        cout << "Tables will be saved to " << output << endl;
                     }
-                    else cout << "Tables will be saved to " << output << endl;
+                    if (common::split_masters) {
+                        char mnb[32];
+                        sprintf(mnb,"(%u-%u)",common::master_number_min,common::master_number_max);
+                        output = ReplaceAll(output, ".tables", "-" + string(mnb) + ".tables");
+                    }
+                    cout << "Tables will be saved to " << output << endl;
                 }
             } else if (str.substr(0, 8) == "#masters") {
                 size_t pos = 8;
@@ -2793,13 +2796,6 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
                             throw 1;
                         }
                     }
-                    char mnb[32];
-                    sprintf(mnb,"(%u-%u)",common::master_number_min,common::master_number_max);
-                    if (common::tables_prefix == "") {
-                        common::tables_prefix = string(mnb);
-                    } else {
-                        common::tables_prefix = common::tables_prefix + "-" + string(mnb);
-                    }
                     string masters_list_file(buf);
                     if (masters_list_file[0] != '/') {
                         masters_list_file = folder + masters_list_file;
@@ -2843,6 +2839,9 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
                     if (str[0]!='/') str = folder + str;
                     const char* r = str.data();
                     int pref_count = load_preferred(r);
+                    if (pref_count == -1) {
+                        throw 1;
+                    }
                     if (!sector && !common::silent) cout<< "Loaded "<<pref_count<< " preferred points"<<endl;
                 }
             } else if (str.substr(0, 10) == "#integrals") { // parse integrals right here
@@ -3085,22 +3084,6 @@ vector<COEFF> split_coeff(const string &s) {
         if (*pos == ',') ++pos;
     }
     return cc;
-}
-
-vector<vector<COEFF> > split_coeffs(const string &s) {
-    const char *pos = s.data();
-    vector<vector<COEFF> > scc;
-    while (*pos != '\0') {
-        string temp_coeff;
-        while ((*pos != '\0') && (*pos != '|')) {
-            temp_coeff += *pos;
-            ++pos;
-        }
-        vector<COEFF> cc = split_coeff(temp_coeff);
-        scc.push_back(cc);
-        if (*pos == '|') ++pos;
-    }
-    return scc;
 }
 
 pair<int,int> parseArgcArgv(int argc, char *argv[], bool main) {

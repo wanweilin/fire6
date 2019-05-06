@@ -102,7 +102,7 @@ int main(int argc, char *argv[]) {
     signal(SIGSEGV, handler);  //install handler to print errors
     signal(SIGBUS, handler);  //bus error, significant memory problems
 #endif
-    cout << "FIRE 6.2" << endl;
+    cout << "FIRE 6.3" << endl;
     if ((argc == 2) && !strcmp(argv[1], "-test")) {
         printf("Ok\n");
         return 0;
@@ -230,8 +230,8 @@ int main(int argc, char *argv[]) {
         }
 
         // clean up semaphores
-        char sname[32];
-        char rname[32];
+        char sname[256];
+        char rname[256];
         int pid = (int) getpid();
         for (unsigned int i = 0; i != common::f_queues; ++i) {
             sprintf(sname, "%s:FIRE_fs%d:%d", common::username, i, pid);

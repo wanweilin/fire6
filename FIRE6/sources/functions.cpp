@@ -270,18 +270,16 @@ bool MONOM_smaller(const MONOM *lhs, const MONOM *rhs) {
 }
 
 
-void apply(const vector<vector<COEFF> > &cc, const vector<point_fast> &m, point_fast v, const SECTOR ssector_fast,
-           equation **eq, unsigned int thread_number) {
-    *eq = new equation(m.size());
+void apply(const vector<pair<vector<COEFF>, point_fast > >& ibp, point_fast v, const SECTOR ssector_fast, equation **eq, unsigned int thread_number) {
+    *eq = new equation(ibp.size());
     unsigned int length = 0;
-    auto citr = cc.begin();
     unsigned short sn = common::sector_numbers_fast[ssector_fast];
     point p_orig(v,ssector_fast);
 
     bool there_are_symmetries = (common::symmetries.size() > 1);
 
-    for (auto read = m.begin(); read != m.end(); ++read, ++citr) {
-        point_fast new_v = (*read) + v;
+    for (auto read = ibp.begin(); read != ibp.end(); ++read) {
+        point_fast new_v = read->second + v;
         SECTOR s1 = new_v.sector_fast();
 
         if ((s1 != ssector_fast) && (~(ssector_fast | (~s1)))) { continue; }
@@ -290,17 +288,17 @@ void apply(const vector<vector<COEFF> > &cc, const vector<point_fast> &m, point_
         point new_p;
 
         if (!there_are_symmetries && (s1 == ssector_fast))  {
-            new_p = point(p_orig,*read,ssector_fast, point::preferred_fast[sn].find(new_v) == point::preferred_fast[sn].end());
+            new_p = point(p_orig,read->second,ssector_fast, point::preferred_fast[sn].find(new_v) == point::preferred_fast[sn].end());
         } else {
             new_p = point_reference_fast(new_v);
         }
 
         if (new_p.is_zero()) { continue; }
 #ifdef PRIME
-        int128_t res = (*citr)[0].n;
+        int128_t res = (read->first)[0].n;
         t_index *pos = v.buf;
         for (unsigned short i = 0; i != common::dimension; ++i, ++pos) {
-            res += ((int128_t) (*pos) * (*citr)[i + 1].n);
+            res += ((int128_t) (*pos) * (read->first)[i + 1].n);
         }
         res %= common::prime;
         if (res < 0) res += common::prime;
@@ -312,14 +310,14 @@ void apply(const vector<vector<COEFF> > &cc, const vector<point_fast> &m, point_
             ++length;
         }
 #else
-        string cfast = (*citr)[0].s; // the free coefficient;
+        string cfast = (read->first)[0].s; // the free coefficient;
         if (cfast.empty()) cfast = "0";
         t_index *pos = v.buf;
         char buf[16];
         for (unsigned short i = 0; i != common::dimension; ++i, ++pos) {
-            if (!(*citr)[i + 1].s.empty()) {
+            if (!(read->first)[i + 1].s.empty()) {
                 cfast += "+(";
-                cfast += (*citr)[i + 1].s;
+                cfast += (read->first)[i + 1].s;
                 cfast += ")*";
                 sprintf(buf, "%d", (int) (*pos));
                 cfast += "(";
@@ -384,28 +382,28 @@ void apply(const vector<vector<COEFF> > &cc, const vector<point_fast> &m, point_
  * @param s sector
  * @return true if lhs is smaller than rhs, false otherwise.
  */
-bool vector_smaller_in_sector(const vector<t_index> &lhs, const vector<t_index> &rhs, SECTOR s) {
+bool vector_smaller_in_sector(const point_fast &lhs, const point_fast &rhs, SECTOR s) {
     if (lhs == rhs){
         return false;
     }
     t_index *ordering_now = common::orderings_fast[s];
-    size_t n = lhs.size();
+
     vector<t_index> d1;
     vector<t_index> d2;
-    SECTOR bit = 1u << (n - 1);
-    for (unsigned int i = 0; i != n; ++i, bit >>= 1) {
+    SECTOR bit = 1u << (common::dimension - 1);
+    for (unsigned int i = 0; i != common::dimension; ++i, bit >>= 1) {
         if (s & bit) {
-            d1.push_back(lhs[i]);
-            d2.push_back(rhs[i]);
+            d1.push_back(lhs.buf[i]);
+            d2.push_back(rhs.buf[i]);
         } else {
-            d1.push_back(-lhs[i]);
-            d2.push_back(-rhs[i]);
+            d1.push_back(-lhs.buf[i]);
+            d2.push_back(-rhs.buf[i]);
         }
     }
 
-    for (unsigned int i = 0; i != n; ++i) {
+    for (unsigned int i = 0; i != common::dimension; ++i) {
         int pr = 0;
-        for (unsigned int j = 0; j != n; ++j) {
+        for (unsigned int j = 0; j != common::dimension; ++j) {
             if (ordering_now[i * common::dimension + j] == 1) pr += (d1[j] - d2[j]);
         }
         if (pr < 0) return true;
@@ -413,22 +411,6 @@ bool vector_smaller_in_sector(const vector<t_index> &lhs, const vector<t_index> 
     }
     return false;
 }
-
-
-vector<t_index> apply_find_highest(const vector<vector<t_index> > &m, SECTOR sector) {
-    bool first = true;
-    vector<t_index> highest;
-    for (const auto &p : m) {
-        if (first) {
-            highest = p;
-            first = false;
-        } else if (vector_smaller_in_sector(highest, p, sector)) {
-            highest = p;
-        }
-    }
-    return highest;
-}
-
 
 /**
  * Calculate final product from list of terms.
@@ -661,25 +643,28 @@ point_fast lowest_in_sector_orbit_fast(const point_fast &p, SECTOR s, const vect
 
 
 /**
- * Comparison functor - to compare ibps applied in a sector according to Lee rules.
+ * Comparison functor - to compare ibps applied in a sector according to the current ordering
+ * Assumes that every ibp is internally sorted with first being biggest
  */
 struct ibp_comparator {
     SECTOR s; ///< sector passes to the comparator
     /**the internal comparator; compares highest term shifts from the corner
     * @param lhs first vector
     * @param rhs first vector
-    * @return compare result, true if first is smaller
+    * @return compare result, true if second is smaller
     */
-    bool operator()(pair<string, vector<vector<t_index> > > lhs, pair<string, vector<vector<t_index> > > rhs) {
-        const vector<vector<t_index> > &m1 = rhs.second;
-        const vector<vector<t_index> > &m2 = lhs.second;
-        return vector_smaller_in_sector(apply_find_highest(m1, s), apply_find_highest(m2, s), s);
+    bool operator()(const vector<pair<vector<COEFF>, point_fast > >& lhs, const vector<pair<vector<COEFF>, point_fast > >& rhs) {
+        auto& v1 = lhs[0].second;
+        auto& v2 = rhs[0].second;
+        if (vector_smaller_in_sector(v2,v1,s)) return true;
+        if (vector_smaller_in_sector(v1,v2,s)) return false;
+        return lhs.size()<rhs.size();
     }
 } ibpcompare; ///< Instance of ibp_comparator.
 
 
 unsigned int sort_ibps(const point &p, const set<pair<unsigned int, unsigned int> > &current_levels,
-                       vector<pair<point, pair<point_fast, unsigned short> > > &ibps,
+                       vector<pair<point, pair<point_fast, unsigned short> > > &ibps_vector,
                        const vector<point_fast> &IBPdegree,
                        const vector<point_fast> &IBPdegreeFull) {
 
@@ -716,7 +701,7 @@ unsigned int sort_ibps(const point &p, const set<pair<unsigned int, unsigned int
         s_fast = s_new_fast;
     }
 
-    ibps.reserve(s_fast.size() * IBPdegree.size());
+    ibps_vector.reserve(s_fast.size() * IBPdegree.size());
     unsigned int counter = 0;
 
     for (const auto &fp : s_fast) {
@@ -735,15 +720,15 @@ unsigned int sort_ibps(const point &p, const set<pair<unsigned int, unsigned int
                     highest_fast.buf[j] = min(highest_fast.buf[j], (char) 0);
                 }
             }
-            ibps.emplace_back(point(highest_fast), make_pair(fp, (unsigned short) i));
+            ibps_vector.emplace_back(point(highest_fast), make_pair(fp, (unsigned short) i));
             ++counter;
             if (!common::all_ibps) {
                 if (over_fast(deg, IBPdegree[i])) break;
             }
         }
     }
-    sort(ibps.begin(), ibps.end(), [](const pair<point, pair<point_fast, unsigned short> > &a,
-                                      const pair<point, pair<point_fast, unsigned short> > &b) -> bool {
+    sort(ibps_vector.begin(), ibps_vector.end(), [](const pair<point, pair<point_fast, unsigned short> > &a,
+                                                    const pair<point, pair<point_fast, unsigned short> > &b) -> bool {
         return a.first < b.first;
     });
     return counter;
@@ -771,9 +756,10 @@ vector<pair<unsigned int, unsigned int> > under_levels(const unsigned int p0, co
 
 void make_master(const point &p) {
     if (!common::silent) {
-        if (common::split_masters)
-            cout<<"Setting master integral to zero: "<<p<<endl;
-        else
+        if (common::split_masters) {
+            cout<<"Unspecified master integral in masters mode: "<<p<<endl;
+            throw 1;
+        } else
             cout << "New master integral: " << p << endl;
     }
 
@@ -939,6 +925,104 @@ void finish_sector(const set<point> &needed_lower_temp, unsigned short test_sect
     //set_needed_lower_sector is not currently used, but it could be another entry
     if (common::cpath != "") {
         copy_database(test_sector, false);
+    }
+}
+
+void add_ibps(const COEFF& first_mul, const COEFF& second_mul, const ibp_type& first, const ibp_type& second, const SECTOR sector_fast, ibp_type& result) {
+    result.clear();
+    result.reserve(first.size()+second.size());
+    unsigned int i=0;
+    unsigned int j=0;
+    while (i+j != first.size()+second.size()) {
+        if ((j == second.size()) || (((i != first.size())) && vector_smaller_in_sector(second[j].second,first[i].second,sector_fast))) {
+            // second does not exist or i is bigger
+            vector<COEFF> mult = first[i].first;
+            for (COEFF &c : mult) c = first_mul*c;
+            result.emplace_back(mult,first[i].second);
+            ++i;
+        } else if ((i == first.size()) || (((j != second.size())) && vector_smaller_in_sector(first[i].second,second[j].second,sector_fast))) {
+            // first does not exist or j is bigger
+            vector<COEFF> mult = second[j].first;
+            for (COEFF &c : mult) c = COEFF()-second_mul*c;
+            result.emplace_back(mult,second[j].second);
+            ++j;
+        } else {
+            // they are equal
+            vector<COEFF> added;
+            added.reserve(common::dimension + 1);
+            bool has_nonzero = false;
+            for (int k = 0; k!=common::dimension + 1; ++k) {
+                COEFF c = first_mul*first[i].first[k] - second_mul*second[j].first[k];
+                #ifndef PRIME
+                    calc_wrapper(c.s,0);
+                #endif
+                if (!c.empty()) has_nonzero = true;
+                added.push_back(c);
+            }
+            if (has_nonzero) {
+                result.emplace_back(added,first[i].second);
+            }
+            ++i;
+            ++j;
+        }
+    }
+}
+
+int matching_index(const vector<COEFF>& first, const vector<COEFF>& second) {
+    int matching_index = -1;
+    for (int k = 0; k!=common::dimension + 1; ++k) {
+        if ((!first[k].empty()) || (!second[k].empty())) {
+            if (matching_index >= 0) {
+                matching_index = -1;
+                break;
+            } else {
+                matching_index = k;
+            }
+        }
+    }
+    return matching_index;
+}
+
+void improve_ibps(vector<ibp_type>& ibps,SECTOR sector_fast) {
+    for (auto& ibp: ibps) {
+        sort(ibp.begin(),ibp.end(), [&sector_fast](const pair<vector<COEFF>, point_fast > &a,
+                                                    const pair<vector<COEFF>, point_fast > &b) -> bool {
+            return vector_smaller_in_sector(b.second, a.second, sector_fast);
+        });
+    }
+    // sorting each ibp, first are biggest
+
+    ibpcompare.s = sector_fast;
+    sort(ibps.begin(), ibps.end(), ibpcompare);
+    point_fast zero_point{};
+
+    for (unsigned int i = 0; i!=ibps.size(); ++i) {
+        //forward pass
+        for (unsigned int j = i + 1; j!=ibps.size(); ++j) {
+            if (ibps[i][0].second != ibps[j][0].second) {
+                break;
+            }
+            int index = matching_index(ibps[i][0].first,ibps[j][0].first);
+            if (index >= 0) {
+                // only one index coeff differs
+                // need to add i to j
+                COEFF mul_i = ibps[j][0].first[index];
+                COEFF mul_j = ibps[i][0].first[index];
+                ibp_type res;
+                add_ibps(mul_i, mul_j, ibps[i], ibps[j], sector_fast, res);
+                // now res is the new relation that should replace j
+                if (res.empty()) {
+                    ibps.erase(ibps.begin()+j);
+                } else if (res[0].second == zero_point) {
+                    // we should not result in ibps with zero top shift since in can have cancelling coefficients!
+                    ++j;
+                } else {
+                    ibps[j] = res;
+                    sort(ibps.begin() + j, ibps.end(), ibpcompare);
+                }
+                --j;
+            }
+        }
     }
 }
 
@@ -1397,61 +1481,23 @@ void forward_stage(unsigned short thread_number, unsigned short ssector_number) 
             return;
         }
 
-        // ----------------------          ibp (without indices) preparation start
         point_fast p_fast(Corner);
         SECTOR sector_fast = p_fast.sector_fast();
 
-        auto ibps = common::ibps;
-
-        //sort ibps in a high point
-        ibpcompare.s = sector_fast;
-        sort(ibps.begin(), ibps.end(), ibpcompare);
-
-        vector<point_fast> IBPdegree;
-        vector<point_fast> IBPdegreeFull;
-        vector<vector<vector<COEFF> > > sscc;
-        vector<vector<point_fast> > mm;
-
-        for (const auto &ibp : ibps) {
-            // we fill IBPdegree, sscc and mm based of ibps
-            point_fast p;
-            vector<t_index> ah = apply_find_highest(ibp.second, sector_fast);
-            SECTOR bit = 1u << (n - 1);
-            for (unsigned int i = 0; i < n; ++i, bit >>= 1)
-                if (sector_fast & bit) {
-                    p.buf[i] = max(ah[i], (char) 0);
-                } else {
-                    p.buf[i] = max(-ah[i], 0);
-                }
-
-            IBPdegreeFull.emplace_back(ah);
-            IBPdegree.push_back(p);
-
-            vector<point_fast> m;
-            m.resize(ibp.second.size());
-            std::copy(ibp.second.begin(), ibp.second.end(), m.begin()); //should be faster than lots of push_back
-
-            // now splitting the string coeff into a vector of strings
-            vector<vector<COEFF> > scc = split_coeffs(ibp.first); // with individual coeffs at a[i]
-            sscc.push_back(scc);
-            mm.push_back(m);
-        }
-        // ----------------------          ibp (without indices) preparation done
+        auto ibps = point::ibps;
+        improve_ibps(ibps,sector_fast);
 
         // creating threads for level reduction
         // the catch is that goto start will take us above
         for (unsigned int i = 0; i != common::lthreads_number; ++i) {
             level_params[i].Corner = Corner;
-            level_params[i].IBPdegree = IBPdegree;
-            level_params[i].IBPdegreeFull = IBPdegreeFull;
-            level_params[i].sscc = sscc;
-            level_params[i].mm = mm;
+            level_params[i].ibps = ibps;
             level_params[i].thread_number = i;
         }
 
         int pid = (int) getpid();
-        char level_sem_name[128];
-        char level_done_sem_name[128];
+        char level_sem_name[256];
+        char level_done_sem_name[256];
         sprintf(level_sem_name, "%s:FIRE_level_%d", common::username, pid);
         level_sem = sem_open(level_sem_name, O_CREAT | O_EXCL, 0666, 0);
         sprintf(level_done_sem_name, "%s:FIRE_level_done_%d", common::username, pid);
@@ -1545,12 +1591,17 @@ void forward_stage(unsigned short thread_number, unsigned short ssector_number) 
             used_number_global_total += used_number_global;
 
             for (const auto &current_level : current_levels) {
-                //if (common::keep_all) {
-                    char buf[128];
-                    sprintf(buf, "$USED_%d_%d", current_level.first, current_level.second);
-                    kcdbset(common::points[ssector_number], buf, strlen(buf), "True", 4);
-                //}
-                mark_master_integrals(Corner, current_level.first, current_level.second);
+                char buf[128];
+                sprintf(buf, "$USED_%d_%d", current_level.first, current_level.second);
+                kcdbset(common::points[ssector_number], buf, strlen(buf), "True", 4);
+                if (common::pos_pref > 1 && current_level.first == 1 && current_level.second == 1 && levels.size() > 1) {
+                    // do not mark corner
+                } else if (common::pos_pref > 1 && current_level.first + current_level.second == 3) {
+                    mark_master_integrals(Corner, 1, 1);
+                    mark_master_integrals(Corner, current_level.first, current_level.second);
+                } else {
+                    mark_master_integrals(Corner, current_level.first, current_level.second);
+                }
             }
 
             ivpl.clear();
@@ -1681,10 +1732,7 @@ bool equations_less(const equation *lhs, const equation *rhs) {
 void *reduce_in_level(void *par) {
     auto *params = reinterpret_cast<reduce_in_level_params *>(par);
     point &Corner = params->Corner;
-    vector<point_fast> &IBPdegree = params->IBPdegree;
-    vector<point_fast> &IBPdegreeFull = params->IBPdegreeFull;
-    vector<vector<vector<COEFF> > > &sscc = params->sscc;
-    vector<vector<point_fast> > &mm = params->mm;
+    vector<ibp_type> &ibps = params->ibps;
     unsigned int thread_number = params->thread_number;
     unsigned short ssector_number = Corner.s_number();
 
@@ -1793,6 +1841,25 @@ void *reduce_in_level(void *par) {
             }
         } else {
             // preparing ibp lists
+            vector<point_fast> IBPdegree;
+            vector<point_fast> IBPdegreeFull;
+
+            for (const auto &ibp : ibps) {
+                // we fill IBPdegree, sscc and mm based of ibps
+                point_fast p;
+                point_fast ah = ibp[0].second;
+                SECTOR bit = 1u << (common::dimension - 1);
+                for (unsigned int i = 0; i < common::dimension; ++i, bit >>= 1)
+                    if (sector_fast & bit) {
+                        p.buf[i] = max(ah.buf[i], (char) 0);
+                    } else {
+                        p.buf[i] = max(-ah.buf[i], 0);
+                    }
+
+                IBPdegreeFull.emplace_back(ah);
+                IBPdegree.emplace_back(p);
+            }
+
             eqs_number = sort_ibps(Corner, current_levels, ibps_vector, IBPdegree, IBPdegreeFull);
         }
 
@@ -1824,7 +1891,7 @@ void *reduce_in_level(void *par) {
                 // just generating the first equation from hint
                 unsigned short i = (ibps_itr)->second.second;
                 const point_fast &p = (ibps_itr)->second.first;
-                apply(sscc[i], mm[i], p, sector_fast, eqs, thread_number);
+                apply(ibps[i], p, sector_fast, eqs, thread_number);
                 write = 1; //there is just one equation
             } else { // moving until the highest member is changed
                 int dist = 0;
@@ -1843,7 +1910,7 @@ void *reduce_in_level(void *par) {
                     const point_fast &p = (ibps_itr + k)->second.first;
                     eqs[write] = nullptr;
                     // apply will call new
-                    apply(sscc[i], mm[i], p, sector_fast, eqs + write, thread_number);
+                    apply(ibps[i], p, sector_fast, eqs + write, thread_number);
                     // generating
                     if (eqs[write]) {
                         eqs[write]->source = (ibps_itr + k)->second;
@@ -2752,8 +2819,8 @@ void *master_receiver_thread(void *par) {   // child reads from parent
 
 void work_with_master() {
     int pid = (int) getpid();
-    char sname[128];
-    char rname[128];
+    char sname[256];
+    char rname[256];
     sprintf(sname, "%s:FIRE_w%d", common::username, pid);
     worker_sem = sem_open(sname, O_CREAT | O_EXCL, 0666, 0);
     sprintf(rname, "%s:FIRE_d%d", common::username, pid);
@@ -2868,8 +2935,8 @@ void Evaluate() {
     }
 
     int pid = (int) getpid();
-    char sname[128];
-    char rname[128];
+    char sname[256];
+    char rname[256];
     sprintf(sname, "%s:FIRE_w%d", common::username, pid);
     worker_sem = sem_open(sname, O_CREAT | O_EXCL, 0666, 0);
     sprintf(rname, "%s:FIRE_d%d", common::username, pid);

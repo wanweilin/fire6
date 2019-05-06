@@ -21,6 +21,9 @@ typedef uint32_t virt_t;
 class point_fast;
 #endif
 
+/** Used for storing ibps without substituted indices */
+typedef vector<pair<vector<COEFF>, point_fast > > ibp_type;
+
 /**
  * @brief Ordered point class.
  *
@@ -252,13 +255,17 @@ public:
                     >
             >
     > dbases;
+
+    /**
+     * Integration by part relations (without substituting indices). Each ibp is a vector of pairs (split coefficient and point shift).
+     */
+    static vector<ibp_type> ibps;
 }
 #ifdef SMALL_POINT
 __attribute__((aligned (16))); // size is 16, so is alignment
 #else
 __attribute__((aligned (8))); // size is 24, so align by 8
 #endif
-
 
 /** @brief Primitive point class.
  *
