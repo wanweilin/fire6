@@ -136,7 +136,7 @@ Cleanup[] := (
 );
 
 CodeInfo[]:=Module[{temp}, (*just some usefull output*)
-    Print["FIRE, version 6.2.dev"];
+    Print["FIRE, version 6.3"];
 ]
 
 CodeInfo[] (*and we run it when loading the code*)
