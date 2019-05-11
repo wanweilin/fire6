@@ -322,13 +322,14 @@ char *calc(const char *buf, int thread_number) {
     /*initialize the output buffer:*/
     g_fullout[thread_number] = g_baseout[thread_number];
     do {
+        if (*c == '\0') break;
+
         while (*c != '\n') {
             if (*c == '\0') break;
             /*ignore '`' and spaces:*/
             if ((*c != ' ') && (*c != '`')) { addtoout(*c, thread_number); }
             c++;
         }
-        if (*c == '\0') break;
 
         c = fgets(g_fbuf[thread_number], FROMFERMATBUFSIZE, g_from[thread_number]);
         if (c == nullptr) {
