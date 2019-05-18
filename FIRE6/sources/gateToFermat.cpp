@@ -333,7 +333,7 @@ char *calc(const char *buf, int thread_number) {
                 break;
             }
             /*ignore '`' and spaces:*/
-            if ((*c != ' ') && (*c != '`')) { addtoout(*c, thread_number); } else printf("!");
+            if ((*c != ' ') && (*c != '`')) { addtoout(*c, thread_number); }
             c++;
         }
 
