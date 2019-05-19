@@ -1,3 +1,10 @@
+/** @file equation.inl
+ *  @author Alexander Smirnov
+ *
+ *  This file is a part of the FIRE package.
+ */
+
+
 template<class I>
 void p_set(const point &p, unsigned int n, I termsB, I termsE, unsigned char level, unsigned short fixed_database_sector) {
     unsigned short dsector = (fixed_database_sector == 0) ? p.s_number() : fixed_database_sector;
