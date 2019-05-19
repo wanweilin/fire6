@@ -118,4 +118,3 @@ void p_set(const point &p, unsigned int n, I termsB, I termsE, unsigned char lev
     );
     free(buf);
 }
-
