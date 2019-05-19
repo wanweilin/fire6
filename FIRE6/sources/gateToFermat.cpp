@@ -322,13 +322,20 @@ char *calc(const char *buf, int thread_number) {
     /*initialize the output buffer:*/
     g_fullout[thread_number] = g_baseout[thread_number];
     do {
+        if (*c == '\0') break;
+
+        bool previous_line_had_no_new_line_symbol = false;
+
         while (*c != '\n') {
-            if (*c == '\0') break;
+            if (*c == '\0') {
+                // line ended with \0 at FROMFERMATBUFSIZE
+                previous_line_had_no_new_line_symbol = true;
+                break;
+            }
             /*ignore '`' and spaces:*/
             if ((*c != ' ') && (*c != '`')) { addtoout(*c, thread_number); }
             c++;
         }
-        if (*c == '\0') break;
 
         c = fgets(g_fbuf[thread_number], FROMFERMATBUFSIZE, g_from[thread_number]);
         if (c == nullptr) {
@@ -336,6 +343,16 @@ char *calc(const char *buf, int thread_number) {
             printf("\n!\n%s\nFermat crash on fgets 2!\n", buf);
             throw 1;
         };
+
+        if ((*c == '\n') && previous_line_had_no_new_line_symbol) {
+            // that is the first \n, not second
+            c = fgets(g_fbuf[thread_number], FROMFERMATBUFSIZE, g_from[thread_number]);
+            if (c == nullptr) {
+                fprintf(stderr, "\n!\n%s\nFermat crash on fgets 3!\n", buf);
+                printf("\n!\n%s\nFermat crash on fgets 3!\n", buf);
+                throw 1;
+            };
+        }
     } while (*c != '\n');
     /*the empty line is the Fermat prompt*/
 
