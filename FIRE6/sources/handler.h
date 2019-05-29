@@ -9,6 +9,10 @@
 
 #ifdef WITH_DEBUG
 
+#include <cstdio>
+#include <stdlib.h>
+#include <sys/types.h>
+#include <unistd.h>
 #include <execinfo.h>
 #include <csignal>
 
@@ -23,10 +27,10 @@ void handler(int sig) {
     // print out all the frames to stderr
     fprintf(stderr, "Error: signal %d:\n", sig);
 
-    cerr << "Quick backtrace summary" << endl;
+    fprintf(stderr, "Quick backtrace summary\n");
     backtrace_symbols_fd(array, size, STDERR_FILENO);
 
-    cout << "Detailed backtrace summary" << endl;
+    fprintf(stderr, "Detailed backtrace summary\n");
     messages = backtrace_symbols(array, size);
     /* skip first stack frame (points here) */
     printf("[bt] Execution path:\n");
