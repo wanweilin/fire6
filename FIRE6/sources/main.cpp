@@ -82,6 +82,7 @@ void handler(int sig) {
         snprintf(syscom, 256, "eu-addr2line '%p' --pid=%d > /dev/stderr\n", array[i], getpid());
         if (system(syscom)) printf("Install eu-addr2line for more details next time \n");
     }
+    signal(sig, SIG_DFL);
     exit(2);
 }
 #endif
