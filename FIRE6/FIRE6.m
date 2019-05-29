@@ -3735,14 +3735,20 @@ ThieleThiele[keysX_, keysY_, values_, {x_, y_}] := Module[{n = Length[keysX] - 1
     result
 ]
 
-BalancedNewton[keys_, values_, d_, x0_, value_, x_, silent_: False] := Module[{temp, nums, dems},
-    (*Print[(Numerator/@values)];
-    Print[(Numerator/@values)/.x\[Rule]x0];
-    Print[(Numerator[value]/.d\[Rule]##)&/@keys];*)
+BalancedNewton[keysIn_, valuesIn_, d_, x0_, valueIn_, x_, silent_: False] := Module[{pos, temp, nums, dems, keys = keysIn, values = Together/@valuesIn, value = Together[valueIn]},
     temp = Exponent[Numerator[##], x] & /@ values;
     If[(Max @@ temp) =!= (Min @@ temp),
-        Print["Different exponents"];
-        Abort[];
+        If[Not[Silent],
+            Print[temp];
+            Print["Different exponents"];
+        ];
+        pos = Position[temp,Max @@ temp];
+        values = Extract[values, pos];
+        keys = Extract[keys, pos];
+        temp = Exponent[Numerator[##], x] & /@ values;
+        If[Not[Silent],
+            Print[temp];
+        ];
     ];
     nums = Inner[Times, (Numerator[value] /. d -> ##) & /@ keys, (Numerator[##]/(Numerator[##] /. x -> x0)) & /@ values,  List];
     dems = Inner[Times, (Denominator[value] /. d -> ##) & /@ keys, (Denominator[##]/(Denominator[##] /. x -> x0)) & /@ values, List];
@@ -3751,7 +3757,9 @@ BalancedNewton[keys_, values_, d_, x0_, value_, x_, silent_: False] := Module[{t
         temp = {Newton[keys, Expand[nums], d, 1, True], Newton[keys, Expand[dems], d, 1, True]};
         {temp[[1,1]]/temp[[2,1]], If[Or[temp[[1,2]]==-1,temp[[2,2]]==-1],-1,Max[temp[[1,2]],temp[[2,2]]]]}
     ,
-        Newton[keys, Expand[nums], d, 1, False] / Newton[keys, Expand[dems], d, 1, False]
+        temp = Newton[keys, Expand[dems], d, 1, False];
+        (*Print[InputForm[Factor[temp]]];*)
+        Newton[keys, Expand[nums], d, 1, False] / temp
     ]
 ]
 
