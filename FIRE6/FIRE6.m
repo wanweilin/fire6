@@ -3622,7 +3622,7 @@ Thiele[keys_, values_, d_, silent_:False] := Module[{n = Length[keys], result, c
 
 Newton[keys_, values_, d_, factor_: 1, silent_:False] := Module[{n = Length[keys], result, coeffs, i, temp, j, out, steps}, coeffs = Table[0, {n}];
     For[i = 1, i <= n, i++,
-        temp = values[[i]] * (factor /. {d->keys[[i]]});
+        temp = Expand[values[[i]] * (factor /. {d->keys[[i]]})];
         For[j = 1, j < i, j++,
             If[temp == coeffs[[j]],
                 If[silent,
@@ -3632,7 +3632,7 @@ Newton[keys_, values_, d_, factor_: 1, silent_:False] := Module[{n = Length[keys
                 ];
                 Goto[out];
             ];
-            temp = (temp - coeffs[[j]])/(keys[[i]] - keys[[j]]);
+            temp = Expand[(temp - coeffs[[j]])/(keys[[i]] - keys[[j]])];
         ];
         coeffs[[i]] = temp;
     ];
@@ -3735,6 +3735,33 @@ ThieleThiele[keysX_, keysY_, values_, {x_, y_}] := Module[{n = Length[keysX] - 1
     result
 ]
 
+BalancedNewton[keysIn_, valuesIn_, d_, x0_, valueIn_, x_, silent_: False] := Module[{pos, temp, nums, dems, keys = keysIn, values = Together/@valuesIn, value = Together[valueIn]},
+    temp = Exponent[Numerator[##], x] & /@ values;
+    If[(Max @@ temp) =!= (Min @@ temp),
+        If[Not[Silent],
+            Print[temp];
+            Print["Different exponents"];
+        ];
+        pos = Position[temp,Max @@ temp];
+        values = Extract[values, pos];
+        keys = Extract[keys, pos];
+        temp = Exponent[Numerator[##], x] & /@ values;
+        If[Not[Silent],
+            Print[temp];
+        ];
+    ];
+    nums = Inner[Times, (Numerator[value] /. d -> ##) & /@ keys, (Numerator[##]/(Numerator[##] /. x -> x0)) & /@ values,  List];
+    dems = Inner[Times, (Denominator[value] /. d -> ##) & /@ keys, (Denominator[##]/(Denominator[##] /. x -> x0)) & /@ values, List];
+    (*Print[Expand[nums]];*)
+    If[silent,
+        temp = {Newton[keys, Expand[nums], d, 1, True], Newton[keys, Expand[dems], d, 1, True]};
+        {temp[[1,1]]/temp[[2,1]], If[Or[temp[[1,2]]==-1,temp[[2,2]]==-1],-1,Max[temp[[1,2]],temp[[2,2]]]]}
+    ,
+        temp = Newton[keys, Expand[dems], d, 1, False];
+        (*Print[InputForm[Factor[temp]]];*)
+        Newton[keys, Expand[nums], d, 1, False] / temp
+    ]
+]
 
 NewtonThiele[keysX_, keysY_, values_, {x_, y_}, factor_:1, silent_:False] := Module[{n = Length[keysX] - 1, m = Length[keysY] - 1, f, X, Y, a, A, b, B, temp,result,M,newn,restart},
     (*because we count from 0 *)
@@ -4283,6 +4310,86 @@ NewtonReconstructTables[filename_, dd_List, factor_:1, silent_:False, ending_:".
     ,
         tables = {First[##], {First[##], Newton[dvalues, ToExpression[Last[##]], d, factor, False]} & /@ Last[##]} & /@ tables;
     ];
+    tables = {First[##], {First[##], ToString[Last[##], InputForm]} & /@ Last[##]} & /@ tables;
+    Put[{tables, convs}, filename];
+]
+
+BalancedNewtonReconstructTables[filename_, dd_List, xvalue_, dvar_:d, xvar_:x, silent_:False, ending_:".tables"] := Module[{temp, temp2, files, tables, min, pos, dvalues, convs, btable},
+    (* dd files are filename-d.tables; the balancing is filename-_-xvalue.tables*)
+
+    temp = StringReplace[filename, ".tables" -> ""];
+    temp = Table[temp, {Length[dd]}];
+    temp = Transpose[{temp, dd}];
+    files = (##[[1]] <> "-" <> ToString[##[[2]]] <> ending) & /@ temp;
+
+    tables = Quiet[Get /@ files];
+
+    If[Position[tables,$Failed] =!= {},
+        Print["Some of the tables are missing"];
+        pos = Position[tables,$Failed];
+        dvalues = Complement[dd,Extract[dd, pos]];
+        tables = DeleteCases[tables, $Failed];
+        Print["Remaning values length:", Length[dvalues]];
+    ,
+        dvalues = dd;
+    ];
+
+    btable = Quiet[Get[StringReplace[filename, ".tables" -> ""] <> "-_-" <> ToString[xvalue] <> ending]];
+
+    If[btable == $Failed,
+        Print["Balancing table does not exist"];
+        Abort[];
+    ];
+
+    temp = Length[##[[2]]] & /@ tables; (*searching for longer second parts and removing*)
+
+    min = Min @@ temp;
+
+    If[min =!= Length[btable[[2]]],
+        Print["Balancing table has too many master integrals"];
+        Abort[];
+    ];
+
+    pos = Position[temp, min];
+    temp2 = Transpose[{temp, dvalues}];
+    temp2 = Delete[temp2, pos];
+    If[Length[temp2] > 0,
+        Print["Dropping results for " <> ToString[Last /@ temp2]];
+    ];
+    tables = Extract[tables, pos];
+    dvalues = Extract[dvalues, pos];
+    convs = tables[[1]][[2]];  (*second part is equal*)
+
+    AppendTo[tables,btable]; (*adding balancing table before the transformation*)
+
+    tables = First /@ tables;
+    tables = {First[##], Transpose /@ Transpose[Last[##]]} & /@ Transpose /@ Transpose[tables];
+    (*in case of same table structure they are combined like standart tables, but on each place there is a list of coefficients; this will fail if something is wrong*)
+
+    If[Max @@ First[##] =!= Min @@ First[##], Print["ERROR"]] & /@ tables;
+    tables = {Max @@ First[##], Last[##]} & /@ tables;
+    (*in case of same table structure they are combined like standart tables, but on each place there is a list of coefficients; this will fail if something is wrong*)
+    (If[Max @@ First[##] =!= Min @@ First[##], Print["ERROR2"]] & /@ Last[##]) & /@ tables;
+    tables = {First[##], {Max @@ First[##], Last[##]} & /@ Last[##]} & /@ tables;
+
+    If[silent,
+        temp = Reap[
+            tables = {First[##], {First[##],
+                temp = BalancedNewton[dvalues, ToExpression[Drop[Last[##],-1]], dvar, xvalue, ToExpression[Last[Last[##]]], xvar, True];
+                Sow[temp[[2]]];
+                temp[[1]]
+            } & /@ Last[##]} & /@ tables;
+        ][[2]];
+        If[Min@@temp == -1,
+            Print["Newton reconstruction of one of the coefficients is unstable"];
+        ,
+            Print["Newton reconstruction stable after ",Max@@temp," steps"];
+        ];
+    ,
+        tables = {First[##], {First[##], BalancedNewton[dvalues, ToExpression[Drop[Last[##],-1]], dvar, xvalue, ToExpression[Last[Last[##]]], xvar, False]} & /@ Last[##]} & /@ tables;
+    ];
+    (*Print[tables];
+    Abort[];*)
     tables = {First[##], {First[##], ToString[Last[##], InputForm]} & /@ Last[##]} & /@ tables;
     Put[{tables, convs}, filename];
 ]
