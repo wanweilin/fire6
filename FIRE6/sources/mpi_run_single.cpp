@@ -6,6 +6,7 @@
  * Used to launch and control result of work of many instances of FIRE6p and have them run in parallel.
 */
 #include "mpi.h"
+#include "handler.h"
 #include <stdio.h>
 #include <string.h>
 #include <time.h>
@@ -53,44 +54,6 @@ enum table_state {
     PROCESSING = 1,
     CREATED = 2
 };
-
-
-#ifdef WITH_DEBUG
-
-#include <execinfo.h>
-#include <signal.h>
-
-char binary[256];
-
-void handler(int sig) {
-    void *array[32];
-    char **messages = (char **) NULL;
-    size_t size;
-
-    // get void*'s for all entries on the stack
-    size = backtrace(array, 32);
-
-    // print out all the frames to stderr
-    fprintf(stderr, "Error: signal %d:\n", sig);
-
-    printf("Quick backtrace summary\n");
-    backtrace_symbols_fd(array, size, STDERR_FILENO);
-
-    printf("Detailed backtrace summary\n");
-    messages = backtrace_symbols(array, size);
-    /* skip first stack frame (points here) */
-    printf("[bt] Execution path:\n");
-    for (unsigned int i = 1; i < size; ++i) {
-        printf("[bt] #%d %s\n", i, messages[i]);
-
-        char syscom[256];
-
-        sprintf(syscom, "addr2line %p -f -p -i -e %s", array[i], binary);
-        if (system(syscom)) printf("Install addr2line for more details next time");
-    }
-    exit(2);
-}
-#endif
 
 /**
  * Path to FIRE6p executable.
@@ -470,9 +433,7 @@ new_table:
         /*Worker part below*/
     } else {
 #ifdef WITH_DEBUG
-        strcpy(binary, argv[0]);
-        signal(SIGSEGV, handler);  //install handler to print errors
-        signal(SIGBUS, handler);  //signal 7 that we do not understand
+        attach_handler();
 #endif
         FILE *file;
         char filename[512];
