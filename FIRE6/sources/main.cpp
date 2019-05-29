@@ -62,10 +62,7 @@ string common::config_file;
  */
 int main(int argc, char *argv[]) {
 #ifdef WITH_DEBUG
-    signal(SIGSEGV, handler);  //install handler to print errors
-    signal(SIGBUS, handler);  //bus error, significant memory problems
-    signal(SIGTERM, handler);  //termination, for debugging
-    signal(SIGABRT, handler);  //throwing
+    attach_handler();
 #endif
     cout << "FIRE 6.3.dev" << endl;
     if ((argc == 2) && !strcmp(argv[1], "-test")) {

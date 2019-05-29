@@ -43,4 +43,13 @@ void handler(int sig) {
     signal(sig, SIG_DFL);
     exit(2);
 }
+
+void attach_handler() {
+    signal(SIGSEGV, handler);  //install handler to print errors
+    signal(SIGBUS, handler);  //bus error, significant memory problems
+    signal(SIGTERM, handler);  //termination, for debugging
+    signal(SIGABRT, handler);  //throwing
+}
+
+
 #endif
