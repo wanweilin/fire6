@@ -79,13 +79,8 @@ void handler(int sig) {
     for (int i = 1; i < size; ++i) {
         printf("[bt] #%d %s\n", i, messages[i]);
         char syscom[256];
-#ifdef PRIME
-        char c = 'p';
-#else
-        char c = ' ';
-#endif
-        sprintf(syscom, "addr2line %p -f -p -i -e %sFIRE6%c", array[i], common::FIRE_folder.c_str(), c);
-        if (system(syscom)) printf("Install addr2line for more details next time");
+        snprintf(syscom, 256, "eu-addr2line '%p' --pid=%d > /dev/stderr\n", array[i], getpid());
+        if (system(syscom)) printf("Install eu-addr2line for more details next time \n");
     }
     exit(2);
 }
