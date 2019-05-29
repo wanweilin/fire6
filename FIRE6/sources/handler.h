@@ -1,4 +1,4 @@
-/** @file point.h
+/** @file handler.h
  *  @author Alexander Smirnov
  *
  *  This file is a part of the FIRE package
@@ -7,7 +7,7 @@
  *
  */
 
-#ifdef WITH_DEBUG
+#if defined(WITH_DEBUG) || defined(DOXYGEN_DOCUMENTATION)
 
 #include <cstdio>
 #include <stdlib.h>
@@ -16,6 +16,10 @@
 #include <execinfo.h>
 #include <csignal>
 
+/**
+ * A handler for signals (program crashing)
+ * @param sig the signal number
+ */
 void handler(int sig) {
     void *array[32];
     char **messages = nullptr;
@@ -44,12 +48,14 @@ void handler(int sig) {
     exit(2);
 }
 
+/**
+ * Attaches the handler to different signals in debug mode
+ */
 void attach_handler() {
     signal(SIGSEGV, handler);  //install handler to print errors
     signal(SIGBUS, handler);  //bus error, significant memory problems
     signal(SIGTERM, handler);  //termination, for debugging
     signal(SIGABRT, handler);  //throwing
 }
-
 
 #endif
