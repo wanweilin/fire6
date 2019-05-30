@@ -7,51 +7,12 @@
  *
 */
 
+#include "handler.h"
 #include "functions.h"
 #include "parser.h"
 
 string common::FIRE_folder;
 string common::config_file;
-
-#ifdef WITH_DEBUG
-
-#include <execinfo.h>
-#include <csignal>
-
-void handler(int sig) {
-    void *array[32];
-    char **messages = nullptr;
-    int size;
-
-    // get void*'s for all entries on the stack
-    size = backtrace(array, 32);
-
-    // print out all the frames to stderr
-    fprintf(stderr, "Error: signal %d:\n", sig);
-
-    cerr << "Quick backtrace summary" << endl;
-    backtrace_symbols_fd(array, size, STDERR_FILENO);
-
-    cout << "Detailed backtrace summary" << endl;
-    messages = backtrace_symbols(array, size);
-    /* skip first stack frame (points here) */
-    printf("[bt] Execution path:\n");
-    for (int i = 1; i < size; ++i) {
-        printf("[bt] #%d %s\n", i, messages[i]);
-        char syscom[256];
-#ifdef PRIME
-        char c = 'p';
-#else
-        char c = ' ';
-#endif
-        sprintf(syscom, "addr2line %p -f -p -i -e %sFLAME6%c", array[i], common::FIRE_folder.c_str(), c);
-        if (system(syscom)) {
-            printf("Install addr2line for more details next time\n");
-        }
-    }
-    exit(2);
-}
-#endif
 
 /**
 * FLAME binaries can be started either the same way like FIRE for the port connection (see first test)
@@ -70,9 +31,7 @@ int main(int argc, char *argv[]) {
 
 
 #ifdef WITH_DEBUG
-    signal(SIGSEGV, handler);  //install handler to print errors
-    signal(SIGBUS, handler);   //bus error, significant memory problems
-    signal(SIGABRT, handler);  // comes from abort()
+    attach_handler();
 #endif
     common::remote_worker = true;
     int sector;
