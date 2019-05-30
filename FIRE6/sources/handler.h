@@ -41,8 +41,8 @@ void handler(int sig) {
     for (int i = 1; i < size; ++i) {
         printf("[bt] #%d %s\n", i, messages[i]);
         char syscom[256];
-        snprintf(syscom, 256, "eu-addr2line '%p' --pid=%d > /dev/stderr\n", array[i], getpid());
-        if (system(syscom)) printf("Install eu-addr2line for more details next time \n");
+        snprintf(syscom, 256, "eu-addr2line -f -i '%p' --pid=%d > /dev/stderr\n", array[i], getpid());
+        if (system(syscom)) printf("eu-addr2line provided no information for this frame \n");
     }
     signal(sig, SIG_DFL);
     exit(2);
