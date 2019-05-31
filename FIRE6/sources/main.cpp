@@ -199,7 +199,11 @@ int main(int argc, char *argv[]) {
             sprintf(sname, "%s:FIRE_fs%d:%d", common::username, i, pid);
             sem_unlink(sname);
         }
-        for (unsigned int i = 0; i != common::threads_number; ++i) {
+        unsigned int rs = common::threads_number;
+        if (common::sthreads_number > rs ) {
+            rs = common::sthreads_number;
+        }
+        for (unsigned int i = 0; i != rs; ++i) {
             sprintf(rname, "%s:FIRE_fr%d:%d", common::username, i, pid);
             sem_unlink(rname);
         }
