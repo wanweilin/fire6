@@ -2442,6 +2442,9 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
                 unsigned int rs;
                 if (sector == 0) { // parent receiving
                     rs = common::threads_number; // receive mutex for each of the child threads
+                    if (common::sthreads_number > rs ) {
+                        rs = common::sthreads_number;
+                    }
                 } else { //child calculating itself
                     rs = common::lthreads_number; // each level thread needs separate results;
                 }
@@ -3170,7 +3173,7 @@ pair<int,int> parseArgcArgv(int argc, char *argv[], bool main) {
             #else
                 unsigned short value;
                 sscanf(curpos, "%hu", &value);
-                common::var_values_from_arv.push_back(value);                
+                common::var_values_from_arv.push_back(value);
             #endif
         }
     }
