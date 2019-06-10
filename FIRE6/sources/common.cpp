@@ -565,7 +565,7 @@ void read_from_stream(char **buf, int *buf_size, FILE *stream_from_child) {
 
 void copy_database(unsigned short number, bool from_storage) {
     string name = int2string(number) + "." + (common::memory_db ? "tmp" : "kch");
-    cout << "Copying file " << name << " " << (from_storage ? "from" : "to") << " storage" << endl;
+    if (!common::silent) cout << "Copying file " << name << " " << (from_storage ? "from" : "to") << " storage" << endl;
     ifstream src(((from_storage ? common::cpath : common::path) + name).c_str(), ios::binary);
     ofstream dst(((from_storage ? common::path : common::cpath) + name).c_str(), ios::binary);
     dst << src.rdbuf();

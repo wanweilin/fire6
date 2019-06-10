@@ -2442,6 +2442,9 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
                 unsigned int rs;
                 if (sector == 0) { // parent receiving
                     rs = common::threads_number; // receive mutex for each of the child threads
+                    if (common::sthreads_number > rs ) {
+                        rs = common::sthreads_number;
+                    }
                 } else { //child calculating itself
                     rs = common::lthreads_number; // each level thread needs separate results;
                 }
@@ -3133,43 +3136,44 @@ pair<int,int> parseArgcArgv(int argc, char *argv[], bool main) {
             common::silent = true;
         }
         if ((i + 1 != argc) && (!strcmp(argv[i],"-variables"))) {
-            #ifdef PRIME
-                const char *argvpos = argv[i + 1];
-                common::tables_prefix = (string) argvpos;
-                common::variables_set_from_command_line = true;
-                const char *curpos = argvpos;
-                while (true) {
-                    if (*curpos == '-') {
-                        cout<< "Leading or double -"<<endl;
-                        throw 1;
-                    }
-                    const char *pos = curpos;
-
-                    // going to accept any number of variables
-                    while ((*pos != '\0') && (*pos != ' ')) {  // searching for a separator
-                        if (*pos == '-') break;
-                        ++pos;
-                    }
-                    if (*pos == '-') {
-                        // there will be more after
-                        unsigned short value;
-                        sscanf(curpos, "%hu", &value);
-                        common::var_values_from_arv.push_back(value);
-                        curpos = ++pos;
-                    }
-                    else
-                    break;
-                }
-                if (*curpos == '\0') {
-                    cout<< "Trailing -"<<endl;
+            const char *argvpos = argv[i + 1];
+            common::tables_prefix = (string) argvpos;
+            common::variables_set_from_command_line = true;
+            const char *curpos = argvpos;
+            while (true) {
+                if (*curpos == '-') {
+                    cout<< "Leading or double -"<<endl;
                     throw 1;
                 }
+                const char *pos = curpos;
+
+                // going to accept any number of variables
+                while ((*pos != '\0') && (*pos != ' ')) {  // searching for a separator
+                    if (*pos == '-') break;
+                    ++pos;
+                }
+                if (*pos == '-') {
+                    // there will be more after
+                    unsigned short value;
+                    sscanf(curpos, "%hu", &value);
+                    common::var_values_from_arv.push_back(value);
+                    curpos = ++pos;
+                }
+                else
+                break;
+            }
+            if (*curpos == '\0') {
+                cout<< "-variables option should not end with a trailing -"<<endl;
+                throw 1;
+            }
+            #ifdef PRIME
                 sscanf(curpos, "%hu", &common::prime_number);
                 if (main) printf("Using prime number %d\n", common::prime_number);
                 common::prime = primes[common::prime_number];
             #else
-                cerr << "FIRE6 is not running in prime mode: -variables option unexpected." << endl;
-                throw 1;
+                unsigned short value;
+                sscanf(curpos, "%hu", &value);
+                common::var_values_from_arv.push_back(value);
             #endif
         }
     }

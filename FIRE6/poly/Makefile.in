@@ -68,3 +68,5 @@ ftool.o: functions.h
 ftool.o: equation.h
 ftool.o: point.h
 ftool.o: gateToFermat.h
+main.o: handler.h
+thread.o: handler.h
