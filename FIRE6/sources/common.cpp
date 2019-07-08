@@ -25,6 +25,8 @@ bool common::silent = false;
 
 bool common::ftool = false;
 
+bool common::disable_presolve = false;
+
 bool common::hint;
 string common::hint_path;
 
