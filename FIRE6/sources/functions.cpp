@@ -992,6 +992,8 @@ void improve_ibps(vector<ibp_type>& ibps,SECTOR sector_fast) {
     }
     // sorting each ibp, first are biggest
 
+    if (common::disable_presolve) return;
+
     ibpcompare.s = sector_fast;
     sort(ibps.begin(), ibps.end(), ibpcompare);
     point_fast zero_point{};

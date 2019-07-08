@@ -393,6 +393,11 @@ public:
     static bool ftool;
 
     /**
+     * True to disable IBP presolving without index substitution
+     */
+    static bool disable_presolve;
+
+    /**
      * Self-describing. To pass them to FLAME.
      */
     static bool variables_set_from_command_line;

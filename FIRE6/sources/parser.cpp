@@ -2368,6 +2368,9 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
         } else if (str.substr(0, 7) == "#nolock") {
             common::nolock = true;
             if ((sector == 0) && (!common::silent)) { cout << "The database will not be locked" << endl; }
+        } else if (str.substr(0, 12) == "#no_presolve") {
+            common::disable_presolve = true;
+            if ((sector == 0) && (!common::silent)) { cout << "IBP presolving will be switched off" << endl; }
         } else if (str.substr(0, 6) == "#start") {
             if (started) {
                 cerr << "extra #start directive, exiting" << endl;
