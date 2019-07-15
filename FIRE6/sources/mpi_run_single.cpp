@@ -294,7 +294,7 @@ int main(int argc, char *argv[]) {
                         printf("Incorrect range of master integrals\n");
                         throw 1;
                     }
-                    sprintf(masters_split_string,"-\\(%u-%u\\)",master_number_min,master_number_max);
+                    sprintf(masters_split_string,"-(%u-%u)",master_number_min,master_number_max);
                 }
             }
         }
@@ -348,9 +348,9 @@ int main(int argc, char *argv[]) {
 
             char buf[256];
             if (argc <= 7) // no x-variable
-                sprintf(buf, "touch %s-%d-%d%s.tables", output_buf, args[1], args[2],masters_split_string);
+                sprintf(buf, "touch '%s-%d-%d%s.tables'", output_buf, args[1], args[2],masters_split_string);
             else
-                sprintf(buf, "touch %s-%d-%d-%d%s.tables", output_buf, args[1], args[0], args[2],masters_split_string);
+                sprintf(buf, "touch '%s-%d-%d-%d%s.tables'", output_buf, args[1], args[0], args[2],masters_split_string);
             if (system(buf)) {
                 printf("Could not reserve tables file");
                 printf("%s\n", buf);
@@ -431,9 +431,9 @@ new_table:
 
 
                 if (argc <= 7) { // no x-variable
-                    sprintf(buf, "touch %s-%d-%d%s.tables", output_buf, args[1], args[2],masters_split_string);
+                    sprintf(buf, "touch '%s-%d-%d%s.tables'", output_buf, args[1], args[2],masters_split_string);
                 } else {
-                    sprintf(buf, "touch %s-%d-%d-%d%s.tables", output_buf, args[1], args[0], args[2],masters_split_string);
+                    sprintf(buf, "touch '%s-%d-%d-%d%s.tables'", output_buf, args[1], args[0], args[2],masters_split_string);
                 }
                 if (system(buf)) {
                     printf("Could not reserve tables file");
