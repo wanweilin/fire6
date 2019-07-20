@@ -230,7 +230,7 @@ int main(int argc, char *argv[]) {
             return 1;
         }
         char load_string[1000] = "none";
-
+        char masters_split_string[64]="";
         char output_buf[128];
         output_buf[0] = '\0';
         while (fgets(load_string, 1000, file)) {
@@ -264,6 +264,39 @@ int main(int argc, char *argv[]) {
                     ++temp;
                 }
             }
+            if (!strncmp(load_string,"#masters", 8)) {
+                unsigned int master_number_min = 0;
+                unsigned int master_number_max = 0;
+
+                size_t pos = 8;
+                while (load_string[pos] == ' ') pos++;
+
+                if (load_string[pos] == '|') {
+                    // that's the split masters mode
+                    const char* poss = load_string + pos;
+                    ++poss;
+                    while ((*poss) && (*poss!='|') && (*poss!='-')) ++poss;
+                    if (!(*poss)) {
+                        printf("Incorrect syntax for master file (no second |)\n");
+                        throw 1;
+                    }
+                    if (*poss == '-') {
+                        sscanf(load_string + pos,"|%u-%u|",&master_number_min,&master_number_max);
+                    } else {
+                        sscanf(load_string + pos,"|%u|",&master_number_min);
+                        master_number_max = master_number_min;
+                    }
+                    if (!master_number_min) {
+                        printf("Incorrect syntax for master file\n");
+                        throw 1;
+                    }
+                    if (master_number_max < master_number_min) {
+                        printf("Incorrect range of master integrals\n");
+                        throw 1;
+                    }
+                    sprintf(masters_split_string,"-(%u-%u)",master_number_min,master_number_max);
+                }
+            }
         }
         fclose(file);
 
@@ -279,9 +312,9 @@ int main(int argc, char *argv[]) {
                 for (int j = d_start; j != d_start + D_RANGE; ++j) {
                     char buf[256];
                     if (argc <= 7) {// no x-variable
-                        sprintf(buf, "%s-%d-%d.tables", output_buf, j, i);
+                        sprintf(buf, "%s-%d-%d%s.tables", output_buf, j, i,masters_split_string);
                     } else {
-                        sprintf(buf, "%s-%d-%d-%d.tables", output_buf, j, k, i);
+                        sprintf(buf, "%s-%d-%d-%d%s.tables", output_buf, j, k, i,masters_split_string);
                     }
                     file = fopen(buf, "r");
                     if (file != NULL) {
@@ -315,9 +348,9 @@ int main(int argc, char *argv[]) {
 
             char buf[256];
             if (argc <= 7) // no x-variable
-                sprintf(buf, "touch %s-%d-%d.tables", output_buf, args[1], args[2]);
+                sprintf(buf, "touch '%s-%d-%d%s.tables'", output_buf, args[1], args[2],masters_split_string);
             else
-                sprintf(buf, "touch %s-%d-%d-%d.tables", output_buf, args[1], args[0], args[2]);
+                sprintf(buf, "touch '%s-%d-%d-%d%s.tables'", output_buf, args[1], args[0], args[2],masters_split_string);
             if (system(buf)) {
                 printf("Could not reserve tables file");
                 printf("%s\n", buf);
@@ -377,9 +410,9 @@ new_table:
 
                 char buf[256];
                 if (argc <= 7) {// no x-variable
-                    sprintf(buf, "%s-%d-%d.tables", output_buf, args[1], args[2]);
+                    sprintf(buf, "%s-%d-%d%s.tables", output_buf, args[1], args[2],masters_split_string);
                 } else {
-                    sprintf(buf, "%s-%d-%d-%d.tables", output_buf, args[1], args[0], args[2]);
+                    sprintf(buf, "%s-%d-%d-%d%s.tables", output_buf, args[1], args[0], args[2],masters_split_string);
                 }
 
                 // checking if the file appeared
@@ -398,9 +431,9 @@ new_table:
 
 
                 if (argc <= 7) { // no x-variable
-                    sprintf(buf, "touch %s-%d-%d.tables", output_buf, args[1], args[2]);
+                    sprintf(buf, "touch '%s-%d-%d%s.tables'", output_buf, args[1], args[2],masters_split_string);
                 } else {
-                    sprintf(buf, "touch %s-%d-%d-%d.tables", output_buf, args[1], args[0], args[2]);
+                    sprintf(buf, "touch '%s-%d-%d-%d%s.tables'", output_buf, args[1], args[0], args[2],masters_split_string);
                 }
                 if (system(buf)) {
                     printf("Could not reserve tables file");

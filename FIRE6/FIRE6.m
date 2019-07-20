@@ -4127,13 +4127,13 @@ HardCodedPrimes := {2017, 18446744073709551557, 18446744073709551533, \
 18446744073709546363, 18446744073709546337, 18446744073709546333, \
 18446744073709546289, 18446744073709546271}
 
-RationalReconstructTables[filename_, pnum_Integer, silent_:False] := RationalReconstructTables[filename, HardCodedPrimes[[##]] &/@ Range[2, pnum+1], silent];
+RationalReconstructTables[filename_, pnum_Integer, silent_:False, ending_:".tables"] := RationalReconstructTables[filename, HardCodedPrimes[[##]] &/@ Range[2, pnum+1], silent, ending];
 
-RationalReconstructTables[filename_, pp_List, silent_:False] := Module[{temp, temp2, files, tables, min, pos, primes, convs},
+RationalReconstructTables[filename_, pp_List, silent_:False, ending_:".tables"] := Module[{temp, temp2, files, tables, min, pos, primes, convs},
     temp = StringReplace[filename, ".tables" -> ""];
     temp = Table[temp, {Length[pp]}];
     temp = Transpose[{temp, Range[1,Length[pp]]}];
-    files = (##[[1]] <> "-" <> ToString[##[[2]]] <> ".tables") & /@ temp;
+    files = (##[[1]] <> "-" <> ToString[##[[2]]] <> ending) & /@ temp;
 
     tables = Quiet[Get /@ files];
 
@@ -4187,7 +4187,7 @@ RationalReconstructTables[filename_, pp_List, silent_:False] := Module[{temp, te
         tables = {First[##], {First[##], RationalReconstruct[ToExpression[Last[##]], primes, False]} & /@ Last[##]} & /@ tables;
     ];
     tables = {First[##], {First[##], ToString[Last[##], InputForm]} & /@ Last[##]} & /@ tables;
-    Put[{tables, convs}, filename];
+    Put[{tables, convs}, StringReplace[filename, ".tables" -> ending]];
 ]
 
 ThieleReconstructTables[filename_, dd_List, silent_:False, ending_:".tables"] := Module[{temp, temp2, files, tables, min, pos, dvalues, convs},
