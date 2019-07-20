@@ -3024,7 +3024,7 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
             for (int i = 2; i!=common::abs_max_sector + 1; ++i) {
                 out<<"{";
                 for (int j = 2; j!=common::abs_max_sector + 1; ++j) {
-                    out<<dependencies[i][j];
+                    if (i==j) out<<1; else out<<dependencies[i][j];
                     if (j!=common::abs_max_sector) out<<",";
                 }
                 out<<"}";
