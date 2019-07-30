@@ -11,6 +11,7 @@
 #include "gateToFermat.h"
 #include <semaphore.h>
 #include <thread>
+#include <mutex>
 
 #include "FSBAllocator.hh"
 
@@ -47,11 +48,11 @@ public:
     /**
     *  Array of mutexes for each fermat thread that control submission of job to queue.
     */
-    static pthread_mutex_t f_submit_mutex[MAX_THREADS];
+    static mutex f_submit_mutex[MAX_THREADS];
     /**
   *  Array of mutexes for each fermat thread that control receiving of job to queue.
   */
-    static pthread_mutex_t f_receive_mutex[MAX_THREADS];
+    static mutex f_receive_mutex[MAX_THREADS];
     /**
     *  Array of semaphores for each fermat thread that control submission of job to queue. Used to wait for availability.
     */

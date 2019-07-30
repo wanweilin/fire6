@@ -9,8 +9,8 @@
 //initialization of static class members
 map<vector<t_index>, point> equation::initial;
 
-pthread_mutex_t equation::f_submit_mutex[MAX_THREADS];
-pthread_mutex_t equation::f_receive_mutex[MAX_THREADS];
+mutex equation::f_submit_mutex[MAX_THREADS];
+mutex equation::f_receive_mutex[MAX_THREADS];
 sem_t *equation::f_submit_sem[MAX_THREADS];
 sem_t *equation::f_receive_sem[MAX_THREADS];
 list<pair<int, pair<point, string> > > equation::f_jobs[MAX_THREADS];
@@ -581,11 +581,12 @@ void normalize(vector<pair<point, COEFF> > &terms, unsigned short thread_number)
             submitted++;
         }
 
-        pthread_mutex_lock(equation::f_submit_mutex + (thread_number % common::f_queues));
-        for (auto &f_job : to_submit) {
-            equation::f_jobs[(thread_number % common::f_queues)].push_back(f_job);
+        {
+            lock_guard<mutex> guard(equation::f_submit_mutex[thread_number % common::f_queues]);
+            for (auto &f_job : to_submit) {
+                equation::f_jobs[(thread_number % common::f_queues)].push_back(f_job);
+            }
         }
-        pthread_mutex_unlock(equation::f_submit_mutex + (thread_number % common::f_queues));
 
         for (int i = 0; i != submitted; ++i){
             sem_post(equation::f_submit_sem[(thread_number % common::f_queues)]);
@@ -596,10 +597,10 @@ void normalize(vector<pair<point, COEFF> > &terms, unsigned short thread_number)
             timeval start_timeA{}, stop_timeA{};
             gettimeofday(&start_timeA, nullptr);
             sem_wait(equation::f_receive_sem[thread_number]);
-            pthread_mutex_lock(equation::f_receive_mutex + thread_number);
+            equation::f_receive_mutex[thread_number].lock();
             pair<point, string> res = *(equation::f_result[thread_number].begin());
             equation::f_result[thread_number].pop_front();
-            pthread_mutex_unlock(equation::f_receive_mutex + thread_number);
+            equation::f_receive_mutex[thread_number].unlock();
             gettimeofday(&stop_timeA, nullptr);
             __sync_fetch_and_add_8(&common::thread_time, -1000000 * (stop_timeA.tv_sec - start_timeA.tv_sec) -
                                                          (stop_timeA.tv_usec - start_timeA.tv_usec));
@@ -677,11 +678,12 @@ void normalize_eq(equation *eq, unsigned short thread_number) {
             submitted++;
         }
 
-        pthread_mutex_lock(equation::f_submit_mutex + (thread_number % common::f_queues));
-        for (const auto &f_job : to_submit) {
-            equation::f_jobs[(thread_number % common::f_queues)].push_back(f_job);
+        {
+            lock_guard<mutex> guard(equation::f_submit_mutex[thread_number % common::f_queues]);
+            for (const auto &f_job : to_submit) {
+                equation::f_jobs[(thread_number % common::f_queues)].push_back(f_job);
+            }
         }
-        pthread_mutex_unlock(equation::f_submit_mutex + (thread_number % common::f_queues));
 
         for (int i = 0; i != submitted; ++i) {
             sem_post(equation::f_submit_sem[(thread_number % common::f_queues)]);
@@ -693,10 +695,10 @@ void normalize_eq(equation *eq, unsigned short thread_number) {
             timeval start_timeA{}, stop_timeA{};
             gettimeofday(&start_timeA, nullptr);
             sem_wait(equation::f_receive_sem[thread_number]);
-            pthread_mutex_lock(equation::f_receive_mutex + thread_number);
+            equation::f_receive_mutex[thread_number].lock();
             pair<point, string> res = *(equation::f_result[thread_number].begin());
             equation::f_result[thread_number].pop_front();
-            pthread_mutex_unlock(equation::f_receive_mutex + thread_number);
+            equation::f_receive_mutex[thread_number].unlock();
             gettimeofday(&stop_timeA, nullptr);
             __sync_fetch_and_add_8(&common::thread_time, -1000000 * (stop_timeA.tv_sec - start_timeA.tv_sec) -
                                                          (stop_timeA.tv_usec - start_timeA.tv_usec));
@@ -742,17 +744,18 @@ void calc_wrapper(string &s, unsigned short thread_number) {
         s = (bbuf + sizeof(point) * 2);
         free(bbuf);
     } else {
-        pthread_mutex_lock(equation::f_submit_mutex + (thread_number % common::f_queues));
-        equation::f_jobs[(thread_number % common::f_queues)].emplace_back(thread_number, pair<point, string>(point(), s));
-        pthread_mutex_unlock(equation::f_submit_mutex + (thread_number % common::f_queues));
+        {
+            lock_guard<mutex> guard(equation::f_submit_mutex[thread_number % common::f_queues]);
+            equation::f_jobs[(thread_number % common::f_queues)].emplace_back(thread_number, pair<point, string>(point(), s));
+        }
 
         sem_post(equation::f_submit_sem[(thread_number % common::f_queues)]);
         sem_wait(equation::f_receive_sem[thread_number]);
 
-        pthread_mutex_lock(equation::f_receive_mutex + thread_number);
+        equation::f_receive_mutex[thread_number].lock();
         pair<point, string> res = *(equation::f_result[thread_number].begin());
         equation::f_result[thread_number].pop_front();
-        pthread_mutex_unlock(equation::f_receive_mutex + thread_number);
+        equation::f_receive_mutex[thread_number].unlock();
         s = res.second;
     }
 }
@@ -766,11 +769,11 @@ void f_worker(unsigned short fnum, unsigned short qnum) {
             break;
         }
 
-        pthread_mutex_lock(equation::f_submit_mutex + qnum);
+        equation::f_submit_mutex[qnum].lock(); // no guard for optimization
         int t_number = equation::f_jobs[qnum].begin()->first;
         pair<point, string> f_submit = equation::f_jobs[qnum].begin()->second;
         equation::f_jobs[qnum].pop_front();
-        pthread_mutex_unlock(equation::f_submit_mutex + qnum);
+        equation::f_submit_mutex[qnum].unlock();
 
         timeval start_time{}, stop_time{};
         gettimeofday(&start_time, nullptr);
@@ -785,9 +788,10 @@ void f_worker(unsigned short fnum, unsigned short qnum) {
         __sync_fetch_and_add_8(&common::c_time, 1000000 * (stop_time.tv_sec - start_time.tv_sec) +
                                                 (stop_time.tv_usec - start_time.tv_usec));
 
-        pthread_mutex_lock(equation::f_receive_mutex + t_number);
-        equation::f_result[t_number].push_back(f_submit);
-        pthread_mutex_unlock(equation::f_receive_mutex + t_number);
+        {
+            lock_guard<mutex> guard(equation::f_receive_mutex[t_number]);
+            equation::f_result[t_number].push_back(f_submit);
+        }
 
         sem_post(equation::f_receive_sem[t_number]);
     }

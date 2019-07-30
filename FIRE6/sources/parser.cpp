@@ -2421,7 +2421,6 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
                 int pid = (int) getpid();
 
                 for (unsigned int i = 0; i != common::f_queues; ++i) {
-                    pthread_mutex_init(equation::f_submit_mutex + i, nullptr);
                     sprintf(sname, "%s:FIRE_fs%d:%d", common::username, i, pid);
 
                     equation::f_submit_sem[i] = sem_open(sname, O_CREAT | O_EXCL, 0666, 0);
@@ -2447,8 +2446,7 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
                 } else { //child calculating itself
                     rs = common::lthreads_number; // each level thread needs separate results;
                 }
-                for (unsigned int i = 0; i != rs; ++i) {
-                    pthread_mutex_init(equation::f_receive_mutex + i, nullptr);
+                for (unsigned int i = 0; i != rs; ++i) {                    
                     sprintf(rname, "%s:FIRE_fr%d:%d", common::username, i, pid);
                     equation::f_receive_sem[i] = sem_open(rname, O_CREAT | O_EXCL, 0666, 0);
                     if (equation::f_receive_sem[i] == SEM_FAILED) {

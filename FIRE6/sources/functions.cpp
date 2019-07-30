@@ -15,6 +15,7 @@
 #include <netdb.h>
 #include <arpa/inet.h>
 #include <thread>
+#include <mutex>
 
 /**
  * Database size.
@@ -53,7 +54,7 @@ list<int> worker_tasks;
 /**
  * Mutex that controls access to the set of jobs to be done.
  */
-pthread_mutex_t level_mutex = PTHREAD_MUTEX_INITIALIZER;
+mutex level_mutex;
 
 /**
  *  Array of threads that will have reduce_in_level() routine.
@@ -1555,12 +1556,13 @@ void forward_stage(unsigned short thread_number, unsigned short ssector_number) 
             eqs_number_global = 0;
             used_number_global = 0;
 
-            pthread_mutex_lock(&level_mutex); // we will be putting tasks
-            for (auto level_itr = current_levels.rbegin(); level_itr != current_levels.rend(); ++level_itr) {
-                level_tasks.push_back(*level_itr);
-                sem_post(level_sem);
+            {
+                lock_guard<mutex> guard(level_mutex); // we will be putting tasks
+                for (auto level_itr = current_levels.rbegin(); level_itr != current_levels.rend(); ++level_itr) {
+                    level_tasks.push_back(*level_itr);
+                    sem_post(level_sem);
+                }
             }
-            pthread_mutex_unlock(&level_mutex); // mutex released, now we can start signalling
 
             for (auto level_itr = current_levels.rbegin(); level_itr != current_levels.rend(); ++level_itr) {
                 sem_wait(level_done_sem); // waiting for all work to be done
@@ -1741,11 +1743,12 @@ void reduce_in_level(point Corner, vector<ibp_type> ibps, unsigned int thread_nu
             return; // thread returns
         }
 
-        pthread_mutex_lock(&level_mutex); // to be safe. we lock the mutex to access the std list
         set<pair<unsigned int, unsigned int> > current_levels;
-        current_levels.insert(level_tasks.front()); // we take the first task from the queue
-        level_tasks.pop_front(); // and pop it from the queue
-        pthread_mutex_unlock(&level_mutex); // and unlock the mutex; now we can start working
+        {
+            lock_guard<mutex> guard(level_mutex); // to be safe. we lock the mutex to access the std list
+            current_levels.insert(level_tasks.front()); // we take the first task from the queue
+            level_tasks.pop_front(); // and pop it from the queue
+        }
 
         fstream out;
         fstream in;
@@ -2414,11 +2417,12 @@ void watch_child(int *pipe_from_child, int *pipe_to_child, int test_sector, int 
         }
 
         // submitting all
-        pthread_mutex_lock(equation::f_submit_mutex + (thread_ready % common::f_queues));
-        for (const auto &itr : to_submit) {
-            equation::f_jobs[(thread_ready % common::f_queues)].push_back(itr);
+        {
+            lock_guard<mutex> guard(equation::f_submit_mutex[thread_ready % common::f_queues]);
+            for (const auto &itr : to_submit) {
+                equation::f_jobs[(thread_ready % common::f_queues)].push_back(itr);
+            }
         }
-        pthread_mutex_unlock(equation::f_submit_mutex + (thread_ready % common::f_queues));
 
         // indicate the f workers they can start
         for (int i = 0; i != len; ++i) {
@@ -2428,10 +2432,10 @@ void watch_child(int *pipe_from_child, int *pipe_to_child, int test_sector, int 
         // waiting for results and sending them back
         while (len != 0) {
             sem_wait(equation::f_receive_sem[thread_ready]);
-            pthread_mutex_lock(equation::f_receive_mutex + thread_ready);
+            equation::f_receive_mutex[thread_ready].lock();
             pair<point, string> res = *(equation::f_result[thread_ready].begin());
             equation::f_result[thread_ready].pop_front();
-            pthread_mutex_unlock(equation::f_receive_mutex + thread_ready);
+            equation::f_receive_mutex[thread_ready].unlock();
 
             char rbuf[2*sizeof(point) + 1];
             rbuf[2*sizeof(point)] = '\0';
