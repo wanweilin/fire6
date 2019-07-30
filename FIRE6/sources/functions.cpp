@@ -16,6 +16,7 @@
 #include <arpa/inet.h>
 #include <thread>
 #include <mutex>
+#include <condition_variable>
 
 /**
  * Database size.
@@ -25,7 +26,7 @@ uint64_t total_size = 0;
 /**
  * Mutex to protect interactions of workers with list of tasks worker_tasks.
  */
-pthread_mutex_t worker_mutex = PTHREAD_MUTEX_INITIALIZER;
+mutex worker_mutex;
 /**
  * Semaphore is raised when there is some job to do for worker.
  */
@@ -2487,10 +2488,10 @@ void worker_thread(unsigned short thread_ready) {
         if (worker_stop) {
             break; // time to stop
         }
-        pthread_mutex_lock(&worker_mutex); // we lock the mutex to work with the list
+        worker_mutex.lock(); // we lock the mutex to work with the list
         test_sector = *(worker_tasks.begin()); // take the sector to work with
         worker_tasks.pop_front(); // remove it from the queue
-        pthread_mutex_unlock(&worker_mutex); // we unlock it. other threads can pick up jobs
+        worker_mutex.unlock(); // we unlock it. other threads can pick up jobs
         if ((common::cpath != "" && common::cpath != pid_folder) && (common::remote_worker)) {   // we need the file here locally
             copy_database(abs(test_sector), true);
         }
@@ -2526,9 +2527,9 @@ void worker_thread(unsigned short thread_ready) {
         }
 
         if (common::remote_worker) {
-            pthread_mutex_lock(&worker_mutex); // we lock the mutex to work with the list
+            lock_guard<mutex> guard(worker_mutex); // we lock the mutex to work with the list
             remote_done_sectors.push_back(test_sector); // fill the list of done sectors for the remote
-            pthread_mutex_unlock(&worker_mutex); // we unlock it. other threads can pick up jobs
+            // we unlock it. other threads can pick up jobs
         }
 
         gettimeofday(&stop_timeA, nullptr);
@@ -2545,10 +2546,10 @@ map<int, set<int> > remote_tasks; // first in map is socket number
 /**
  * Map of conditional variables, associated with sockets, that remote workers use to signal that they are open for new tasks.
  */
-map<int, pthread_cond_t *> remote_signals; // the remote thread has free workers
+map<int, condition_variable&> remote_signals; // the remote thread has free workers
 
 // when we start it, socket_reader always waits for "Done" from the child, indicating that another work is done
-// the socket_writer always waits fora job to appear, when it is ready, writes it to the child
+// the socket_writer always waits for a job to appear, when it is ready, writes it to the child
 //
 // in the end we set worker_stop, connect to ourself and send "Done" to the socket listen_thread
 // it writes posts sem_worker for each socket_writer
@@ -2595,16 +2596,16 @@ void socket_reader_thread(int current_socket) {   // parent reading from child
             copy_database(abs(current_sector), true);
         }
         sem_post(worker_done_sem);      // work finished by socket worker
-        pthread_mutex_lock(&worker_mutex); // we will reduce the set of remote jobs
+        worker_mutex.lock(); // we will reduce the set of remote jobs
         auto itr = remote_tasks.find(current_socket);
         set<int> temp = itr->second;
-        if (temp.size() == common::threads_number) {  // the child was full and now has a slot
-            auto remote_signal = remote_signals.find(current_socket);
-            pthread_cond_signal(remote_signal->second); // signal the submitter that it can again wait for a job
-        }
         temp.erase(current_sector);  // the done sector
         itr->second = temp;
-        pthread_mutex_unlock(&worker_mutex);
+        if (temp.size() == common::threads_number - 1) {  // the child was full and now has a slot
+            auto remote_signal = remote_signals.find(current_socket);
+            remote_signal->second.notify_one(); // signal the submitter that it can again wait for a job
+        }
+        worker_mutex.unlock();
     }
     cout<<"Socket reader thread received 0 and finished"<<endl;
 }
@@ -2630,16 +2631,16 @@ void socket_writer_thread(int current_socket) {  // parent writing to child
             break;
         }
 
-        pthread_mutex_lock(&worker_mutex); // we lock the mutex to work with the list
+        worker_mutex.lock(); // we lock the mutex to work with the list
         int test_sector = *(worker_tasks.begin()); // take the sector to work with
         worker_tasks.pop_front(); // remove it from the queue
-        pthread_mutex_unlock(&worker_mutex); // unlock for now, we need to copy the file
+        worker_mutex.unlock(); // unlock for now, we need to copy the file
 
         if (common::cpath != "") {
             copy_database(abs(test_sector), false);
         }
 
-        pthread_mutex_lock(&worker_mutex); // lock again
+        std::unique_lock<std::mutex> worker_lock(worker_mutex); // lock again
         cout << ">>>>>>>> Going to send job to child" << endl;
         set<int> temp;
         if (test_sector != 0) {
@@ -2657,10 +2658,12 @@ void socket_writer_thread(int current_socket) {  // parent writing to child
         if (temp.size() == common::threads_number) {
             auto itr = remote_signals.find(current_socket);
             cout << ">>>>>>>> Child cannot accept more jobs" << endl;
-            pthread_cond_wait(itr->second, &worker_mutex);  // we simultaneously unlock the mutex and start waiting on the signal, that will be produced by a reader on the first "done"
+            itr->second.wait(worker_lock, [current_socket](){return (remote_tasks.find(current_socket)->second.size() != common::threads_number);});
+            //pthread_cond_wait(itr->second, &worker_mutex);
+            // we simultaneously unlock the mutex and start waiting on the signal, that will be produced by a reader on the first "done"
             cout << ">>>>>>>> Child ready to accept again" << endl;
         }   // upon receiving the signal we will lock the mutex again
-        pthread_mutex_unlock(&worker_mutex); // we unlock it. other threads can pick up jobs
+        // worker mutex is unlock with lock destructor, other threads can pick up jobs
     }
     cout<<"Socket writer thread finished"<<endl;
 }
@@ -2698,7 +2701,7 @@ void socket_listen_thread() {
     int newsockfd[MAX_SOCKET_THREADS];
     thread socket_writer[MAX_SOCKET_THREADS];
     thread socket_reader[MAX_SOCKET_THREADS];
-    pthread_cond_t socket_signals[MAX_SOCKET_THREADS];
+    condition_variable socket_signals[MAX_SOCKET_THREADS];
 
     int current_node = 0;
 
@@ -2726,7 +2729,7 @@ void socket_listen_thread() {
         }
         set<int> temp_set;
         remote_tasks.emplace(newsockfd[current_node], temp_set);
-        remote_signals.emplace(newsockfd[current_node], socket_signals + current_node);
+        remote_signals.emplace(newsockfd[current_node], socket_signals[current_node]);
 
         socket_writer[current_node] = thread(socket_writer_thread, newsockfd[current_node]);
         socket_reader[current_node] = thread(socket_reader_thread, newsockfd[current_node]);
@@ -2780,15 +2783,15 @@ void master_receiver_thread(int sockfd) {   // child reads from parent
         cout << "Remote worker received sector " << current_sector << endl;
 
         // each time we receive something from the socket, we put it as a task for the worker
-        pthread_mutex_lock(&worker_mutex);
-        worker_tasks.push_back(current_sector);
-        pthread_mutex_unlock(&worker_mutex);
+        {
+            lock_guard<mutex> guard(worker_mutex);
+            worker_tasks.push_back(current_sector);
+        }
         sem_post(worker_sem);
     }
     if (common::remote_worker) {
-        pthread_mutex_lock(&worker_mutex);
+        lock_guard<mutex> guard(worker_mutex);
         remote_done_sectors.push_back(0);
-        pthread_mutex_unlock(&worker_mutex);
     }
 
     worker_stop = true;
@@ -2869,10 +2872,10 @@ void work_with_master() {
         cout << "Waiting..." << endl;
         sem_wait(worker_done_sem);  // we wait while the worker says it's done
 
-        pthread_mutex_lock(&worker_mutex); // we lock the mutex to work with the list
+        worker_mutex.lock(); // we lock the mutex to work with the list
         int test_sector = *(remote_done_sectors.begin()); // fill the list of done sectors for the remote
         remote_done_sectors.pop_front();
-        pthread_mutex_unlock(&worker_mutex); // we unlock it. other threads can pick up jobs
+        worker_mutex.unlock(); // we unlock it. other threads can pick up jobs
 
         cout << "Going to send done " << test_sector << " to parent" << endl;
         sprintf(buffer, "%d\n", test_sector);    // and send it to the master node; even at the end to stop the master
@@ -2952,12 +2955,13 @@ void Evaluate() {
                 cout << "STARTING LEVEL " << last_level << "." << inlsectors + 1 << endl;
             }
 
-            pthread_mutex_lock(&worker_mutex);
-            for (sector_set_this_level_itr = sector_set_this_level.rbegin();
-                 sector_set_this_level_itr != sector_set_this_level.rend(); ++sector_set_this_level_itr) {
-                worker_tasks.push_back(*sector_set_this_level_itr);  // we created the list of jobs
+            {
+                lock_guard<mutex> guard(worker_mutex);
+                for (sector_set_this_level_itr = sector_set_this_level.rbegin();
+                    sector_set_this_level_itr != sector_set_this_level.rend(); ++sector_set_this_level_itr) {
+                        worker_tasks.push_back(*sector_set_this_level_itr);  // we created the list of jobs
+                    }
             }
-            pthread_mutex_unlock(&worker_mutex);
 
             for (sector_set_this_level_itr = sector_set_this_level.rbegin(); sector_set_this_level_itr != sector_set_this_level.rend(); ++sector_set_this_level_itr) {
                 sem_post(worker_sem); // we told the workers they can start
@@ -3197,11 +3201,12 @@ void Evaluate() {
                          << endl;
                 }
 
-                pthread_mutex_lock(&worker_mutex);
-                for (sector_set_this_level_itr = sector_set_this_level.begin(); sector_set_this_level_itr != sector_set_this_level.end(); ++sector_set_this_level_itr) {
-                    worker_tasks.push_back(-(*sector_set_this_level_itr));  // we created the list of jobs
+                {
+                    lock_guard<mutex> guard(worker_mutex);
+                    for (sector_set_this_level_itr = sector_set_this_level.begin(); sector_set_this_level_itr != sector_set_this_level.end(); ++sector_set_this_level_itr) {
+                        worker_tasks.push_back(-(*sector_set_this_level_itr));  // we created the list of jobs
+                    }
                 }
-                pthread_mutex_unlock(&worker_mutex);
 
                 for (sector_set_this_level_itr = sector_set_this_level.begin(); sector_set_this_level_itr != sector_set_this_level.end(); ++sector_set_this_level_itr) {
                     sem_post(worker_sem); // we told the workers they can start
