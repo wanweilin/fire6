@@ -115,7 +115,7 @@ int main(int argc, char *argv[]) {
             sem_post(equation::f_submit_sem[i % common::f_queues]);
         }
         for (unsigned int i = 0; i != common::fthreads_number; ++i) {
-            pthread_join(equation::f_threads[i], nullptr);
+            equation::f_threads[i].join();
         }
 
         // clean up semaphores

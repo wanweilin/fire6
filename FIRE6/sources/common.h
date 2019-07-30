@@ -30,6 +30,7 @@
 #include <kcutil.h>
 #include <pwd.h>
 #include <fcntl.h>
+#include <thread>
 
 /** Used for storing indices of integrals */
 typedef char t_index;
@@ -463,7 +464,7 @@ public:
     /**
      *  Wrapper thread variable.
      */
-    static pthread_t wrapper_thread;
+    static std::thread wrapper_thread;
     /**
      * Condition variable for communication between wrapper and main routine.
      */
@@ -742,7 +743,7 @@ public:
     /**
      * Thread which we use to listen for incoming connections.
      */
-    static pthread_t socket_listen;
+    static std::thread socket_listen;
 };
 
 

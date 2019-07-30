@@ -12,10 +12,6 @@
 #define MAX_COMMAND_SIZE 1035 ///<size of system command buffer
 #define COEFF_BUF_SIZE 1024 ///<size of buffer for parsing coefficients
 
-/**
- * Parameters for each Fermat worker thread.
- */
-fermat_worker_params paramsF[MAX_THREADS];
 
 /**
  * List of primes from primes.cpp.
@@ -2469,9 +2465,7 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
                 }
 
                 for (unsigned int i = 0; i != common::fthreads_number; ++i) {
-                    paramsF[i].fermat_number = i;
-                    paramsF[i].queue_number = i % common::f_queues;
-                    pthread_create(&(equation::f_threads[i]), nullptr, f_worker, (void *)(&(paramsF[i])));
+                    equation::f_threads[i] = thread(f_worker, i, i % common::f_queues);
                 }
 
             }

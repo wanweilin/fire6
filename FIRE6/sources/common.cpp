@@ -13,7 +13,7 @@
 * refer to common.h for details
 */
 
-pthread_t common::socket_listen = 0;
+thread common::socket_listen;
 
 unsigned short common::dimension;
 unsigned short *common::sector_numbers_fast;
@@ -117,7 +117,7 @@ map<unsigned short, vector<pair<vector<pair<vector<t_index>, pair<short, bool> >
 // database wrapper things
 pthread_mutex_t common::wrapper_mutex;
 pthread_mutex_t common::wrapper_submitter_mutex;
-pthread_t common::wrapper_thread;
+thread common::wrapper_thread;
 pthread_cond_t common::wrapper_cond;
 volatile int common::database_request;
 bool common::wrap_databases;
@@ -578,9 +578,9 @@ void copy_database(unsigned short number, bool from_storage) {
 }
 
 /**
-* a thread worker that wraps and unwraps databases into a global database on request (needed to minimize the number of files on disk)
+* A thread worker that wraps and unwraps databases into a global database on request (needed to minimize the number of files on disk)
 */
-void *database_wrapper(void *) {
+void database_wrapper() {
     kyotocabinet::HashDB db;
     db.tune_buckets(4096);
     db.tune_defrag(1);
@@ -666,7 +666,6 @@ void *database_wrapper(void *) {
     pthread_mutex_unlock(&common::wrapper_mutex);
 
     db.close();
-    pthread_exit(nullptr);
 }
 
 
@@ -676,7 +675,7 @@ void *database_wrapper(void *) {
 bool database_to_file_or_back(int number, bool back) {
     if ((number == 0) && !back) {
         pthread_mutex_lock(&common::wrapper_submitter_mutex);
-        pthread_create(&common::wrapper_thread, nullptr, database_wrapper, nullptr); // start database_wrapper thread
+        common::wrapper_thread = thread(database_wrapper); // start database_wrapper thread
         pthread_cond_wait(&common::wrapper_cond,
                           &common::wrapper_submitter_mutex);  // waiting for the indication that the database is ready
         pthread_mutex_unlock(&common::wrapper_submitter_mutex);
@@ -699,7 +698,7 @@ bool database_to_file_or_back(int number, bool back) {
     pthread_mutex_unlock(&common::wrapper_submitter_mutex); // let other threads request for files
 
     if (number == 0) {
-        pthread_join(common::wrapper_thread, nullptr); // finished
+        common::wrapper_thread.join(); // finished
     }
     return result;
 }

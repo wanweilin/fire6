@@ -259,15 +259,6 @@ unsigned int sort_ibps(const point &p, const set<pair<unsigned int, unsigned int
 void make_master(const point &);
 
 /**
- * Parameters for calling level threads inside a sector.
- */
-struct reduce_in_level_params {
-    point Corner; /**< the corner point of the sector */
-    vector<ibp_type> ibps; /**< the relations, alredy sorted and improved; COEFFs are split by indices */
-    unsigned int thread_number; /**< thread number to separate fermat requests */
-};
-
-/**
  * Take a linear combination of two ibps
  * @param first_mul the first coefficient
  * @param second_mul the second coefficient
@@ -296,10 +287,12 @@ void improve_ibps(vector<ibp_type>& ibps,SECTOR sector_fast);
 /**
  * Thread routine, works in a particular level (here in means the number of dots and the number of numerators)
  * Performs actual Laporta reduction with ibps generated in this level.
- * Mostyl independent from other level workers, but they share the database and the virtual number.
- * @param par struct of thread worker parameters, see reduce_in_level_params
+ * Mostly independent from other level workers, but they share the database and the virtual number.
+ * @param Corner the corner point of the sector
+ * @param ibps the relations, alredy sorted and improved; COEFFs are split by indices
+ * @param thread_number thread number to separate fermat requests
  */
-void *reduce_in_level(void *par);
+void reduce_in_level(point Corner, vector<ibp_type> ibps, unsigned int thread_number);
 
 /**
  * Run through points of corresponding levels and call make_master for those that do not have tables.

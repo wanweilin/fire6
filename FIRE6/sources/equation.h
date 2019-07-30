@@ -10,6 +10,7 @@
 #include "point.h"
 #include "gateToFermat.h"
 #include <semaphore.h>
+#include <thread>
 
 #include "FSBAllocator.hh"
 
@@ -62,7 +63,7 @@ public:
     /**
     *  Array of threads that will have f_worker() routine.
     */
-    static pthread_t f_threads[MAX_THREADS];
+    static thread f_threads[MAX_THREADS];
     /**@}*/
 
     /**
@@ -302,25 +303,12 @@ struct indirect_more {
     }
 };
 
-/**
- * @brief Parameters for the fermat workers. Used when creating pthreads.
- */
-struct fermat_worker_params {
-    /**
-     * Number of queue of jobs used by this worker.
-     */
-    unsigned short queue_number;
-    /**
-     * Number of fermat thread that this fermat worker will use.
-     */
-    unsigned short fermat_number;
-};
 
 /**
- * Fermat worker thread.
- * @param par parameters for worker, is pointer to fermat_worker_params.
- * @return unused, needed due pthread specifications.
+ * Fermat worker thread. Receives tasks from queue, used fermat to calculate, puts results back
+ * @param fnum number of fermat process to be used
+ * @param queue_number number of the queue to receive tasks from
  */
-void *f_worker(void *par);
+void f_worker(unsigned short fnum, unsigned short qnum);
 
 #endif // EQUATION_H_INCLUDED

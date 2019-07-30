@@ -14,16 +14,12 @@
 #include <netinet/in.h>
 #include <netdb.h>
 #include <arpa/inet.h>
+#include <thread>
 
 /**
  * Database size.
  */
 uint64_t total_size = 0;
-
-/**
- * Storage for call parameters for maximum amount of threads.
- */
-reduce_in_level_params level_params[MAX_THREADS];
 
 /**
  * Mutex to protect interactions of workers with list of tasks worker_tasks.
@@ -40,7 +36,7 @@ sem_t *worker_done_sem;
 /**
  * Worker threads.
  */
-pthread_t worker[MAX_THREADS];
+thread worker[MAX_THREADS];
 /**
  * Flag is raised, when all sector workers should be stopped.
  */
@@ -62,7 +58,7 @@ pthread_mutex_t level_mutex = PTHREAD_MUTEX_INITIALIZER;
 /**
  *  Array of threads that will have reduce_in_level() routine.
  */
-pthread_t level_worker[MAX_THREADS];
+thread level_worker[MAX_THREADS];
 
 /**
  * List if levels to be done.
@@ -1490,13 +1486,6 @@ void forward_stage(unsigned short thread_number, unsigned short ssector_number) 
         improve_ibps(ibps,sector_fast);
 
         // creating threads for level reduction
-        // the catch is that goto start will take us above
-        for (unsigned int i = 0; i != common::lthreads_number; ++i) {
-            level_params[i].Corner = Corner;
-            level_params[i].ibps = ibps;
-            level_params[i].thread_number = i;
-        }
-
         int pid = (int) getpid();
         char level_sem_name[256];
         char level_done_sem_name[256];
@@ -1506,7 +1495,7 @@ void forward_stage(unsigned short thread_number, unsigned short ssector_number) 
         level_done_sem = sem_open(level_done_sem_name, O_CREAT | O_EXCL, 0666, 0);
 
         for (unsigned int i = 0; i != common::lthreads_number; ++i) {
-            pthread_create(level_worker + i, nullptr, reduce_in_level, (void *) (level_params + i));
+            level_worker[i] = thread(reduce_in_level, Corner, ibps, i);
         }
 
         auto itr = levels.begin();
@@ -1633,8 +1622,7 @@ void forward_stage(unsigned short thread_number, unsigned short ssector_number) 
                     sem_post(level_sem); // signal level threads to get them out of waiting
                 }
                 for (unsigned int i = 0; i != common::lthreads_number; ++i) {
-                    pthread_join(level_worker[i], nullptr); // join all the level threads
-                    // we do not use the retval
+                    level_worker[i].join();
                 }
 
                 sem_unlink(level_sem_name);
@@ -1697,8 +1685,7 @@ void forward_stage(unsigned short thread_number, unsigned short ssector_number) 
             sem_post(level_sem); // signal level threads to get them out of waiting
         }
         for (unsigned int i = 0; i != common::lthreads_number; ++i) {
-            pthread_join(level_worker[i], nullptr); // join all the level threads
-            // we do not use the retval
+            level_worker[i].join();
         }
         level_stop = false;
 
@@ -1731,11 +1718,7 @@ bool equations_less(const equation *lhs, const equation *rhs) {
 }
 
 
-void *reduce_in_level(void *par) {
-    auto *params = reinterpret_cast<reduce_in_level_params *>(par);
-    point &Corner = params->Corner;
-    vector<ibp_type> &ibps = params->ibps;
-    unsigned int thread_number = params->thread_number;
+void reduce_in_level(point Corner, vector<ibp_type> ibps, unsigned int thread_number) {
     unsigned short ssector_number = Corner.s_number();
 
     vector<t_index> v = Corner.get_vector();
@@ -1755,7 +1738,7 @@ void *reduce_in_level(void *par) {
         sem_wait(level_sem);
         if (level_stop) {
             // no more levels in this sector
-            pthread_exit(nullptr); // thread returns
+            return; // thread returns
         }
 
         pthread_mutex_lock(&level_mutex); // to be safe. we lock the mutex to access the std list
@@ -2490,11 +2473,10 @@ list<int> remote_done_sectors;
 /**
  * Worker thread, can be either used for forward reduction or for substitution.
  * Forks and creates child process, maintaining connection between main program and forked process.
- * @param par containg the thread number
+ * @param thread_ready the thread number
  */
-void *worker_thread(void *par) {
+void worker_thread(unsigned short thread_ready) {
     int test_sector;
-    unsigned short thread_ready = ((unsigned short *) par)[0];
     string pid_folder = "/" + to_string(getpid());
     while (true) {
         sem_wait(worker_sem); // we wait until there is some job
@@ -2550,7 +2532,6 @@ void *worker_thread(void *par) {
                                                      (stop_timeA.tv_usec - start_timeA.tv_usec));
         sem_post(worker_done_sem); // job is done
     }
-    pthread_exit(nullptr);
 }
 
 /**
@@ -2577,12 +2558,11 @@ map<int, pthread_cond_t *> remote_signals; // the remote thread has free workers
 
 /**
  * Thread reading from specified socket the number of finished sector. Used in socket_listen_thread().
- * @param par contains the socket to read from
+ * @param current_socket the socket to read from
  */
-void *socket_reader_thread(void *par) {   // parent reading from child
+void socket_reader_thread(int current_socket) {   // parent reading from child
     char buffer[256];
     bzero(buffer, 256);
-    int current_socket = *((int *) par);
     while (true) {
         char *pos = buffer;
         bzero(buffer, 256);
@@ -2590,8 +2570,7 @@ void *socket_reader_thread(void *par) {   // parent reading from child
             //if (!recv(current_socket, buffer, sizeof(buffer), MSG_PEEK | MSG_DONTWAIT) == 0) {
             if (!read(current_socket, pos, 1)) {
                 cout << "Child communication closed on socket reader"<<endl;
-                pthread_exit(nullptr);
-                    //throw 1;
+                return;
             }
             if (*pos == '\n') {
                 *pos = '\0';
@@ -2624,18 +2603,16 @@ void *socket_reader_thread(void *par) {   // parent reading from child
         pthread_mutex_unlock(&worker_mutex);
     }
     cout<<"Socket reader thread received 0 and finished"<<endl;
-    pthread_exit(nullptr);
 }
 
 /**
  * Thread writing to specified socket. It impelements communication between parent and child processes,
  * and also sends jobs to child, when there are any waiting to be sent.
- * @param par contains the socket to write to
+ * @param current_socket the socket to write to
  */
-void *socket_writer_thread(void *par) {  // parent writing to child
+void socket_writer_thread(int current_socket) {  // parent writing to child
     char buffer[256];
     bzero(buffer, 256);
-    int current_socket = *((int *) par);
     while (true) {
         sem_wait(worker_sem); // we wait until there is some job
         if (worker_stop || child_stop) { // time to stop
@@ -2682,14 +2659,12 @@ void *socket_writer_thread(void *par) {  // parent writing to child
         pthread_mutex_unlock(&worker_mutex); // we unlock it. other threads can pick up jobs
     }
     cout<<"Socket writer thread finished"<<endl;
-    pthread_exit(nullptr);
 }
 
 /**
  * Thread listening for outer connections from processes like FLAME on socket.
- * @param par ignored but should exist by threading conventions
  */
-void *socket_listen_thread(void *par) {
+void socket_listen_thread() {
     struct sockaddr_in serv_addr{};
     int sockfd;
     sockfd = socket(AF_INET, SOCK_STREAM, 0);
@@ -2710,15 +2685,15 @@ void *socket_listen_thread(void *par) {
 
     if (bind(sockfd, (struct sockaddr *) &serv_addr, sizeof(serv_addr)) < 0) {
         cout << "ERROR on binding port " << common::port << ", we won't be accepting child connections!" << endl;
-        return nullptr;
+        return;
     }
     listen(sockfd, 5);
 
     struct sockaddr_in cli_addr[MAX_SOCKET_THREADS];
     socklen_t clilen[MAX_SOCKET_THREADS];
     int newsockfd[MAX_SOCKET_THREADS];
-    pthread_t socket_writer[MAX_SOCKET_THREADS];
-    pthread_t socket_reader[MAX_SOCKET_THREADS];
+    thread socket_writer[MAX_SOCKET_THREADS];
+    thread socket_reader[MAX_SOCKET_THREADS];
     pthread_cond_t socket_signals[MAX_SOCKET_THREADS];
 
     int current_node = 0;
@@ -2749,8 +2724,8 @@ void *socket_listen_thread(void *par) {
         remote_tasks.emplace(newsockfd[current_node], temp_set);
         remote_signals.emplace(newsockfd[current_node], socket_signals + current_node);
 
-        pthread_create(socket_writer + current_node, nullptr, socket_writer_thread, (void *) (newsockfd + current_node));
-        pthread_create(socket_reader + current_node, nullptr, socket_reader_thread, (void *) (newsockfd + current_node));
+        socket_writer[current_node] = thread(socket_writer_thread, newsockfd[current_node]);
+        socket_reader[current_node] = thread(socket_reader_thread, newsockfd[current_node]);
         ++current_node;
     }
     close(newsockfd[current_node]);
@@ -2760,23 +2735,21 @@ void *socket_listen_thread(void *par) {
     }
 
     for (int i = 0; i != current_node; ++i) {
-        pthread_join(socket_writer[i], nullptr);
-        pthread_join(socket_reader[i], nullptr);
+        socket_writer[i].join();
+        socket_reader[i].join();
     }
 
     for (int i = 0; i != current_node; ++i) {
         close(newsockfd[i]);
     }
     close(sockfd);
-    return nullptr;
 }
 
 /**
  * Thread of child process, that reads commands from parent - master process.
- * @param par contains the socket to read from
+ * @param sockfd the socket to read from
  */
-void *master_receiver_thread(void *par) {   // child reads from parent
-    int sockfd = *((int *) par);
+void master_receiver_thread(int sockfd) {   // child reads from parent
     while (true) {
         char buffer[256];
         bzero(buffer, 256);
@@ -2816,7 +2789,6 @@ void *master_receiver_thread(void *par) {   // child reads from parent
 
     worker_stop = true;
     sem_post(worker_done_sem);  // to get the master thread out of the cycle
-    pthread_exit(nullptr);
 }
 
 void work_with_master() {
@@ -2828,14 +2800,9 @@ void work_with_master() {
     sprintf(rname, "%s:FIRE_d%d", common::username, pid);
     worker_done_sem = sem_open(rname, O_CREAT | O_EXCL, 0666, 0);
 
-    int just_i[MAX_THREADS];
-
     // we open the child threads like in evaluate
     for (unsigned int i = 0; i != common::threads_number; ++i) {
-        just_i[i] = i;
-    }
-    for (unsigned int i = 0; i != common::threads_number; ++i) {
-        pthread_create(worker + i, nullptr, worker_thread, (void *) (just_i + i));
+        worker[i] = thread(worker_thread, i);
     }
 
     // connect to master process at another node
@@ -2884,8 +2851,7 @@ void work_with_master() {
     }
 
     // create a thread for receiving tasks from master
-    pthread_t master_receiver;
-    pthread_create(&master_receiver, nullptr, master_receiver_thread, (void *) &sockfd);
+    thread master_receiver(master_receiver_thread, sockfd);
 
     char buffer[256];
     bzero(buffer, sizeof(buffer));
@@ -2915,14 +2881,14 @@ void work_with_master() {
     }
 
     // close the receiver thread
-    pthread_join(master_receiver, nullptr);
+    master_receiver.join();
 
     // we close the child worker threads
     for (unsigned int i = 0; i != common::threads_number; ++i) {
         sem_post(worker_sem);
     }
     for (unsigned int i = 0; i != common::threads_number; ++i) {
-        pthread_join(worker[i], nullptr);
+        worker[i].join();
     }
     sem_unlink(sname);
     sem_unlink(rname);
@@ -2933,7 +2899,7 @@ void Evaluate() {
     common::eqs_max = 0;
 
     if (common::port != 0) {
-        pthread_create(&common::socket_listen, nullptr, socket_listen_thread, (void *) nullptr);
+        common::socket_listen = thread(socket_listen_thread);
     }
 
     int pid = (int) getpid();
@@ -2944,12 +2910,8 @@ void Evaluate() {
     sprintf(rname, "%s:FIRE_d%d", common::username, pid);
     worker_done_sem = sem_open(rname, O_CREAT | O_EXCL, 0666, 0);
 
-    int just_i[MAX_THREADS];
     for (unsigned int i = 0; i != common::threads_number; ++i) {
-        just_i[i] = i;
-    }
-    for (unsigned int i = 0; i != common::threads_number; ++i) {
-        pthread_create(worker + i, nullptr, worker_thread, (void *) (just_i + i));
+        worker[i] = thread(worker_thread, i);
     }
     int last_level = common::abs_max_level;
 
@@ -3120,16 +3082,13 @@ void Evaluate() {
             sem_post(worker_sem);
         }
         for (unsigned int i = 0; i != common::threads_number; ++i) {
-            pthread_join(worker[i], nullptr);
+            worker[i].join();
         }
         worker_stop = false;
 
         // starting
         for (unsigned int i = 0; i != common::sthreads_number; ++i) {
-            just_i[i] = i;
-        }
-        for (unsigned int i = 0; i != common::sthreads_number; ++i) {
-            pthread_create(worker + i, nullptr, worker_thread, (void *) (just_i + i));
+            worker[i] = thread(worker_thread, i);
         }
     }
 
@@ -3299,7 +3258,7 @@ void Evaluate() {
         sem_post(worker_sem);
     }
     for (unsigned int i = 0; i != common::sthreads_number; ++i) {
-        pthread_join(worker[i], nullptr);
+        worker[i].join();
     }
 
     sem_unlink(sname);

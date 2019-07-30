@@ -16,7 +16,7 @@ sem_t *equation::f_receive_sem[MAX_THREADS];
 list<pair<int, pair<point, string> > > equation::f_jobs[MAX_THREADS];
 bool equation::f_stop = false;
 list<pair<point, string> > equation::f_result[MAX_THREADS];
-pthread_t equation::f_threads[MAX_THREADS];
+thread equation::f_threads[MAX_THREADS];
 
 
 // get monoms from a point (Feynman integral). database access used
@@ -758,9 +758,7 @@ void calc_wrapper(string &s, unsigned short thread_number) {
 }
 
 
-void *f_worker(void *par) {
-    unsigned short fnum = static_cast<fermat_worker_params *>(par)->fermat_number;
-    unsigned short qnum = static_cast<fermat_worker_params *>(par)->queue_number;
+void f_worker(unsigned short fnum, unsigned short qnum) {
 
     while (true) {
         sem_wait(equation::f_submit_sem[qnum]);
@@ -793,5 +791,4 @@ void *f_worker(void *par) {
 
         sem_post(equation::f_receive_sem[t_number]);
     }
-    pthread_exit(nullptr);
 }
