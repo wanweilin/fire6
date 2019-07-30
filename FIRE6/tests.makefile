@@ -64,7 +64,7 @@ storage: clean_temp
 	rm -rf ${TESTSDIR}/db/*
 	rm -rf ${TESTSDIR}/storage/*
 	@echo "*** Testing #bucket, #storage, #wrap, #nolock options"
-	- timeout 30 ${EXEC} -c ${TESTSDIR}/db_storage > /dev/null > /dev/null
+	- timeout 30 ${EXEC} -c ${TESTSDIR}/db_storage > /dev/null 2> /dev/null
 	rm -rf ${TESTSDIR}/db/*
 	@echo "*** Dropping FIRE, starting anew on existing storage"
 	@echo "*** Testing #clean option"
