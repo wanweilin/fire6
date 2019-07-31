@@ -76,9 +76,9 @@ list<pair<unsigned int, unsigned int> > level_tasks;
  */
 bool level_stop = false;
 /**
- * Semaphore is raised, when there is some level to work with.
+ * Condition is raised, when there is some level to work with.
  */
-sem_t *level_sem;
+condition_variable level_cond;
 /**
  * Semaphore is raised to signal that level is done.
  */
@@ -1494,10 +1494,7 @@ void forward_stage(unsigned short thread_number, unsigned short ssector_number) 
 
         // creating threads for level reduction
         int pid = (int) getpid();
-        char level_sem_name[256];
         char level_done_sem_name[256];
-        sprintf(level_sem_name, "%s:FIRE_level_%d", common::username, pid);
-        level_sem = sem_open(level_sem_name, O_CREAT | O_EXCL, 0666, 0);
         sprintf(level_done_sem_name, "%s:FIRE_level_done_%d", common::username, pid);
         level_done_sem = sem_open(level_done_sem_name, O_CREAT | O_EXCL, 0666, 0);
 
@@ -1566,9 +1563,9 @@ void forward_stage(unsigned short thread_number, unsigned short ssector_number) 
                 lock_guard<mutex> guard(level_mutex); // we will be putting tasks
                 for (auto level_itr = current_levels.rbegin(); level_itr != current_levels.rend(); ++level_itr) {
                     level_tasks.push_back(*level_itr);
-                    sem_post(level_sem);
                 }
             }
+            level_cond.notify_all(); // level threads can start
 
             for (auto level_itr = current_levels.rbegin(); level_itr != current_levels.rend(); ++level_itr) {
                 sem_wait(level_done_sem); // waiting for all work to be done
@@ -1626,14 +1623,11 @@ void forward_stage(unsigned short thread_number, unsigned short ssector_number) 
             if (done) {
                 // we can stop the level queues here
                 level_stop = true;
-                for (unsigned int i = 0; i != common::lthreads_number; ++i) {
-                    sem_post(level_sem); // signal level threads to get them out of waiting
-                }
+                level_cond.notify_all();// signal level threads to get them out of waiting
                 for (unsigned int i = 0; i != common::lthreads_number; ++i) {
                     level_worker[i].join();
                 }
 
-                sem_unlink(level_sem_name);
                 sem_unlink(level_done_sem_name);
 
                 ivpl.clear();
@@ -1689,15 +1683,12 @@ void forward_stage(unsigned short thread_number, unsigned short ssector_number) 
 
         // we can stop the level queues here
         level_stop = true;
-        for (unsigned int i = 0; i != common::lthreads_number; ++i) {
-            sem_post(level_sem); // signal level threads to get them out of waiting
-        }
+        level_cond.notify_all();  // signal level threads to get them out of waiting
         for (unsigned int i = 0; i != common::lthreads_number; ++i) {
             level_worker[i].join();
         }
         level_stop = false;
 
-        sem_unlink(level_sem_name);
         sem_unlink(level_done_sem_name);
 
         first_pass = false;
@@ -1743,18 +1734,17 @@ void reduce_in_level(point Corner, vector<ibp_type> ibps, unsigned int thread_nu
 
     while (true) {
         // waiting for tasks
-        sem_wait(level_sem);
+        unique_lock<mutex> guard(level_mutex); // we lock the mutex to access the std list and to start waiting
+        level_cond.wait(guard,[](){return level_stop || !level_tasks.empty();});
         if (level_stop) {
-            // no more levels in this sector
-            return; // thread returns
+            return; // no more levels in this sector, thread returns, mutex unlocked
         }
 
         set<pair<unsigned int, unsigned int> > current_levels;
-        {
-            lock_guard<mutex> guard(level_mutex); // to be safe. we lock the mutex to access the std list
-            current_levels.insert(level_tasks.front()); // we take the first task from the queue
-            level_tasks.pop_front(); // and pop it from the queue
-        }
+        current_levels.insert(level_tasks.front()); // we take the first task from the queue
+        level_tasks.pop_front(); // and pop it from the queue
+
+        guard.unlock(); // let other threads have jobs
 
         fstream out;
         fstream in;
