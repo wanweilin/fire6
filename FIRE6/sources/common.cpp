@@ -13,9 +13,6 @@
 * refer to common.h for details
 */
 
-
-bool database_wrapper_ready = false;
-
 thread common::socket_listen;
 
 unsigned short common::dimension;
@@ -623,12 +620,8 @@ void database_wrapper() {
         cout << "Wrapper open error: " << db.error().name() << endl;
         throw 1;
     }
-
-    common::wrapper_submitter_mutex.lock(); // to send signal
-    database_wrapper_ready = true; // to prevent spurious wakeup
-    common::wrapper_cond.notify_one();  // that the database wrapper is ready
+    
     unique_lock<mutex> guard(common::wrapper_mutex); // we will unlock it as signal wait
-    common::wrapper_submitter_mutex.unlock(); // main thread can continue with parsing
     while (true) {
         common::wrapper_cond.wait(guard, [](){return database_request_exists;});  //  wrapper_mutex is unlocked, sleeping on condition variable
         // received signal, mutex is locked
@@ -675,20 +668,14 @@ void database_wrapper() {
 }
 
 
-// 0 is used to start or stop the wrapper thread
-// number directly to move
-// number|65536 to check
 bool database_to_file_or_back(int number, bool back) {
     if ((number == 0) && !back) {
-        unique_lock<mutex> guard(common::wrapper_submitter_mutex);
         common::wrapper_thread = thread(database_wrapper); // start database_wrapper thread
-        common::wrapper_cond.wait(guard, [](){return database_wrapper_ready;});  // waiting for the indication that the database wrapper is ready
-        // wrapper_submitter_mutex gets unlocked automatically on destructor
         return true;
     }
 
     common::wrapper_submitter_mutex.lock(); // so only one thread gets here
-    unique_lock<mutex> guard(common::wrapper_mutex); // we locked the muter that is related to sleeping condition
+    unique_lock<mutex> guard(common::wrapper_mutex); // we locked the mutex that is related to sleeping condition
 
     common::database_request = !back ? number : -number; // database to file : file to database
 
