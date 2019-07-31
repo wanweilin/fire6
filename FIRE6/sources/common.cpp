@@ -19,6 +19,8 @@ unsigned short common::dimension;
 unsigned short *common::sector_numbers_fast;
 t_index **common::orderings_fast;
 
+string common::dep_file{};
+
 int common::pos_pref = 1;
 
 bool common::silent = false;
