@@ -51,7 +51,6 @@ typedef char t_index;
 #define MAX_SECTORS 128*256
 ///<Number of sectors should fit into 2^15
 
-
 /**
  * 128-but signed int with a standard name
  */
@@ -83,7 +82,6 @@ enum t_compressor {
     C_LZ4HC = 5,
     C_ZSTD = 6
 };
-
 
 /**
  * Sectors that use the given sector in tables.
@@ -373,6 +371,10 @@ SECTOR sector_fast(const vector<t_index> &v);
  */
 class common {
 public:
+    /**
+     * Path to the file to save sector depenencies
+     */
+    static string dep_file;
     /**
      * Setting that allows to tweak the choice of master integrals. See #pos_pref in configuration file.
      */

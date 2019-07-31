@@ -2663,6 +2663,17 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
                     }
                     cout << "Tables will be saved to " << output << endl;
                 }
+            } else if (str.substr(0, 9) == "#dep_file") {
+                if (sector == 0) {
+                    size_t pos = 9;
+                    while (str[pos] == ' ') pos++;
+                    common::dep_file = str.substr(pos);
+                    common::dep_file.erase(common::dep_file.find('\n'));
+                    if (common::dep_file[0] != '/') {
+                        common::dep_file = folder + common::dep_file;
+                    }
+                    if (!common::silent) { cout << "Dependency file will be saved to " << common::dep_file << endl; }
+                }
             } else if (str.substr(0, 8) == "#masters") {
                 size_t pos = 8;
                 while (str[pos] == ' ') pos++;
@@ -2909,6 +2920,37 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
             }
             if (!changed) break;
         }
+
+        if (common::dep_file != "") {
+            std::ofstream out;
+            out.open(common::dep_file);
+            out<<"{{";
+            for (int i = 2; i!=common::abs_max_sector + 1; ++i) {
+                out<<"{"<<i<<",";
+                vector<t_index>& v = common::ssectors[i];
+                auto it = v.begin();
+                out << "{" << (int) (*it);
+                for (it++; it != v.end(); it++) {
+                    out << "," << (int) (*it);
+                }
+                out << "}}";
+                if (i!=common::abs_max_sector) out<<", "<<endl;
+            }
+            out<<"},"<<endl<<"{";
+            for (int i = 2; i!=common::abs_max_sector + 1; ++i) {
+                out<<"{";
+                for (int j = 2; j!=common::abs_max_sector + 1; ++j) {
+                    if (i==j) out<<1; else out<<dependencies[i][j];
+                    if (j!=common::abs_max_sector) out<<",";
+                }
+                out<<"}";
+                if (i!=common::abs_max_sector) out<<","<<endl;
+            }
+            out<<"}}"<<endl;
+            out.close();
+            cout<<"Dependency file saved!"<<endl;
+        }
+
         // create the list of sectors where reduction is needed, set others to zero
         for (int i = 2; i!=common::abs_max_sector + 1; ++i) {
             bool needed = false;
