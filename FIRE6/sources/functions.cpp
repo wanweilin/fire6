@@ -28,9 +28,9 @@ uint64_t total_size = 0;
  */
 mutex worker_mutex;
 /**
- * Semaphore is raised when there is some job to do for worker.
+ * Semaphore is raised when there is some sector job to do for worker.
  */
-sem_t *worker_sem;
+condition_variable worker_cond;
 /**
  * Semaphore is raised by worker to signal that he has finished a job.
  */
@@ -2482,14 +2482,14 @@ void worker_thread(unsigned short thread_ready) {
     int test_sector;
     string pid_folder = "/" + to_string(getpid());
     while (true) {
-        sem_wait(worker_sem); // we wait until there is some job
+        unique_lock<mutex> guard(worker_mutex); // we lock the mutex to work with the list
+        worker_cond.wait(guard,[](){return worker_stop || !worker_tasks.empty();});  // we wait until there is some job without lock
         if (worker_stop) {
             break; // time to stop
         }
-        worker_mutex.lock(); // we lock the mutex to work with the list
         test_sector = *(worker_tasks.begin()); // take the sector to work with
         worker_tasks.pop_front(); // remove it from the queue
-        worker_mutex.unlock(); // we unlock it. other threads can pick up jobs
+        guard.unlock(); // we unlock it. other threads can pick up jobs
         if ((common::cpath != "" && common::cpath != pid_folder) && (common::remote_worker)) {   // we need the file here locally
             copy_database(abs(test_sector), true);
         }
@@ -2617,22 +2617,21 @@ void socket_writer_thread(int current_socket) {  // parent writing to child
     char buffer[256];
     bzero(buffer, 256);
     while (true) {
-        sem_wait(worker_sem); // we wait until there is some job
+        unique_lock<mutex> guard(worker_mutex); // we lock the mutex to work with the list
+        worker_cond.wait(guard,[](){return worker_stop || child_stop || !worker_tasks.empty();}); // we wait until there is some job
         if (worker_stop || child_stop) { // time to stop
-            if (child_stop) {
-                sem_post(worker_sem); // if it is the child job it refuses the task and sends it further
-            }
+            //if (child_stop) {
+            //    sem_post(worker_sem); // if it is the child job it refuses the task and sends it further
+            //}
             sprintf(buffer, "0\n"); // indication to stop for the worker
             if (!write(current_socket, buffer, strlen(buffer))) { // write it
                 cout << "Child communication error"<<endl;
             }
             break;
         }
-
-        worker_mutex.lock(); // we lock the mutex to work with the list
         int test_sector = *(worker_tasks.begin()); // take the sector to work with
         worker_tasks.pop_front(); // remove it from the queue
-        worker_mutex.unlock(); // unlock for now, we need to copy the file
+        guard.unlock(); // unlock for now, we need to copy the file
 
         if (common::cpath != "") {
             copy_database(abs(test_sector), false);
@@ -2734,9 +2733,7 @@ void socket_listen_thread() {
     }
     close(newsockfd[current_node]);
 
-    for (int i = 0; i != current_node; ++i) {
-        sem_post(worker_sem);   // for socket_worker to stop
-    }
+    worker_cond.notify_all();
 
     for (int i = 0; i != current_node; ++i) {
         socket_writer[i].join();
@@ -2784,7 +2781,7 @@ void master_receiver_thread(int sockfd) {   // child reads from parent
             lock_guard<mutex> guard(worker_mutex);
             worker_tasks.push_back(current_sector);
         }
-        sem_post(worker_sem);
+        worker_cond.notify_one(); // only one task received
     }
     if (common::remote_worker) {
         lock_guard<mutex> guard(worker_mutex);
@@ -2797,10 +2794,7 @@ void master_receiver_thread(int sockfd) {   // child reads from parent
 
 void work_with_master() {
     int pid = (int) getpid();
-    char sname[256];
     char rname[256];
-    sprintf(sname, "%s:FIRE_w%d", common::username, pid);
-    worker_sem = sem_open(sname, O_CREAT | O_EXCL, 0666, 0);
     sprintf(rname, "%s:FIRE_d%d", common::username, pid);
     worker_done_sem = sem_open(rname, O_CREAT | O_EXCL, 0666, 0);
 
@@ -2888,13 +2882,10 @@ void work_with_master() {
     master_receiver.join();
 
     // we close the child worker threads
-    for (unsigned int i = 0; i != common::threads_number; ++i) {
-        sem_post(worker_sem);
-    }
+    worker_cond.notify_all();
     for (unsigned int i = 0; i != common::threads_number; ++i) {
         worker[i].join();
     }
-    sem_unlink(sname);
     sem_unlink(rname);
 }
 
@@ -2907,10 +2898,7 @@ void Evaluate() {
     }
 
     int pid = (int) getpid();
-    char sname[256];
     char rname[256];
-    sprintf(sname, "%s:FIRE_w%d", common::username, pid);
-    worker_sem = sem_open(sname, O_CREAT | O_EXCL, 0666, 0);
     sprintf(rname, "%s:FIRE_d%d", common::username, pid);
     worker_done_sem = sem_open(rname, O_CREAT | O_EXCL, 0666, 0);
 
@@ -2960,9 +2948,7 @@ void Evaluate() {
                     }
             }
 
-            for (sector_set_this_level_itr = sector_set_this_level.rbegin(); sector_set_this_level_itr != sector_set_this_level.rend(); ++sector_set_this_level_itr) {
-                sem_post(worker_sem); // we told the workers they can start
-            }
+            worker_cond.notify_all(); // we told the workers they can start
 
             for (sector_set_this_level_itr = sector_set_this_level.rbegin(); sector_set_this_level_itr != sector_set_this_level.rend(); ++sector_set_this_level_itr) {
                 sem_wait(worker_done_sem); // we need to wait until all are ready
@@ -3083,9 +3069,7 @@ void Evaluate() {
     if (common::sthreads_number != common::threads_number) {
         // stopping
         worker_stop = true;
-        for (unsigned int i = 0; i != common::threads_number; ++i) {
-            sem_post(worker_sem);
-        }
+        worker_cond.notify_all();
         for (unsigned int i = 0; i != common::threads_number; ++i) {
             worker[i].join();
         }
@@ -3205,9 +3189,7 @@ void Evaluate() {
                     }
                 }
 
-                for (sector_set_this_level_itr = sector_set_this_level.begin(); sector_set_this_level_itr != sector_set_this_level.end(); ++sector_set_this_level_itr) {
-                    sem_post(worker_sem); // we told the workers they can start
-                }
+                worker_cond.notify_all(); // we told the workers they can start
 
                 for (sector_set_this_level_itr = sector_set_this_level.begin(); sector_set_this_level_itr != sector_set_this_level.end(); ++sector_set_this_level_itr) {
                     sem_wait(worker_done_sem); // we need to wait until all are ready
@@ -3260,14 +3242,11 @@ void Evaluate() {
 
     child_stop = true;
     worker_stop = true;
-    for (unsigned int i = 0; i != common::sthreads_number; ++i) {
-        sem_post(worker_sem);
-    }
+    worker_cond.notify_all();
     for (unsigned int i = 0; i != common::sthreads_number; ++i) {
         worker[i].join();
     }
 
-    sem_unlink(sname);
     sem_unlink(rname);
 }
 
