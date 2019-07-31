@@ -185,22 +185,10 @@ int main(int argc, char *argv[]) {
         equation::f_stop = true;
 
         for (unsigned int i = 0; i != common::f_queues; ++i) {
-            equation::f_submit_cond[i].notify_all();        
+            equation::f_submit_cond[i].notify_all();
         }
         for (unsigned int i = 0; i != common::fthreads_number; ++i) {
             equation::f_threads[i].join();
-        }
-
-        // clean up semaphores
-        char rname[256];
-        int pid = (int) getpid();
-        unsigned int rs = common::threads_number;
-        if (common::sthreads_number > rs ) {
-            rs = common::sthreads_number;
-        }
-        for (unsigned int i = 0; i != rs; ++i) {
-            sprintf(rname, "%s:FIRE_fr%d:%d", common::username, i, pid);
-            sem_unlink(rname);
         }
     }
 

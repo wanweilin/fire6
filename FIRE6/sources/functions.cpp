@@ -2427,14 +2427,14 @@ void watch_child(int *pipe_from_child, int *pipe_to_child, int test_sector, int 
 
         // indicate the f workers they can start
         equation::f_submit_cond[(thread_ready % common::f_queues)].notify_all();
-        
+
         // waiting for results and sending them back
         while (len != 0) {
-            sem_wait(equation::f_receive_sem[thread_ready]);
-            equation::f_receive_mutex[thread_ready].lock();
+            unique_lock<mutex> guard(equation::f_receive_mutex[thread_ready]);
+            equation::f_receive_cond[thread_ready].wait(guard,[thread_ready](){return !equation::f_result[thread_ready].empty();});
             pair<point, string> res = *(equation::f_result[thread_ready].begin());
             equation::f_result[thread_ready].pop_front();
-            equation::f_receive_mutex[thread_ready].unlock();
+            guard.unlock();
 
             char rbuf[2*sizeof(point) + 1];
             rbuf[2*sizeof(point)] = '\0';

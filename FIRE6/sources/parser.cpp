@@ -2415,36 +2415,7 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
                 if (iniCalc(fermat.c_str(), variables.c_str(), common::fthreads_number) != 0) {
                     cerr << "Error starting fermat, exiting" << endl;
                     return 1;
-                }
-                char rname[256];
-                int pid = (int) getpid();
-
-        
-                unsigned int rs;
-                if (sector == 0) { // parent receiving
-                    rs = common::threads_number; // receive mutex for each of the child threads
-                    if (common::sthreads_number > rs ) {
-                        rs = common::sthreads_number;
-                    }
-                } else { //child calculating itself
-                    rs = common::lthreads_number; // each level thread needs separate results;
-                }
-                for (unsigned int i = 0; i != rs; ++i) {
-                    sprintf(rname, "%s:FIRE_fr%d:%d", common::username, i, pid);
-                    equation::f_receive_sem[i] = sem_open(rname, O_CREAT | O_EXCL, 0666, 0);
-                    if (equation::f_receive_sem[i] == SEM_FAILED) {
-                        cerr << "Cannot open semaphore with error " << errno << " for pid " << pid << endl;
-                        if (errno == EACCES) cerr << "EACCES" << endl;
-                        if (errno == EEXIST) cerr << "EEXIST" << endl;
-                        if (errno == EINVAL) cerr << "EINVAL" << endl;
-                        if (errno == EMFILE) cerr << "EMFILE" << endl;
-                        if (errno == ENAMETOOLONG) cerr << "ENAMETOOLONG" << endl;
-                        if (errno == ENFILE) cerr << "ENFILE" << endl;
-                        if (errno == ENOENT) cerr << "ENOENT" << endl;
-                        if (errno == ENOMEM) cerr << "ENOMEM" << endl;
-                    }
-                }
-
+                }                
                 for (unsigned int i = 0; i != common::fthreads_number; ++i) {
                     equation::f_threads[i] = thread(f_worker, i, i % common::f_queues);
                 }

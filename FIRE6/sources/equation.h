@@ -58,11 +58,10 @@ public:
     *  Array of conditional variables for each fermat queue that control submission of job to queue. Used to wait for availability of tasks.
     */
     static condition_variable f_submit_cond[MAX_THREADS];
-
     /**
-    *  Array of semaphores for each fermat thread that control submission of job to queue. Used to wait for availability.
+    *  Array of condition variables for each fermat queue that control submission of job to queue. Used to wait for availability of results
     */
-    static sem_t *f_receive_sem[MAX_THREADS];
+    static condition_variable f_receive_cond[MAX_THREADS];
     /**
     *  Array of threads that will have f_worker() routine.
     */

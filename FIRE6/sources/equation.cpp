@@ -14,7 +14,7 @@ map<vector<t_index>, point> equation::initial;
 mutex equation::f_submit_mutex[MAX_THREADS];
 mutex equation::f_receive_mutex[MAX_THREADS];
 condition_variable equation::f_submit_cond[MAX_THREADS];
-sem_t *equation::f_receive_sem[MAX_THREADS];
+condition_variable equation::f_receive_cond[MAX_THREADS];
 list<pair<int, pair<point, string> > > equation::f_jobs[MAX_THREADS];
 bool equation::f_stop = false;
 list<pair<point, string> > equation::f_result[MAX_THREADS];
@@ -597,11 +597,12 @@ void normalize(vector<pair<point, COEFF> > &terms, unsigned short thread_number)
         while (submitted != 0) {
             timeval start_timeA{}, stop_timeA{};
             gettimeofday(&start_timeA, nullptr);
-            sem_wait(equation::f_receive_sem[thread_number]);
-            equation::f_receive_mutex[thread_number].lock();
-            pair<point, string> res = *(equation::f_result[thread_number].begin());
-            equation::f_result[thread_number].pop_front();
-            equation::f_receive_mutex[thread_number].unlock();
+            unique_lock<mutex> guard(equation::f_receive_mutex[thread_number]); // mutex is locked
+            equation::f_receive_cond[thread_number].wait(guard,[thread_number](){return !equation::f_result[thread_number].empty();});
+            // mutex is unlocked while waiting, then locked again
+            pair<point, string> res = *(equation::f_result[thread_number].begin()); // take the result
+            equation::f_result[thread_number].pop_front(); // remove result from queue
+            guard.unlock(); // unlock guard, proceed to work;
             gettimeofday(&stop_timeA, nullptr);
             __sync_fetch_and_add_8(&common::thread_time, -1000000 * (stop_timeA.tv_sec - start_timeA.tv_sec) -
                                                          (stop_timeA.tv_usec - start_timeA.tv_usec));
@@ -694,11 +695,11 @@ void normalize_eq(equation *eq, unsigned short thread_number) {
         while (submitted != 0) {
             timeval start_timeA{}, stop_timeA{};
             gettimeofday(&start_timeA, nullptr);
-            sem_wait(equation::f_receive_sem[thread_number]);
-            equation::f_receive_mutex[thread_number].lock();
+            unique_lock<mutex> guard(equation::f_receive_mutex[thread_number]); // mutex is locked
+            equation::f_receive_cond[thread_number].wait(guard,[thread_number](){return !equation::f_result[thread_number].empty();});
             pair<point, string> res = *(equation::f_result[thread_number].begin());
             equation::f_result[thread_number].pop_front();
-            equation::f_receive_mutex[thread_number].unlock();
+            guard.unlock();
             gettimeofday(&stop_timeA, nullptr);
             __sync_fetch_and_add_8(&common::thread_time, -1000000 * (stop_timeA.tv_sec - start_timeA.tv_sec) -
                                                          (stop_timeA.tv_usec - start_timeA.tv_usec));
@@ -751,12 +752,13 @@ void calc_wrapper(string &s, unsigned short thread_number) {
 
         equation::f_submit_cond[(thread_number % common::f_queues)].notify_one(); // one because there is only one evaluation task
 
-        sem_wait(equation::f_receive_sem[thread_number]);
 
-        equation::f_receive_mutex[thread_number].lock();
+
+        unique_lock<mutex> guard(equation::f_receive_mutex[thread_number]);
+        equation::f_receive_cond[thread_number].wait(guard,[thread_number](){return !equation::f_result[thread_number].empty();});
         pair<point, string> res = *(equation::f_result[thread_number].begin());
         equation::f_result[thread_number].pop_front();
-        equation::f_receive_mutex[thread_number].unlock();
+        guard.unlock();
         s = res.second;
     }
 }
@@ -793,7 +795,6 @@ void f_worker(unsigned short fnum, unsigned short qnum) {
             lock_guard<mutex> receive_guard(equation::f_receive_mutex[t_number]);
             equation::f_result[t_number].push_back(f_submit);
         }
-
-        sem_post(equation::f_receive_sem[t_number]);
+        equation::f_receive_cond[t_number].notify_one(); // only one should be waiting
     }
 }

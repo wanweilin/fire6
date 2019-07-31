@@ -117,14 +117,6 @@ int main(int argc, char *argv[]) {
         for (unsigned int i = 0; i != common::fthreads_number; ++i) {
             equation::f_threads[i].join();
         }
-
-        // clean up semaphores
-        char rname[256];
-        int pid = (int) getpid();
-        for (unsigned int i = 0; i != common::lthreads_number; ++i) {
-            sprintf(rname, "%s:FIRE_fr%d:%d", common::username, i, pid);
-            sem_unlink(rname);
-        }
     }
     free(common::sector_numbers_fast);
     for (unsigned int i = 0; i != (1u << (common::dimension)); ++i) {
