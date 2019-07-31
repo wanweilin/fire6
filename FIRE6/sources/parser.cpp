@@ -2034,29 +2034,6 @@ int mkpath(std::string s, mode_t mode) {
     return 0;
 }
 
-/**
- * List created semaphores for specific sector number.
- * @param sector sector number for which we list semaphores.
- * @return error code, 0 on success.
- */
-int sem_list(const int sector) {
-    FILE *fp;
-    char str[MAX_COMMAND_SIZE];
-    sprintf(str, "/bin/ls /dev/shm/sem.%s:FIRE_*", common::username);
-    /* Open the command for reading. */
-    fp = popen(str, "r");
-    if (fp == nullptr) {
-        printf("Failed to run command\n");
-        exit(1);
-    }
-    /* Read the output a line at a time - output it. */
-    while (fgets(str, sizeof(str), fp) != nullptr) {
-        printf("Sector %d listing opened semaphores: %s", sector, str);
-    }
-    pclose(fp);
-    return 0;
-}
-
 int parse_config(const char *filename, set<point, indirect_more> &points, string &output, const int sector, const bool force_no_send_to_parent) {
     if (sector == 0) {
         common::receive_from_child = true;
@@ -2338,14 +2315,7 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
             if ((sector == 0) && (!common::silent)) { cout << "Active databases will be stored in RAM" << endl; }
         } else if (str.substr(0, 6) == "#clean") {
             if (sector == 0) {
-                sem_list(0);
-                if (!common::silent) { cout << "Trying to clean all FIRE semaphores" << endl; }
-                char command[MAX_COMMAND_SIZE];
-                sprintf(command, "/bin/rm -rf /dev/shm/sem.%s:FIRE_*", common::username);
-                if (system(command) == -1) {
-                    cout << "FAILED!" << endl;
-                    throw 1;
-                }
+                if (!common::silent) { cout << "#clean OPTION HAS NO LONGER ANY EFFECT SINCE WE ARE NOT USING SEMAPHORES!!!!" << endl; }                
             }
         } else if (str.substr(0, 9) == "#external") {
             if ((sector == 0) && (!common::silent)) { cout << "Saving external relations (Deprecated, has no effect)" << endl; }
@@ -2415,7 +2385,7 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
                 if (iniCalc(fermat.c_str(), variables.c_str(), common::fthreads_number) != 0) {
                     cerr << "Error starting fermat, exiting" << endl;
                     return 1;
-                }                
+                }
                 for (unsigned int i = 0; i != common::fthreads_number; ++i) {
                     equation::f_threads[i] = thread(f_worker, i, i % common::f_queues);
                 }
