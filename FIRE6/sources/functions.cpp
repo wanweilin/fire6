@@ -71,6 +71,12 @@ thread level_worker[MAX_THREADS];
  * List if levels to be done.
  */
 list<pair<unsigned int, unsigned int> > level_tasks;
+
+/**
+ * Counter of levels inside sector that were starte and not finished
+ */
+int level_tasks_count = 0;
+
 /**
  * Flag is raised, when work on level should be stopped.
  */
@@ -80,9 +86,9 @@ bool level_stop = false;
  */
 condition_variable level_cond;
 /**
- * Semaphore is raised to signal that level is done.
+ * Condition is raised to signal that level is done.
  */
-sem_t *level_done_sem;
+condition_variable level_done_cond;
 
 /** @name Memory-related statistics variables.*/
 /**@{*/
@@ -1492,12 +1498,6 @@ void forward_stage(unsigned short thread_number, unsigned short ssector_number) 
         auto ibps = point::ibps;
         improve_ibps(ibps,sector_fast);
 
-        // creating threads for level reduction
-        int pid = (int) getpid();
-        char level_done_sem_name[256];
-        sprintf(level_done_sem_name, "%s:FIRE_level_done_%d", common::username, pid);
-        level_done_sem = sem_open(level_done_sem_name, O_CREAT | O_EXCL, 0666, 0);
-
         for (unsigned int i = 0; i != common::lthreads_number; ++i) {
             level_worker[i] = thread(reduce_in_level, Corner, ibps, i);
         }
@@ -1563,12 +1563,14 @@ void forward_stage(unsigned short thread_number, unsigned short ssector_number) 
                 lock_guard<mutex> guard(level_mutex); // we will be putting tasks
                 for (auto level_itr = current_levels.rbegin(); level_itr != current_levels.rend(); ++level_itr) {
                     level_tasks.push_back(*level_itr);
+                    ++level_tasks_count;
                 }
             }
             level_cond.notify_all(); // level threads can start
 
-            for (auto level_itr = current_levels.rbegin(); level_itr != current_levels.rend(); ++level_itr) {
-                sem_wait(level_done_sem); // waiting for all work to be done
+            {
+                unique_lock<mutex> guard(level_mutex);
+                level_done_cond.wait(guard,[](){return level_tasks_count==0;}); // waiting for all work to be done
             }
 
             timeval stop_time{};
@@ -1628,8 +1630,6 @@ void forward_stage(unsigned short thread_number, unsigned short ssector_number) 
                     level_worker[i].join();
                 }
 
-                sem_unlink(level_done_sem_name);
-
                 ivpl.clear();
                 for (const auto &read : *needed) {
                     ivpl.insert(read);
@@ -1688,9 +1688,6 @@ void forward_stage(unsigned short thread_number, unsigned short ssector_number) 
             level_worker[i].join();
         }
         level_stop = false;
-
-        sem_unlink(level_done_sem_name);
-
         first_pass = false;
     }
     finish_sector(set_needed_lower, ssector_number);
@@ -2064,7 +2061,12 @@ void reduce_in_level(point Corner, vector<ibp_type> ibps, unsigned int thread_nu
         __sync_fetch_and_add_8(&eqs_number_global, eqs_number);
         __sync_fetch_and_add_8(&used_number_global, used_number);
 
-        sem_post(level_done_sem);
+        {
+            lock_guard<mutex> guard(level_mutex);
+            --level_tasks_count;
+        }
+
+        level_done_cond.notify_one(); // level worker finished, need to inform
     }
 }
 
@@ -2623,9 +2625,6 @@ void socket_writer_thread(int current_socket) {  // parent writing to child
         unique_lock<mutex> guard(worker_mutex); // we lock the mutex to work with the list
         worker_cond.wait(guard,[](){return worker_stop || child_stop || !worker_tasks.empty();}); // we wait until there is some job
         if (worker_stop || child_stop) { // time to stop
-            //if (child_stop) {
-            //    sem_post(worker_sem); // if it is the child job it refuses the task and sends it further
-            //}
             sprintf(buffer, "0\n"); // indication to stop for the worker
             if (!write(current_socket, buffer, strlen(buffer))) { // write it
                 cout << "Child communication error"<<endl;
