@@ -13,6 +13,9 @@
 * refer to common.h for details
 */
 
+
+bool database_wrapper_ready = false;
+
 thread common::socket_listen;
 
 unsigned short common::dimension;
@@ -115,11 +118,12 @@ map<unsigned short, vector<pair<vector<pair<vector<t_index>, pair<short, bool> >
 //      sector    condition+result        coefficients  free term   eq                 coeff     indices:   coefficients and free term
 
 // database wrapper things
-pthread_mutex_t common::wrapper_mutex;
-pthread_mutex_t common::wrapper_submitter_mutex;
+mutex common::wrapper_mutex;
+mutex common::wrapper_submitter_mutex;
 thread common::wrapper_thread;
-pthread_cond_t common::wrapper_cond;
+condition_variable common::wrapper_cond;
 volatile int common::database_request;
+bool database_request_exists = false;
 bool common::wrap_databases;
 bool common::wrapper_result;
 
@@ -620,13 +624,13 @@ void database_wrapper() {
         throw 1;
     }
 
-    pthread_mutex_lock(&common::wrapper_submitter_mutex); // to send signal
-    pthread_cond_signal(&common::wrapper_cond);  // that the database is ready
-    pthread_mutex_lock(&common::wrapper_mutex); // we will unlock it as signal wait
-    pthread_mutex_unlock(&common::wrapper_submitter_mutex); // main thread can continue with parsing
+    common::wrapper_submitter_mutex.lock(); // to send signal
+    database_wrapper_ready = true; // to prevent spurious wakeup
+    common::wrapper_cond.notify_one();  // that the database wrapper is ready
+    unique_lock<mutex> guard(common::wrapper_mutex); // we will unlock it as signal wait
+    common::wrapper_submitter_mutex.unlock(); // main thread can continue with parsing
     while (true) {
-        pthread_cond_wait(&common::wrapper_cond,
-                          &common::wrapper_mutex);  //  wrapper_mutex is unlocked, sleeping on condition variable
+        common::wrapper_cond.wait(guard, [](){return database_request_exists;});  //  wrapper_mutex is unlocked, sleeping on condition variable
         // received signal, mutex is locked
         if (common::database_request == 0) {
             common::wrapper_result = true;
@@ -659,11 +663,13 @@ void database_wrapper() {
             remove((common::path + int2string(-common::database_request) + "." + "tmp").c_str());
             common::wrapper_result = true;
         }
-        pthread_cond_signal(&common::wrapper_cond); // inform the calling function on result. And it will go on after we go to pthread_cond_wait
+        database_request_exists = false; // to prevent spurious wakeup
+        common::wrapper_cond.notify_one(); // inform the calling function on result. And it will go on after we go to pthread_cond_wait
     }
 
-    pthread_cond_signal(&common::wrapper_cond);  // inform the calling function on cycle end
-    pthread_mutex_unlock(&common::wrapper_mutex);
+    database_request_exists = false; // to prevent spurious wakeup
+    common::wrapper_cond.notify_one();  // inform the calling function on cycle end
+    guard.unlock();
 
     db.close();
 }
@@ -674,28 +680,28 @@ void database_wrapper() {
 // number|65536 to check
 bool database_to_file_or_back(int number, bool back) {
     if ((number == 0) && !back) {
-        pthread_mutex_lock(&common::wrapper_submitter_mutex);
+        unique_lock<mutex> guard(common::wrapper_submitter_mutex);
         common::wrapper_thread = thread(database_wrapper); // start database_wrapper thread
-        pthread_cond_wait(&common::wrapper_cond,
-                          &common::wrapper_submitter_mutex);  // waiting for the indication that the database is ready
-        pthread_mutex_unlock(&common::wrapper_submitter_mutex);
+        common::wrapper_cond.wait(guard, [](){return database_wrapper_ready;});  // waiting for the indication that the database wrapper is ready
+        // wrapper_submitter_mutex gets unlocked automatically on destructor
         return true;
     }
 
-    pthread_mutex_lock(&common::wrapper_submitter_mutex); // so only one thread gets here
-    pthread_mutex_lock(&common::wrapper_mutex); // we locked the muter that is related to sleeping condition
+    common::wrapper_submitter_mutex.lock(); // so only one thread gets here
+    unique_lock<mutex> guard(common::wrapper_mutex); // we locked the muter that is related to sleeping condition
 
     common::database_request = !back ? number : -number; // database to file : file to database
 
-    pthread_cond_signal(&common::wrapper_cond); // we are waking the database_wrapper, but it has to lock the mutex now
-
-    pthread_cond_wait(&common::wrapper_cond,
-                      &common::wrapper_mutex);  //  wrapper_mutex is unlocked, sleeping on condition variable waiting for result
+    database_request_exists = true;// to prevent spurious wakeups
+    common::wrapper_cond.notify_one(); // we are waking the database_wrapper, but it has to lock the mutex now
+    // next line should wake only if there is no more database_request;
+    common::wrapper_cond.wait(guard, [](){return !database_request_exists;});
+    //  wrapper_mutex is unlocked, sleeping on condition variable waiting for result
 
     bool result = common::wrapper_result;
 
-    pthread_mutex_unlock(&common::wrapper_mutex); // we get the mutex back, time to unlock
-    pthread_mutex_unlock(&common::wrapper_submitter_mutex); // let other threads request for files
+    guard.unlock(); // we get the mutex back, time to unlock
+    common::wrapper_submitter_mutex.unlock(); // let other threads request for files
 
     if (number == 0) {
         common::wrapper_thread.join(); // finished

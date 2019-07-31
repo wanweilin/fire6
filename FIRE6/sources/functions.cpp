@@ -2658,8 +2658,7 @@ void socket_writer_thread(int current_socket) {  // parent writing to child
         if (temp.size() == common::threads_number) {
             auto itr = remote_signals.find(current_socket);
             cout << ">>>>>>>> Child cannot accept more jobs" << endl;
-            itr->second.wait(worker_lock, [current_socket](){return (remote_tasks.find(current_socket)->second.size() != common::threads_number);});
-            //pthread_cond_wait(itr->second, &worker_mutex);
+            itr->second.wait(worker_lock, [current_socket](){return (remote_tasks.find(current_socket)->second.size() != common::threads_number);});            
             // we simultaneously unlock the mutex and start waiting on the signal, that will be produced by a reader on the first "done"
             cout << ">>>>>>>> Child ready to accept again" << endl;
         }   // upon receiving the signal we will lock the mutex again
