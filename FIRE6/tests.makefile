@@ -67,7 +67,6 @@ storage: clean_temp
 	- timeout -s 9 30 ${EXEC} -c ${TESTSDIR}/db_storage >/dev/null
 	rm -rf ${TESTSDIR}/db/*
 	@echo "*** Dropping FIRE, starting anew on existing storage"
-	@echo "*** Testing #clean option"
 	${EXEC} -c ${TESTSDIR}/db_storage > /dev/null
 	diff ${TESTSDIR}/etalon/db_storage.tables ${TESTSDIR}/outputs/db_storage.tables
 	@echo ""
