@@ -2426,10 +2426,8 @@ void watch_child(int *pipe_from_child, int *pipe_to_child, int test_sector, int 
         }
 
         // indicate the f workers they can start
-        for (int i = 0; i != len; ++i) {
-            sem_post(equation::f_submit_sem[(thread_ready % common::f_queues)]);
-        }
-
+        equation::f_submit_cond[(thread_ready % common::f_queues)].notify_all();
+        
         // waiting for results and sending them back
         while (len != 0) {
             sem_wait(equation::f_receive_sem[thread_ready]);
@@ -2658,7 +2656,7 @@ void socket_writer_thread(int current_socket) {  // parent writing to child
         if (temp.size() == common::threads_number) {
             auto itr = remote_signals.find(current_socket);
             cout << ">>>>>>>> Child cannot accept more jobs" << endl;
-            itr->second.wait(worker_lock, [current_socket](){return (remote_tasks.find(current_socket)->second.size() != common::threads_number);});            
+            itr->second.wait(worker_lock, [current_socket](){return (remote_tasks.find(current_socket)->second.size() != common::threads_number);});
             // we simultaneously unlock the mutex and start waiting on the signal, that will be produced by a reader on the first "done"
             cout << ">>>>>>>> Child ready to accept again" << endl;
         }   // upon receiving the signal we will lock the mutex again

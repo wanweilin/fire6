@@ -5,13 +5,15 @@
  */
 
 #include "equation.h"
+#include <mutex>
+#include <condition_variable>
 
 //initialization of static class members
 map<vector<t_index>, point> equation::initial;
 
 mutex equation::f_submit_mutex[MAX_THREADS];
 mutex equation::f_receive_mutex[MAX_THREADS];
-sem_t *equation::f_submit_sem[MAX_THREADS];
+condition_variable equation::f_submit_cond[MAX_THREADS];
 sem_t *equation::f_receive_sem[MAX_THREADS];
 list<pair<int, pair<point, string> > > equation::f_jobs[MAX_THREADS];
 bool equation::f_stop = false;
@@ -588,9 +590,8 @@ void normalize(vector<pair<point, COEFF> > &terms, unsigned short thread_number)
             }
         }
 
-        for (int i = 0; i != submitted; ++i){
-            sem_post(equation::f_submit_sem[(thread_number % common::f_queues)]);
-        }
+        equation::f_submit_cond[(thread_number % common::f_queues)].notify_all();
+
         to_submit.clear();
 
         while (submitted != 0) {
@@ -685,9 +686,8 @@ void normalize_eq(equation *eq, unsigned short thread_number) {
             }
         }
 
-        for (int i = 0; i != submitted; ++i) {
-            sem_post(equation::f_submit_sem[(thread_number % common::f_queues)]);
-        }
+        equation::f_submit_cond[(thread_number % common::f_queues)].notify_all();
+
         to_submit.clear();
 
         int new_length = 0;
@@ -749,7 +749,8 @@ void calc_wrapper(string &s, unsigned short thread_number) {
             equation::f_jobs[(thread_number % common::f_queues)].emplace_back(thread_number, pair<point, string>(point(), s));
         }
 
-        sem_post(equation::f_submit_sem[(thread_number % common::f_queues)]);
+        equation::f_submit_cond[(thread_number % common::f_queues)].notify_one(); // one because there is only one evaluation task
+
         sem_wait(equation::f_receive_sem[thread_number]);
 
         equation::f_receive_mutex[thread_number].lock();
@@ -764,16 +765,16 @@ void calc_wrapper(string &s, unsigned short thread_number) {
 void f_worker(unsigned short fnum, unsigned short qnum) {
 
     while (true) {
-        sem_wait(equation::f_submit_sem[qnum]);
+        unique_lock<mutex> guard(equation::f_submit_mutex[qnum]); // it's locked
+        equation::f_submit_cond[qnum].wait(guard,[qnum](){return (equation::f_stop || !equation::f_jobs[qnum].empty());});
+        // predicate is checked on locked mutex. if we are out, is is still locked, but while we are waiting, it's not
         if (equation::f_stop) {
-            break;
+            break; // time to stop, and the mutex get's unlocked on contex end
         }
-
-        equation::f_submit_mutex[qnum].lock(); // no guard for optimization
         int t_number = equation::f_jobs[qnum].begin()->first;
         pair<point, string> f_submit = equation::f_jobs[qnum].begin()->second;
-        equation::f_jobs[qnum].pop_front();
-        equation::f_submit_mutex[qnum].unlock();
+        equation::f_jobs[qnum].pop_front(); // we take the data out of the queue
+        guard.unlock(); // mutex is unlocked for other threads, and we start working
 
         timeval start_time{}, stop_time{};
         gettimeofday(&start_time, nullptr);
@@ -789,7 +790,7 @@ void f_worker(unsigned short fnum, unsigned short qnum) {
                                                 (stop_time.tv_usec - start_time.tv_usec));
 
         {
-            lock_guard<mutex> guard(equation::f_receive_mutex[t_number]);
+            lock_guard<mutex> receive_guard(equation::f_receive_mutex[t_number]);
             equation::f_result[t_number].push_back(f_submit);
         }
 

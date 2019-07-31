@@ -2416,27 +2416,10 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
                     cerr << "Error starting fermat, exiting" << endl;
                     return 1;
                 }
-                char sname[256];
                 char rname[256];
                 int pid = (int) getpid();
 
-                for (unsigned int i = 0; i != common::f_queues; ++i) {
-                    sprintf(sname, "%s:FIRE_fs%d:%d", common::username, i, pid);
-
-                    equation::f_submit_sem[i] = sem_open(sname, O_CREAT | O_EXCL, 0666, 0);
-                    if (equation::f_submit_sem[i] == SEM_FAILED) {
-                        cerr << "Cannot open semaphore with error " << errno << " for pid " << pid << endl;
-                        if (errno == EACCES) cerr << "EACCES" << endl;
-                        if (errno == EEXIST) cerr << "EEXIST" << endl;
-                        if (errno == EINVAL) cerr << "EINVAL" << endl;
-                        if (errno == EMFILE) cerr << "EMFILE" << endl;
-                        if (errno == ENAMETOOLONG) cerr << "ENAMETOOLONG" << endl;
-                        if (errno == ENFILE) cerr << "ENFILE" << endl;
-                        if (errno == ENOENT) cerr << "ENOENT" << endl;
-                        if (errno == ENOMEM) cerr << "ENOMEM" << endl;
-                    }
-                }
-
+        
                 unsigned int rs;
                 if (sector == 0) { // parent receiving
                     rs = common::threads_number; // receive mutex for each of the child threads
@@ -2446,7 +2429,7 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
                 } else { //child calculating itself
                     rs = common::lthreads_number; // each level thread needs separate results;
                 }
-                for (unsigned int i = 0; i != rs; ++i) {                    
+                for (unsigned int i = 0; i != rs; ++i) {
                     sprintf(rname, "%s:FIRE_fr%d:%d", common::username, i, pid);
                     equation::f_receive_sem[i] = sem_open(rname, O_CREAT | O_EXCL, 0666, 0);
                     if (equation::f_receive_sem[i] == SEM_FAILED) {

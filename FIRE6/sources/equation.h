@@ -12,6 +12,7 @@
 #include <semaphore.h>
 #include <thread>
 #include <mutex>
+#include <condition_variable>
 
 #include "FSBAllocator.hh"
 
@@ -54,9 +55,10 @@ public:
   */
     static mutex f_receive_mutex[MAX_THREADS];
     /**
-    *  Array of semaphores for each fermat thread that control submission of job to queue. Used to wait for availability.
+    *  Array of conditional variables for each fermat queue that control submission of job to queue. Used to wait for availability of tasks.
     */
-    static sem_t *f_submit_sem[MAX_THREADS];
+    static condition_variable f_submit_cond[MAX_THREADS];
+
     /**
     *  Array of semaphores for each fermat thread that control submission of job to queue. Used to wait for availability.
     */
