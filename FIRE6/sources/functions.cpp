@@ -28,13 +28,18 @@ uint64_t total_size = 0;
  */
 mutex worker_mutex;
 /**
- * Semaphore is raised when there is some sector job to do for worker.
+ * Condition is raised when there is some sector job to do for worker.
  */
 condition_variable worker_cond;
 /**
- * Semaphore is raised by worker to signal that he has finished a job.
+ * Condition is raised by worker to signal that he has finished a job.
  */
-sem_t *worker_done_sem;
+condition_variable worker_done_cond;
+/**
+ * To calculate the number of finished sectors
+ */
+int distributed_sectors = 0;
+
 /**
  * Worker threads.
  */
@@ -2531,9 +2536,13 @@ void worker_thread(unsigned short thread_ready) {
         }
 
         gettimeofday(&stop_timeA, nullptr);
-        __sync_fetch_and_add_8(&common::thread_time, 1000000 * (stop_timeA.tv_sec - start_timeA.tv_sec) +
-                                                     (stop_timeA.tv_usec - start_timeA.tv_usec));
-        sem_post(worker_done_sem); // job is done
+        __sync_fetch_and_add_8(&common::thread_time, 1000000 * (stop_timeA.tv_sec - start_timeA.tv_sec) + (stop_timeA.tv_usec - start_timeA.tv_usec));
+
+        {
+            lock_guard<mutex> guard(worker_mutex);
+            distributed_sectors--; // worker thread is done
+        }
+        worker_done_cond.notify_one(); // job is done
     }
 }
 
@@ -2552,7 +2561,7 @@ map<int, condition_variable&> remote_signals; // the remote thread has free work
 // in the end we set worker_stop, connect to ourself and send "Done" to the socket listen_thread
 // it writes posts sem_worker for each socket_writer
 // the socket_writer sends 0 to the child and stops
-// master_receiver_thread on child recieve 0, breaks from the cycle, sets worker_stop, posts worker_done_sem (adding 0 to the list of done)
+// master_receiver_thread on child recieve 0, breaks from the cycle, sets worker_stop, posts worker_done_cond (adding 0 to the list of done)
 // work_with_master still send "0" to the parent, breaks from the cycle, joins master_receiver
 // the child ends
 // socket_reader receives "done", but because of worker_done breaks from the cycle and stops
@@ -2593,7 +2602,11 @@ void socket_reader_thread(int current_socket) {   // parent reading from child
         if ((common::cpath != "")) {   // we need the file here back again after the child put it to the storage and finished
             copy_database(abs(current_sector), true);
         }
-        sem_post(worker_done_sem);      // work finished by socket worker
+        {
+            lock_guard<mutex> guard(worker_mutex);
+            distributed_sectors--; // thread communicating with child signals that a sector is done (happens in master, information from child)
+        }
+        worker_done_cond.notify_one();      // work finished by socket worker
         worker_mutex.lock(); // we will reduce the set of remote jobs
         auto itr = remote_tasks.find(current_socket);
         set<int> temp = itr->second;
@@ -2780,6 +2793,7 @@ void master_receiver_thread(int sockfd) {   // child reads from parent
         {
             lock_guard<mutex> guard(worker_mutex);
             worker_tasks.push_back(current_sector);
+            ++distributed_sectors; // this happens in FLAME(0); we need to increase count for the worker to wake
         }
         worker_cond.notify_one(); // only one task received
     }
@@ -2789,15 +2803,10 @@ void master_receiver_thread(int sockfd) {   // child reads from parent
     }
 
     worker_stop = true;
-    sem_post(worker_done_sem);  // to get the master thread out of the cycle
+    worker_done_cond.notify_one();  // to get the master thread out of the cycle
 }
 
 void work_with_master() {
-    int pid = (int) getpid();
-    char rname[256];
-    sprintf(rname, "%s:FIRE_d%d", common::username, pid);
-    worker_done_sem = sem_open(rname, O_CREAT | O_EXCL, 0666, 0);
-
     // we open the child threads like in evaluate
     for (unsigned int i = 0; i != common::threads_number; ++i) {
         worker[i] = thread(worker_thread, i);
@@ -2861,9 +2870,9 @@ void work_with_master() {
     }
     while (true) {
         cout << "Waiting..." << endl;
-        sem_wait(worker_done_sem);  // we wait while the worker says it's done
+        unique_lock<mutex> guard(worker_mutex); // we lock the mutex to work with the list
+        worker_done_cond.wait(guard,[](){return !remote_done_sectors.empty();});// we wait while the worker says it's done
 
-        worker_mutex.lock(); // we lock the mutex to work with the list
         int test_sector = *(remote_done_sectors.begin()); // fill the list of done sectors for the remote
         remote_done_sectors.pop_front();
         worker_mutex.unlock(); // we unlock it. other threads can pick up jobs
@@ -2886,7 +2895,6 @@ void work_with_master() {
     for (unsigned int i = 0; i != common::threads_number; ++i) {
         worker[i].join();
     }
-    sem_unlink(rname);
 }
 
 
@@ -2896,11 +2904,6 @@ void Evaluate() {
     if (common::port != 0) {
         common::socket_listen = thread(socket_listen_thread);
     }
-
-    int pid = (int) getpid();
-    char rname[256];
-    sprintf(rname, "%s:FIRE_d%d", common::username, pid);
-    worker_done_sem = sem_open(rname, O_CREAT | O_EXCL, 0666, 0);
 
     for (unsigned int i = 0; i != common::threads_number; ++i) {
         worker[i] = thread(worker_thread, i);
@@ -2945,13 +2948,15 @@ void Evaluate() {
                 for (sector_set_this_level_itr = sector_set_this_level.rbegin();
                     sector_set_this_level_itr != sector_set_this_level.rend(); ++sector_set_this_level_itr) {
                         worker_tasks.push_back(*sector_set_this_level_itr);  // we created the list of jobs
+                        ++distributed_sectors; //distributing tasks
                     }
             }
 
             worker_cond.notify_all(); // we told the workers they can start
 
-            for (sector_set_this_level_itr = sector_set_this_level.rbegin(); sector_set_this_level_itr != sector_set_this_level.rend(); ++sector_set_this_level_itr) {
-                sem_wait(worker_done_sem); // we need to wait until all are ready
+            {
+                unique_lock<mutex> guard(worker_mutex);
+                worker_done_cond.wait(guard,[](){return distributed_sectors==0;}); // we need to wait until all are ready
             }
 
             // here we will be writing the integral requests into lower sector databases
@@ -3186,13 +3191,15 @@ void Evaluate() {
                     lock_guard<mutex> guard(worker_mutex);
                     for (sector_set_this_level_itr = sector_set_this_level.begin(); sector_set_this_level_itr != sector_set_this_level.end(); ++sector_set_this_level_itr) {
                         worker_tasks.push_back(-(*sector_set_this_level_itr));  // we created the list of jobs
+                        ++distributed_sectors; // distributing tasks
                     }
                 }
 
                 worker_cond.notify_all(); // we told the workers they can start
 
-                for (sector_set_this_level_itr = sector_set_this_level.begin(); sector_set_this_level_itr != sector_set_this_level.end(); ++sector_set_this_level_itr) {
-                    sem_wait(worker_done_sem); // we need to wait until all are ready
+                {
+                    unique_lock<mutex> guard(worker_mutex);
+                    worker_done_cond.wait(guard,[](){return distributed_sectors==0;}); // we need to wait until all are ready
                 }
 
                 if (inlsectorsbool) {
@@ -3246,8 +3253,6 @@ void Evaluate() {
     for (unsigned int i = 0; i != common::sthreads_number; ++i) {
         worker[i].join();
     }
-
-    sem_unlink(rname);
 }
 
 bool express_and_pass_back(map<point, vector<pair<point, COEFF> >, indirect_more, ALLOCATOR1 > &to_test,
