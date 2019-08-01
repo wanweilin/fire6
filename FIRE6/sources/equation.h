@@ -309,7 +309,7 @@ struct indirect_more {
 /**
  * Fermat worker thread. Receives tasks from queue, used fermat to calculate, puts results back
  * @param fnum number of fermat process to be used
- * @param queue_number number of the queue to receive tasks from
+ * @param qnum number of the queue to receive tasks from
  */
 void f_worker(unsigned short fnum, unsigned short qnum);
 

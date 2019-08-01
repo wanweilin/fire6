@@ -122,6 +122,8 @@ mutex common::wrapper_submitter_mutex;
 thread common::wrapper_thread;
 condition_variable common::wrapper_cond;
 volatile int common::database_request;
+
+/** \brief bool database_request_exists An indication that there is a request for database to be moved */
 bool database_request_exists = false;
 bool common::wrap_databases;
 bool common::wrapper_result;
@@ -622,7 +624,7 @@ void database_wrapper() {
         cout << "Wrapper open error: " << db.error().name() << endl;
         throw 1;
     }
-    
+
     unique_lock<mutex> guard(common::wrapper_mutex); // we will unlock it as signal wait
     while (true) {
         common::wrapper_cond.wait(guard, [](){return database_request_exists;});  //  wrapper_mutex is unlocked, sleeping on condition variable
