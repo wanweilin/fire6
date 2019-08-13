@@ -14,6 +14,9 @@
 #include <netinet/in.h>
 #include <netdb.h>
 #include <arpa/inet.h>
+#include <thread>
+#include <mutex>
+#include <condition_variable>
 
 /**
  * Database size.
@@ -21,26 +24,26 @@
 uint64_t total_size = 0;
 
 /**
- * Storage for call parameters for maximum amount of threads.
- */
-reduce_in_level_params level_params[MAX_THREADS];
-
-/**
  * Mutex to protect interactions of workers with list of tasks worker_tasks.
  */
-pthread_mutex_t worker_mutex = PTHREAD_MUTEX_INITIALIZER;
+mutex worker_mutex;
 /**
- * Semaphore is raised when there is some job to do for worker.
+ * Condition is raised when there is some sector job to do for worker.
  */
-sem_t *worker_sem;
+condition_variable worker_cond;
 /**
- * Semaphore is raised by worker to signal that he has finished a job.
+ * Condition is raised by worker to signal that he has finished a job.
  */
-sem_t *worker_done_sem;
+condition_variable worker_done_cond;
+/**
+ * To calculate the number of finished sectors
+ */
+int distributed_sectors = 0;
+
 /**
  * Worker threads.
  */
-pthread_t worker[MAX_THREADS];
+thread worker[MAX_THREADS];
 /**
  * Flag is raised, when all sector workers should be stopped.
  */
@@ -57,29 +60,35 @@ list<int> worker_tasks;
 /**
  * Mutex that controls access to the set of jobs to be done.
  */
-pthread_mutex_t level_mutex = PTHREAD_MUTEX_INITIALIZER;
+mutex level_mutex;
 
 /**
  *  Array of threads that will have reduce_in_level() routine.
  */
-pthread_t level_worker[MAX_THREADS];
+thread level_worker[MAX_THREADS];
 
 /**
  * List if levels to be done.
  */
 list<pair<unsigned int, unsigned int> > level_tasks;
+
+/**
+ * Counter of levels inside sector that were starte and not finished
+ */
+int level_tasks_count = 0;
+
 /**
  * Flag is raised, when work on level should be stopped.
  */
 bool level_stop = false;
 /**
- * Semaphore is raised, when there is some level to work with.
+ * Condition is raised, when there is some level to work with.
  */
-sem_t *level_sem;
+condition_variable level_cond;
 /**
- * Semaphore is raised to signal that level is done.
+ * Condition is raised to signal that level is done.
  */
-sem_t *level_done_sem;
+condition_variable level_done_cond;
 
 /** @name Memory-related statistics variables.*/
 /**@{*/
@@ -1489,24 +1498,8 @@ void forward_stage(unsigned short thread_number, unsigned short ssector_number) 
         auto ibps = point::ibps;
         improve_ibps(ibps,sector_fast);
 
-        // creating threads for level reduction
-        // the catch is that goto start will take us above
         for (unsigned int i = 0; i != common::lthreads_number; ++i) {
-            level_params[i].Corner = Corner;
-            level_params[i].ibps = ibps;
-            level_params[i].thread_number = i;
-        }
-
-        int pid = (int) getpid();
-        char level_sem_name[256];
-        char level_done_sem_name[256];
-        sprintf(level_sem_name, "%s:FIRE_level_%d", common::username, pid);
-        level_sem = sem_open(level_sem_name, O_CREAT | O_EXCL, 0666, 0);
-        sprintf(level_done_sem_name, "%s:FIRE_level_done_%d", common::username, pid);
-        level_done_sem = sem_open(level_done_sem_name, O_CREAT | O_EXCL, 0666, 0);
-
-        for (unsigned int i = 0; i != common::lthreads_number; ++i) {
-            pthread_create(level_worker + i, nullptr, reduce_in_level, (void *) (level_params + i));
+            level_worker[i] = thread(reduce_in_level, Corner, ibps, i);
         }
 
         auto itr = levels.begin();
@@ -1566,15 +1559,18 @@ void forward_stage(unsigned short thread_number, unsigned short ssector_number) 
             eqs_number_global = 0;
             used_number_global = 0;
 
-            pthread_mutex_lock(&level_mutex); // we will be putting tasks
-            for (auto level_itr = current_levels.rbegin(); level_itr != current_levels.rend(); ++level_itr) {
-                level_tasks.push_back(*level_itr);
-                sem_post(level_sem);
+            {
+                lock_guard<mutex> guard(level_mutex); // we will be putting tasks
+                for (auto level_itr = current_levels.rbegin(); level_itr != current_levels.rend(); ++level_itr) {
+                    level_tasks.push_back(*level_itr);
+                    ++level_tasks_count;
+                }
             }
-            pthread_mutex_unlock(&level_mutex); // mutex released, now we can start signalling
+            level_cond.notify_all(); // level threads can start
 
-            for (auto level_itr = current_levels.rbegin(); level_itr != current_levels.rend(); ++level_itr) {
-                sem_wait(level_done_sem); // waiting for all work to be done
+            {
+                unique_lock<mutex> guard(level_mutex);
+                level_done_cond.wait(guard,[](){return level_tasks_count==0;}); // waiting for all work to be done
             }
 
             timeval stop_time{};
@@ -1629,16 +1625,10 @@ void forward_stage(unsigned short thread_number, unsigned short ssector_number) 
             if (done) {
                 // we can stop the level queues here
                 level_stop = true;
+                level_cond.notify_all();// signal level threads to get them out of waiting
                 for (unsigned int i = 0; i != common::lthreads_number; ++i) {
-                    sem_post(level_sem); // signal level threads to get them out of waiting
+                    level_worker[i].join();
                 }
-                for (unsigned int i = 0; i != common::lthreads_number; ++i) {
-                    pthread_join(level_worker[i], nullptr); // join all the level threads
-                    // we do not use the retval
-                }
-
-                sem_unlink(level_sem_name);
-                sem_unlink(level_done_sem_name);
 
                 ivpl.clear();
                 for (const auto &read : *needed) {
@@ -1693,18 +1683,11 @@ void forward_stage(unsigned short thread_number, unsigned short ssector_number) 
 
         // we can stop the level queues here
         level_stop = true;
+        level_cond.notify_all();  // signal level threads to get them out of waiting
         for (unsigned int i = 0; i != common::lthreads_number; ++i) {
-            sem_post(level_sem); // signal level threads to get them out of waiting
-        }
-        for (unsigned int i = 0; i != common::lthreads_number; ++i) {
-            pthread_join(level_worker[i], nullptr); // join all the level threads
-            // we do not use the retval
+            level_worker[i].join();
         }
         level_stop = false;
-
-        sem_unlink(level_sem_name);
-        sem_unlink(level_done_sem_name);
-
         first_pass = false;
     }
     finish_sector(set_needed_lower, ssector_number);
@@ -1731,11 +1714,7 @@ bool equations_less(const equation *lhs, const equation *rhs) {
 }
 
 
-void *reduce_in_level(void *par) {
-    auto *params = reinterpret_cast<reduce_in_level_params *>(par);
-    point &Corner = params->Corner;
-    vector<ibp_type> &ibps = params->ibps;
-    unsigned int thread_number = params->thread_number;
+void reduce_in_level(point Corner, vector<ibp_type> ibps, unsigned int thread_number) {
     unsigned short ssector_number = Corner.s_number();
 
     vector<t_index> v = Corner.get_vector();
@@ -1752,17 +1731,17 @@ void *reduce_in_level(void *par) {
 
     while (true) {
         // waiting for tasks
-        sem_wait(level_sem);
+        unique_lock<mutex> guard(level_mutex); // we lock the mutex to access the std list and to start waiting
+        level_cond.wait(guard,[](){return level_stop || !level_tasks.empty();});
         if (level_stop) {
-            // no more levels in this sector
-            pthread_exit(nullptr); // thread returns
+            return; // no more levels in this sector, thread returns, mutex unlocked
         }
 
-        pthread_mutex_lock(&level_mutex); // to be safe. we lock the mutex to access the std list
         set<pair<unsigned int, unsigned int> > current_levels;
         current_levels.insert(level_tasks.front()); // we take the first task from the queue
         level_tasks.pop_front(); // and pop it from the queue
-        pthread_mutex_unlock(&level_mutex); // and unlock the mutex; now we can start working
+
+        guard.unlock(); // let other threads have jobs
 
         fstream out;
         fstream in;
@@ -2082,7 +2061,12 @@ void *reduce_in_level(void *par) {
         __sync_fetch_and_add_8(&eqs_number_global, eqs_number);
         __sync_fetch_and_add_8(&used_number_global, used_number);
 
-        sem_post(level_done_sem);
+        {
+            lock_guard<mutex> guard(level_mutex);
+            --level_tasks_count;
+        }
+
+        level_done_cond.notify_one(); // level worker finished, need to inform
     }
 }
 
@@ -2431,24 +2415,23 @@ void watch_child(int *pipe_from_child, int *pipe_to_child, int test_sector, int 
         }
 
         // submitting all
-        pthread_mutex_lock(equation::f_submit_mutex + (thread_ready % common::f_queues));
-        for (const auto &itr : to_submit) {
-            equation::f_jobs[(thread_ready % common::f_queues)].push_back(itr);
+        {
+            lock_guard<mutex> guard(equation::f_submit_mutex[thread_ready % common::f_queues]);
+            for (const auto &itr : to_submit) {
+                equation::f_jobs[(thread_ready % common::f_queues)].push_back(itr);
+            }
         }
-        pthread_mutex_unlock(equation::f_submit_mutex + (thread_ready % common::f_queues));
 
         // indicate the f workers they can start
-        for (int i = 0; i != len; ++i) {
-            sem_post(equation::f_submit_sem[(thread_ready % common::f_queues)]);
-        }
+        equation::f_submit_cond[(thread_ready % common::f_queues)].notify_all();
 
         // waiting for results and sending them back
         while (len != 0) {
-            sem_wait(equation::f_receive_sem[thread_ready]);
-            pthread_mutex_lock(equation::f_receive_mutex + thread_ready);
+            unique_lock<mutex> guard(equation::f_receive_mutex[thread_ready]);
+            equation::f_receive_cond[thread_ready].wait(guard,[thread_ready](){return !equation::f_result[thread_ready].empty();});
             pair<point, string> res = *(equation::f_result[thread_ready].begin());
             equation::f_result[thread_ready].pop_front();
-            pthread_mutex_unlock(equation::f_receive_mutex + thread_ready);
+            guard.unlock();
 
             char rbuf[2*sizeof(point) + 1];
             rbuf[2*sizeof(point)] = '\0';
@@ -2490,21 +2473,20 @@ list<int> remote_done_sectors;
 /**
  * Worker thread, can be either used for forward reduction or for substitution.
  * Forks and creates child process, maintaining connection between main program and forked process.
- * @param par containg the thread number
+ * @param thread_ready the thread number
  */
-void *worker_thread(void *par) {
+void worker_thread(unsigned short thread_ready) {
     int test_sector;
-    unsigned short thread_ready = ((unsigned short *) par)[0];
     string pid_folder = "/" + to_string(getpid());
     while (true) {
-        sem_wait(worker_sem); // we wait until there is some job
+        unique_lock<mutex> guard(worker_mutex); // we lock the mutex to work with the list
+        worker_cond.wait(guard,[](){return worker_stop || !worker_tasks.empty();});  // we wait until there is some job without lock
         if (worker_stop) {
             break; // time to stop
         }
-        pthread_mutex_lock(&worker_mutex); // we lock the mutex to work with the list
         test_sector = *(worker_tasks.begin()); // take the sector to work with
         worker_tasks.pop_front(); // remove it from the queue
-        pthread_mutex_unlock(&worker_mutex); // we unlock it. other threads can pick up jobs
+        guard.unlock(); // we unlock it. other threads can pick up jobs
         if ((common::cpath != "" && common::cpath != pid_folder) && (common::remote_worker)) {   // we need the file here locally
             copy_database(abs(test_sector), true);
         }
@@ -2540,17 +2522,20 @@ void *worker_thread(void *par) {
         }
 
         if (common::remote_worker) {
-            pthread_mutex_lock(&worker_mutex); // we lock the mutex to work with the list
+            lock_guard<mutex> guard(worker_mutex); // we lock the mutex to work with the list
             remote_done_sectors.push_back(test_sector); // fill the list of done sectors for the remote
-            pthread_mutex_unlock(&worker_mutex); // we unlock it. other threads can pick up jobs
+            // we unlock it. other threads can pick up jobs
         }
 
         gettimeofday(&stop_timeA, nullptr);
-        __sync_fetch_and_add_8(&common::thread_time, 1000000 * (stop_timeA.tv_sec - start_timeA.tv_sec) +
-                                                     (stop_timeA.tv_usec - start_timeA.tv_usec));
-        sem_post(worker_done_sem); // job is done
+        __sync_fetch_and_add_8(&common::thread_time, 1000000 * (stop_timeA.tv_sec - start_timeA.tv_sec) + (stop_timeA.tv_usec - start_timeA.tv_usec));
+
+        {
+            lock_guard<mutex> guard(worker_mutex);
+            distributed_sectors--; // worker thread is done
+        }
+        worker_done_cond.notify_one(); // job is done
     }
-    pthread_exit(nullptr);
 }
 
 /**
@@ -2560,15 +2545,15 @@ map<int, set<int> > remote_tasks; // first in map is socket number
 /**
  * Map of conditional variables, associated with sockets, that remote workers use to signal that they are open for new tasks.
  */
-map<int, pthread_cond_t *> remote_signals; // the remote thread has free workers
+map<int, condition_variable&> remote_signals; // the remote thread has free workers
 
 // when we start it, socket_reader always waits for "Done" from the child, indicating that another work is done
-// the socket_writer always waits fora job to appear, when it is ready, writes it to the child
+// the socket_writer always waits for a job to appear, when it is ready, writes it to the child
 //
 // in the end we set worker_stop, connect to ourself and send "Done" to the socket listen_thread
 // it writes posts sem_worker for each socket_writer
 // the socket_writer sends 0 to the child and stops
-// master_receiver_thread on child recieve 0, breaks from the cycle, sets worker_stop, posts worker_done_sem (adding 0 to the list of done)
+// master_receiver_thread on child recieve 0, breaks from the cycle, sets worker_stop, posts worker_done_cond (adding 0 to the list of done)
 // work_with_master still send "0" to the parent, breaks from the cycle, joins master_receiver
 // the child ends
 // socket_reader receives "done", but because of worker_done breaks from the cycle and stops
@@ -2577,12 +2562,11 @@ map<int, pthread_cond_t *> remote_signals; // the remote thread has free workers
 
 /**
  * Thread reading from specified socket the number of finished sector. Used in socket_listen_thread().
- * @param par contains the socket to read from
+ * @param current_socket the socket to read from
  */
-void *socket_reader_thread(void *par) {   // parent reading from child
+void socket_reader_thread(int current_socket) {   // parent reading from child
     char buffer[256];
     bzero(buffer, 256);
-    int current_socket = *((int *) par);
     while (true) {
         char *pos = buffer;
         bzero(buffer, 256);
@@ -2590,8 +2574,7 @@ void *socket_reader_thread(void *par) {   // parent reading from child
             //if (!recv(current_socket, buffer, sizeof(buffer), MSG_PEEK | MSG_DONTWAIT) == 0) {
             if (!read(current_socket, pos, 1)) {
                 cout << "Child communication closed on socket reader"<<endl;
-                pthread_exit(nullptr);
-                    //throw 1;
+                return;
             }
             if (*pos == '\n') {
                 *pos = '\0';
@@ -2611,54 +2594,52 @@ void *socket_reader_thread(void *par) {   // parent reading from child
         if ((common::cpath != "")) {   // we need the file here back again after the child put it to the storage and finished
             copy_database(abs(current_sector), true);
         }
-        sem_post(worker_done_sem);      // work finished by socket worker
-        pthread_mutex_lock(&worker_mutex); // we will reduce the set of remote jobs
+        {
+            lock_guard<mutex> guard(worker_mutex);
+            distributed_sectors--; // thread communicating with child signals that a sector is done (happens in master, information from child)
+        }
+        worker_done_cond.notify_one();      // work finished by socket worker
+        worker_mutex.lock(); // we will reduce the set of remote jobs
         auto itr = remote_tasks.find(current_socket);
         set<int> temp = itr->second;
-        if (temp.size() == common::threads_number) {  // the child was full and now has a slot
-            auto remote_signal = remote_signals.find(current_socket);
-            pthread_cond_signal(remote_signal->second); // signal the submitter that it can again wait for a job
-        }
         temp.erase(current_sector);  // the done sector
         itr->second = temp;
-        pthread_mutex_unlock(&worker_mutex);
+        if (temp.size() == common::threads_number - 1) {  // the child was full and now has a slot
+            auto remote_signal = remote_signals.find(current_socket);
+            remote_signal->second.notify_one(); // signal the submitter that it can again wait for a job
+        }
+        worker_mutex.unlock();
     }
     cout<<"Socket reader thread received 0 and finished"<<endl;
-    pthread_exit(nullptr);
 }
 
 /**
  * Thread writing to specified socket. It impelements communication between parent and child processes,
  * and also sends jobs to child, when there are any waiting to be sent.
- * @param par contains the socket to write to
+ * @param current_socket the socket to write to
  */
-void *socket_writer_thread(void *par) {  // parent writing to child
+void socket_writer_thread(int current_socket) {  // parent writing to child
     char buffer[256];
     bzero(buffer, 256);
-    int current_socket = *((int *) par);
     while (true) {
-        sem_wait(worker_sem); // we wait until there is some job
+        unique_lock<mutex> guard(worker_mutex); // we lock the mutex to work with the list
+        worker_cond.wait(guard,[](){return worker_stop || child_stop || !worker_tasks.empty();}); // we wait until there is some job
         if (worker_stop || child_stop) { // time to stop
-            if (child_stop) {
-                sem_post(worker_sem); // if it is the child job it refuses the task and sends it further
-            }
             sprintf(buffer, "0\n"); // indication to stop for the worker
             if (!write(current_socket, buffer, strlen(buffer))) { // write it
                 cout << "Child communication error"<<endl;
             }
             break;
         }
-
-        pthread_mutex_lock(&worker_mutex); // we lock the mutex to work with the list
         int test_sector = *(worker_tasks.begin()); // take the sector to work with
         worker_tasks.pop_front(); // remove it from the queue
-        pthread_mutex_unlock(&worker_mutex); // unlock for now, we need to copy the file
+        guard.unlock(); // unlock for now, we need to copy the file
 
         if (common::cpath != "") {
             copy_database(abs(test_sector), false);
         }
 
-        pthread_mutex_lock(&worker_mutex); // lock again
+        std::unique_lock<std::mutex> worker_lock(worker_mutex); // lock again
         cout << ">>>>>>>> Going to send job to child" << endl;
         set<int> temp;
         if (test_sector != 0) {
@@ -2676,20 +2657,19 @@ void *socket_writer_thread(void *par) {  // parent writing to child
         if (temp.size() == common::threads_number) {
             auto itr = remote_signals.find(current_socket);
             cout << ">>>>>>>> Child cannot accept more jobs" << endl;
-            pthread_cond_wait(itr->second, &worker_mutex);  // we simultaneously unlock the mutex and start waiting on the signal, that will be produced by a reader on the first "done"
+            itr->second.wait(worker_lock, [current_socket](){return (remote_tasks.find(current_socket)->second.size() != common::threads_number);});
+            // we simultaneously unlock the mutex and start waiting on the signal, that will be produced by a reader on the first "done"
             cout << ">>>>>>>> Child ready to accept again" << endl;
         }   // upon receiving the signal we will lock the mutex again
-        pthread_mutex_unlock(&worker_mutex); // we unlock it. other threads can pick up jobs
+        // worker mutex is unlock with lock destructor, other threads can pick up jobs
     }
     cout<<"Socket writer thread finished"<<endl;
-    pthread_exit(nullptr);
 }
 
 /**
  * Thread listening for outer connections from processes like FLAME on socket.
- * @param par ignored but should exist by threading conventions
  */
-void *socket_listen_thread(void *par) {
+void socket_listen_thread() {
     struct sockaddr_in serv_addr{};
     int sockfd;
     sockfd = socket(AF_INET, SOCK_STREAM, 0);
@@ -2710,16 +2690,16 @@ void *socket_listen_thread(void *par) {
 
     if (bind(sockfd, (struct sockaddr *) &serv_addr, sizeof(serv_addr)) < 0) {
         cout << "ERROR on binding port " << common::port << ", we won't be accepting child connections!" << endl;
-        return nullptr;
+        return;
     }
     listen(sockfd, 5);
 
     struct sockaddr_in cli_addr[MAX_SOCKET_THREADS];
     socklen_t clilen[MAX_SOCKET_THREADS];
     int newsockfd[MAX_SOCKET_THREADS];
-    pthread_t socket_writer[MAX_SOCKET_THREADS];
-    pthread_t socket_reader[MAX_SOCKET_THREADS];
-    pthread_cond_t socket_signals[MAX_SOCKET_THREADS];
+    thread socket_writer[MAX_SOCKET_THREADS];
+    thread socket_reader[MAX_SOCKET_THREADS];
+    condition_variable socket_signals[MAX_SOCKET_THREADS];
 
     int current_node = 0;
 
@@ -2747,36 +2727,32 @@ void *socket_listen_thread(void *par) {
         }
         set<int> temp_set;
         remote_tasks.emplace(newsockfd[current_node], temp_set);
-        remote_signals.emplace(newsockfd[current_node], socket_signals + current_node);
+        remote_signals.emplace(newsockfd[current_node], socket_signals[current_node]);
 
-        pthread_create(socket_writer + current_node, nullptr, socket_writer_thread, (void *) (newsockfd + current_node));
-        pthread_create(socket_reader + current_node, nullptr, socket_reader_thread, (void *) (newsockfd + current_node));
+        socket_writer[current_node] = thread(socket_writer_thread, newsockfd[current_node]);
+        socket_reader[current_node] = thread(socket_reader_thread, newsockfd[current_node]);
         ++current_node;
     }
     close(newsockfd[current_node]);
 
-    for (int i = 0; i != current_node; ++i) {
-        sem_post(worker_sem);   // for socket_worker to stop
-    }
+    worker_cond.notify_all();
 
     for (int i = 0; i != current_node; ++i) {
-        pthread_join(socket_writer[i], nullptr);
-        pthread_join(socket_reader[i], nullptr);
+        socket_writer[i].join();
+        socket_reader[i].join();
     }
 
     for (int i = 0; i != current_node; ++i) {
         close(newsockfd[i]);
     }
     close(sockfd);
-    return nullptr;
 }
 
 /**
  * Thread of child process, that reads commands from parent - master process.
- * @param par contains the socket to read from
+ * @param sockfd the socket to read from
  */
-void *master_receiver_thread(void *par) {   // child reads from parent
-    int sockfd = *((int *) par);
+void master_receiver_thread(int sockfd) {   // child reads from parent
     while (true) {
         char buffer[256];
         bzero(buffer, 256);
@@ -2803,39 +2779,26 @@ void *master_receiver_thread(void *par) {   // child reads from parent
         cout << "Remote worker received sector " << current_sector << endl;
 
         // each time we receive something from the socket, we put it as a task for the worker
-        pthread_mutex_lock(&worker_mutex);
-        worker_tasks.push_back(current_sector);
-        pthread_mutex_unlock(&worker_mutex);
-        sem_post(worker_sem);
+        {
+            lock_guard<mutex> guard(worker_mutex);
+            worker_tasks.push_back(current_sector);
+            ++distributed_sectors; // this happens in FLAME(0); we need to increase count for the worker to wake
+        }
+        worker_cond.notify_one(); // only one task received
     }
     if (common::remote_worker) {
-        pthread_mutex_lock(&worker_mutex);
+        lock_guard<mutex> guard(worker_mutex);
         remote_done_sectors.push_back(0);
-        pthread_mutex_unlock(&worker_mutex);
     }
 
     worker_stop = true;
-    sem_post(worker_done_sem);  // to get the master thread out of the cycle
-    pthread_exit(nullptr);
+    worker_done_cond.notify_one();  // to get the master thread out of the cycle
 }
 
 void work_with_master() {
-    int pid = (int) getpid();
-    char sname[256];
-    char rname[256];
-    sprintf(sname, "%s:FIRE_w%d", common::username, pid);
-    worker_sem = sem_open(sname, O_CREAT | O_EXCL, 0666, 0);
-    sprintf(rname, "%s:FIRE_d%d", common::username, pid);
-    worker_done_sem = sem_open(rname, O_CREAT | O_EXCL, 0666, 0);
-
-    int just_i[MAX_THREADS];
-
     // we open the child threads like in evaluate
     for (unsigned int i = 0; i != common::threads_number; ++i) {
-        just_i[i] = i;
-    }
-    for (unsigned int i = 0; i != common::threads_number; ++i) {
-        pthread_create(worker + i, nullptr, worker_thread, (void *) (just_i + i));
+        worker[i] = thread(worker_thread, i);
     }
 
     // connect to master process at another node
@@ -2884,8 +2847,7 @@ void work_with_master() {
     }
 
     // create a thread for receiving tasks from master
-    pthread_t master_receiver;
-    pthread_create(&master_receiver, nullptr, master_receiver_thread, (void *) &sockfd);
+    thread master_receiver(master_receiver_thread, sockfd);
 
     char buffer[256];
     bzero(buffer, sizeof(buffer));
@@ -2897,12 +2859,12 @@ void work_with_master() {
     }
     while (true) {
         cout << "Waiting..." << endl;
-        sem_wait(worker_done_sem);  // we wait while the worker says it's done
+        unique_lock<mutex> guard(worker_mutex); // we lock the mutex to work with the list
+        worker_done_cond.wait(guard,[](){return !remote_done_sectors.empty();});// we wait while the worker says it's done
 
-        pthread_mutex_lock(&worker_mutex); // we lock the mutex to work with the list
         int test_sector = *(remote_done_sectors.begin()); // fill the list of done sectors for the remote
         remote_done_sectors.pop_front();
-        pthread_mutex_unlock(&worker_mutex); // we unlock it. other threads can pick up jobs
+        worker_mutex.unlock(); // we unlock it. other threads can pick up jobs
 
         cout << "Going to send done " << test_sector << " to parent" << endl;
         sprintf(buffer, "%d\n", test_sector);    // and send it to the master node; even at the end to stop the master
@@ -2915,17 +2877,13 @@ void work_with_master() {
     }
 
     // close the receiver thread
-    pthread_join(master_receiver, nullptr);
+    master_receiver.join();
 
     // we close the child worker threads
+    worker_cond.notify_all();
     for (unsigned int i = 0; i != common::threads_number; ++i) {
-        sem_post(worker_sem);
+        worker[i].join();
     }
-    for (unsigned int i = 0; i != common::threads_number; ++i) {
-        pthread_join(worker[i], nullptr);
-    }
-    sem_unlink(sname);
-    sem_unlink(rname);
 }
 
 
@@ -2933,23 +2891,11 @@ void Evaluate() {
     common::eqs_max = 0;
 
     if (common::port != 0) {
-        pthread_create(&common::socket_listen, nullptr, socket_listen_thread, (void *) nullptr);
+        common::socket_listen = thread(socket_listen_thread);
     }
 
-    int pid = (int) getpid();
-    char sname[256];
-    char rname[256];
-    sprintf(sname, "%s:FIRE_w%d", common::username, pid);
-    worker_sem = sem_open(sname, O_CREAT | O_EXCL, 0666, 0);
-    sprintf(rname, "%s:FIRE_d%d", common::username, pid);
-    worker_done_sem = sem_open(rname, O_CREAT | O_EXCL, 0666, 0);
-
-    int just_i[MAX_THREADS];
     for (unsigned int i = 0; i != common::threads_number; ++i) {
-        just_i[i] = i;
-    }
-    for (unsigned int i = 0; i != common::threads_number; ++i) {
-        pthread_create(worker + i, nullptr, worker_thread, (void *) (just_i + i));
+        worker[i] = thread(worker_thread, i);
     }
     int last_level = common::abs_max_level;
 
@@ -2986,19 +2932,20 @@ void Evaluate() {
                 cout << "STARTING LEVEL " << last_level << "." << inlsectors + 1 << endl;
             }
 
-            pthread_mutex_lock(&worker_mutex);
-            for (sector_set_this_level_itr = sector_set_this_level.rbegin();
-                 sector_set_this_level_itr != sector_set_this_level.rend(); ++sector_set_this_level_itr) {
-                worker_tasks.push_back(*sector_set_this_level_itr);  // we created the list of jobs
-            }
-            pthread_mutex_unlock(&worker_mutex);
-
-            for (sector_set_this_level_itr = sector_set_this_level.rbegin(); sector_set_this_level_itr != sector_set_this_level.rend(); ++sector_set_this_level_itr) {
-                sem_post(worker_sem); // we told the workers they can start
+            {
+                lock_guard<mutex> guard(worker_mutex);
+                for (sector_set_this_level_itr = sector_set_this_level.rbegin();
+                    sector_set_this_level_itr != sector_set_this_level.rend(); ++sector_set_this_level_itr) {
+                        worker_tasks.push_back(*sector_set_this_level_itr);  // we created the list of jobs
+                        ++distributed_sectors; //distributing tasks
+                    }
             }
 
-            for (sector_set_this_level_itr = sector_set_this_level.rbegin(); sector_set_this_level_itr != sector_set_this_level.rend(); ++sector_set_this_level_itr) {
-                sem_wait(worker_done_sem); // we need to wait until all are ready
+            worker_cond.notify_all(); // we told the workers they can start
+
+            {
+                unique_lock<mutex> guard(worker_mutex);
+                worker_done_cond.wait(guard,[](){return distributed_sectors==0;}); // we need to wait until all are ready
             }
 
             // here we will be writing the integral requests into lower sector databases
@@ -3116,20 +3063,15 @@ void Evaluate() {
     if (common::sthreads_number != common::threads_number) {
         // stopping
         worker_stop = true;
+        worker_cond.notify_all();
         for (unsigned int i = 0; i != common::threads_number; ++i) {
-            sem_post(worker_sem);
-        }
-        for (unsigned int i = 0; i != common::threads_number; ++i) {
-            pthread_join(worker[i], nullptr);
+            worker[i].join();
         }
         worker_stop = false;
 
         // starting
         for (unsigned int i = 0; i != common::sthreads_number; ++i) {
-            just_i[i] = i;
-        }
-        for (unsigned int i = 0; i != common::sthreads_number; ++i) {
-            pthread_create(worker + i, nullptr, worker_thread, (void *) (just_i + i));
+            worker[i] = thread(worker_thread, i);
         }
     }
 
@@ -3234,18 +3176,19 @@ void Evaluate() {
                          << endl;
                 }
 
-                pthread_mutex_lock(&worker_mutex);
-                for (sector_set_this_level_itr = sector_set_this_level.begin(); sector_set_this_level_itr != sector_set_this_level.end(); ++sector_set_this_level_itr) {
-                    worker_tasks.push_back(-(*sector_set_this_level_itr));  // we created the list of jobs
-                }
-                pthread_mutex_unlock(&worker_mutex);
-
-                for (sector_set_this_level_itr = sector_set_this_level.begin(); sector_set_this_level_itr != sector_set_this_level.end(); ++sector_set_this_level_itr) {
-                    sem_post(worker_sem); // we told the workers they can start
+                {
+                    lock_guard<mutex> guard(worker_mutex);
+                    for (sector_set_this_level_itr = sector_set_this_level.begin(); sector_set_this_level_itr != sector_set_this_level.end(); ++sector_set_this_level_itr) {
+                        worker_tasks.push_back(-(*sector_set_this_level_itr));  // we created the list of jobs
+                        ++distributed_sectors; // distributing tasks
+                    }
                 }
 
-                for (sector_set_this_level_itr = sector_set_this_level.begin(); sector_set_this_level_itr != sector_set_this_level.end(); ++sector_set_this_level_itr) {
-                    sem_wait(worker_done_sem); // we need to wait until all are ready
+                worker_cond.notify_all(); // we told the workers they can start
+
+                {
+                    unique_lock<mutex> guard(worker_mutex);
+                    worker_done_cond.wait(guard,[](){return distributed_sectors==0;}); // we need to wait until all are ready
                 }
 
                 if (inlsectorsbool) {
@@ -3295,15 +3238,10 @@ void Evaluate() {
 
     child_stop = true;
     worker_stop = true;
+    worker_cond.notify_all();
     for (unsigned int i = 0; i != common::sthreads_number; ++i) {
-        sem_post(worker_sem);
+        worker[i].join();
     }
-    for (unsigned int i = 0; i != common::sthreads_number; ++i) {
-        pthread_join(worker[i], nullptr);
-    }
-
-    sem_unlink(sname);
-    sem_unlink(rname);
 }
 
 bool express_and_pass_back(map<point, vector<pair<point, COEFF> >, indirect_more, ALLOCATOR1 > &to_test,

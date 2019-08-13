@@ -30,6 +30,9 @@
 #include <kcutil.h>
 #include <pwd.h>
 #include <fcntl.h>
+#include <thread>
+#include <mutex>
+#include <condition_variable>
 
 /** Used for storing indices of integrals */
 typedef char t_index;
@@ -457,19 +460,19 @@ public:
     /**
      * Mutex that controls access to DB.
      */
-    static pthread_mutex_t wrapper_mutex;
+    static mutex wrapper_mutex;
     /**
      * Mutex that stops main routine until we finish sending signal.
      */
-    static pthread_mutex_t wrapper_submitter_mutex;
+    static mutex wrapper_submitter_mutex;
     /**
      *  Wrapper thread variable.
      */
-    static pthread_t wrapper_thread;
+    static std::thread wrapper_thread;
     /**
      * Condition variable for communication between wrapper and main routine.
      */
-    static pthread_cond_t wrapper_cond;
+    static condition_variable wrapper_cond;
     /**
      * Request variable for a database to be wrapped or unwrapped.
      */
@@ -695,11 +698,11 @@ public:
      */
     static unsigned int lthreads_number;
 
-    // substitution threads; should be decreased in case of
-    // terminate called after throwing an instance of 'std::runtime_error'
-    // what():  pthread_key_create
     /**
      * Number of threads working during substitution stage.
+     * should be decreased in case of
+     * terminate called after throwing an instance of 'std::runtime_error'
+     * what():  pthread_key_create
      */
     static unsigned int sthreads_number;
 
@@ -744,7 +747,7 @@ public:
     /**
      * Thread which we use to listen for incoming connections.
      */
-    static pthread_t socket_listen;
+    static std::thread socket_listen;
 };
 
 

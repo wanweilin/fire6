@@ -184,28 +184,11 @@ int main(int argc, char *argv[]) {
         closeCalc();
         equation::f_stop = true;
 
-        for (unsigned int i = 0; i != common::fthreads_number; ++i) {
-            sem_post(equation::f_submit_sem[i % common::f_queues]);
-        }
-        for (unsigned int i = 0; i != common::fthreads_number; ++i) {
-            pthread_join(equation::f_threads[i], nullptr);
-        }
-
-        // clean up semaphores
-        char sname[256];
-        char rname[256];
-        int pid = (int) getpid();
         for (unsigned int i = 0; i != common::f_queues; ++i) {
-            sprintf(sname, "%s:FIRE_fs%d:%d", common::username, i, pid);
-            sem_unlink(sname);
+            equation::f_submit_cond[i].notify_all();
         }
-        unsigned int rs = common::threads_number;
-        if (common::sthreads_number > rs ) {
-            rs = common::sthreads_number;
-        }
-        for (unsigned int i = 0; i != rs; ++i) {
-            sprintf(rname, "%s:FIRE_fr%d:%d", common::username, i, pid);
-            sem_unlink(rname);
+        for (unsigned int i = 0; i != common::fthreads_number; ++i) {
+            equation::f_threads[i].join();
         }
     }
 
@@ -448,7 +431,7 @@ int main(int argc, char *argv[]) {
         if (n!=5) {
             cout << "CANNOT STOP CHILD"<<endl;
         }
-        pthread_join(common::socket_listen, nullptr);
+        common::socket_listen.join();
     }
 
 

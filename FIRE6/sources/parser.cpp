@@ -12,10 +12,6 @@
 #define MAX_COMMAND_SIZE 1035 ///<size of system command buffer
 #define COEFF_BUF_SIZE 1024 ///<size of buffer for parsing coefficients
 
-/**
- * Parameters for each Fermat worker thread.
- */
-fermat_worker_params paramsF[MAX_THREADS];
 
 /**
  * List of primes from primes.cpp.
@@ -2038,29 +2034,6 @@ int mkpath(std::string s, mode_t mode) {
     return 0;
 }
 
-/**
- * List created semaphores for specific sector number.
- * @param sector sector number for which we list semaphores.
- * @return error code, 0 on success.
- */
-int sem_list(const int sector) {
-    FILE *fp;
-    char str[MAX_COMMAND_SIZE];
-    sprintf(str, "/bin/ls /dev/shm/sem.%s:FIRE_*", common::username);
-    /* Open the command for reading. */
-    fp = popen(str, "r");
-    if (fp == nullptr) {
-        printf("Failed to run command\n");
-        exit(1);
-    }
-    /* Read the output a line at a time - output it. */
-    while (fgets(str, sizeof(str), fp) != nullptr) {
-        printf("Sector %d listing opened semaphores: %s", sector, str);
-    }
-    pclose(fp);
-    return 0;
-}
-
 int parse_config(const char *filename, set<point, indirect_more> &points, string &output, const int sector, const bool force_no_send_to_parent) {
     if (sector == 0) {
         common::receive_from_child = true;
@@ -2342,14 +2315,7 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
             if ((sector == 0) && (!common::silent)) { cout << "Active databases will be stored in RAM" << endl; }
         } else if (str.substr(0, 6) == "#clean") {
             if (sector == 0) {
-                sem_list(0);
-                if (!common::silent) { cout << "Trying to clean all FIRE semaphores" << endl; }
-                char command[MAX_COMMAND_SIZE];
-                sprintf(command, "/bin/rm -rf /dev/shm/sem.%s:FIRE_*", common::username);
-                if (system(command) == -1) {
-                    cout << "FAILED!" << endl;
-                    throw 1;
-                }
+                if (!common::silent) { cout << "#clean OPTION HAS NO LONGER ANY EFFECT SINCE WE ARE NOT USING SEMAPHORES!!!!" << endl; }                
             }
         } else if (str.substr(0, 9) == "#external") {
             if ((sector == 0) && (!common::silent)) { cout << "Saving external relations (Deprecated, has no effect)" << endl; }
@@ -2420,58 +2386,8 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
                     cerr << "Error starting fermat, exiting" << endl;
                     return 1;
                 }
-                char sname[256];
-                char rname[256];
-                int pid = (int) getpid();
-
-                for (unsigned int i = 0; i != common::f_queues; ++i) {
-                    pthread_mutex_init(equation::f_submit_mutex + i, nullptr);
-                    sprintf(sname, "%s:FIRE_fs%d:%d", common::username, i, pid);
-
-                    equation::f_submit_sem[i] = sem_open(sname, O_CREAT | O_EXCL, 0666, 0);
-                    if (equation::f_submit_sem[i] == SEM_FAILED) {
-                        cerr << "Cannot open semaphore with error " << errno << " for pid " << pid << endl;
-                        if (errno == EACCES) cerr << "EACCES" << endl;
-                        if (errno == EEXIST) cerr << "EEXIST" << endl;
-                        if (errno == EINVAL) cerr << "EINVAL" << endl;
-                        if (errno == EMFILE) cerr << "EMFILE" << endl;
-                        if (errno == ENAMETOOLONG) cerr << "ENAMETOOLONG" << endl;
-                        if (errno == ENFILE) cerr << "ENFILE" << endl;
-                        if (errno == ENOENT) cerr << "ENOENT" << endl;
-                        if (errno == ENOMEM) cerr << "ENOMEM" << endl;
-                    }
-                }
-
-                unsigned int rs;
-                if (sector == 0) { // parent receiving
-                    rs = common::threads_number; // receive mutex for each of the child threads
-                    if (common::sthreads_number > rs ) {
-                        rs = common::sthreads_number;
-                    }
-                } else { //child calculating itself
-                    rs = common::lthreads_number; // each level thread needs separate results;
-                }
-                for (unsigned int i = 0; i != rs; ++i) {
-                    pthread_mutex_init(equation::f_receive_mutex + i, nullptr);
-                    sprintf(rname, "%s:FIRE_fr%d:%d", common::username, i, pid);
-                    equation::f_receive_sem[i] = sem_open(rname, O_CREAT | O_EXCL, 0666, 0);
-                    if (equation::f_receive_sem[i] == SEM_FAILED) {
-                        cerr << "Cannot open semaphore with error " << errno << " for pid " << pid << endl;
-                        if (errno == EACCES) cerr << "EACCES" << endl;
-                        if (errno == EEXIST) cerr << "EEXIST" << endl;
-                        if (errno == EINVAL) cerr << "EINVAL" << endl;
-                        if (errno == EMFILE) cerr << "EMFILE" << endl;
-                        if (errno == ENAMETOOLONG) cerr << "ENAMETOOLONG" << endl;
-                        if (errno == ENFILE) cerr << "ENFILE" << endl;
-                        if (errno == ENOENT) cerr << "ENOENT" << endl;
-                        if (errno == ENOMEM) cerr << "ENOMEM" << endl;
-                    }
-                }
-
                 for (unsigned int i = 0; i != common::fthreads_number; ++i) {
-                    paramsF[i].fermat_number = i;
-                    paramsF[i].queue_number = i % common::f_queues;
-                    pthread_create(&(equation::f_threads[i]), nullptr, f_worker, (void *)(&(paramsF[i])));
+                    equation::f_threads[i] = thread(f_worker, i, i % common::f_queues);
                 }
 
             }

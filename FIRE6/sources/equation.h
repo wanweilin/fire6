@@ -10,6 +10,9 @@
 #include "point.h"
 #include "gateToFermat.h"
 #include <semaphore.h>
+#include <thread>
+#include <mutex>
+#include <condition_variable>
 
 #include "FSBAllocator.hh"
 
@@ -46,23 +49,23 @@ public:
     /**
     *  Array of mutexes for each fermat thread that control submission of job to queue.
     */
-    static pthread_mutex_t f_submit_mutex[MAX_THREADS];
+    static mutex f_submit_mutex[MAX_THREADS];
     /**
   *  Array of mutexes for each fermat thread that control receiving of job to queue.
   */
-    static pthread_mutex_t f_receive_mutex[MAX_THREADS];
+    static mutex f_receive_mutex[MAX_THREADS];
     /**
-    *  Array of semaphores for each fermat thread that control submission of job to queue. Used to wait for availability.
+    *  Array of conditional variables for each fermat queue that control submission of job to queue. Used to wait for availability of tasks.
     */
-    static sem_t *f_submit_sem[MAX_THREADS];
+    static condition_variable f_submit_cond[MAX_THREADS];
     /**
-    *  Array of semaphores for each fermat thread that control submission of job to queue. Used to wait for availability.
+    *  Array of condition variables for each fermat queue that control submission of job to queue. Used to wait for availability of results
     */
-    static sem_t *f_receive_sem[MAX_THREADS];
+    static condition_variable f_receive_cond[MAX_THREADS];
     /**
     *  Array of threads that will have f_worker() routine.
     */
-    static pthread_t f_threads[MAX_THREADS];
+    static thread f_threads[MAX_THREADS];
     /**@}*/
 
     /**
@@ -302,25 +305,12 @@ struct indirect_more {
     }
 };
 
-/**
- * @brief Parameters for the fermat workers. Used when creating pthreads.
- */
-struct fermat_worker_params {
-    /**
-     * Number of queue of jobs used by this worker.
-     */
-    unsigned short queue_number;
-    /**
-     * Number of fermat thread that this fermat worker will use.
-     */
-    unsigned short fermat_number;
-};
 
 /**
- * Fermat worker thread.
- * @param par parameters for worker, is pointer to fermat_worker_params.
- * @return unused, needed due pthread specifications.
+ * Fermat worker thread. Receives tasks from queue, used fermat to calculate, puts results back
+ * @param fnum number of fermat process to be used
+ * @param qnum number of the queue to receive tasks from
  */
-void *f_worker(void *par);
+void f_worker(unsigned short fnum, unsigned short qnum);
 
 #endif // EQUATION_H_INCLUDED

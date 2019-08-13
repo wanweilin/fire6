@@ -5,18 +5,20 @@
  */
 
 #include "equation.h"
+#include <mutex>
+#include <condition_variable>
 
 //initialization of static class members
 map<vector<t_index>, point> equation::initial;
 
-pthread_mutex_t equation::f_submit_mutex[MAX_THREADS];
-pthread_mutex_t equation::f_receive_mutex[MAX_THREADS];
-sem_t *equation::f_submit_sem[MAX_THREADS];
-sem_t *equation::f_receive_sem[MAX_THREADS];
+mutex equation::f_submit_mutex[MAX_THREADS];
+mutex equation::f_receive_mutex[MAX_THREADS];
+condition_variable equation::f_submit_cond[MAX_THREADS];
+condition_variable equation::f_receive_cond[MAX_THREADS];
 list<pair<int, pair<point, string> > > equation::f_jobs[MAX_THREADS];
 bool equation::f_stop = false;
 list<pair<point, string> > equation::f_result[MAX_THREADS];
-pthread_t equation::f_threads[MAX_THREADS];
+thread equation::f_threads[MAX_THREADS];
 
 
 // get monoms from a point (Feynman integral). database access used
@@ -581,25 +583,26 @@ void normalize(vector<pair<point, COEFF> > &terms, unsigned short thread_number)
             submitted++;
         }
 
-        pthread_mutex_lock(equation::f_submit_mutex + (thread_number % common::f_queues));
-        for (auto &f_job : to_submit) {
-            equation::f_jobs[(thread_number % common::f_queues)].push_back(f_job);
+        {
+            lock_guard<mutex> guard(equation::f_submit_mutex[thread_number % common::f_queues]);
+            for (auto &f_job : to_submit) {
+                equation::f_jobs[(thread_number % common::f_queues)].push_back(f_job);
+            }
         }
-        pthread_mutex_unlock(equation::f_submit_mutex + (thread_number % common::f_queues));
 
-        for (int i = 0; i != submitted; ++i){
-            sem_post(equation::f_submit_sem[(thread_number % common::f_queues)]);
-        }
+        equation::f_submit_cond[(thread_number % common::f_queues)].notify_all();
+
         to_submit.clear();
 
         while (submitted != 0) {
             timeval start_timeA{}, stop_timeA{};
             gettimeofday(&start_timeA, nullptr);
-            sem_wait(equation::f_receive_sem[thread_number]);
-            pthread_mutex_lock(equation::f_receive_mutex + thread_number);
-            pair<point, string> res = *(equation::f_result[thread_number].begin());
-            equation::f_result[thread_number].pop_front();
-            pthread_mutex_unlock(equation::f_receive_mutex + thread_number);
+            unique_lock<mutex> guard(equation::f_receive_mutex[thread_number]); // mutex is locked
+            equation::f_receive_cond[thread_number].wait(guard,[thread_number](){return !equation::f_result[thread_number].empty();});
+            // mutex is unlocked while waiting, then locked again
+            pair<point, string> res = *(equation::f_result[thread_number].begin()); // take the result
+            equation::f_result[thread_number].pop_front(); // remove result from queue
+            guard.unlock(); // unlock guard, proceed to work;
             gettimeofday(&stop_timeA, nullptr);
             __sync_fetch_and_add_8(&common::thread_time, -1000000 * (stop_timeA.tv_sec - start_timeA.tv_sec) -
                                                          (stop_timeA.tv_usec - start_timeA.tv_usec));
@@ -677,26 +680,26 @@ void normalize_eq(equation *eq, unsigned short thread_number) {
             submitted++;
         }
 
-        pthread_mutex_lock(equation::f_submit_mutex + (thread_number % common::f_queues));
-        for (const auto &f_job : to_submit) {
-            equation::f_jobs[(thread_number % common::f_queues)].push_back(f_job);
+        {
+            lock_guard<mutex> guard(equation::f_submit_mutex[thread_number % common::f_queues]);
+            for (const auto &f_job : to_submit) {
+                equation::f_jobs[(thread_number % common::f_queues)].push_back(f_job);
+            }
         }
-        pthread_mutex_unlock(equation::f_submit_mutex + (thread_number % common::f_queues));
 
-        for (int i = 0; i != submitted; ++i) {
-            sem_post(equation::f_submit_sem[(thread_number % common::f_queues)]);
-        }
+        equation::f_submit_cond[(thread_number % common::f_queues)].notify_all();
+
         to_submit.clear();
 
         int new_length = 0;
         while (submitted != 0) {
             timeval start_timeA{}, stop_timeA{};
             gettimeofday(&start_timeA, nullptr);
-            sem_wait(equation::f_receive_sem[thread_number]);
-            pthread_mutex_lock(equation::f_receive_mutex + thread_number);
+            unique_lock<mutex> guard(equation::f_receive_mutex[thread_number]); // mutex is locked
+            equation::f_receive_cond[thread_number].wait(guard,[thread_number](){return !equation::f_result[thread_number].empty();});
             pair<point, string> res = *(equation::f_result[thread_number].begin());
             equation::f_result[thread_number].pop_front();
-            pthread_mutex_unlock(equation::f_receive_mutex + thread_number);
+            guard.unlock();
             gettimeofday(&stop_timeA, nullptr);
             __sync_fetch_and_add_8(&common::thread_time, -1000000 * (stop_timeA.tv_sec - start_timeA.tv_sec) -
                                                          (stop_timeA.tv_usec - start_timeA.tv_usec));
@@ -742,37 +745,38 @@ void calc_wrapper(string &s, unsigned short thread_number) {
         s = (bbuf + sizeof(point) * 2);
         free(bbuf);
     } else {
-        pthread_mutex_lock(equation::f_submit_mutex + (thread_number % common::f_queues));
-        equation::f_jobs[(thread_number % common::f_queues)].emplace_back(thread_number, pair<point, string>(point(), s));
-        pthread_mutex_unlock(equation::f_submit_mutex + (thread_number % common::f_queues));
+        {
+            lock_guard<mutex> guard(equation::f_submit_mutex[thread_number % common::f_queues]);
+            equation::f_jobs[(thread_number % common::f_queues)].emplace_back(thread_number, pair<point, string>(point(), s));
+        }
 
-        sem_post(equation::f_submit_sem[(thread_number % common::f_queues)]);
-        sem_wait(equation::f_receive_sem[thread_number]);
+        equation::f_submit_cond[(thread_number % common::f_queues)].notify_one(); // one because there is only one evaluation task
 
-        pthread_mutex_lock(equation::f_receive_mutex + thread_number);
+
+
+        unique_lock<mutex> guard(equation::f_receive_mutex[thread_number]);
+        equation::f_receive_cond[thread_number].wait(guard,[thread_number](){return !equation::f_result[thread_number].empty();});
         pair<point, string> res = *(equation::f_result[thread_number].begin());
         equation::f_result[thread_number].pop_front();
-        pthread_mutex_unlock(equation::f_receive_mutex + thread_number);
+        guard.unlock();
         s = res.second;
     }
 }
 
 
-void *f_worker(void *par) {
-    unsigned short fnum = static_cast<fermat_worker_params *>(par)->fermat_number;
-    unsigned short qnum = static_cast<fermat_worker_params *>(par)->queue_number;
+void f_worker(unsigned short fnum, unsigned short qnum) {
 
     while (true) {
-        sem_wait(equation::f_submit_sem[qnum]);
+        unique_lock<mutex> guard(equation::f_submit_mutex[qnum]); // it's locked
+        equation::f_submit_cond[qnum].wait(guard,[qnum](){return (equation::f_stop || !equation::f_jobs[qnum].empty());});
+        // predicate is checked on locked mutex. if we are out, is is still locked, but while we are waiting, it's not
         if (equation::f_stop) {
-            break;
+            break; // time to stop, and the mutex get's unlocked on contex end
         }
-
-        pthread_mutex_lock(equation::f_submit_mutex + qnum);
         int t_number = equation::f_jobs[qnum].begin()->first;
         pair<point, string> f_submit = equation::f_jobs[qnum].begin()->second;
-        equation::f_jobs[qnum].pop_front();
-        pthread_mutex_unlock(equation::f_submit_mutex + qnum);
+        equation::f_jobs[qnum].pop_front(); // we take the data out of the queue
+        guard.unlock(); // mutex is unlocked for other threads, and we start working
 
         timeval start_time{}, stop_time{};
         gettimeofday(&start_time, nullptr);
@@ -787,11 +791,10 @@ void *f_worker(void *par) {
         __sync_fetch_and_add_8(&common::c_time, 1000000 * (stop_time.tv_sec - start_time.tv_sec) +
                                                 (stop_time.tv_usec - start_time.tv_usec));
 
-        pthread_mutex_lock(equation::f_receive_mutex + t_number);
-        equation::f_result[t_number].push_back(f_submit);
-        pthread_mutex_unlock(equation::f_receive_mutex + t_number);
-
-        sem_post(equation::f_receive_sem[t_number]);
+        {
+            lock_guard<mutex> receive_guard(equation::f_receive_mutex[t_number]);
+            equation::f_result[t_number].push_back(f_submit);
+        }
+        equation::f_receive_cond[t_number].notify_one(); // only one should be waiting
     }
-    pthread_exit(nullptr);
 }
