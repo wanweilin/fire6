@@ -898,15 +898,15 @@ void finish_sector(const set<point> &needed_lower_temp, unsigned short test_sect
         free(points);
     }
 
-    common::points[test_sector]->increment("eqs_max", 7, used_number_global_total, INT64_MAX);
-    common::points[test_sector]->increment("eqs_tot", 7, eqs_number_global_total, INT64_MAX);
+    common::points[test_sector]->increment("eqs_max", used_number_global_total, INT64_MAX);
+    common::points[test_sector]->increment("eqs_tot", eqs_number_global_total, INT64_MAX);
 
     // INT64_MAX means override anyway
-    common::points[test_sector]->increment("lower_size", 10, needed_lower_temp.size(), INT64_MAX);
+    common::points[test_sector]->increment("lower_size", needed_lower_temp.size(), INT64_MAX);
 
     process_mem_usage(true);
-    common::points[test_sector]->increment("mem_vsi", 7, max_vsize, INT64_MAX);
-    common::points[test_sector]->increment("mem_rss", 7, max_rss, INT64_MAX);
+    common::points[test_sector]->increment("mem_vsi", max_vsize, INT64_MAX);
+    common::points[test_sector]->increment("mem_rss", max_rss, INT64_MAX);
 
     close_database(test_sector);
     double c_time_here = (round(common::c_time / 1000)) / 1000;
@@ -2969,7 +2969,7 @@ void Evaluate() {
                 open_database(common::msiz, test_sector);
 
                 // we want to read out the original entry;
-                int64_t new_size = common::points[test_sector]->increment("lower_size", 10, 0, INT64_MIN);
+                int64_t new_size = common::points[test_sector]->increment("lower_size", 0, INT64_MIN);
 
                 if (new_size > 0) {
                     char *points = (char*) malloc(sizeof(point) * new_size);
@@ -2987,12 +2987,12 @@ void Evaluate() {
                     free(points);
                 }
 
-                common::eqs_max += common::points[test_sector]->increment("eqs_max", 7, 0, INT64_MIN);
-                common::eqs_total += common::points[test_sector]->increment("eqs_tot", 7, 0, INT64_MIN);
+                common::eqs_max += common::points[test_sector]->increment("eqs_max", 0, INT64_MIN);
+                common::eqs_total += common::points[test_sector]->increment("eqs_tot", 0, INT64_MIN);
                 vsi[count] = 0;
                 rss[count] = 0;
-                vsi[count] += common::points[test_sector]->increment("mem_vsi", 7, 0, INT64_MIN);
-                rss[count] += common::points[test_sector]->increment("mem_rss", 7, 0, INT64_MIN);
+                vsi[count] += common::points[test_sector]->increment("mem_vsi", 0, INT64_MIN);
+                rss[count] += common::points[test_sector]->increment("mem_rss", 0, INT64_MIN);
                 ++count;
 
                 close_database(test_sector);
@@ -3117,7 +3117,7 @@ void Evaluate() {
                     map<unsigned short, set<point> > needed_lower;
 
                     // here we read and fill needed_for for the current sector
-                    int64_t new_size = common::points[test_sector]->increment("lower_size", 10, 0, INT64_MIN);
+                    int64_t new_size = common::points[test_sector]->increment("lower_size", 0, INT64_MIN);
                     if (new_size > 0) {
                         char *points = (char*) malloc(sizeof(point) * new_size);
                         if (!points) {
