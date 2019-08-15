@@ -1624,12 +1624,10 @@ class PolyDB : public BasicDB {
   PolyDB(const PolyDB&);
   /** Dummy Operator to forbid the use. */
   PolyDB& operator =(const PolyDB&);
-public:
   /** The database type. */
   Type type_;
   /** The internal database. */
   BasicDB* db_;
-private:
   /** The last happened error. */
   Error error_;
   /** The standard log stream. */

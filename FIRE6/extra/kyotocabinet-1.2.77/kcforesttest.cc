@@ -1,5 +1,5 @@
 /*************************************************************************************************
- * The test cases of the prototype database
+ * The test cases of the directory tree database
  *                                                               Copyright (C) 2009-2012 FAL Labs
  * This file is part of Kyoto Cabinet.
  * This program is free software: you can redistribute it and/or modify it under the terms of
@@ -13,7 +13,7 @@
  *************************************************************************************************/
 
 
-#include <kcprotodb.h>
+#include <kcdirdb.h>
 #include "cmdcommon.h"
 
 
@@ -32,16 +32,18 @@ static int32_t runorder(int argc, char** argv);
 static int32_t runqueue(int argc, char** argv);
 static int32_t runwicked(int argc, char** argv);
 static int32_t runtran(int argc, char** argv);
-template <class PROTODB>
-static int32_t procorder(const char* tname, int64_t rnum, int32_t thnum, bool rnd,
-                         bool etc, bool tran);
-template <class PROTODB>
-static int32_t procqueue(const char* tname, int64_t rnum, int32_t thnum, int32_t itnum,
-                         bool rnd);
-template <class PROTODB>
-static int32_t procwicked(const char* tname, int64_t rnum, int32_t thnum, int32_t itnum);
-template <class PROTODB>
-static int32_t proctran(const char* tname, int64_t rnum, int32_t thnum, int32_t itnum);
+static int32_t procorder(const char* path, int64_t rnum, int32_t thnum, bool rnd, int32_t mode,
+                         bool tran, int32_t oflags, int32_t opts, int64_t bnum, int32_t psiz,
+                         int64_t pccap, kc::Comparator* rcomp, bool lv);
+static int32_t procqueue(const char* path, int64_t rnum, int32_t thnum, int32_t itnum, bool rnd,
+                         int32_t oflags, int32_t opts, int64_t bnum, int32_t psiz, int64_t pccap,
+                         kc::Comparator* rcomp, bool lv);
+static int32_t procwicked(const char* path, int64_t rnum, int32_t thnum, int32_t itnum,
+                          int32_t oflags, int32_t opts, int64_t bnum, int32_t psiz,
+                          int64_t pccap, kc::Comparator* rcomp, bool lv);
+static int32_t proctran(const char* path, int64_t rnum, int32_t thnum, int32_t itnum, bool hard,
+                        int32_t oflags, int32_t opts, int64_t bnum, int32_t psiz, int64_t pccap,
+                        kc::Comparator* rcomp, bool lv);
 
 
 // main routine
@@ -78,13 +80,21 @@ int main(int argc, char** argv) {
 
 // print the usage and exit
 static void usage() {
-  eprintf("%s: test cases of the prototype database of Kyoto Cabinet\n", g_progname);
+  eprintf("%s: test cases of the directory tree database of Kyoto Cabinet\n", g_progname);
   eprintf("\n");
   eprintf("usage:\n");
-  eprintf("  %s order [-tree] [-th num] [-rnd] [-etc] [-tran] rnum\n", g_progname);
-  eprintf("  %s queue [-tree] [-th num] [-it num] [-rnd] rnum\n", g_progname);
-  eprintf("  %s wicked [-tree] [-th num] [-it num] rnum\n", g_progname);
-  eprintf("  %s tran [-tree] [-th num] [-it num] rnum\n", g_progname);
+  eprintf("  %s order [-th num] [-rnd] [-set|-get|-getw|-rem|-etc] [-tran]"
+          " [-oat|-oas|-onl|-otl|-onr] [-tc] [-bnum num] [-psiz num]"
+          " [-pccap num] [-rcd|-rcld|-rcdd] [-lv] path rnum\n", g_progname);
+  eprintf("  %s queue [-th num] [-it num] [-rnd] [-oat|-oas|-onl|-otl|-onr]"
+          " [-tc] [-bnum num] [-psiz num] [-pccap num] [-rcd|-rcld|-rcdd] [-lv] path rnum\n",
+          g_progname);
+  eprintf("  %s wicked [-th num] [-it num] [-oat|-oas|-onl|-otl|-onr]"
+          " [-tc] [-bnum num] [-psiz num] [-pccap num] [-rcd|-rcld|-rcdd] [-lv] path rnum\n",
+          g_progname);
+  eprintf("  %s tran [-th num] [-it num] [-hard] [-oat|-oas|-onl|-otl|-onr]"
+          " [-tc] [-bnum num] [-psiz num] [-pccap num] [-rcd|-rcld|-rcdd] [-lv] path rnum\n",
+          g_progname);
   eprintf("\n");
   std::exit(1);
 }
@@ -103,15 +113,35 @@ static void dbmetaprint(kc::BasicDB* db, bool verbose) {
   if (verbose) {
     std::map<std::string, std::string> status;
     status["opaque"] = "";
+    status["cusage_lcnt"] = "";
+    status["cusage_lsiz"] = "";
+    status["cusage_icnt"] = "";
+    status["cusage_isiz"] = "";
+    status["tree_level"] = "";
     if (db->status(&status)) {
-      uint32_t type = kc::atoi(status["type"].c_str());
-      oprintf("type: %s (%s) (type=0x%02X)\n",
-              kc::BasicDB::typecname(type), kc::BasicDB::typestring(type), type);
-      uint32_t rtype = kc::atoi(status["realtype"].c_str());
-      if (rtype > 0 && rtype != type)
-        oprintf("real type: %s (%s) (realtype=0x%02X)\n",
-                kc::BasicDB::typecname(rtype), kc::BasicDB::typestring(rtype), rtype);
+      uint32_t type = kc::atoi(status["realtype"].c_str());
+      oprintf("type: %s (type=0x%02X) (%s)\n",
+              status["type"].c_str(), type, kc::BasicDB::typestring(type));
+      uint32_t chksum = kc::atoi(status["chksum"].c_str());
+      oprintf("format version: %s (libver=%s.%s) (chksum=0x%02X)\n", status["fmtver"].c_str(),
+              status["libver"].c_str(), status["librev"].c_str(), chksum);
       oprintf("path: %s\n", status["path"].c_str());
+      int32_t flags = kc::atoi(status["flags"].c_str());
+      oprintf("status flags:");
+      if (flags & kc::ForestDB::FOPEN) oprintf(" open");
+      if (flags & kc::ForestDB::FFATAL) oprintf(" fatal");
+      oprintf(" (flags=%d)", flags);
+      if (kc::atoi(status["recovered"].c_str()) > 0) oprintf(" (recovered)");
+      if (kc::atoi(status["reorganized"].c_str()) > 0) oprintf(" (reorganized)");
+      if (kc::atoi(status["trimmed"].c_str()) > 0) oprintf(" (trimmed)");
+      oprintf("\n", flags);
+      int32_t opts = kc::atoi(status["opts"].c_str());
+      oprintf("options:");
+      if (opts & kc::ForestDB::TSMALL) oprintf(" small");
+      if (opts & kc::ForestDB::TLINEAR) oprintf(" linear");
+      if (opts & kc::ForestDB::TCOMPRESS) oprintf(" compress");
+      oprintf(" (opts=%d)\n", opts);
+      oprintf("comparator: %s\n", status["rcomp"].c_str());
       if (status["opaque"].size() >= 16) {
         const char* opaque = status["opaque"].c_str();
         oprintf("opaque:");
@@ -124,7 +154,30 @@ static void dbmetaprint(kc::BasicDB* db, bool verbose) {
         }
         oprintf("\n");
       }
+      int64_t bnum = kc::atoi(status["bnum"].c_str());
       int64_t count = kc::atoi(status["count"].c_str());
+      int64_t pnum = kc::atoi(status["pnum"].c_str());
+      int64_t lcnt = kc::atoi(status["lcnt"].c_str());
+      int64_t icnt = kc::atoi(status["icnt"].c_str());
+      int32_t tlevel = kc::atoi(status["tree_level"].c_str());
+      int32_t psiz = kc::atoi(status["psiz"].c_str());
+      double load = 0;
+      if (pnum > 0 && bnum > 0) {
+        load = (double)pnum / bnum;
+        if (!(opts & kc::ForestDB::TLINEAR)) load = std::log(load + 1) / std::log(2.0);
+      }
+      oprintf("buckets: %lld (load=%.2f)\n", (long long)bnum, load);
+      oprintf("pages: %lld (leaf=%lld) (inner=%lld) (level=%d) (psiz=%d)\n",
+              (long long)pnum, (long long)lcnt, (long long)icnt, tlevel, psiz);
+      int64_t pccap = kc::atoi(status["pccap"].c_str());
+      int64_t cusage = kc::atoi(status["cusage"].c_str());
+      int64_t culcnt = kc::atoi(status["cusage_lcnt"].c_str());
+      int64_t culsiz = kc::atoi(status["cusage_lsiz"].c_str());
+      int64_t cuicnt = kc::atoi(status["cusage_icnt"].c_str());
+      int64_t cuisiz = kc::atoi(status["cusage_isiz"].c_str());
+      oprintf("cache: %lld (cap=%lld) (ratio=%.2f) (leaf=%lld:%lld) (inner=%lld:%lld)\n",
+              (long long)cusage, (long long)pccap, (double)cusage / pccap,
+              (long long)culsiz, (long long)culcnt, (long long)cuisiz, (long long)cuicnt);
       std::string cntstr = unitnumstr(count);
       oprintf("count: %lld (%s)\n", count, cntstr.c_str());
       int64_t size = kc::atoi(status["size"].c_str());
@@ -143,47 +196,87 @@ static void dbmetaprint(kc::BasicDB* db, bool verbose) {
 // parse arguments of order command
 static int32_t runorder(int argc, char** argv) {
   bool argbrk = false;
+  const char* path = NULL;
   const char* rstr = NULL;
-  bool tree = false;
   int32_t thnum = 1;
   bool rnd = false;
-  bool etc = false;
+  int32_t mode = 0;
   bool tran = false;
+  int32_t oflags = 0;
+  int32_t opts = 0;
+  int64_t bnum = -1;
+  int64_t psiz = -1;
+  int64_t pccap = 0;
+  kc::Comparator* rcomp = NULL;
+  bool lv = false;
   for (int32_t i = 2; i < argc; i++) {
     if (!argbrk && argv[i][0] == '-') {
       if (!std::strcmp(argv[i], "--")) {
         argbrk = true;
-      } else if (!std::strcmp(argv[i], "-tree")) {
-        tree = true;
       } else if (!std::strcmp(argv[i], "-th")) {
         if (++i >= argc) usage();
         thnum = kc::atoix(argv[i]);
       } else if (!std::strcmp(argv[i], "-rnd")) {
         rnd = true;
+      } else if (!std::strcmp(argv[i], "-set")) {
+        mode = 's';
+      } else if (!std::strcmp(argv[i], "-get")) {
+        mode = 'g';
+      } else if (!std::strcmp(argv[i], "-getw")) {
+        mode = 'w';
+      } else if (!std::strcmp(argv[i], "-rem")) {
+        mode = 'r';
       } else if (!std::strcmp(argv[i], "-etc")) {
-        etc = true;
+        mode = 'e';
       } else if (!std::strcmp(argv[i], "-tran")) {
         tran = true;
+      } else if (!std::strcmp(argv[i], "-oat")) {
+        oflags |= kc::ForestDB::OAUTOTRAN;
+      } else if (!std::strcmp(argv[i], "-oas")) {
+        oflags |= kc::ForestDB::OAUTOSYNC;
+      } else if (!std::strcmp(argv[i], "-onl")) {
+        oflags |= kc::ForestDB::ONOLOCK;
+      } else if (!std::strcmp(argv[i], "-otl")) {
+        oflags |= kc::ForestDB::OTRYLOCK;
+      } else if (!std::strcmp(argv[i], "-onr")) {
+        oflags |= kc::ForestDB::ONOREPAIR;
+      } else if (!std::strcmp(argv[i], "-tc")) {
+        opts |= kc::ForestDB::TCOMPRESS;
+      } else if (!std::strcmp(argv[i], "-bnum")) {
+        if (++i >= argc) usage();
+        bnum = kc::atoix(argv[i]);
+      } else if (!std::strcmp(argv[i], "-psiz")) {
+        if (++i >= argc) usage();
+        psiz = kc::atoix(argv[i]);
+      } else if (!std::strcmp(argv[i], "-pccap")) {
+        if (++i >= argc) usage();
+        pccap = kc::atoix(argv[i]);
+      } else if (!std::strcmp(argv[i], "-rcd")) {
+        rcomp = kc::DECIMALCOMP;
+      } else if (!std::strcmp(argv[i], "-rcld")) {
+        rcomp = kc::LEXICALDESCCOMP;
+      } else if (!std::strcmp(argv[i], "-rcdd")) {
+        rcomp = kc::DECIMALDESCCOMP;
+      } else if (!std::strcmp(argv[i], "-lv")) {
+        lv = true;
       } else {
         usage();
       }
-    } else if (!rstr) {
+    } else if (!path) {
       argbrk = true;
+      path = argv[i];
+    } else if (!rstr) {
       rstr = argv[i];
     } else {
       usage();
     }
   }
-  if (!rstr) usage();
+  if (!path || !rstr) usage();
   int64_t rnum = kc::atoix(rstr);
   if (rnum < 1 || thnum < 1) usage();
   if (thnum > THREADMAX) thnum = THREADMAX;
-  int32_t rv = 0;
-  if (tree) {
-    rv = procorder<kc::ProtoTreeDB>("Tree", rnum, thnum, rnd, etc, tran);
-  } else {
-    rv = procorder<kc::ProtoHashDB>("Hash", rnum, thnum, rnd, etc, tran);
-  }
+  int32_t rv = procorder(path, rnum, thnum, rnd, mode, tran, oflags,
+                         opts, bnum, psiz, pccap, rcomp, lv);
   return rv;
 }
 
@@ -191,17 +284,22 @@ static int32_t runorder(int argc, char** argv) {
 // parse arguments of queue command
 static int32_t runqueue(int argc, char** argv) {
   bool argbrk = false;
+  const char* path = NULL;
   const char* rstr = NULL;
-  bool tree = false;
   int32_t thnum = 1;
   int32_t itnum = 1;
   bool rnd = false;
+  int32_t oflags = 0;
+  int32_t opts = 0;
+  int64_t bnum = -1;
+  int64_t psiz = -1;
+  int64_t pccap = 0;
+  kc::Comparator* rcomp = NULL;
+  bool lv = false;
   for (int32_t i = 2; i < argc; i++) {
     if (!argbrk && argv[i][0] == '-') {
       if (!std::strcmp(argv[i], "--")) {
         argbrk = true;
-      } else if (!std::strcmp(argv[i], "-tree")) {
-        tree = true;
       } else if (!std::strcmp(argv[i], "-th")) {
         if (++i >= argc) usage();
         thnum = kc::atoix(argv[i]);
@@ -210,26 +308,53 @@ static int32_t runqueue(int argc, char** argv) {
         itnum = kc::atoix(argv[i]);
       } else if (!std::strcmp(argv[i], "-rnd")) {
         rnd = true;
+      } else if (!std::strcmp(argv[i], "-oat")) {
+        oflags |= kc::ForestDB::OAUTOTRAN;
+      } else if (!std::strcmp(argv[i], "-oas")) {
+        oflags |= kc::ForestDB::OAUTOSYNC;
+      } else if (!std::strcmp(argv[i], "-onl")) {
+        oflags |= kc::ForestDB::ONOLOCK;
+      } else if (!std::strcmp(argv[i], "-otl")) {
+        oflags |= kc::ForestDB::OTRYLOCK;
+      } else if (!std::strcmp(argv[i], "-onr")) {
+        oflags |= kc::ForestDB::ONOREPAIR;
+      } else if (!std::strcmp(argv[i], "-tc")) {
+        opts |= kc::ForestDB::TCOMPRESS;
+      } else if (!std::strcmp(argv[i], "-bnum")) {
+        if (++i >= argc) usage();
+        bnum = kc::atoix(argv[i]);
+      } else if (!std::strcmp(argv[i], "-psiz")) {
+        if (++i >= argc) usage();
+        psiz = kc::atoix(argv[i]);
+      } else if (!std::strcmp(argv[i], "-pccap")) {
+        if (++i >= argc) usage();
+        pccap = kc::atoix(argv[i]);
+      } else if (!std::strcmp(argv[i], "-rcd")) {
+        rcomp = kc::DECIMALCOMP;
+      } else if (!std::strcmp(argv[i], "-rcld")) {
+        rcomp = kc::LEXICALDESCCOMP;
+      } else if (!std::strcmp(argv[i], "-rcdd")) {
+        rcomp = kc::DECIMALDESCCOMP;
+      } else if (!std::strcmp(argv[i], "-lv")) {
+        lv = true;
       } else {
         usage();
       }
-    } else if (!rstr) {
+    } else if (!path) {
       argbrk = true;
+      path = argv[i];
+    } else if (!rstr) {
       rstr = argv[i];
     } else {
       usage();
     }
   }
-  if (!rstr) usage();
+  if (!path || !rstr) usage();
   int64_t rnum = kc::atoix(rstr);
   if (rnum < 1 || thnum < 1 || itnum < 1) usage();
   if (thnum > THREADMAX) thnum = THREADMAX;
-  int32_t rv = 0;
-  if (tree) {
-    rv = procqueue<kc::ProtoTreeDB>("Tree", rnum, thnum, itnum, rnd);
-  } else {
-    rv = procqueue<kc::ProtoHashDB>("Hash", rnum, thnum, itnum, rnd);
-  }
+  int32_t rv = procqueue(path, rnum, thnum, itnum, rnd, oflags,
+                         opts, bnum, psiz, pccap, rcomp, lv);
   return rv;
 }
 
@@ -237,42 +362,74 @@ static int32_t runqueue(int argc, char** argv) {
 // parse arguments of wicked command
 static int32_t runwicked(int argc, char** argv) {
   bool argbrk = false;
+  const char* path = NULL;
   const char* rstr = NULL;
-  bool tree = false;
   int32_t thnum = 1;
   int32_t itnum = 1;
+  int32_t oflags = 0;
+  int32_t opts = 0;
+  int64_t bnum = -1;
+  int64_t psiz = -1;
+  int64_t pccap = 0;
+  kc::Comparator* rcomp = NULL;
+  bool lv = false;
   for (int32_t i = 2; i < argc; i++) {
     if (!argbrk && argv[i][0] == '-') {
       if (!std::strcmp(argv[i], "--")) {
         argbrk = true;
-      } else if (!std::strcmp(argv[i], "-tree")) {
-        tree = true;
       } else if (!std::strcmp(argv[i], "-th")) {
         if (++i >= argc) usage();
         thnum = kc::atoix(argv[i]);
       } else if (!std::strcmp(argv[i], "-it")) {
         if (++i >= argc) usage();
         itnum = kc::atoix(argv[i]);
+      } else if (!std::strcmp(argv[i], "-oat")) {
+        oflags |= kc::ForestDB::OAUTOTRAN;
+      } else if (!std::strcmp(argv[i], "-oas")) {
+        oflags |= kc::ForestDB::OAUTOSYNC;
+      } else if (!std::strcmp(argv[i], "-onl")) {
+        oflags |= kc::ForestDB::ONOLOCK;
+      } else if (!std::strcmp(argv[i], "-otl")) {
+        oflags |= kc::ForestDB::OTRYLOCK;
+      } else if (!std::strcmp(argv[i], "-onr")) {
+        oflags |= kc::ForestDB::ONOREPAIR;
+      } else if (!std::strcmp(argv[i], "-tc")) {
+        opts |= kc::ForestDB::TCOMPRESS;
+      } else if (!std::strcmp(argv[i], "-bnum")) {
+        if (++i >= argc) usage();
+        bnum = kc::atoix(argv[i]);
+      } else if (!std::strcmp(argv[i], "-psiz")) {
+        if (++i >= argc) usage();
+        psiz = kc::atoix(argv[i]);
+      } else if (!std::strcmp(argv[i], "-pccap")) {
+        if (++i >= argc) usage();
+        pccap = kc::atoix(argv[i]);
+      } else if (!std::strcmp(argv[i], "-rcd")) {
+        rcomp = kc::DECIMALCOMP;
+      } else if (!std::strcmp(argv[i], "-rcld")) {
+        rcomp = kc::LEXICALDESCCOMP;
+      } else if (!std::strcmp(argv[i], "-rcdd")) {
+        rcomp = kc::DECIMALDESCCOMP;
+      } else if (!std::strcmp(argv[i], "-lv")) {
+        lv = true;
       } else {
         usage();
       }
-    } else if (!rstr) {
+    } else if (!path) {
       argbrk = true;
+      path = argv[i];
+    } else if (!rstr) {
       rstr = argv[i];
     } else {
       usage();
     }
   }
-  if (!rstr) usage();
+  if (!path || !rstr) usage();
   int64_t rnum = kc::atoix(rstr);
   if (rnum < 1 || thnum < 1 || itnum < 1) usage();
   if (thnum > THREADMAX) thnum = THREADMAX;
-  int32_t rv = 0;
-  if (tree) {
-    rv = procwicked<kc::ProtoTreeDB>("Tree", rnum, thnum, itnum);
-  } else {
-    rv = procwicked<kc::ProtoHashDB>("Hash", rnum, thnum, itnum);
-  }
+  int32_t rv = procwicked(path, rnum, thnum, itnum, oflags,
+                          opts, bnum, psiz, pccap, rcomp, lv);
   return rv;
 }
 
@@ -280,233 +437,285 @@ static int32_t runwicked(int argc, char** argv) {
 // parse arguments of tran command
 static int32_t runtran(int argc, char** argv) {
   bool argbrk = false;
+  const char* path = NULL;
   const char* rstr = NULL;
-  bool tree = false;
   int32_t thnum = 1;
   int32_t itnum = 1;
+  bool hard = false;
+  int32_t oflags = 0;
+  int32_t opts = 0;
+  int64_t bnum = -1;
+  int64_t psiz = -1;
+  int64_t pccap = 0;
+  kc::Comparator* rcomp = NULL;
+  bool lv = false;
   for (int32_t i = 2; i < argc; i++) {
     if (!argbrk && argv[i][0] == '-') {
       if (!std::strcmp(argv[i], "--")) {
         argbrk = true;
-      } else if (!std::strcmp(argv[i], "-tree")) {
-        tree = true;
       } else if (!std::strcmp(argv[i], "-th")) {
         if (++i >= argc) usage();
         thnum = kc::atoix(argv[i]);
       } else if (!std::strcmp(argv[i], "-it")) {
         if (++i >= argc) usage();
         itnum = kc::atoix(argv[i]);
+      } else if (!std::strcmp(argv[i], "-hard")) {
+        hard = true;
+      } else if (!std::strcmp(argv[i], "-oat")) {
+        oflags |= kc::ForestDB::OAUTOTRAN;
+      } else if (!std::strcmp(argv[i], "-oas")) {
+        oflags |= kc::ForestDB::OAUTOSYNC;
+      } else if (!std::strcmp(argv[i], "-onl")) {
+        oflags |= kc::ForestDB::ONOLOCK;
+      } else if (!std::strcmp(argv[i], "-otl")) {
+        oflags |= kc::ForestDB::OTRYLOCK;
+      } else if (!std::strcmp(argv[i], "-onr")) {
+        oflags |= kc::ForestDB::ONOREPAIR;
+      } else if (!std::strcmp(argv[i], "-tc")) {
+        opts |= kc::ForestDB::TCOMPRESS;
+      } else if (!std::strcmp(argv[i], "-bnum")) {
+        if (++i >= argc) usage();
+        bnum = kc::atoix(argv[i]);
+      } else if (!std::strcmp(argv[i], "-psiz")) {
+        if (++i >= argc) usage();
+        psiz = kc::atoix(argv[i]);
+      } else if (!std::strcmp(argv[i], "-pccap")) {
+        if (++i >= argc) usage();
+        pccap = kc::atoix(argv[i]);
+      } else if (!std::strcmp(argv[i], "-rcd")) {
+        rcomp = kc::DECIMALCOMP;
+      } else if (!std::strcmp(argv[i], "-rcld")) {
+        rcomp = kc::LEXICALDESCCOMP;
+      } else if (!std::strcmp(argv[i], "-rcdd")) {
+        rcomp = kc::DECIMALDESCCOMP;
+      } else if (!std::strcmp(argv[i], "-lv")) {
+        lv = true;
       } else {
         usage();
       }
-    } else if (!rstr) {
+    } else if (!path) {
       argbrk = true;
+      path = argv[i];
+    } else if (!rstr) {
       rstr = argv[i];
     } else {
       usage();
     }
   }
-  if (!rstr) usage();
+  if (!path || !rstr) usage();
   int64_t rnum = kc::atoix(rstr);
   if (rnum < 1 || thnum < 1 || itnum < 1) usage();
   if (thnum > THREADMAX) thnum = THREADMAX;
-  int32_t rv = 0;
-  if (tree) {
-    rv = proctran<kc::ProtoTreeDB>("Tree", rnum, thnum, itnum);
-  } else {
-    rv = proctran<kc::ProtoHashDB>("Hash", rnum, thnum, itnum);
-  }
+  int32_t rv = proctran(path, rnum, thnum, itnum, hard, oflags,
+                        opts, bnum, psiz, pccap, rcomp, lv);
   return rv;
 }
 
 
 // perform order command
-template <class PROTODB>
-static int32_t procorder(const char* tname, int64_t rnum, int32_t thnum, bool rnd,
-                         bool etc, bool tran) {
-  oprintf("<%s In-order Test>\n  seed=%u  rnum=%lld  thnum=%d  rnd=%d  etc=%d  tran=%d\n\n",
-          tname, g_randseed, (long long)rnum, thnum, rnd, etc, tran);
+static int32_t procorder(const char* path, int64_t rnum, int32_t thnum, bool rnd, int32_t mode,
+                         bool tran, int32_t oflags, int32_t opts, int64_t bnum, int32_t psiz,
+                         int64_t pccap, kc::Comparator* rcomp, bool lv) {
+  oprintf("<In-order Test>\n  seed=%u  path=%s  rnum=%lld  thnum=%d  rnd=%d  mode=%d  tran=%d"
+          "  oflags=%d  opts=%d  bnum=%lld  psiz=%d  pccap=%lld  rcomp=%p  lv=%d\n\n",
+          g_randseed, path, (long long)rnum, thnum, rnd, mode, tran, oflags, opts,
+          (long long)bnum, psiz, (long long)pccap, rcomp, lv);
   bool err = false;
-  PROTODB db;
+  kc::ForestDB db;
   oprintf("opening the database:\n");
   double stime = kc::time();
-  if (!db.open("-", kc::BasicDB::OWRITER | kc::BasicDB::OCREATE | kc::BasicDB::OTRUNCATE)) {
+  db.tune_logger(stdlogger(g_progname, &std::cout),
+                 lv ? kc::UINT32MAX : kc::BasicDB::Logger::WARN | kc::BasicDB::Logger::ERROR);
+  if (opts > 0) db.tune_options(opts);
+  if (bnum > 0) db.tune_buckets(bnum);
+  if (psiz > 0) db.tune_page(psiz);
+  if (pccap > 0) db.tune_page_cache(pccap);
+  if (rcomp) db.tune_comparator(rcomp);
+  uint32_t omode = kc::ForestDB::OWRITER | kc::ForestDB::OCREATE | kc::ForestDB::OTRUNCATE;
+  if (mode == 'r') {
+    omode = kc::ForestDB::OWRITER | kc::ForestDB::OCREATE;
+  } else if (mode == 'g' || mode == 'w') {
+    omode = kc::ForestDB::OREADER;
+  }
+  if (!db.open(path, omode | oflags)) {
     dberrprint(&db, __LINE__, "DB::open");
     err = true;
   }
   double etime = kc::time();
   dbmetaprint(&db, false);
   oprintf("time: %.3f\n", etime - stime);
-  oprintf("setting records:\n");
-  stime = kc::time();
-  class ThreadSet : public kc::Thread {
-   public:
-    void setparams(int32_t id, kc::BasicDB* db, int64_t rnum, int32_t thnum,
-                   bool rnd, bool tran) {
-      id_ = id;
-      db_ = db;
-      rnum_ = rnum;
-      thnum_ = thnum;
-      err_ = false;
-      rnd_ = rnd;
-      tran_ = tran;
-    }
-    bool error() {
-      return err_;
-    }
-    void run() {
-      int64_t base = id_ * rnum_;
-      int64_t range = rnum_ * thnum_;
-      for (int64_t i = 1; !err_ && i <= rnum_; i++) {
-        if (tran_ && !db_->begin_transaction(false)) {
-          dberrprint(db_, __LINE__, "DB::begin_transaction");
-          err_ = true;
-        }
-        char kbuf[RECBUFSIZ];
-        size_t ksiz = std::sprintf(kbuf, "%08lld",
-                                   (long long)(rnd_ ? myrand(range) + 1 : base + i));
-        if (!db_->set(kbuf, ksiz, kbuf, ksiz)) {
-          dberrprint(db_, __LINE__, "DB::set");
-          err_ = true;
-        }
-        if (rnd_ && i % 8 == 0) {
-          switch (myrand(8)) {
-            case 0: {
-              if (!db_->set(kbuf, ksiz, kbuf, ksiz)) {
-                dberrprint(db_, __LINE__, "DB::set");
-                err_ = true;
-              }
-              break;
-            }
-            case 1: {
-              if (!db_->append(kbuf, ksiz, kbuf, ksiz)) {
-                dberrprint(db_, __LINE__, "DB::append");
-                err_ = true;
-              }
-              break;
-            }
-            case 2: {
-              if (!db_->remove(kbuf, ksiz) && db_->error() != kc::BasicDB::Error::NOREC) {
-                dberrprint(db_, __LINE__, "DB::remove");
-                err_ = true;
-              }
-              break;
-            }
-            case 3: {
-              kc::DB::Cursor* cur = db_->cursor();
-              if (cur->jump(kbuf, ksiz)) {
-                switch (myrand(8)) {
-                  default: {
-                    size_t rsiz;
-                    char* rbuf = cur->get_key(&rsiz, myrand(10) == 0);
-                    if (rbuf) {
-                      delete[] rbuf;
-                    } else if (db_->error() != kc::BasicDB::Error::NOREC) {
-                      dberrprint(db_, __LINE__, "Cursor::get_key");
-                      err_ = true;
-                    }
-                    break;
-                  }
-                  case 1: {
-                    size_t rsiz;
-                    char* rbuf = cur->get_value(&rsiz, myrand(10) == 0);
-                    if (rbuf) {
-                      delete[] rbuf;
-                    } else if (db_->error() != kc::BasicDB::Error::NOREC) {
-                      dberrprint(db_, __LINE__, "Cursor::get_value");
-                      err_ = true;
-                    }
-                    break;
-                  }
-                  case 2: {
-                    size_t rksiz;
-                    const char* rvbuf;
-                    size_t rvsiz;
-                    char* rkbuf = cur->get(&rksiz, &rvbuf, &rvsiz, myrand(10) == 0);
-                    if (rkbuf) {
-                      delete[] rkbuf;
-                    } else if (db_->error() != kc::BasicDB::Error::NOREC) {
-                      dberrprint(db_, __LINE__, "Cursor::get");
-                      err_ = true;
-                    }
-                    break;
-                  }
-                  case 3: {
-                    std::string key, value;
-                    if (!cur->get(&key, &value, myrand(10) == 0) &&
-                        db_->error() != kc::BasicDB::Error::NOREC) {
-                      dberrprint(db_, __LINE__, "Cursor::get");
-                      err_ = true;
-                    }
-                    break;
-                  }
-                  case 4: {
-                    if (myrand(8) == 0 && !cur->remove() &&
-                        db_->error() != kc::BasicDB::Error::NOREC) {
-                      dberrprint(db_, __LINE__, "Cursor::remove");
-                      err_ = true;
-                    }
-                    break;
-                  }
+  if (mode == 0 || mode == 's' || mode == 'e') {
+    oprintf("setting records:\n");
+    stime = kc::time();
+    class ThreadSet : public kc::Thread {
+     public:
+      void setparams(int32_t id, kc::BasicDB* db, int64_t rnum, int32_t thnum,
+                     bool rnd, bool tran) {
+        id_ = id;
+        db_ = db;
+        rnum_ = rnum;
+        thnum_ = thnum;
+        err_ = false;
+        rnd_ = rnd;
+        tran_ = tran;
+      }
+      bool error() {
+        return err_;
+      }
+      void run() {
+        int64_t base = id_ * rnum_;
+        int64_t range = rnum_ * thnum_;
+        for (int64_t i = 1; !err_ && i <= rnum_; i++) {
+          if (tran_ && !db_->begin_transaction(false)) {
+            dberrprint(db_, __LINE__, "DB::begin_transaction");
+            err_ = true;
+          }
+          char kbuf[RECBUFSIZ];
+          size_t ksiz = std::sprintf(kbuf, "%08lld",
+                                     (long long)(rnd_ ? myrand(range) + 1 : base + i));
+          if (!db_->set(kbuf, ksiz, kbuf, ksiz)) {
+            dberrprint(db_, __LINE__, "DB::set");
+            err_ = true;
+          }
+          if (rnd_ && i % 8 == 0) {
+            switch (myrand(8)) {
+              case 0: {
+                if (!db_->set(kbuf, ksiz, kbuf, ksiz)) {
+                  dberrprint(db_, __LINE__, "DB::set");
+                  err_ = true;
                 }
-              } else if (db_->error() != kc::BasicDB::Error::NOREC) {
-                dberrprint(db_, __LINE__, "Cursor::jump");
-                err_ = true;
+                break;
               }
-              delete cur;
-              break;
-            }
-            default: {
-              size_t vsiz;
-              char* vbuf = db_->get(kbuf, ksiz, &vsiz);
-              if (vbuf) {
-                delete[] vbuf;
-              } else if (db_->error() != kc::BasicDB::Error::NOREC) {
-                dberrprint(db_, __LINE__, "DB::get");
-                err_ = true;
+              case 1: {
+                if (!db_->append(kbuf, ksiz, kbuf, ksiz)) {
+                  dberrprint(db_, __LINE__, "DB::append");
+                  err_ = true;
+                }
+                break;
               }
-              break;
+              case 2: {
+                if (!db_->remove(kbuf, ksiz) && db_->error() != kc::BasicDB::Error::NOREC) {
+                  dberrprint(db_, __LINE__, "DB::remove");
+                  err_ = true;
+                }
+                break;
+              }
+              case 3: {
+                kc::DB::Cursor* cur = db_->cursor();
+                if (cur->jump(kbuf, ksiz)) {
+                  switch (myrand(8)) {
+                    default: {
+                      size_t rsiz;
+                      char* rbuf = cur->get_key(&rsiz, myrand(10) == 0);
+                      if (rbuf) {
+                        delete[] rbuf;
+                      } else if (db_->error() != kc::BasicDB::Error::NOREC) {
+                        dberrprint(db_, __LINE__, "Cursor::get_key");
+                        err_ = true;
+                      }
+                      break;
+                    }
+                    case 1: {
+                      size_t rsiz;
+                      char* rbuf = cur->get_value(&rsiz, myrand(10) == 0);
+                      if (rbuf) {
+                        delete[] rbuf;
+                      } else if (db_->error() != kc::BasicDB::Error::NOREC) {
+                        dberrprint(db_, __LINE__, "Cursor::get_value");
+                        err_ = true;
+                      }
+                      break;
+                    }
+                    case 2: {
+                      size_t rksiz;
+                      const char* rvbuf;
+                      size_t rvsiz;
+                      char* rkbuf = cur->get(&rksiz, &rvbuf, &rvsiz, myrand(10) == 0);
+                      if (rkbuf) {
+                        delete[] rkbuf;
+                      } else if (db_->error() != kc::BasicDB::Error::NOREC) {
+                        dberrprint(db_, __LINE__, "Cursor::get");
+                        err_ = true;
+                      }
+                      break;
+                    }
+                    case 3: {
+                      std::string key, value;
+                      if (!cur->get(&key, &value, myrand(10) == 0) &&
+                          db_->error() != kc::BasicDB::Error::NOREC) {
+                        dberrprint(db_, __LINE__, "Cursor::get");
+                        err_ = true;
+                      }
+                      break;
+                    }
+                    case 4: {
+                      if (myrand(8) == 0 && !cur->remove() &&
+                          db_->error() != kc::BasicDB::Error::NOREC) {
+                        dberrprint(db_, __LINE__, "Cursor::remove");
+                        err_ = true;
+                      }
+                      break;
+                    }
+                  }
+                } else if (db_->error() != kc::BasicDB::Error::NOREC) {
+                  dberrprint(db_, __LINE__, "Cursor::jump");
+                  err_ = true;
+                }
+                delete cur;
+                break;
+              }
+              default: {
+                size_t vsiz;
+                char* vbuf = db_->get(kbuf, ksiz, &vsiz);
+                if (vbuf) {
+                  delete[] vbuf;
+                } else if (db_->error() != kc::BasicDB::Error::NOREC) {
+                  dberrprint(db_, __LINE__, "DB::get");
+                  err_ = true;
+                }
+                break;
+              }
             }
           }
-        }
-        if (tran_ && !db_->end_transaction(true)) {
-          dberrprint(db_, __LINE__, "DB::end_transaction");
-          err_ = true;
-        }
-        if (id_ < 1 && rnum_ > 250 && i % (rnum_ / 250) == 0) {
-          oputchar('.');
-          if (i == rnum_ || i % (rnum_ / 10) == 0) oprintf(" (%08lld)\n", (long long)i);
+          if (tran_ && !db_->end_transaction(true)) {
+            dberrprint(db_, __LINE__, "DB::end_transaction");
+            err_ = true;
+          }
+          if (id_ < 1 && rnum_ > 250 && i % (rnum_ / 250) == 0) {
+            oputchar('.');
+            if (i == rnum_ || i % (rnum_ / 10) == 0) oprintf(" (%08lld)\n", (long long)i);
+          }
         }
       }
+     private:
+      int32_t id_;
+      kc::BasicDB* db_;
+      int64_t rnum_;
+      int32_t thnum_;
+      bool err_;
+      bool rnd_;
+      bool tran_;
+    };
+    ThreadSet threadsets[THREADMAX];
+    if (thnum < 2) {
+      threadsets[0].setparams(0, &db, rnum, thnum, rnd, tran);
+      threadsets[0].run();
+      if (threadsets[0].error()) err = true;
+    } else {
+      for (int32_t i = 0; i < thnum; i++) {
+        threadsets[i].setparams(i, &db, rnum, thnum, rnd, tran);
+        threadsets[i].start();
+      }
+      for (int32_t i = 0; i < thnum; i++) {
+        threadsets[i].join();
+        if (threadsets[i].error()) err = true;
+      }
     }
-   private:
-    int32_t id_;
-    kc::BasicDB* db_;
-    int64_t rnum_;
-    int32_t thnum_;
-    bool err_;
-    bool rnd_;
-    bool tran_;
-  };
-  ThreadSet threadsets[THREADMAX];
-  if (thnum < 2) {
-    threadsets[0].setparams(0, &db, rnum, thnum, rnd, tran);
-    threadsets[0].run();
-    if (threadsets[0].error()) err = true;
-  } else {
-    for (int32_t i = 0; i < thnum; i++) {
-      threadsets[i].setparams(i, &db, rnum, thnum, rnd, tran);
-      threadsets[i].start();
-    }
-    for (int32_t i = 0; i < thnum; i++) {
-      threadsets[i].join();
-      if (threadsets[i].error()) err = true;
-    }
+    etime = kc::time();
+    dbmetaprint(&db, mode == 's');
+    oprintf("time: %.3f\n", etime - stime);
   }
-  etime = kc::time();
-  dbmetaprint(&db, false);
-  oprintf("time: %.3f\n", etime - stime);
-  if (etc) {
+  if (mode == 'e') {
     oprintf("adding records:\n");
     stime = kc::time();
     class ThreadAdd : public kc::Thread {
@@ -578,7 +787,7 @@ static int32_t procorder(const char* tname, int64_t rnum, int32_t thnum, bool rn
     dbmetaprint(&db, false);
     oprintf("time: %.3f\n", etime - stime);
   }
-  if (etc) {
+  if (mode == 'e') {
     oprintf("appending records:\n");
     stime = kc::time();
     class ThreadAppend : public kc::Thread {
@@ -660,185 +869,191 @@ static int32_t procorder(const char* tname, int64_t rnum, int32_t thnum, bool rn
       err = true;
     }
   }
-  oprintf("getting records:\n");
-  stime = kc::time();
-  class ThreadGet : public kc::Thread {
-   public:
-    void setparams(int32_t id, kc::BasicDB* db, int64_t rnum, int32_t thnum,
-                   bool rnd, bool tran) {
-      id_ = id;
-      db_ = db;
-      rnum_ = rnum;
-      thnum_ = thnum;
-      err_ = false;
-      rnd_ = rnd;
-      tran_ = tran;
-    }
-    bool error() {
-      return err_;
-    }
-    void run() {
-      int64_t base = id_ * rnum_;
-      int64_t range = rnum_ * thnum_;
-      for (int64_t i = 1; !err_ && i <= rnum_; i++) {
-        if (tran_ && !db_->begin_transaction(false)) {
-          dberrprint(db_, __LINE__, "DB::begin_transaction");
-          err_ = true;
-        }
-        char kbuf[RECBUFSIZ];
-        size_t ksiz = std::sprintf(kbuf, "%08lld",
-                                   (long long)(rnd_ ? myrand(range) + 1 : base + i));
-        size_t vsiz;
-        char* vbuf = db_->get(kbuf, ksiz, &vsiz);
-        if (vbuf) {
-          if (vsiz < ksiz || std::memcmp(vbuf, kbuf, ksiz)) {
+  if (mode == 0 || mode == 'g' || mode == 'e') {
+    oprintf("getting records:\n");
+    stime = kc::time();
+    class ThreadGet : public kc::Thread {
+     public:
+      void setparams(int32_t id, kc::BasicDB* db, int64_t rnum, int32_t thnum,
+                     bool rnd, bool tran) {
+        id_ = id;
+        db_ = db;
+        rnum_ = rnum;
+        thnum_ = thnum;
+        err_ = false;
+        rnd_ = rnd;
+        tran_ = tran;
+      }
+      bool error() {
+        return err_;
+      }
+      void run() {
+        int64_t base = id_ * rnum_;
+        int64_t range = rnum_ * thnum_;
+        for (int64_t i = 1; !err_ && i <= rnum_; i++) {
+          if (tran_ && !db_->begin_transaction(false)) {
+            dberrprint(db_, __LINE__, "DB::begin_transaction");
+            err_ = true;
+          }
+          char kbuf[RECBUFSIZ];
+          size_t ksiz = std::sprintf(kbuf, "%08lld",
+                                     (long long)(rnd_ ? myrand(range) + 1 : base + i));
+          size_t vsiz;
+          char* vbuf = db_->get(kbuf, ksiz, &vsiz);
+          if (vbuf) {
+            if (vsiz < ksiz || std::memcmp(vbuf, kbuf, ksiz)) {
+              dberrprint(db_, __LINE__, "DB::get");
+              err_ = true;
+            }
+            delete[] vbuf;
+          } else if (!rnd_ || db_->error() != kc::BasicDB::Error::NOREC) {
             dberrprint(db_, __LINE__, "DB::get");
             err_ = true;
           }
-          delete[] vbuf;
-        } else if (!rnd_ || db_->error() != kc::BasicDB::Error::NOREC) {
-          dberrprint(db_, __LINE__, "DB::get");
-          err_ = true;
-        }
-        if (rnd_ && i % 8 == 0) {
-          switch (myrand(8)) {
-            case 0: {
-              if (!db_->set(kbuf, ksiz, kbuf, ksiz)) {
-                dberrprint(db_, __LINE__, "DB::set");
-                err_ = true;
-              }
-              break;
-            }
-            case 1: {
-              if (!db_->append(kbuf, ksiz, kbuf, ksiz)) {
-                dberrprint(db_, __LINE__, "DB::append");
-                err_ = true;
-              }
-              break;
-            }
-            case 2: {
-              if (!db_->remove(kbuf, ksiz) &&
-                  db_->error() != kc::BasicDB::Error::NOREC) {
-                dberrprint(db_, __LINE__, "DB::remove");
-                err_ = true;
-              }
-              break;
-            }
-            case 3: {
-              kc::DB::Cursor* cur = db_->cursor();
-              if (cur->jump(kbuf, ksiz)) {
-                switch (myrand(8)) {
-                  default: {
-                    size_t rsiz;
-                    char* rbuf = cur->get_key(&rsiz, myrand(10) == 0);
-                    if (rbuf) {
-                      delete[] rbuf;
-                    } else if (db_->error() != kc::BasicDB::Error::NOREC) {
-                      dberrprint(db_, __LINE__, "Cursor::get_key");
-                      err_ = true;
-                    }
-                    break;
-                  }
-                  case 1: {
-                    size_t rsiz;
-                    char* rbuf = cur->get_value(&rsiz, myrand(10) == 0);
-                    if (rbuf) {
-                      delete[] rbuf;
-                    } else if (db_->error() != kc::BasicDB::Error::NOREC) {
-                      dberrprint(db_, __LINE__, "Cursor::get_value");
-                      err_ = true;
-                    }
-                    break;
-                  }
-                  case 2: {
-                    size_t rksiz;
-                    const char* rvbuf;
-                    size_t rvsiz;
-                    char* rkbuf = cur->get(&rksiz, &rvbuf, &rvsiz, myrand(10) == 0);
-                    if (rkbuf) {
-                      delete[] rkbuf;
-                    } else if (db_->error() != kc::BasicDB::Error::NOREC) {
-                      dberrprint(db_, __LINE__, "Cursor::get");
-                      err_ = true;
-                    }
-                    break;
-                  }
-                  case 3: {
-                    std::string key, value;
-                    if (!cur->get(&key, &value, myrand(10) == 0) &&
-                        db_->error() != kc::BasicDB::Error::NOREC) {
-                      dberrprint(db_, __LINE__, "Cursor::get");
-                      err_ = true;
-                    }
-                    break;
-                  }
-                  case 4: {
-                    if (myrand(8) == 0 && !cur->remove() &&
-                        db_->error() != kc::BasicDB::Error::NOREC) {
-                      dberrprint(db_, __LINE__, "Cursor::remove");
-                      err_ = true;
-                    }
-                    break;
-                  }
+          if (rnd_ && i % 8 == 0) {
+            switch (myrand(8)) {
+              case 0: {
+                if (!db_->set(kbuf, ksiz, kbuf, ksiz) &&
+                    db_->error() != kc::BasicDB::Error::NOPERM) {
+                  dberrprint(db_, __LINE__, "DB::set");
+                  err_ = true;
                 }
-              } else if (db_->error() != kc::BasicDB::Error::NOREC) {
-                dberrprint(db_, __LINE__, "Cursor::jump");
-                err_ = true;
+                break;
               }
-              delete cur;
-              break;
-            }
-            default: {
-              size_t vsiz;
-              char* vbuf = db_->get(kbuf, ksiz, &vsiz);
-              if (vbuf) {
-                delete[] vbuf;
-              } else if (db_->error() != kc::BasicDB::Error::NOREC) {
-                dberrprint(db_, __LINE__, "DB::get");
-                err_ = true;
+              case 1: {
+                if (!db_->append(kbuf, ksiz, kbuf, ksiz) &&
+                    db_->error() != kc::BasicDB::Error::NOPERM) {
+                  dberrprint(db_, __LINE__, "DB::append");
+                  err_ = true;
+                }
+                break;
               }
-              break;
+              case 2: {
+                if (!db_->remove(kbuf, ksiz) &&
+                    db_->error() != kc::BasicDB::Error::NOPERM &&
+                    db_->error() != kc::BasicDB::Error::NOREC) {
+                  dberrprint(db_, __LINE__, "DB::remove");
+                  err_ = true;
+                }
+                break;
+              }
+              case 3: {
+                kc::DB::Cursor* cur = db_->cursor();
+                if (cur->jump(kbuf, ksiz)) {
+                  switch (myrand(8)) {
+                    default: {
+                      size_t rsiz;
+                      char* rbuf = cur->get_key(&rsiz, myrand(10) == 0);
+                      if (rbuf) {
+                        delete[] rbuf;
+                      } else if (db_->error() != kc::BasicDB::Error::NOREC) {
+                        dberrprint(db_, __LINE__, "Cursor::get_key");
+                        err_ = true;
+                      }
+                      break;
+                    }
+                    case 1: {
+                      size_t rsiz;
+                      char* rbuf = cur->get_value(&rsiz, myrand(10) == 0);
+                      if (rbuf) {
+                        delete[] rbuf;
+                      } else if (db_->error() != kc::BasicDB::Error::NOREC) {
+                        dberrprint(db_, __LINE__, "Cursor::get_value");
+                        err_ = true;
+                      }
+                      break;
+                    }
+                    case 2: {
+                      size_t rksiz;
+                      const char* rvbuf;
+                      size_t rvsiz;
+                      char* rkbuf = cur->get(&rksiz, &rvbuf, &rvsiz, myrand(10) == 0);
+                      if (rkbuf) {
+                        delete[] rkbuf;
+                      } else if (db_->error() != kc::BasicDB::Error::NOREC) {
+                        dberrprint(db_, __LINE__, "Cursor::get");
+                        err_ = true;
+                      }
+                      break;
+                    }
+                    case 3: {
+                      std::string key, value;
+                      if (!cur->get(&key, &value, myrand(10) == 0) &&
+                          db_->error() != kc::BasicDB::Error::NOREC) {
+                        dberrprint(db_, __LINE__, "Cursor::get");
+                        err_ = true;
+                      }
+                      break;
+                    }
+                    case 4: {
+                      if (myrand(8) == 0 && !cur->remove() &&
+                          db_->error() != kc::BasicDB::Error::NOPERM &&
+                          db_->error() != kc::BasicDB::Error::NOREC) {
+                        dberrprint(db_, __LINE__, "Cursor::remove");
+                        err_ = true;
+                      }
+                      break;
+                    }
+                  }
+                } else if (db_->error() != kc::BasicDB::Error::NOREC) {
+                  dberrprint(db_, __LINE__, "Cursor::jump");
+                  err_ = true;
+                }
+                delete cur;
+                break;
+              }
+              default: {
+                size_t vsiz;
+                char* vbuf = db_->get(kbuf, ksiz, &vsiz);
+                if (vbuf) {
+                  delete[] vbuf;
+                } else if (db_->error() != kc::BasicDB::Error::NOREC) {
+                  dberrprint(db_, __LINE__, "DB::get");
+                  err_ = true;
+                }
+                break;
+              }
             }
           }
-        }
-        if (tran_ && !db_->end_transaction(true)) {
-          dberrprint(db_, __LINE__, "DB::end_transaction");
-          err_ = true;
-        }
-        if (id_ < 1 && rnum_ > 250 && i % (rnum_ / 250) == 0) {
-          oputchar('.');
-          if (i == rnum_ || i % (rnum_ / 10) == 0) oprintf(" (%08lld)\n", (long long)i);
+          if (tran_ && !db_->end_transaction(true)) {
+            dberrprint(db_, __LINE__, "DB::end_transaction");
+            err_ = true;
+          }
+          if (id_ < 1 && rnum_ > 250 && i % (rnum_ / 250) == 0) {
+            oputchar('.');
+            if (i == rnum_ || i % (rnum_ / 10) == 0) oprintf(" (%08lld)\n", (long long)i);
+          }
         }
       }
+     private:
+      int32_t id_;
+      kc::BasicDB* db_;
+      int64_t rnum_;
+      int32_t thnum_;
+      bool err_;
+      bool rnd_;
+      bool tran_;
+    };
+    ThreadGet threadgets[THREADMAX];
+    if (thnum < 2) {
+      threadgets[0].setparams(0, &db, rnum, thnum, rnd, tran);
+      threadgets[0].run();
+      if (threadgets[0].error()) err = true;
+    } else {
+      for (int32_t i = 0; i < thnum; i++) {
+        threadgets[i].setparams(i, &db, rnum, thnum, rnd, tran);
+        threadgets[i].start();
+      }
+      for (int32_t i = 0; i < thnum; i++) {
+        threadgets[i].join();
+        if (threadgets[i].error()) err = true;
+      }
     }
-   private:
-    int32_t id_;
-    kc::BasicDB* db_;
-    int64_t rnum_;
-    int32_t thnum_;
-    bool err_;
-    bool rnd_;
-    bool tran_;
-  };
-  ThreadGet threadgets[THREADMAX];
-  if (thnum < 2) {
-    threadgets[0].setparams(0, &db, rnum, thnum, rnd, tran);
-    threadgets[0].run();
-    if (threadgets[0].error()) err = true;
-  } else {
-    for (int32_t i = 0; i < thnum; i++) {
-      threadgets[i].setparams(i, &db, rnum, thnum, rnd, tran);
-      threadgets[i].start();
-    }
-    for (int32_t i = 0; i < thnum; i++) {
-      threadgets[i].join();
-      if (threadgets[i].error()) err = true;
-    }
+    etime = kc::time();
+    dbmetaprint(&db, mode == 'g');
+    oprintf("time: %.3f\n", etime - stime);
   }
-  etime = kc::time();
-  dbmetaprint(&db, false);
-  oprintf("time: %.3f\n", etime - stime);
-  if (etc) {
+  if (mode == 'w' || mode == 'e') {
     oprintf("getting records with a buffer:\n");
     stime = kc::time();
     class ThreadGetBuffer : public kc::Thread {
@@ -913,10 +1128,10 @@ static int32_t procorder(const char* tname, int64_t rnum, int32_t thnum, bool rn
       }
     }
     etime = kc::time();
-    dbmetaprint(&db, false);
+    dbmetaprint(&db, mode == 'w');
     oprintf("time: %.3f\n", etime - stime);
   }
-  if (etc) {
+  if (mode == 'e') {
     oprintf("traversing the database by the inner iterator:\n");
     stime = kc::time();
     int64_t cnt = db.count();
@@ -977,7 +1192,7 @@ static int32_t procorder(const char* tname, int64_t rnum, int32_t thnum, bool rn
     dbmetaprint(&db, false);
     oprintf("time: %.3f\n", etime - stime);
   }
-  if (etc) {
+  if (mode == 'e') {
     oprintf("traversing the database by the outer cursor:\n");
     stime = kc::time();
     int64_t cnt = db.count();
@@ -1021,7 +1236,7 @@ static int32_t procorder(const char* tname, int64_t rnum, int32_t thnum, bool rn
       dberrprint(&db, __LINE__, "DB::begin_transaction");
       err = true;
     }
-    typename PROTODB::Cursor cur(&db);
+    kc::ForestDB::Cursor cur(&db);
     if (!cur.jump() && db.error() != kc::BasicDB::Error::NOREC) {
       dberrprint(&db, __LINE__, "Cursor::jump");
       err = true;
@@ -1075,7 +1290,7 @@ static int32_t procorder(const char* tname, int64_t rnum, int32_t thnum, bool rn
     dbmetaprint(&db, false);
     oprintf("time: %.3f\n", etime - stime);
   }
-  if (etc) {
+  if (mode == 'e') {
     oprintf("synchronizing the database:\n");
     stime = kc::time();
     if (!db.synchronize(false, NULL)) {
@@ -1088,7 +1303,8 @@ static int32_t procorder(const char* tname, int64_t rnum, int32_t thnum, bool rn
           rnum_(rnum), rnd_(rnd), size_(size) {}
      private:
       bool process(const std::string& path, int64_t count, int64_t size) {
-        if (size != size_) return false;
+        kc::File::Status sbuf;
+        if (!kc::File::status(path, &sbuf) || !sbuf.isdir) return false;
         return true;
       }
       int64_t rnum_;
@@ -1107,7 +1323,7 @@ static int32_t procorder(const char* tname, int64_t rnum, int32_t thnum, bool rn
     dbmetaprint(&db, false);
     oprintf("time: %.3f\n", etime - stime);
   }
-  if (etc && db.size() < (256LL << 20)) {
+  if (mode == 'e' && db.size() < (256LL << 20)) {
     oprintf("dumping records into snapshot:\n");
     stime = kc::time();
     std::ostringstream ostrm;
@@ -1135,179 +1351,181 @@ static int32_t procorder(const char* tname, int64_t rnum, int32_t thnum, bool rn
     dbmetaprint(&db, false);
     oprintf("time: %.3f\n", etime - stime);
   }
-  oprintf("removing records:\n");
-  stime = kc::time();
-  class ThreadRemove : public kc::Thread {
-   public:
-    void setparams(int32_t id, kc::BasicDB* db, int64_t rnum, int32_t thnum,
-                   bool rnd, bool etc, bool tran) {
-      id_ = id;
-      db_ = db;
-      rnum_ = rnum;
-      thnum_ = thnum;
-      err_ = false;
-      rnd_ = rnd;
-      etc_ = etc;
-      tran_ = tran;
-    }
-    bool error() {
-      return err_;
-    }
-    void run() {
-      int64_t base = id_ * rnum_;
-      int64_t range = rnum_ * thnum_;
-      for (int64_t i = 1; !err_ && i <= rnum_; i++) {
-        if (tran_ && !db_->begin_transaction(false)) {
-          dberrprint(db_, __LINE__, "DB::begin_transaction");
-          err_ = true;
-        }
-        char kbuf[RECBUFSIZ];
-        size_t ksiz = std::sprintf(kbuf, "%08lld",
-                                   (long long)(rnd_ ? myrand(range) + 1 : base + i));
-        if (!db_->remove(kbuf, ksiz) &&
-            ((!rnd_ && !etc_) || db_->error() != kc::BasicDB::Error::NOREC)) {
-          dberrprint(db_, __LINE__, "DB::remove");
-          err_ = true;
-        }
-        if (rnd_ && i % 8 == 0) {
-          switch (myrand(8)) {
-            case 0: {
-              if (!db_->set(kbuf, ksiz, kbuf, ksiz)) {
-                dberrprint(db_, __LINE__, "DB::set");
-                err_ = true;
-              }
-              break;
-            }
-            case 1: {
-              if (!db_->append(kbuf, ksiz, kbuf, ksiz)) {
-                dberrprint(db_, __LINE__, "DB::append");
-                err_ = true;
-              }
-              break;
-            }
-            case 2: {
-              if (!db_->remove(kbuf, ksiz) &&
-                  db_->error() != kc::BasicDB::Error::NOREC) {
-                dberrprint(db_, __LINE__, "DB::remove");
-                err_ = true;
-              }
-              break;
-            }
-            case 3: {
-              kc::DB::Cursor* cur = db_->cursor();
-              if (cur->jump(kbuf, ksiz)) {
-                switch (myrand(8)) {
-                  default: {
-                    size_t rsiz;
-                    char* rbuf = cur->get_key(&rsiz, myrand(10) == 0);
-                    if (rbuf) {
-                      delete[] rbuf;
-                    } else if (db_->error() != kc::BasicDB::Error::NOREC) {
-                      dberrprint(db_, __LINE__, "Cursor::get_key");
-                      err_ = true;
-                    }
-                    break;
-                  }
-                  case 1: {
-                    size_t rsiz;
-                    char* rbuf = cur->get_value(&rsiz, myrand(10) == 0);
-                    if (rbuf) {
-                      delete[] rbuf;
-                    } else if (db_->error() != kc::BasicDB::Error::NOREC) {
-                      dberrprint(db_, __LINE__, "Cursor::get_value");
-                      err_ = true;
-                    }
-                    break;
-                  }
-                  case 2: {
-                    size_t rksiz;
-                    const char* rvbuf;
-                    size_t rvsiz;
-                    char* rkbuf = cur->get(&rksiz, &rvbuf, &rvsiz, myrand(10) == 0);
-                    if (rkbuf) {
-                      delete[] rkbuf;
-                    } else if (db_->error() != kc::BasicDB::Error::NOREC) {
-                      dberrprint(db_, __LINE__, "Cursor::get");
-                      err_ = true;
-                    }
-                    break;
-                  }
-                  case 3: {
-                    std::string key, value;
-                    if (!cur->get(&key, &value, myrand(10) == 0) &&
-                        db_->error() != kc::BasicDB::Error::NOREC) {
-                      dberrprint(db_, __LINE__, "Cursor::get");
-                      err_ = true;
-                    }
-                    break;
-                  }
-                  case 4: {
-                    if (myrand(8) == 0 && !cur->remove() &&
-                        db_->error() != kc::BasicDB::Error::NOREC) {
-                      dberrprint(db_, __LINE__, "Cursor::remove");
-                      err_ = true;
-                    }
-                    break;
-                  }
+  if (mode == 0 || mode == 'r' || mode == 'e') {
+    oprintf("removing records:\n");
+    stime = kc::time();
+    class ThreadRemove : public kc::Thread {
+     public:
+      void setparams(int32_t id, kc::BasicDB* db, int64_t rnum, int32_t thnum,
+                     bool rnd, int32_t mode, bool tran) {
+        id_ = id;
+        db_ = db;
+        rnum_ = rnum;
+        thnum_ = thnum;
+        err_ = false;
+        rnd_ = rnd;
+        mode_ = mode;
+        tran_ = tran;
+      }
+      bool error() {
+        return err_;
+      }
+      void run() {
+        int64_t base = id_ * rnum_;
+        int64_t range = rnum_ * thnum_;
+        for (int64_t i = 1; !err_ && i <= rnum_; i++) {
+          if (tran_ && !db_->begin_transaction(false)) {
+            dberrprint(db_, __LINE__, "DB::begin_transaction");
+            err_ = true;
+          }
+          char kbuf[RECBUFSIZ];
+          size_t ksiz = std::sprintf(kbuf, "%08lld",
+                                     (long long)(rnd_ ? myrand(range) + 1 : base + i));
+          if (!db_->remove(kbuf, ksiz) &&
+              ((!rnd_ && mode_ != 'e') || db_->error() != kc::BasicDB::Error::NOREC)) {
+            dberrprint(db_, __LINE__, "DB::remove");
+            err_ = true;
+          }
+          if (rnd_ && i % 8 == 0) {
+            switch (myrand(8)) {
+              case 0: {
+                if (!db_->set(kbuf, ksiz, kbuf, ksiz)) {
+                  dberrprint(db_, __LINE__, "DB::set");
+                  err_ = true;
                 }
-              } else if (db_->error() != kc::BasicDB::Error::NOREC) {
-                dberrprint(db_, __LINE__, "Cursor::jump");
-                err_ = true;
+                break;
               }
-              delete cur;
-              break;
-            }
-            default: {
-              size_t vsiz;
-              char* vbuf = db_->get(kbuf, ksiz, &vsiz);
-              if (vbuf) {
-                delete[] vbuf;
-              } else if (db_->error() != kc::BasicDB::Error::NOREC) {
-                dberrprint(db_, __LINE__, "DB::get");
-                err_ = true;
+              case 1: {
+                if (!db_->append(kbuf, ksiz, kbuf, ksiz)) {
+                  dberrprint(db_, __LINE__, "DB::append");
+                  err_ = true;
+                }
+                break;
               }
-              break;
+              case 2: {
+                if (!db_->remove(kbuf, ksiz) &&
+                    db_->error() != kc::BasicDB::Error::NOREC) {
+                  dberrprint(db_, __LINE__, "DB::remove");
+                  err_ = true;
+                }
+                break;
+              }
+              case 3: {
+                kc::DB::Cursor* cur = db_->cursor();
+                if (cur->jump(kbuf, ksiz)) {
+                  switch (myrand(8)) {
+                    default: {
+                      size_t rsiz;
+                      char* rbuf = cur->get_key(&rsiz, myrand(10) == 0);
+                      if (rbuf) {
+                        delete[] rbuf;
+                      } else if (db_->error() != kc::BasicDB::Error::NOREC) {
+                        dberrprint(db_, __LINE__, "Cursor::get_key");
+                        err_ = true;
+                      }
+                      break;
+                    }
+                    case 1: {
+                      size_t rsiz;
+                      char* rbuf = cur->get_value(&rsiz, myrand(10) == 0);
+                      if (rbuf) {
+                        delete[] rbuf;
+                      } else if (db_->error() != kc::BasicDB::Error::NOREC) {
+                        dberrprint(db_, __LINE__, "Cursor::get_value");
+                        err_ = true;
+                      }
+                      break;
+                    }
+                    case 2: {
+                      size_t rksiz;
+                      const char* rvbuf;
+                      size_t rvsiz;
+                      char* rkbuf = cur->get(&rksiz, &rvbuf, &rvsiz, myrand(10) == 0);
+                      if (rkbuf) {
+                        delete[] rkbuf;
+                      } else if (db_->error() != kc::BasicDB::Error::NOREC) {
+                        dberrprint(db_, __LINE__, "Cursor::get");
+                        err_ = true;
+                      }
+                      break;
+                    }
+                    case 3: {
+                      std::string key, value;
+                      if (!cur->get(&key, &value, myrand(10) == 0) &&
+                          db_->error() != kc::BasicDB::Error::NOREC) {
+                        dberrprint(db_, __LINE__, "Cursor::get");
+                        err_ = true;
+                      }
+                      break;
+                    }
+                    case 4: {
+                      if (myrand(8) == 0 && !cur->remove() &&
+                          db_->error() != kc::BasicDB::Error::NOREC) {
+                        dberrprint(db_, __LINE__, "Cursor::remove");
+                        err_ = true;
+                      }
+                      break;
+                    }
+                  }
+                } else if (db_->error() != kc::BasicDB::Error::NOREC) {
+                  dberrprint(db_, __LINE__, "Cursor::jump");
+                  err_ = true;
+                }
+                delete cur;
+                break;
+              }
+              default: {
+                size_t vsiz;
+                char* vbuf = db_->get(kbuf, ksiz, &vsiz);
+                if (vbuf) {
+                  delete[] vbuf;
+                } else if (db_->error() != kc::BasicDB::Error::NOREC) {
+                  dberrprint(db_, __LINE__, "DB::get");
+                  err_ = true;
+                }
+                break;
+              }
             }
           }
-        }
-        if (tran_ && !db_->end_transaction(true)) {
-          dberrprint(db_, __LINE__, "DB::end_transaction");
-          err_ = true;
-        }
-        if (id_ < 1 && rnum_ > 250 && i % (rnum_ / 250) == 0) {
-          oputchar('.');
-          if (i == rnum_ || i % (rnum_ / 10) == 0) oprintf(" (%08lld)\n", (long long)i);
+          if (tran_ && !db_->end_transaction(true)) {
+            dberrprint(db_, __LINE__, "DB::end_transaction");
+            err_ = true;
+          }
+          if (id_ < 1 && rnum_ > 250 && i % (rnum_ / 250) == 0) {
+            oputchar('.');
+            if (i == rnum_ || i % (rnum_ / 10) == 0) oprintf(" (%08lld)\n", (long long)i);
+          }
         }
       }
+     private:
+      int32_t id_;
+      kc::BasicDB* db_;
+      int64_t rnum_;
+      int32_t thnum_;
+      bool err_;
+      bool rnd_;
+      int32_t mode_;
+      bool tran_;
+    };
+    ThreadRemove threadremoves[THREADMAX];
+    if (thnum < 2) {
+      threadremoves[0].setparams(0, &db, rnum, thnum, rnd, mode, tran);
+      threadremoves[0].run();
+      if (threadremoves[0].error()) err = true;
+    } else {
+      for (int32_t i = 0; i < thnum; i++) {
+        threadremoves[i].setparams(i, &db, rnum, thnum, rnd, mode, tran);
+        threadremoves[i].start();
+      }
+      for (int32_t i = 0; i < thnum; i++) {
+        threadremoves[i].join();
+        if (threadremoves[i].error()) err = true;
+      }
     }
-   private:
-    int32_t id_;
-    kc::BasicDB* db_;
-    int64_t rnum_;
-    int32_t thnum_;
-    bool err_;
-    bool rnd_;
-    bool etc_;
-    bool tran_;
-  };
-  ThreadRemove threadremoves[THREADMAX];
-  if (thnum < 2) {
-    threadremoves[0].setparams(0, &db, rnum, thnum, rnd, etc, tran);
-    threadremoves[0].run();
-    if (threadremoves[0].error()) err = true;
-  } else {
-    for (int32_t i = 0; i < thnum; i++) {
-      threadremoves[i].setparams(i, &db, rnum, thnum, rnd, etc, tran);
-      threadremoves[i].start();
-    }
-    for (int32_t i = 0; i < thnum; i++) {
-      threadremoves[i].join();
-      if (threadremoves[i].error()) err = true;
-    }
+    etime = kc::time();
+    dbmetaprint(&db, mode == 'r' || mode == 'e');
+    oprintf("time: %.3f\n", etime - stime);
   }
-  etime = kc::time();
-  dbmetaprint(&db, true);
-  oprintf("time: %.3f\n", etime - stime);
   oprintf("closing the database:\n");
   stime = kc::time();
   if (!db.close()) {
@@ -1322,25 +1540,34 @@ static int32_t procorder(const char* tname, int64_t rnum, int32_t thnum, bool rn
 
 
 // perform queue command
-template <class PROTODB>
-static int32_t procqueue(const char* tname, int64_t rnum, int32_t thnum, int32_t itnum,
-                         bool rnd) {
-  oprintf("<%s Queue Test>\n  seed=%u  rnum=%lld  thnum=%d  itnum=%d  rnd=%d\n\n",
-          tname, g_randseed, (long long)rnum, thnum, itnum, rnd);
+static int32_t procqueue(const char* path, int64_t rnum, int32_t thnum, int32_t itnum, bool rnd,
+                         int32_t oflags, int32_t opts, int64_t bnum, int32_t psiz, int64_t pccap,
+                         kc::Comparator* rcomp, bool lv) {
+  oprintf("<Queue Test>\n  seed=%u  path=%s  rnum=%lld  thnum=%d  itnum=%d  rnd=%d"
+          "  oflags=%d  opts=%d  bnum=%lld  psiz=%d  pccap=%lld  rcomp=%p  lv=%d\n\n",
+          g_randseed, path, (long long)rnum, thnum, itnum, rnd, oflags, opts,
+          (long long)bnum, psiz, (long long)pccap, rcomp, lv);
   bool err = false;
-  PROTODB db;
+  kc::ForestDB db;
+  db.tune_logger(stdlogger(g_progname, &std::cout),
+                 lv ? kc::UINT32MAX : kc::BasicDB::Logger::WARN | kc::BasicDB::Logger::ERROR);
+  if (opts > 0) db.tune_options(opts);
+  if (bnum > 0) db.tune_buckets(bnum);
+  if (psiz > 0) db.tune_page(psiz);
+  if (pccap > 0) db.tune_page_cache(pccap);
+  if (rcomp) db.tune_comparator(rcomp);
   for (int32_t itcnt = 1; itcnt <= itnum; itcnt++) {
     if (itnum > 1) oprintf("iteration %d:\n", itcnt);
     double stime = kc::time();
-    uint32_t omode = PROTODB::OWRITER | PROTODB::OCREATE;
-    if (itcnt == 1) omode |= PROTODB::OTRUNCATE;
-    if (!db.open("-", omode)) {
+    uint32_t omode = kc::ForestDB::OWRITER | kc::ForestDB::OCREATE;
+    if (itcnt == 1) omode |= kc::ForestDB::OTRUNCATE;
+    if (!db.open(path, omode | oflags)) {
       dberrprint(&db, __LINE__, "DB::open");
       err = true;
     }
     class ThreadQueue : public kc::Thread {
      public:
-      void setparams(int32_t id, PROTODB* db, int64_t rnum, int32_t thnum, bool rnd,
+      void setparams(int32_t id, kc::ForestDB* db, int64_t rnum, int32_t thnum, bool rnd,
                      int64_t width) {
         id_ = id;
         db_ = db;
@@ -1449,7 +1676,7 @@ static int32_t procqueue(const char* tname, int64_t rnum, int32_t thnum, int32_t
       }
      private:
       int32_t id_;
-      PROTODB* db_;
+      kc::ForestDB* db_;
       int64_t rnum_;
       int32_t thnum_;
       bool rnd_;
@@ -1513,24 +1740,34 @@ static int32_t procqueue(const char* tname, int64_t rnum, int32_t thnum, int32_t
 
 
 // perform wicked command
-template <class PROTODB>
-static int32_t procwicked(const char* tname, int64_t rnum, int32_t thnum, int32_t itnum) {
-  oprintf("<%s Wicked Test>\n  seed=%u  rnum=%lld  thnum=%d  itnum=%d\n\n",
-          tname, g_randseed, (long long)rnum, thnum, itnum);
+static int32_t procwicked(const char* path, int64_t rnum, int32_t thnum, int32_t itnum,
+                          int32_t oflags, int32_t opts, int64_t bnum, int32_t psiz,
+                          int64_t pccap, kc::Comparator* rcomp, bool lv) {
+  oprintf("<Wicked Test>\n  seed=%u  path=%s  rnum=%lld  thnum=%d  itnum=%d"
+          "  oflags=%d  opts=%d  bnum=%lld  psiz=%d  pccap=%lld  rcomp=%p  lv=%d\n\n",
+          g_randseed, path, (long long)rnum, thnum, itnum, oflags, opts,
+          (long long)bnum, psiz, (long long)pccap, rcomp, lv);
   bool err = false;
-  PROTODB db;
+  kc::ForestDB db;
+  db.tune_logger(stdlogger(g_progname, &std::cout),
+                 lv ? kc::UINT32MAX : kc::BasicDB::Logger::WARN | kc::BasicDB::Logger::ERROR);
+  if (opts > 0) db.tune_options(opts);
+  if (bnum > 0) db.tune_buckets(bnum);
+  if (psiz > 0) db.tune_page(psiz);
+  if (pccap > 0) db.tune_page_cache(pccap);
+  if (rcomp) db.tune_comparator(rcomp);
   for (int32_t itcnt = 1; itcnt <= itnum; itcnt++) {
     if (itnum > 1) oprintf("iteration %d:\n", itcnt);
     double stime = kc::time();
-    uint32_t omode = kc::BasicDB::OWRITER | kc::BasicDB::OCREATE;
-    if (itcnt == 1) omode |= kc::BasicDB::OTRUNCATE;
-    if (!db.open("-", omode)) {
+    uint32_t omode = kc::ForestDB::OWRITER | kc::ForestDB::OCREATE;
+    if (itcnt == 1) omode |= kc::ForestDB::OTRUNCATE;
+    if (!db.open(path, omode | oflags)) {
       dberrprint(&db, __LINE__, "DB::open");
       err = true;
     }
     class ThreadWicked : public kc::Thread {
      public:
-      void setparams(int32_t id, PROTODB* db, int64_t rnum, int32_t thnum,
+      void setparams(int32_t id, kc::ForestDB* db, int64_t rnum, int32_t thnum,
                      const char* lbuf) {
         id_ = id;
         db_ = db;
@@ -1676,7 +1913,6 @@ static int32_t procwicked(const char* tname, int64_t rnum, int32_t thnum, int32_
                 if (myrand(10) == 0) {
                   if (myrand(4) == 0) {
                     if (!cur->jump_back(kbuf, ksiz) &&
-                        db_->error() != kc::BasicDB::Error::NOIMPL &&
                         db_->error() != kc::BasicDB::Error::NOREC) {
                       dberrprint(db_, __LINE__, "Cursor::jump_back");
                       err_ = true;
@@ -1716,7 +1952,12 @@ static int32_t procwicked(const char* tname, int64_t rnum, int32_t thnum, int32_
                     dberrprint(db_, __LINE__, "Cursor::accept");
                     err_ = true;
                   }
-                  if (myrand(5) > 0 && !cur->step() &&
+                  if (myrand(3) == 0 && !cur->step() &&
+                      db_->error() != kc::BasicDB::Error::NOREC) {
+                    dberrprint(db_, __LINE__, "Cursor::step");
+                    err_ = true;
+                  }
+                  if (myrand(3) == 0 && !cur->step_back() &&
                       db_->error() != kc::BasicDB::Error::NOREC) {
                     dberrprint(db_, __LINE__, "Cursor::step");
                     err_ = true;
@@ -1818,7 +2059,7 @@ static int32_t procwicked(const char* tname, int64_t rnum, int32_t thnum, int32_
       }
      private:
       int32_t id_;
-      PROTODB* db_;
+      kc::ForestDB* db_;
       int64_t rnum_;
       int32_t thnum_;
       const char* lbuf_;
@@ -1853,36 +2094,50 @@ static int32_t procwicked(const char* tname, int64_t rnum, int32_t thnum, int32_
 }
 
 
-// perform order command
-template <class PROTODB>
-static int32_t proctran(const char* tname, int64_t rnum, int32_t thnum, int32_t itnum) {
-  oprintf("<%s Transaction Test>\n  seed=%u  rnum=%lld  thnum=%d  itnum=%d\n\n",
-          tname, g_randseed, (long long)rnum, thnum, itnum);
+// perform tran command
+static int32_t proctran(const char* path, int64_t rnum, int32_t thnum, int32_t itnum, bool hard,
+                        int32_t oflags, int32_t opts, int64_t bnum, int32_t psiz, int64_t pccap,
+                        kc::Comparator* rcomp, bool lv) {
+  oprintf("<Transaction Test>\n  seed=%u  path=%s  rnum=%lld  thnum=%d  itnum=%d  hard=%d"
+          "  oflags=%d  opts=%d  bnum=%lld  psiz=%d  pccap=%lld  rcomp=%p  lv=%d\n\n",
+          g_randseed, path, (long long)rnum, thnum, itnum, hard, oflags, opts,
+          (long long)bnum, psiz, (long long)pccap, rcomp, lv);
   bool err = false;
-  PROTODB db;
-  PROTODB paradb;
+  kc::ForestDB db;
+  kc::ForestDB paradb;
+  db.tune_logger(stdlogger(g_progname, &std::cout),
+                 lv ? kc::UINT32MAX : kc::BasicDB::Logger::WARN | kc::BasicDB::Logger::ERROR);
+  paradb.tune_logger(stdlogger(g_progname, &std::cout), lv ? kc::UINT32MAX :
+                     kc::BasicDB::Logger::WARN | kc::BasicDB::Logger::ERROR);
+  if (opts > 0) db.tune_options(opts);
+  if (bnum > 0) db.tune_buckets(bnum);
+  if (psiz > 0) db.tune_page(psiz);
+  if (pccap > 0) db.tune_page_cache(pccap);
+  if (rcomp) db.tune_comparator(rcomp);
   for (int32_t itcnt = 1; itcnt <= itnum; itcnt++) {
     oprintf("iteration %d updating:\n", itcnt);
     double stime = kc::time();
-    uint32_t omode = kc::BasicDB::OWRITER | kc::BasicDB::OCREATE;
-    if (itcnt == 1) omode |= kc::BasicDB::OTRUNCATE;
-    if (!db.open("-", omode)) {
+    uint32_t omode = kc::ForestDB::OWRITER | kc::ForestDB::OCREATE;
+    if (itcnt == 1) omode |= kc::ForestDB::OTRUNCATE;
+    if (!db.open(path, omode | oflags)) {
       dberrprint(&db, __LINE__, "DB::open");
       err = true;
     }
-    if (!paradb.open("para", omode)) {
+    std::string parapath = db.path() + "-para";
+    if (!paradb.open(parapath, omode)) {
       dberrprint(&paradb, __LINE__, "DB::open");
       err = true;
     }
     class ThreadTran : public kc::Thread {
      public:
-      void setparams(int32_t id, PROTODB* db, PROTODB* paradb, int64_t rnum,
-                     int32_t thnum, const char* lbuf) {
+      void setparams(int32_t id, kc::ForestDB* db, kc::ForestDB* paradb, int64_t rnum,
+                     int32_t thnum, bool hard, const char* lbuf) {
         id_ = id;
         db_ = db;
         paradb_ = paradb;
         rnum_ = rnum;
         thnum_ = thnum;
+        hard_ = hard;
         lbuf_ = lbuf;
         err_ = false;
       }
@@ -1899,7 +2154,7 @@ static int32_t proctran(const char* tname, int64_t rnum, int32_t thnum, int32_t 
           err_ = true;
         }
         bool tran = true;
-        if (!db_->begin_transaction(false)) {
+        if (!db_->begin_transaction(hard_)) {
           dberrprint(db_, __LINE__, "DB::begin_transaction");
           tran = false;
           err_ = true;
@@ -1972,7 +2227,7 @@ static int32_t proctran(const char* tname, int64_t rnum, int32_t thnum, int32_t 
               std::string key;
               if (cur->get_key(&key)) {
                 keys.push_back(key);
-                if (!cur->get_value(&key) && kc::BasicDB::Error::NOREC) {
+                if (!cur->get_value(&key) && db_->error() != kc::BasicDB::Error::NOREC) {
                   dberrprint(db_, __LINE__, "Cursor::get_value");
                   err_ = true;
                 }
@@ -2024,7 +2279,7 @@ static int32_t proctran(const char* tname, int64_t rnum, int32_t thnum, int32_t 
           if (tran && myrand(100) == 0) {
             if (db_->end_transaction(commit)) {
               yield();
-              if (!db_->begin_transaction(false)) {
+              if (!db_->begin_transaction(hard_)) {
                 dberrprint(db_, __LINE__, "DB::begin_transaction");
                 tran = false;
                 err_ = true;
@@ -2047,10 +2302,11 @@ static int32_t proctran(const char* tname, int64_t rnum, int32_t thnum, int32_t 
       }
      private:
       int32_t id_;
-      PROTODB* db_;
-      PROTODB* paradb_;
+      kc::ForestDB* db_;
+      kc::ForestDB* paradb_;
       int64_t rnum_;
       int32_t thnum_;
+      bool hard_;
       const char* lbuf_;
       bool err_;
     };
@@ -2058,12 +2314,12 @@ static int32_t proctran(const char* tname, int64_t rnum, int32_t thnum, int32_t 
     std::memset(lbuf, '*', sizeof(lbuf));
     ThreadTran threads[THREADMAX];
     if (thnum < 2) {
-      threads[0].setparams(0, &db, &paradb, rnum, thnum, lbuf);
+      threads[0].setparams(0, &db, &paradb, rnum, thnum, hard, lbuf);
       threads[0].run();
       if (threads[0].error()) err = true;
     } else {
       for (int32_t i = 0; i < thnum; i++) {
-        threads[i].setparams(i, &db, &paradb, rnum, thnum, lbuf);
+        threads[i].setparams(i, &db, &paradb, rnum, thnum, hard, lbuf);
         threads[i].start();
       }
       for (int32_t i = 0; i < thnum; i++) {
