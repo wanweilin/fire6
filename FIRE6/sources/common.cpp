@@ -88,7 +88,7 @@ int common::abs_max_level = 0;
 
 int common::abs_min_level = 100;
 #ifdef DISK_DB
-    kyotocabinet::HacheDB *common::points[MAX_SECTORS + 1];
+    kyotocabinet::HashDB *common::points[MAX_SECTORS + 1];
 #else
     kyotocabinet::CacheDB *common::points[MAX_SECTORS + 1];
 #endif
@@ -417,9 +417,9 @@ void open_database(int msiz, int number, bool reorganize) {
         }
         pdb->load_snapshot(common::path + int2string(number) + ".tmp");
     #else
-        uint32_t flags = kyotocabinet::HashDB::KCOWRITER | kyotocabinet::HashDB::KCOCREATE;
-        if (reorganize) flags |= kyotocabinet::HashDB::KCOREORGANIZE;
-        if (common::nolock) flags |= kyotocabinet::HashDB::KCONOLOCK;
+        uint32_t flags = kyotocabinet::HashDB::OWRITER | kyotocabinet::HashDB::OCREATE;
+        if (reorganize) flags |= kyotocabinet::HashDB::OREORGANIZE;
+        if (common::nolock) flags |= kyotocabinet::HashDB::ONOLOCK;
 
         if (!pdb->open(common::path + int2string(number) + ".kch", flags)) {
             cout << "Error opening database (" << pdb->error().message() << "), exiting" << endl;
