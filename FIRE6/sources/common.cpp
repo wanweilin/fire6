@@ -355,7 +355,7 @@ bool database_exists(int number) {
     return result;
 }
 
-void open_database(int msiz, int number, bool reorganize) {
+void open_database(int msiz, int number) {
     common::buckets_full[number] = (1ll << common::buckets[number]);
 
     #ifdef DISK_DB
@@ -418,7 +418,6 @@ void open_database(int msiz, int number, bool reorganize) {
         pdb->load_snapshot(common::path + int2string(number) + ".tmp");
     #else
         uint32_t flags = kyotocabinet::HashDB::OWRITER | kyotocabinet::HashDB::OCREATE;
-        if (reorganize) flags |= kyotocabinet::HashDB::OREORGANIZE;
         if (common::nolock) flags |= kyotocabinet::HashDB::ONOLOCK;
 
         if (!pdb->open(common::path + int2string(number) + ".kch", flags)) {

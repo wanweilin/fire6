@@ -1307,7 +1307,7 @@ void set_masters_to_zero(const char *c, bool zero_sector =false) {
                 if (common::wrap_databases) {
                     database_to_file_or_back(p.s_number(), false);
                 }
-                open_database(common::msiz, p.s_number(), false);
+                open_database(common::msiz, p.s_number());
                 //cout<<p.h1()<<endl;
                 p_set(p, terms, 255);
                 close_database(p.s_number());
@@ -1475,7 +1475,7 @@ bool add_rules(const char *c, const unsigned short sector) {
                         if (common::wrap_databases) {
                             database_to_file_or_back(p2.s_number(), false);
                         }
-                        open_database(common::msiz, p2.s_number(), false);
+                        open_database(common::msiz, p2.s_number());
 
                         if (common::split_masters) {
                             if (p_get_monoms(p2,p2.s_number()).size() != 1) {
@@ -1552,7 +1552,7 @@ bool add_rules(const char *c, const unsigned short sector) {
                 if (common::wrap_databases) {
                     database_to_file_or_back(p.s_number(), false);
                 }
-                open_database(common::msiz, p.s_number(), false);
+                open_database(common::msiz, p.s_number());
                 p_set(p, terms, 254);  // the left rule side is not really needed... but should not hurt
                 close_database(p.s_number());
                 if (common::wrap_databases) {
