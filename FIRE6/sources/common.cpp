@@ -84,12 +84,14 @@ bool common::small = false;
 
 int common::abs_max_sector = 3;
 
-bool common::memory_db = false;
-
 int common::abs_max_level = 0;
 
 int common::abs_min_level = 100;
-KCDB *common::points[MAX_SECTORS + 1];
+#ifdef DISK_DB
+    kyotocabinet::HacheDB *common::points[MAX_SECTORS + 1];
+#else
+    kyotocabinet::CacheDB *common::points[MAX_SECTORS + 1];
+#endif
 
 uint64_t common::c_time;
 uint64_t common::thread_time;
@@ -344,121 +346,94 @@ bool database_exists(int number) {
         return database_to_file_or_back(number | 65536, false);
     }
     string name = common::path + int2string(number);
-    name += common::memory_db ? ".tmp" : ".kch";
+    #ifdef DISK_DB
+        name += ".kch";
+    #else
+        name += ".tmp";
+    #endif
     bool result = (access(name.c_str(), F_OK) != -1);
     return result;
 }
 
-void open_database(KCDB **db, int msiz, int number, bool reorganize) {
+void open_database(int msiz, int number, bool reorganize) {
     common::buckets_full[number] = (1ll << common::buckets[number]);
-    if (common::memory_db) {
-        common::buckets_full[number] *= 2;  //we need less buckets for memory_db
-    }
 
-    *db = kcdbnew();
-    auto *pdb = reinterpret_cast<kyotocabinet::PolyDB *> (*db);
+    #ifdef DISK_DB
+        common::points[number] = new kyotocabinet::HashDB;
+    #else
+        common::points[number] = new kyotocabinet::CacheDB;
+    #endif
 
-    uint32_t flags = KCOWRITER | KCOCREATE;
-    if (reorganize) flags |= KCOREORGANIZE;
-    if (common::nolock) flags |= KCONOLOCK;
+    auto pdb = common::points[number];
+    pdb->tune_buckets(common::buckets_full[number]);
 
-    if (number == 0) {
-        cout << "We should not be opening database 0 here!" << endl;
-        throw 1;
+    #ifdef DISK_DB
+        pdb->tune_buckets(common::buckets_full[number]);
+        pdb->tune_defrag(1);
+        pdb->tune_fbp(10);
+        pdb->tune_alignment(8);
+        pdb->tune_map(1ll << msiz);
+    #else
+        common::buckets_full[number] <<= 1; //we need less buckets for memory_db
+    #endif
+
+    if (common::compressor != C_NONE) {
+        pdb->tune_options(kyotocabinet::CacheDB::TLINEAR | kyotocabinet::CacheDB::TCOMPRESS);
     }
 
     // no preprocessor instructions for zlib since it will be compiled properly anyway
     // we do not allow the options at parser level
-    if (common::memory_db) {
-        auto *ldb = new kyotocabinet::CacheDB();
-        ldb->tune_buckets((long long int) pow(2.0, common::buckets[number]));
-        if (common::compressor != C_NONE) {
-            ldb->tune_options(kyotocabinet::HashDB::TLINEAR | kyotocabinet::HashDB::TCOMPRESS);
-        }
-        switch (common::compressor) {
-            case C_SNAPPY:
-#ifdef WITH_SNAPPY
-                ldb->tune_compressor(new SnappyCompressor());
-#endif
-                break;
-            case C_ZLIB:
-                ldb->tune_compressor(new kyotocabinet::ZLIBCompressor<kyotocabinet::ZLIB::RAW>);
-                break;
-            case C_LZ4:
-                ldb->tune_compressor(new LZ4Compressor);
-                break;
-            case C_LZ4FAST:
-                ldb->tune_compressor(new LZ4FastCompressor);
-                break;
-            case C_LZ4HC:
-                ldb->tune_compressor(new LZ4HCCompressor);
-                break;
-            case C_ZSTD:
-#ifdef WITH_ZSTD
-                ldb->tune_compressor(new ZstdCompressor);
-#endif
-                break;
-            case C_NONE:;
-        }
 
-        if (!ldb->open("*", KCOWRITER | KCOCREATE)) {
-            cout << "Error opening database, exiting" << endl;
-            delete(ldb);
-            throw 1;
-        }
-        pdb->type_ = kyotocabinet::BasicDB::TYPECACHE;
-        pdb->db_ = (kyotocabinet::BasicDB *) ldb;
-        kcdbloadsnap(*db, (common::path + int2string(number) + ".tmp").c_str());
-    } else {
-        auto *ldb = new kyotocabinet::HashDB();
-        ldb->tune_buckets((long long int) pow(2.0, common::buckets[number]));
-        ldb->tune_defrag(1);
-        ldb->tune_fbp(10);
-        ldb->tune_alignment(8);
-        ldb->tune_map((long long int) pow(2.0, msiz));
-        if (common::compressor != C_NONE) {
-            ldb->tune_options(kyotocabinet::HashDB::TLINEAR | kyotocabinet::HashDB::TCOMPRESS);
-        }
-        switch (common::compressor) {
-            case C_SNAPPY:
+    switch (common::compressor) {
+        case C_SNAPPY:
 #ifdef WITH_SNAPPY
-                ldb->tune_compressor(new SnappyCompressor());
+            pdb->tune_compressor(new SnappyCompressor());
 #endif
-                break;
-            case C_ZLIB:
-                ldb->tune_compressor(new kyotocabinet::ZLIBCompressor<kyotocabinet::ZLIB::RAW>);
-                break;
-            case C_LZ4:
-                ldb->tune_compressor(new LZ4Compressor);
-                break;
-            case C_LZ4FAST:
-                ldb->tune_compressor(new LZ4FastCompressor);
-                break;
-            case C_LZ4HC:
-                ldb->tune_compressor(new LZ4HCCompressor);
-                break;
-                case C_ZSTD:
+            break;
+        case C_ZLIB:
+            pdb->tune_compressor(new kyotocabinet::ZLIBCompressor<kyotocabinet::ZLIB::RAW>);
+            break;
+        case C_LZ4:
+            pdb->tune_compressor(new LZ4Compressor);
+            break;
+        case C_LZ4FAST:
+            pdb->tune_compressor(new LZ4FastCompressor);
+            break;
+        case C_LZ4HC:
+            pdb->tune_compressor(new LZ4HCCompressor);
+            break;
+        case C_ZSTD:
 #ifdef WITH_ZSTD
-                ldb->tune_compressor(new ZstdCompressor);
+            pdb->tune_compressor(new ZstdCompressor);
 #endif
-                break;
-            case C_NONE:;
-        }
-        if (!ldb->open(common::path + int2string(number) + ".kch", flags)) {
-            cout << "Error opening database (" << ldb->error().message() << "), exiting" << endl;
-            delete(ldb);
+            break;
+        case C_NONE:;
+    }
+
+    #ifndef DISK_DB
+        if (!pdb->open("*")) {
+            cout << "Error opening database, exiting" << endl;
             throw 1;
         }
-        pdb->type_ = kyotocabinet::BasicDB::TYPEHASH;
-        pdb->db_ = (kyotocabinet::BasicDB *) ldb;
-    }
-    int64_t entries = kcdbcount(*db);
+        pdb->load_snapshot(common::path + int2string(number) + ".tmp");
+    #else
+        uint32_t flags = kyotocabinet::HashDB::KCOWRITER | kyotocabinet::HashDB::KCOCREATE;
+        if (reorganize) flags |= kyotocabinet::HashDB::KCOREORGANIZE;
+        if (common::nolock) flags |= kyotocabinet::HashDB::KCONOLOCK;
+
+        if (!pdb->open(common::path + int2string(number) + ".kch", flags)) {
+            cout << "Error opening database (" << pdb->error().message() << "), exiting" << endl;
+            throw 1;
+        }
+    #endif
+
+    int64_t entries = pdb->count();
     if (2 * entries > common::buckets_full[number]) {
         while (2 * entries > common::buckets_full[number]) {
             common::buckets[number]++;
             common::buckets_full[number] *= 2;
         }
-        reopen_database(db, msiz, number);
+        reopen_database(msiz, number);
     }
 }
 
@@ -487,34 +462,35 @@ void file_not_needed(string path) {
 }
 
 
-void reopen_database(KCDB **db, int msiz, int number) {
+void reopen_database(int msiz, int number) {
     if (!common::silent) {
         cout << "Reopening database " << number << " with bucket=" << common::buckets[number] << endl;
     }
     string path = common::path + int2string(number) + ".tmp";
-    if (!common::memory_db) kcdbdumpsnap(*db, path.c_str());
-    close_database(db, number);
-    if (!common::memory_db) clear_database(number);
-    open_database(db, msiz, number);
-    if (!common::memory_db) kcdbloadsnap(*db, path.c_str());
+
+    #ifdef DISK_DB
+        common::points[number]->dump_snapshot(path);
+        close_database(number);
+        clear_database(number);
+        open_database(msiz, number);
+        common::points[number]->load_snapshot(path);
+    #else
+        close_database(number);
+        open_database(msiz, number);
+    #endif
     file_not_needed(path);
 }
 
-void close_database(KCDB **db, int number) {
-    if (common::memory_db) {
-        kcdbdumpsnap(*db, (common::path + int2string(number) + ".tmp").c_str());
+void close_database(int number) {
+    #ifndef DISK_DB
+        common::points[number]->dump_snapshot(common::path + int2string(number) + ".tmp");
         file_not_needed(common::path + int2string(number) + ".tmp");
-    }
-    kcdbclose(*db);
-    kcdbdel(*db);
-
-    string path = common::path + int2string(number);
-    if (number == 0) {
-        path = path + ".kct";
-    } else {
-        path = path + ".kch";
-    }
-    if (!common::memory_db) file_not_needed(path);
+    #endif
+    common::points[number]->close();
+    delete common::points[number];
+    #ifdef DISK_DB
+        file_not_needed(common::path + int2string(number) + ".kch");
+    #endif
 }
 
 
@@ -571,7 +547,12 @@ void read_from_stream(char **buf, int *buf_size, FILE *stream_from_child) {
 
 
 void copy_database(unsigned short number, bool from_storage) {
-    string name = int2string(number) + "." + (common::memory_db ? "tmp" : "kch");
+    string name = int2string(number);
+    #ifdef DISK_DB
+        name += ".kch";
+    #else
+        name += ".tmp";
+    #endif
     if (!common::silent) cout << "Copying file " << name << " " << (from_storage ? "from" : "to") << " storage" << endl;
     ifstream src(((from_storage ? common::cpath : common::path) + name).c_str(), ios::binary);
     ofstream dst(((from_storage ? common::path : common::cpath) + name).c_str(), ios::binary);

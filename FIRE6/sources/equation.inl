@@ -118,10 +118,65 @@ void p_set(const point &p, unsigned int n, I termsB, I termsE, unsigned char lev
 #endif
     }
     *pos = '\0'; // do we really need it? we won't be interpreting the contents as a string any longer
-    kcdbaccept(common::points[dsector], (const char *) &p, sizeof(point),
-               visitfullset,
-               visitemptyset,
-               buf, true
-    );
+
+
+    class VisitorImpl : public kyotocabinet::DB::Visitor {
+        /** @brief call back function for an existing record, that is to be modified
+         * @param kbuf the buffer of the record key
+         * @param ksiz key size
+         * @param vbuf the buffer of the visited record value
+         * @param vsiz value size
+         * @param sp size of new entry written
+         * @param opq buffer passed with the new entry and extra data
+         * @return the start of the buffer to write into the database
+         */
+        const char *visit_full(const char *kbuf, size_t ksiz, const char *vbuf, size_t vsiz, size_t *sp) {
+            const point p = *reinterpret_cast<const point *>(kbuf);
+
+            *sp = ((uint32_t *) buf)[0];
+            unsigned short n = ((unsigned short *) buf)[2];
+            unsigned char level = ((unsigned char *) buf)[6];
+            unsigned short len = 0;
+            unsigned char old_level = 0;
+            const char *res = vbuf;
+
+            len = ((unsigned short *) res)[0];
+            old_level = ((unsigned char *) res)[2];  // third byte
+
+            if ((len != 0) && (n == 0)) {
+                //this means that we have a rule in a lower sector and now it is being marked as needed
+                //we should not change the table in this case... but only check the level it is needed up to
+                return kyotocabinet::DB::Visitor::NOP;
+            }
+
+            if ((old_level == 255) && (n) && (level != 255)) {
+                // the point was marked as a master, but now we have a table
+                cout << "SOMEHOW " << p << " IS NO LONGER A MASTER!!!" << endl;
+                old_level = 254;
+            }
+            unsigned char new_level = old_level;
+            if (level > new_level) new_level = level;
+            ((unsigned char *) buf)[6] = new_level;
+            return buf + 4;
+        }
+
+
+        /** @brief call back function for an empty record space, writing anew
+         * @param kbuf the buffer of the record key
+         * @param ksiz key size
+         * @param sp size of new entry written
+         * @param opq buffer passed with the new entry and extra data
+         * @return the start of the buffer to write into the database
+         */
+        const char *visit_empty(const char *kbuf, size_t ksiz, size_t *sp) {
+            *sp = ((uint32_t *) buf)[0];
+            return (char *) buf + 4;
+        }
+    public:
+        char * buf;
+    } visitor;
+
+    visitor.buf = buf;
+    common::points[dsector]->accept((const char *) &p, sizeof(point), &visitor, true);
     free(buf);
 }
