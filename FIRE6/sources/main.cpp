@@ -161,7 +161,7 @@ int main(int argc, char *argv[]) {
         if (common::wrap_databases) {
             database_to_file_or_back(item.first, false);
         }
-        open_database(common::msiz, item.first);
+        open_database(item.first);
 
         vector<pair<point, COEFF> > t;
         for (const auto &pnt : item.second) {
@@ -201,7 +201,7 @@ int main(int argc, char *argv[]) {
             if (common::wrap_databases) {
                 database_to_file_or_back(item.first, false);
             }
-            open_database(common::msiz, item.first);
+            open_database(item.first);
 
             for (const auto &pnt : item.second) {
                 vector<pair<point, COEFF> > terms;
@@ -231,7 +231,7 @@ int main(int argc, char *argv[]) {
             if (common::wrap_databases) {
                 database_to_file_or_back(test_sector, false);
             }
-            open_database(common::msiz, test_sector);
+            open_database(test_sector);
 
             class VisitorImpl : public kyotocabinet::DB::Visitor {
                 // call back function for an existing record

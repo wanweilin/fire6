@@ -1053,7 +1053,7 @@ void forward_stage(unsigned short thread_number, unsigned short ssector_number) 
     //  thread number is now purely for printing information
     common::c_time = 0; // track fermat
     gettimeofday(&thread_start_time, nullptr); // laporta in sector
-    open_database(common::msiz, ssector_number);
+    open_database(ssector_number);
 
     if (common::wrap_databases) {
         remove((common::path + int2string(ssector_number) + ".tmp").c_str());
@@ -1516,7 +1516,7 @@ void forward_stage(unsigned short thread_number, unsigned short ssector_number) 
             int64_t entries = common::points[ssector_number]->count();
             if (2 * entries > common::buckets_full[ssector_number]) {
                 common::buckets[ssector_number]++;
-                reopen_database(common::msiz, ssector_number);
+                reopen_database(ssector_number);
             }
 
             if (!common::silent) {
@@ -2137,7 +2137,7 @@ void perform_substitution(unsigned short thread_number, unsigned short ssector_n
     print_vector(common::ssectors[ssector_number]);
     if (!common::silent) cout << "} " << ssector_number << endl;
 
-    open_database(common::msiz, ssector_number);
+    open_database(ssector_number);
     if (common::wrap_databases) {
         remove((common::path + int2string(ssector_number) + ".tmp").c_str());
     }
@@ -2966,7 +2966,7 @@ void Evaluate() {
                 if (common::wrap_databases) {
                     database_to_file_or_back(test_sector, false);
                 }
-                open_database(common::msiz, test_sector);
+                open_database(test_sector);
 
                 // we want to read out the original entry;
                 int64_t new_size = common::points[test_sector]->increment(string("lower_size"), 0, INT64_MIN);
@@ -3019,7 +3019,7 @@ void Evaluate() {
                 if (common::wrap_databases) {
                     database_to_file_or_back(sector.first, false);
                 }
-                open_database(common::msiz, sector.first);
+                open_database(sector.first);
 
                 vector<pair<point, COEFF> > t;
                 for (const auto &pnt : sector.second) {
@@ -3112,7 +3112,7 @@ void Evaluate() {
                     if (common::wrap_databases) {
                         database_to_file_or_back(test_sector, false);
                     }
-                    open_database(common::msiz, test_sector);
+                    open_database(test_sector);
                     __sync_fetch_and_add(&total_substituted, common::points[test_sector]->count());
                     map<unsigned short, set<point> > needed_lower;
 
@@ -3140,7 +3140,7 @@ void Evaluate() {
                         if (common::wrap_databases) {
                             database_to_file_or_back(sector.first, false);
                         }
-                        open_database(common::msiz, sector.first);
+                        open_database(sector.first);
                         total_size += realsize(test_sector);
                         for (const auto &p : sector.second) {
                             size_t size;

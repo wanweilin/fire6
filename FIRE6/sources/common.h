@@ -770,17 +770,15 @@ void clear_database(int number);
 
 /**
  * Open a database (either on disk, or in RAM).
- * @param msiz databae tuning option
- * @param number sector number
+  * @param number sector number
  */
-void open_database(int msiz, int number);
+void open_database(int number);
 
 /**
  * Reopen database by number.
- * @param msiz databae tuning option
  * @param number sector number
  */
-void reopen_database(int msiz, int number);
+void reopen_database(int number);
 
 /**
  * Close database by number.

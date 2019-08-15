@@ -355,7 +355,7 @@ bool database_exists(int number) {
     return result;
 }
 
-void open_database(int msiz, int number) {
+void open_database(int number) {
     common::buckets_full[number] = (1ll << common::buckets[number]);
 
     #ifdef DISK_DB
@@ -372,7 +372,7 @@ void open_database(int msiz, int number) {
         pdb->tune_defrag(1);
         pdb->tune_fbp(10);
         pdb->tune_alignment(8);
-        pdb->tune_map(1ll << msiz);
+        pdb->tune_map(1ll << common::msiz);
     #else
         common::buckets_full[number] <<= 1; //we need less buckets for memory_db
     #endif
@@ -432,7 +432,7 @@ void open_database(int msiz, int number) {
             common::buckets[number]++;
             common::buckets_full[number] *= 2;
         }
-        reopen_database(msiz, number);
+        reopen_database(number);
     }
 }
 
@@ -461,7 +461,7 @@ void file_not_needed(string path) {
 }
 
 
-void reopen_database(int msiz, int number) {
+void reopen_database(int number) {
     if (!common::silent) {
         cout << "Reopening database " << number << " with bucket=" << common::buckets[number] << endl;
     }
@@ -471,11 +471,11 @@ void reopen_database(int msiz, int number) {
         common::points[number]->dump_snapshot(path);
         close_database(number);
         clear_database(number);
-        open_database(msiz, number);
+        open_database(number);
         common::points[number]->load_snapshot(path);
     #else
         close_database(number);
-        open_database(msiz, number);
+        open_database(number);
     #endif
     file_not_needed(path);
 }

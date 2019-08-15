@@ -64,7 +64,7 @@ int main(int argc, char *argv[]) {
     if (common::cpath != "") {   // we need the file here locally
         copy_database(abs(sector), true);
     }
-    open_database(common::msiz, sector);
+    open_database(sector);
     point::print_g = true;
 
     cout << "{" << endl;
