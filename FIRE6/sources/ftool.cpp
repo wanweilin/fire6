@@ -80,7 +80,7 @@ int main(int argc, char *argv[]) {
             cout << test << " -> ";
 
             list<point> monoms;
-            unsigned short len = ((unsigned short *) vbuf)[0];
+            unsigned short len = reinterpret_cast<const unsigned short *>(vbuf)[0];
             for (unsigned int i = 0; i != len; ++i) {
                 monoms.push_back((reinterpret_cast<const point *>(vbuf + 3))[i]);
             }

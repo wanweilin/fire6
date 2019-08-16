@@ -7,7 +7,6 @@
 
 #include "parser.h"
 
-#define _NaN() (double&)*"Implementation dependent"; ///< NaN macros
 #define LOAD_STR_SIZE 1000 ///<size of the string loaded from files
 #define MAX_COMMAND_SIZE 1035 ///<size of system command buffer
 #define COEFF_BUF_SIZE 1024 ///<size of buffer for parsing coefficients
@@ -75,21 +74,14 @@ inline static void invers(double m[M][M], const int N) {
         }
 
         if (gaus_minved > vved) { gaus_minved = vved; }
-        gaus_deter *= (long int) m[jved][kved];
+        gaus_deter *= static_cast<long int>(m[jved][kved]);
         if (abs(gaus_deter) != 1) {
             cout << "error in invers: " << abs(gaus_deter) << endl;
             throw 1;
         }
         if (vved < 1e-99) {
-            for (j = N; j--;) {
-                if (~rn[j])
-                    for (k = N; k--;)
-                        m[j][k] = _NaN();
-                if (~cn[j])
-                    for (k = N; k--;)
-                        m[k][j] = _NaN();
-            }
-            return;
+            cout << "too small leading term" <<endl;
+            throw 1;
         }
 
         int jt = rn[jved], kt = cn[kved];
@@ -596,9 +588,7 @@ bool add_lbases(const char *c, const unsigned short ssector) {
             it++;
             move = 0;
             while (*(it + move) != '"') move++;
-            char *itw = (char *)it + move;
-            *itw = '\0';
-            term.first = string(it);
+            term.first = string(it, move);
             for (char &sit : term.first) {
                 if (sit == '[') sit = '(';
                 if (sit == ']') sit = ')';
@@ -817,10 +807,8 @@ bool add_lbases(const char *c, const unsigned short ssector) {
                 it++;
                 move = 0;
                 while (*(it + move) != '"') move++;
-                char *itw = (char *)it + move;
-                *itw = '\0';
 
-                string cc = string(it);
+                string cc = string(it, move);
                 if (sn == ssector) term.first = generate_free_coeff_from_string(cc, ssector);
 
                 it += move;
@@ -1022,10 +1010,8 @@ bool add_lbases(const char *c, const unsigned short ssector) {
                     it++;
                     move = 0;
                     while (*(it + move) != '"') move++;
-                    char *itw = (char *)it + move;
-                    *itw = '\0';
 
-                    string cc = string(it);
+                    string cc = string(it, move);
                     if (sn == ssector) term.first = generate_free_coeff_from_string(cc, ssector);
 
                     it += move;
@@ -1309,7 +1295,7 @@ void set_masters_to_zero(const char *c, bool zero_sector =false) {
                 }
                 open_database(p.s_number());
                 //cout<<p.h1()<<endl;
-                p_set(p, terms, 255);
+                p_set(p, terms, 127);
                 close_database(p.s_number());
                 if (common::wrap_databases) {
                     database_to_file_or_back(p.s_number(), true);
@@ -1483,7 +1469,7 @@ bool add_rules(const char *c, const unsigned short sector) {
                                 throw 1;
                             }
                         } else {
-                            p_set(p2, t, 255);  // the rule right-hand sides are masters
+                            p_set(p2, t, 127);  // the rule right-hand sides are masters
                             masters.insert(p2);
                             mon.emplace_back(p3, current_COEFF);
                             if (!common::silent) cout << "New master integral: " << (p2) << endl;
@@ -1553,7 +1539,7 @@ bool add_rules(const char *c, const unsigned short sector) {
                     database_to_file_or_back(p.s_number(), false);
                 }
                 open_database(p.s_number());
-                p_set(p, terms, 254);  // the left rule side is not really needed... but should not hurt
+                p_set(p, terms, 126);  // the left rule side is not really needed... but should not hurt
                 close_database(p.s_number());
                 if (common::wrap_databases) {
                     database_to_file_or_back(p.s_number(), true);
@@ -1646,7 +1632,7 @@ bool add_problem(const unsigned short problem_number, const char *cc, const unsi
                 vector<vector<t_index> > all = all_sectors(n, positive, positive_start);
 
                 common::dimension = n;
-                common::orderings_fast = (t_index **)malloc(sizeof(t_index *) * (1 << (n)));
+                common::orderings_fast = static_cast<t_index **>(malloc(sizeof(t_index *) * (1 << (n))));
                 if (!common::orderings_fast) {
                     cout<< "Cannot malloc in add_problem"<<endl;
                     throw 1;
@@ -1654,7 +1640,7 @@ bool add_problem(const unsigned short problem_number, const char *cc, const unsi
                 memset(common::orderings_fast, 0, 8 * (1u << n));
 
                 size_t max_sectors = (1u << n);
-                common::sector_numbers_fast = (unsigned short *)malloc(sizeof(unsigned short) * max_sectors);
+                common::sector_numbers_fast = static_cast<unsigned short *>(malloc(sizeof(unsigned short) * max_sectors));
                 if (!common::sector_numbers_fast) {
                     cout<< "Cannot malloc in add_problem"<<endl;
                     throw 1;
@@ -1810,7 +1796,7 @@ bool add_problem(const unsigned short problem_number, const char *cc, const unsi
                 s2vv(str.data(), ord);
 
 
-                common::orderings_fast[sector_fast(sec)] = (t_index *)malloc(common::dimension * common::dimension);
+                common::orderings_fast[sector_fast(sec)] = static_cast<t_index *>(malloc(common::dimension * common::dimension));
                 if (!common::orderings_fast[sector_fast(sec)]) {
                     cout<< "Cannot malloc in add_problem"<<endl;
                     throw 1;
@@ -1924,7 +1910,7 @@ bool add_problem(const unsigned short problem_number, const char *cc, const unsi
     for (const auto &ssector : common::ssectors) {
         if (sn > 1) {
             if (common::orderings_fast[sector_fast(ssector)] == nullptr) {
-                common::orderings_fast[sector_fast(ssector)] = (t_index*) malloc(common::dimension * common::dimension);
+                common::orderings_fast[sector_fast(ssector)] = static_cast<t_index*>(malloc(common::dimension * common::dimension));
                 if (!common::orderings_fast[sector_fast(ssector)]) {
                     cout<< "Cannot malloc in add_problem"<<endl;
                     throw 1;
@@ -1947,11 +1933,11 @@ bool add_problem(const unsigned short problem_number, const char *cc, const unsi
             for (int i = 0; i != dimension; ++i) {
                 vector<t_index> temp;
                 for (int j = 0; j != dimension; ++j) {
-                    if ((double) (t_index) matrix[i][j] != matrix[i][j]) {
+                    if (double(t_index(matrix[i][j])) != matrix[i][j]) {
                         cout << "Bad inverse!" << endl;
                         throw 1;
                     }
-                    temp.push_back((t_index) matrix[i][j]);
+                    temp.push_back(t_index(matrix[i][j]));
                 }
                 iord.push_back(temp);
             }
@@ -2565,7 +2551,7 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
                 const char *r = str.data();
 
                 int move = s2i(r, pn);
-                if (((int) (unsigned short) pn) != pn) {
+                if (int(static_cast<unsigned short>(pn)) != pn) {
                     cerr << "Incorrect problem number, exiting" << endl;
                     return 1;
                 }
@@ -2932,9 +2918,9 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
                 out<<"{"<<i<<",";
                 vector<t_index>& v = common::ssectors[i];
                 auto it = v.begin();
-                out << "{" << (int) (*it);
+                out << "{" << int(*it);
                 for (it++; it != v.end(); it++) {
-                    out << "," << (int) (*it);
+                    out << "," << int(*it);
                 }
                 out << "}}";
                 if (i!=common::abs_max_sector) out<<", "<<endl;

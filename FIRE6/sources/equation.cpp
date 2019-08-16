@@ -367,9 +367,9 @@ bool point_fast_smaller_in_sector(const point_fast & pf1, const point_fast & pf2
         if (pr > 0) return false;
     }
     cout << "impossible point compare" << endl;
-    for (unsigned int i = 0; i != common::dimension; ++i) cout << static_cast<int>(pf1.buf[i]) << ";";
+    for (unsigned int i = 0; i != common::dimension; ++i) cout << int(pf1.buf[i]) << ";";
     cout << endl;
-    for (unsigned int i = 0; i != common::dimension; ++i) cout << static_cast<int>(pf2.buf[i]) << ";";
+    for (unsigned int i = 0; i != common::dimension; ++i) cout << int(pf2.buf[i]) << ";";
     cout << endl;
     cout << "impossible point compare" << endl;
     throw 1;// this should not happen
@@ -475,7 +475,7 @@ void normalize(vector<pair<point, COEFF> > &terms, unsigned short thread_number)
         gettimeofday(&start_time, nullptr);
 
         char lbuf[10];
-        sprintf(lbuf, "%d\n", static_cast<int>(terms.size()));
+        sprintf(lbuf, "%d\n", int(terms.size()));
         fputs(lbuf, common::child_stream_from_child);
         fflush(common::child_stream_from_child);
         char buf[sizeof(point) * 2 + 1];
@@ -572,7 +572,7 @@ void normalize_eq(equation *eq, unsigned short thread_number) {
         timeval start_time{}, stop_time{};
         gettimeofday(&start_time, nullptr);
         char lbuf[10];
-        sprintf(lbuf, "%d\n", static_cast<int>(eq->length));
+        sprintf(lbuf, "%d\n", int(eq->length));
         fputs(lbuf, common::child_stream_from_child);
         fflush(common::child_stream_from_child);
         char buf[sizeof(point) * 2 + 1];

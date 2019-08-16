@@ -326,7 +326,7 @@ void apply(const vector<pair<vector<COEFF>, point_fast > >& ibp, point_fast v, c
                 cfast += "+(";
                 cfast += (read->first)[i + 1].s;
                 cfast += ")*";
-                sprintf(buf, "%d", static_cast<int>(*pos));
+                sprintf(buf, "%d", int(*pos));
                 cfast += "(";
                 cfast += buf;
                 cfast += ") ";
@@ -785,7 +785,7 @@ void make_master(const point &p) {
     vector<pair<point, COEFF> > t;
     if (!common::split_masters) t.emplace_back(p2, one);
     t.emplace_back(p, minus_one);
-    p_set(p, t, 255, p.s_number());
+    p_set(p, t, 127, p.s_number());
 }
 
 
@@ -1080,7 +1080,7 @@ void forward_stage(unsigned short thread_number, unsigned short ssector_number) 
             if ((test.virt()) || (test.s_number() != sector)) {
                 return NOP;
             }
-            if (reinterpret_cast<const unsigned char *>(vbuf)[2] > 2 * sector_level) {
+            if (vbuf[2] > 2 * sector_level) {
                 needed.insert(test);
             }
             // if it is a lower sector that is needed for a symmetry sector, it surely happens
@@ -1748,7 +1748,7 @@ void reduce_in_level(point Corner, vector<ibp_type> ibps, unsigned int thread_nu
         char buf[64];
         // we are expecting length 1 in current_levels now, keeping multiple for easy checks
         if (common::hint) {
-            sprintf(buf, "%s-%d-{%u,%u}.m", common::hint_path.data(), static_cast<int>(ssector_number),
+            sprintf(buf, "%s-%d-{%u,%u}.m", common::hint_path.data(), int(ssector_number),
                     current_levels.begin()->first, current_levels.begin()->second);
             in.open(buf, fstream::in);
             if (in.good()) {
@@ -1950,9 +1950,9 @@ void reduce_in_level(point Corner, vector<ibp_type> ibps, unsigned int thread_nu
                             if (used_number) out << "," << endl;
                             out << "{{";
                             for (unsigned j = 0; j + 1 != common::dimension; ++j) {
-                                out << static_cast<int>(p.buf[j]) << ",";
+                                out << int(p.buf[j]) << ",";
                             }
-                            out << static_cast<int>(p.buf[common::dimension - 1]) << "}" << "," << i << "}";
+                            out << int(p.buf[common::dimension - 1]) << "}" << "," << i << "}";
                         }
                         ++used_number;
                     }
@@ -2020,9 +2020,9 @@ void reduce_in_level(point Corner, vector<ibp_type> ibps, unsigned int thread_nu
                     if (used_number) out << "," << endl;
                     out << "{{";
                     for (unsigned j = 0; j + 1 != common::dimension; ++j) {
-                        out << static_cast<int>(p.buf[j]) << ",";
+                        out << int(p.buf[j]) << ",";
                     }
-                    out << static_cast<int>(p.buf[common::dimension - 1]) << "}" << "," << i << "}";
+                    out << int(p.buf[common::dimension - 1]) << "}" << "," << i << "}";
                 }
 
                 ++used_number;
@@ -2099,7 +2099,7 @@ void clear_sector(unsigned short sn, set<point, indirect_more> *ivpl) {
                     return NOP;
                 }
                 const point test = *reinterpret_cast<const point *>(kbuf);
-                if ((ivpl->find(test) == ivpl->end()) && (!common::only_masters || (reinterpret_cast<const unsigned char *>(vbuf)[2] != 255))) {
+                if ((ivpl->find(test) == ivpl->end()) && (!common::only_masters || vbuf[2] != 127)) {
                     // should not clean masters and absolutely needed anyway
                     return REMOVE;
                 } else {
@@ -2159,7 +2159,7 @@ void perform_substitution(unsigned short thread_number, unsigned short ssector_n
                 return NOP;
             }
             const point test = *reinterpret_cast<const point *>(kbuf);
-            if (reinterpret_cast<const unsigned char *>(vbuf)[2] <= level) {
+            if (vbuf[2] <= level) {
                 return NOP;
             }
             if (test.s_number() == ssector_number) {
@@ -2237,7 +2237,7 @@ void perform_substitution(unsigned short thread_number, unsigned short ssector_n
             if (ksiz < sizeof(point)) {
                 return NOP;
             }
-            if (reinterpret_cast<const unsigned char *>(vbuf)[2] <= level) {
+            if (vbuf[2] <= level) {
                 ++removed;
                 return REMOVE;
             }

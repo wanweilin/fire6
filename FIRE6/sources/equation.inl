@@ -32,7 +32,7 @@ void p_set(const point &p, unsigned int n, I termsB, I termsE, unsigned char lev
     }
 
     reinterpret_cast<unsigned short*>(buf)[0] = n; // bytes 1 and 2... can n be longer?
-    reinterpret_cast<unsigned char*>(buf)[2] = level; // byte 3
+    buf[2] = level; // byte 3
 
     unsigned int points_size;
     if (common::small) {
@@ -134,10 +134,10 @@ void p_set(const point &p, unsigned int n, I termsB, I termsE, unsigned char lev
             *sp = buf_size;
 
             unsigned short n = reinterpret_cast<unsigned short *>(buf)[0];
-            unsigned char level = buf[2];
+            char level = buf[2];
 
             unsigned short old_n = reinterpret_cast<const unsigned short *>(vbuf)[0];
-            unsigned char old_level = vbuf[2];
+            char old_level = vbuf[2];
 
             if ((old_n != 0) && (n == 0)) {
                 //this means that we have a rule in a lower sector and now it is being marked as needed
@@ -145,14 +145,14 @@ void p_set(const point &p, unsigned int n, I termsB, I termsE, unsigned char lev
                 return kyotocabinet::DB::Visitor::NOP;
             }
 
-            if ((old_level == 255) && (n) && (level != 255)) {
+            if ((old_level == 127) && (n) && (level != 127)) {
                 // the point was marked as a master, but now we have a table
                 cout << "SOMEHOW " << p << " IS NO LONGER A MASTER!!!" << endl;
-                old_level = 254;
+                old_level = 126;
             }
             unsigned char new_level = old_level;
             if (level > new_level) new_level = level;
-            reinterpret_cast<unsigned char *>(buf)[2] = new_level;
+            buf[2] = new_level;
             return buf;
         }
 

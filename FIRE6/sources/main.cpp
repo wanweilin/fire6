@@ -123,7 +123,7 @@ int main(int argc, char *argv[]) {
             }
             if (ifa->ifa_addr->sa_family == AF_INET) { // check it is IP4
                 // is a valid IP4 Address
-                tmpAddrPtr = &((struct sockaddr_in *) ifa->ifa_addr)->sin_addr;
+                tmpAddrPtr = &(reinterpret_cast<struct sockaddr_in *>(ifa->ifa_addr))->sin_addr;
                 char addressBuffer[INET_ADDRSTRLEN];
                 inet_ntop(AF_INET, tmpAddrPtr, addressBuffer, INET_ADDRSTRLEN);
                 if (strcmp(addressBuffer, "127.0.0.1") != 0) {
@@ -165,7 +165,7 @@ int main(int argc, char *argv[]) {
 
         vector<pair<point, COEFF> > t;
         for (const auto &pnt : item.second) {
-            p_set(pnt, t, 254);
+            p_set(pnt, t, 126);
         }
 
         close_database(item.first);
@@ -240,7 +240,7 @@ int main(int argc, char *argv[]) {
                         return NOP;
                     }
                     const point test = *(reinterpret_cast<const point *>(kbuf));
-                    if (((unsigned char *) vbuf)[2] == 255) { // marked as master
+                    if (vbuf[2] == 127) { // marked as master
                         masters->insert(test);
                     }
                     return NOP;
@@ -417,11 +417,11 @@ int main(int argc, char *argv[]) {
             fprintf(stderr, "ERROR, no such host\n");
             throw 1;
         }
-        bzero((char *) &serv_addr, sizeof(serv_addr));
+        bzero(reinterpret_cast<char *>(&serv_addr), sizeof(serv_addr));
         serv_addr.sin_family = AF_INET;
-        bcopy(server->h_addr, (char *) &serv_addr.sin_addr.s_addr, server->h_length);
+        bcopy(server->h_addr, reinterpret_cast<char *>(&serv_addr.sin_addr.s_addr), server->h_length);
         serv_addr.sin_port = htons(common::port);
-        if (connect(sockfd, (struct sockaddr *) &serv_addr, sizeof(serv_addr)) < 0) {
+        if (connect(sockfd, reinterpret_cast<struct sockaddr *>(&serv_addr), sizeof(serv_addr)) < 0) {
             cout << "Error connecting" << endl;
             throw 1;
         }

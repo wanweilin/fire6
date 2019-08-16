@@ -318,23 +318,23 @@ string point::number() const {
 #ifdef SMALL_POINT
         if ((sn == 1) || (sn == common::virtual_sector)) {
             if (i & 1)
-                ss << std::setfill('0') << std::setw(3) << (static_cast<int>(ww[sizeof(point) - (i>>1) - 3]&15) - 1 + 128 - 8);
+                ss << std::setfill('0') << std::setw(3) << (int(ww[sizeof(point) - (i>>1) - 3]&15) - 1 + 128 - 8);
             else
-                ss << std::setfill('0') << std::setw(3) << (static_cast<int>(ww[sizeof(point) - (i>>1) - 3]>>4) - 1 + 128 - 8);
+                ss << std::setfill('0') << std::setw(3) << (int(ww[sizeof(point) - (i>>1) - 3]>>4) - 1 + 128 - 8);
         }
         else {
             if (!i)
-                ss << std::setfill('0') << std::setw(3) << (static_cast<int>(ww[sizeof(point) - 3]&127));
+                ss << std::setfill('0') << std::setw(3) << (int(ww[sizeof(point) - 3]&127));
             else if (i & 1)
-                ss << std::setfill('0') << std::setw(3) << (static_cast<int>(ww[sizeof(point) - (i>>1) - 4]>>4));
+                ss << std::setfill('0') << std::setw(3) << (int(ww[sizeof(point) - (i>>1) - 4]>>4));
             else
-                ss << std::setfill('0') << std::setw(3) << (static_cast<int>(ww[sizeof(point) - (i>>1) - 3]&15));
+                ss << std::setfill('0') << std::setw(3) << (int(ww[sizeof(point) - (i>>1) - 3]&15));
         }
 #else
         if (common::small && ((sn == 1) || (sn == common::virtual_sector)))
-            ss << std::setfill('0') << std::setw(3) << (static_cast<int>(ww[MAX_IND - i - 1]) - 1 + 128 - 8);
+            ss << std::setfill('0') << std::setw(3) << (int(ww[MAX_IND - i - 1]) - 1 + 128 - 8);
         else
-            ss << std::setfill('0') << std::setw(3) << (static_cast<int>(ww[MAX_IND - i - 1]) - 1);
+            ss << std::setfill('0') << std::setw(3) << (int(ww[MAX_IND - i - 1]) - 1);
 #endif
     }
     return ss.str();
@@ -365,8 +365,8 @@ ostream &operator<<(ostream &out, const point &p) {
     } else {
         unsigned int it = 0;
         vector<t_index> v = p.get_vector();
-        out << static_cast<int>(v[it]);
-        for (it++; (it != v.size()); it++) out << "," << static_cast<int>(v[it]);
+        out << int(v[it]);
+        for (it++; (it != v.size()); it++) out << "," << int(v[it]);
     }
     out << "}" << (point::print_g ? "]" : "}");
     return out;
