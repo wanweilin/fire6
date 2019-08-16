@@ -88,17 +88,7 @@ int main(int argc, char *argv[]) {
         common::FIRE_folder = scurrent + "/" + srun;
     }
 
-#ifndef SMALL_POINT
-    if (sizeof(point) != 24) {
-        cout << "Strange size of point: " << sizeof(point) << endl;
-        throw 1;
-    }
-#else
-    if (sizeof(point) != 16) {
-        cout << "Strange size of point: " << sizeof(point) << endl;
-        throw 1;
-    }
-#endif
+    static_assert(sizeof(point) == 24);
 
     parseArgcArgv(argc, argv, true);
 
