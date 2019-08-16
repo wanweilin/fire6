@@ -153,7 +153,7 @@ uint64_t used_number_global_total = 0;
 
 string GBsize(int64_t size) {
     stringstream ss(stringstream::out);
-    ss << (((double) size) / (1024 * 1024 * 1024)) << " GB";
+    ss << double(size) / (1024 * 1024 * 1024) << " GB";
     return ss.str();
 }
 
@@ -326,7 +326,7 @@ void apply(const vector<pair<vector<COEFF>, point_fast > >& ibp, point_fast v, c
                 cfast += "+(";
                 cfast += (read->first)[i + 1].s;
                 cfast += ")*";
-                sprintf(buf, "%d", (int) (*pos));
+                sprintf(buf, "%d", int(*pos));
                 cfast += "(";
                 cfast += buf;
                 cfast += ") ";
@@ -722,12 +722,12 @@ unsigned int sort_ibps(const point &p, const set<pair<unsigned int, unsigned int
             SECTOR bit = 1u << (common::dimension - 1);
             for (unsigned int j = 0; j < common::dimension; ++j, bit >>= 1) {
                 if (sector & bit) {
-                    highest_fast.buf[j] = max(highest_fast.buf[j], (char) 1);
+                    if (highest_fast.buf[j] <= 0) highest_fast.buf[j] = 1;
                 } else {
-                    highest_fast.buf[j] = min(highest_fast.buf[j], (char) 0);
+                    if (highest_fast.buf[j] > 0) highest_fast.buf[j] = 0;
                 }
             }
-            ibps_vector.emplace_back(point(highest_fast), make_pair(fp, (unsigned short) i));
+            ibps_vector.emplace_back(point(highest_fast), make_pair(fp, static_cast<unsigned short>(i)));
             ++counter;
             if (!common::all_ibps) {
                 if (over_fast(deg, IBPdegree[i])) break;
@@ -785,7 +785,7 @@ void make_master(const point &p) {
     vector<pair<point, COEFF> > t;
     if (!common::split_masters) t.emplace_back(p2, one);
     t.emplace_back(p, minus_one);
-    p_set(p, t, 255, p.s_number());
+    p_set(p, t, 127, p.s_number());
 }
 
 
@@ -891,7 +891,7 @@ void finish_sector(const set<point> &needed_lower_temp, unsigned short test_sect
             reinterpret_cast<point*>(points)[i] = *sitr;
         }
 
-        if (!common::points[test_sector]->set("lower", 5, (const char *) points, needed_lower_temp.size() * sizeof(point))) {
+        if (!common::points[test_sector]->set("lower", 5, static_cast<const char *>(points), needed_lower_temp.size() * sizeof(point))) {
             cout << "Can't write in finish_sector" << endl;
             throw 1;
         }
@@ -1080,7 +1080,7 @@ void forward_stage(unsigned short thread_number, unsigned short ssector_number) 
             if ((test.virt()) || (test.s_number() != sector)) {
                 return NOP;
             }
-            if (((unsigned char *) vbuf)[2] > 2 * sector_level) {
+            if (vbuf[2] > 2 * sector_level) {
                 needed.insert(test);
             }
             // if it is a lower sector that is needed for a symmetry sector, it surely happens
@@ -1250,7 +1250,7 @@ void forward_stage(unsigned short thread_number, unsigned short ssector_number) 
                             unsigned long long n = mod(ss);
                             char res[32];
                             sprintf(res, "%lld", n);
-                            ss = (string) res;
+                            ss = string(res);
 #endif
                             if (ss != "0") {
                                 point new_p = point_reference(local_coeff.first);
@@ -1748,7 +1748,7 @@ void reduce_in_level(point Corner, vector<ibp_type> ibps, unsigned int thread_nu
         char buf[64];
         // we are expecting length 1 in current_levels now, keeping multiple for easy checks
         if (common::hint) {
-            sprintf(buf, "%s-%d-{%u,%u}.m", common::hint_path.data(), (int) ssector_number,
+            sprintf(buf, "%s-%d-{%u,%u}.m", common::hint_path.data(), int(ssector_number),
                     current_levels.begin()->first, current_levels.begin()->second);
             in.open(buf, fstream::in);
             if (in.good()) {
@@ -1830,7 +1830,7 @@ void reduce_in_level(point Corner, vector<ibp_type> ibps, unsigned int thread_nu
                 SECTOR bit = 1u << (common::dimension - 1);
                 for (unsigned int i = 0; i < common::dimension; ++i, bit >>= 1)
                     if (sector_fast & bit) {
-                        p.buf[i] = max(ah.buf[i], (char) 0);
+                        p.buf[i] = max(ah.buf[i], char(0));
                     } else {
                         p.buf[i] = max(-ah.buf[i], 0);
                     }
@@ -1847,7 +1847,7 @@ void reduce_in_level(point Corner, vector<ibp_type> ibps, unsigned int thread_nu
         equation **eqs = nullptr;
 
         if (hint_exists) {
-            eqs = (equation **) malloc(sizeof(equation *)); // no need to all this sorting if we already have a hint
+            eqs = static_cast<equation **>(malloc(sizeof(equation *))); // no need to all this sorting if we already have a hint
             if (!eqs) {
                 cout<<"Cannot malloc in reduce_in_level"<<endl;
                 throw 1;
@@ -1879,7 +1879,7 @@ void reduce_in_level(point Corner, vector<ibp_type> ibps, unsigned int thread_nu
                     ++itr2;
                     ++dist;
                 }
-                eqs = (equation **) malloc(sizeof(equation *) * dist); // with same highest member
+                eqs = static_cast<equation **>(malloc(sizeof(equation *) * dist)); // with same highest member
                 if (!eqs) {
                     cout<<"Cannot malloc in reduce_in_level"<<endl;
                     throw 1;
@@ -1950,9 +1950,9 @@ void reduce_in_level(point Corner, vector<ibp_type> ibps, unsigned int thread_nu
                             if (used_number) out << "," << endl;
                             out << "{{";
                             for (unsigned j = 0; j + 1 != common::dimension; ++j) {
-                                out << (int) p.buf[j] << ",";
+                                out << int(p.buf[j]) << ",";
                             }
-                            out << (int) p.buf[common::dimension - 1] << "}" << "," << i << "}";
+                            out << int(p.buf[common::dimension - 1]) << "}" << "," << i << "}";
                         }
                         ++used_number;
                     }
@@ -2020,9 +2020,9 @@ void reduce_in_level(point Corner, vector<ibp_type> ibps, unsigned int thread_nu
                     if (used_number) out << "," << endl;
                     out << "{{";
                     for (unsigned j = 0; j + 1 != common::dimension; ++j) {
-                        out << (int) p.buf[j] << ",";
+                        out << int(p.buf[j]) << ",";
                     }
-                    out << (int) p.buf[common::dimension - 1] << "}" << "," << i << "}";
+                    out << int(p.buf[common::dimension - 1]) << "}" << "," << i << "}";
                 }
 
                 ++used_number;
@@ -2099,7 +2099,7 @@ void clear_sector(unsigned short sn, set<point, indirect_more> *ivpl) {
                     return NOP;
                 }
                 const point test = *reinterpret_cast<const point *>(kbuf);
-                if ((ivpl->find(test) == ivpl->end()) && (!common::only_masters || (((unsigned char *) vbuf)[2] != 255))) {
+                if ((ivpl->find(test) == ivpl->end()) && (!common::only_masters || vbuf[2] != 127)) {
                     // should not clean masters and absolutely needed anyway
                     return REMOVE;
                 } else {
@@ -2159,7 +2159,7 @@ void perform_substitution(unsigned short thread_number, unsigned short ssector_n
                 return NOP;
             }
             const point test = *reinterpret_cast<const point *>(kbuf);
-            if (((unsigned char *) vbuf)[2] <= level) {
+            if (vbuf[2] <= level) {
                 return NOP;
             }
             if (test.s_number() == ssector_number) {
@@ -2237,7 +2237,7 @@ void perform_substitution(unsigned short thread_number, unsigned short ssector_n
             if (ksiz < sizeof(point)) {
                 return NOP;
             }
-            if (((unsigned char *) vbuf)[2] <= level) {
+            if (vbuf[2] <= level) {
                 ++removed;
                 return REMOVE;
             }
@@ -2367,8 +2367,7 @@ void run_child(int *pipe_from_child, int *pipe_to_child, int test_sector, int th
 
     char *nargv[32];
     for (int i=0; i!= count; ++i) {
-        nargv[i] = (char*)par + (256*i);
-        //cout<<(string)(nargv[i])<<endl;
+        nargv[i] = reinterpret_cast<char*>(par) + (256*i);
     }
 
     int rc = execv(par[0], nargv);
@@ -2396,7 +2395,7 @@ void watch_child(int *pipe_from_child, int *pipe_to_child, int test_sector, int 
 
     string in;
     int buf_size = 3;
-    char *buf = (char *) malloc(buf_size);
+    char *buf = static_cast<char *>(malloc(buf_size));
     if (!buf) {
         cout<<"Cannot malloc in watch_child"<<endl;
         throw 1;
@@ -2686,12 +2685,12 @@ void socket_listen_thread() {
         throw 1;
     }
 
-    bzero((char *) &serv_addr, sizeof(serv_addr));
+    bzero(reinterpret_cast<char *>(&serv_addr), sizeof(serv_addr));
     serv_addr.sin_family = AF_INET;
     serv_addr.sin_addr.s_addr = INADDR_ANY;
     serv_addr.sin_port = htons(common::port);
 
-    if (bind(sockfd, (struct sockaddr *) &serv_addr, sizeof(serv_addr)) < 0) {
+    if (bind(sockfd, reinterpret_cast<struct sockaddr *>(&serv_addr), sizeof(serv_addr)) < 0) {
         cout << "ERROR on binding port " << common::port << ", we won't be accepting child connections!" << endl;
         return;
     }
@@ -2708,7 +2707,7 @@ void socket_listen_thread() {
 
     while (true) {
         clilen[current_node] = sizeof(cli_addr[current_node]);
-        newsockfd[current_node] = accept(sockfd, (struct sockaddr *) cli_addr + current_node, clilen + current_node);
+        newsockfd[current_node] = accept(sockfd, reinterpret_cast<struct sockaddr *>(cli_addr) + current_node, clilen + current_node);
         if (newsockfd[current_node] < 0) {
             cout << "ERROR on accept" << endl;
             throw 1;
@@ -2844,7 +2843,7 @@ void work_with_master() {
     serv_addr.sin_family = AF_INET;
     serv_addr.sin_port = htons(common::port);
 
-    while (connect(sockfd, (struct sockaddr *) &serv_addr, sizeof(serv_addr)) < 0) {
+    while (connect(sockfd, reinterpret_cast<struct sockaddr *>(&serv_addr), sizeof(serv_addr)) < 0) {
         cout << "Waiting for connection" << endl;
         sleep(1);
     }
@@ -2972,7 +2971,7 @@ void Evaluate() {
                 int64_t new_size = common::points[test_sector]->increment(string("lower_size"), 0, INT64_MIN);
 
                 if (new_size > 0) {
-                    char *points = (char*) malloc(sizeof(point) * new_size);
+                    char *points = static_cast<char *>(malloc(sizeof(point) * new_size));
                     if (!points) {
                         cout<<"Cannot malloc in Evaluate"<<endl;
                         throw 1;
@@ -3119,7 +3118,7 @@ void Evaluate() {
                     // here we read and fill needed_for for the current sector
                     int64_t new_size = common::points[test_sector]->increment(string("lower_size"), 0, INT64_MIN);
                     if (new_size > 0) {
-                        char *points = (char*) malloc(sizeof(point) * new_size);
+                        char *points = static_cast<char *>(malloc(sizeof(point) * new_size));
                         if (!points) {
                             cout<<"Cannot malloc in Evaluate"<<endl;
                             throw 1;
@@ -3144,13 +3143,13 @@ void Evaluate() {
                         total_size += realsize(test_sector);
                         for (const auto &p : sector.second) {
                             size_t size;
-                            char *res = common::points[sector.first]->get((const char *) &p, sizeof(point), &size);
+                            char *res = common::points[sector.first]->get(p.ww, sizeof(point), &size);
                             if (res == nullptr) {
                                 cout << "Error on point transfer: " << p.s_number() << p
-                                     << ((string) common::points[sector.first]->error().message()) << endl;
+                                     << string(common::points[sector.first]->error().message()) << endl;
                                 throw 1;
                             }
-                            if (!common::points[test_sector]->set((const char *) &p, sizeof(point), res, size)) {
+                            if (!common::points[test_sector]->set(p.ww, sizeof(point), res, size)) {
                                 cout << "Can't write on point transfer" << endl;
                                 throw 1;
                             }

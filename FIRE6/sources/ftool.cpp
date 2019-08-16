@@ -35,8 +35,8 @@ int main(int argc, char *argv[]) {
         cout << "Can't get current dir name" << endl;
         return 1;
     }
-    string scurrent = (string) current;
-    string srun = (string) argv[0];
+    string scurrent = string(current);
+    string srun = string(argv[0]);
 
 #ifdef PRIME
     srun = srun.substr(0, srun.length() - 7);
@@ -80,7 +80,7 @@ int main(int argc, char *argv[]) {
             cout << test << " -> ";
 
             list<point> monoms;
-            unsigned short len = ((unsigned short *) vbuf)[0];
+            unsigned short len = reinterpret_cast<const unsigned short *>(vbuf)[0];
             for (unsigned int i = 0; i != len; ++i) {
                 monoms.push_back((reinterpret_cast<const point *>(vbuf + 3))[i]);
             }
@@ -92,7 +92,7 @@ int main(int argc, char *argv[]) {
 #ifdef PRIME
                 char buff[16];
                 sprintf(buff, "%llu", *(unsigned long long *) (buf + pos));
-                coeffs.push_back((string) buff);
+                coeffs.push_back(string(buff));
                 pos += 8;
 #else
                 size_t next = s.find('|', pos);

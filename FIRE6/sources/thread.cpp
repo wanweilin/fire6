@@ -49,8 +49,8 @@ int main(int argc, char *argv[]) {
         cerr << "Can't get current dir name" << endl;
         return 1;
     }
-    string scurrent = (string) current;
-    string srun = (string) argv[0];
+    string scurrent = string(current);
+    string srun = string(argv[0]);
 
     // this is important, there's the length of program name here!
 #ifdef PRIME
