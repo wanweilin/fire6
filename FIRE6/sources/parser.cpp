@@ -2081,19 +2081,19 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
             string compressor = str.substr(pos);
             compressor[compressor.find('\n')] = '\0';
 
-            if (!strcmp(compressor.c_str(), "lz4")) common::compressor = C_LZ4;
-            else if (!strcmp(compressor.c_str(), "lz4fast")) common::compressor = C_LZ4FAST;
+            if (!strcmp(compressor.c_str(), "lz4")) common::compressor = t_compressor::C_LZ4;
+            else if (!strcmp(compressor.c_str(), "lz4fast")) common::compressor = t_compressor::C_LZ4FAST;
 #ifdef WITH_ZLIB
-            else if (!strcmp(compressor.c_str(),"zlib")) common::compressor = C_ZLIB;
+            else if (!strcmp(compressor.c_str(),"zlib")) common::compressor = t_compressor::C_ZLIB;
 #endif
-            else if (!strcmp(compressor.c_str(), "none")) common::compressor = C_NONE;
+            else if (!strcmp(compressor.c_str(), "none")) common::compressor = t_compressor::C_NONE;
 #ifdef WITH_SNAPPY
-            else if (!strcmp(compressor.c_str(),"snappy")) common::compressor = C_SNAPPY;
+            else if (!strcmp(compressor.c_str(),"snappy")) common::compressor = t_compressor::C_SNAPPY;
 #endif
 #ifdef WITH_ZSTD
-            else if (!strcmp(compressor.c_str(),"zstd")) common::compressor = C_ZSTD;
+            else if (!strcmp(compressor.c_str(),"zstd")) common::compressor = t_compressor::C_ZSTD;
 #endif
-            else if (!strcmp(compressor.c_str(), "lz4hc")) common::compressor = C_LZ4HC;
+            else if (!strcmp(compressor.c_str(), "lz4hc")) common::compressor = t_compressor::C_LZ4HC;
             else {
                 cerr << "Incorrect compressor: " << compressor << endl
                 << "Options that are are always valid are lz4 (default), lz4fast, lz4hc, none." << endl
@@ -2378,25 +2378,25 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
             }
 
             switch (common::compressor) {
-                case C_SNAPPY:
+                case t_compressor::C_SNAPPY:
                     if (sector == 0 && !common::silent) cout << "Compressor: snappy" << endl;
                     break;
-                case C_ZLIB:
+                case t_compressor::C_ZLIB:
                     if (sector == 0 && !common::silent) cout << "Compressor: zlib" << endl;
                     break;
-                case C_NONE:
+                case t_compressor::C_NONE:
                     if (sector == 0 && !common::silent) cout << "Compressor: none" << endl;
                     break;
-                case C_LZ4:
+                case t_compressor::C_LZ4:
                     if (sector == 0 && !common::silent) cout << "Compressor: lz4" << endl;
                     break;
-                case C_LZ4FAST:
+                case t_compressor::C_LZ4FAST:
                     if (sector == 0 && !common::silent) cout << "Compressor: lz4fast" << endl;
                     break;
-                case C_LZ4HC:
+                case t_compressor::C_LZ4HC:
                     if (sector == 0 && !common::silent) cout << "Compressor: lz4hc" << endl;
                     break;
-                case C_ZSTD:
+                case t_compressor::C_ZSTD:
                     if (sector == 0 && !common::silent) cout << "Compressor: zstd" << endl;
                     break;
                 default:

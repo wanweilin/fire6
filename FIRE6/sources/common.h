@@ -72,7 +72,7 @@ using namespace std;
 /**
  * Type of compressor used in database.
  */
-enum t_compressor {
+enum class t_compressor {
     C_NONE = 0,
     C_SNAPPY = 1,
     C_ZLIB = 2,
