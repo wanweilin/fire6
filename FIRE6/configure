@@ -100,9 +100,9 @@ if [ $enable_tcmalloc = 1 ]; then echo "Enabling tcmalloc"; else
 fi
 if [ $enable_lthreads = 1 ]; then
     echo "Enabling level threads";
-    cp extra/kyotocabinet-1.2.77/kccachedb.h.threadsafe.in extra/kyotocabinet-1.2.76/kccachedb.h
+    cp extra/kyotocabinet-1.2.77/kccachedb.h.threadsafe.in extra/kyotocabinet-1.2.77/kccachedb.h
     else
-    cp extra/kyotocabinet-1.2.77/kccachedb.h.in extra/kyotocabinet-1.2.76/kccachedb.h
+    cp extra/kyotocabinet-1.2.77/kccachedb.h.in extra/kyotocabinet-1.2.77/kccachedb.h
     stext=${stext/"-DFSBALLOCATOR_USE_THREAD_SAFE_LOCKING_PTHREAD "/""};
     ptext=${ptext/"-DFSBALLOCATOR_USE_THREAD_SAFE_LOCKING_PTHREAD "/""};
 fi
