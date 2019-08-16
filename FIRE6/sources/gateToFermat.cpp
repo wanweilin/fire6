@@ -67,7 +67,7 @@ expansion of the buffer:*/
 static void addtoout(char ch, int thread_number) {
     if (g_fullout[thread_number] >= g_stopout[thread_number]) {
         size_t l = g_stopout[thread_number] - g_baseout[thread_number] + DELTA_OUT;
-        char *ptr = (char *) realloc(g_baseout[thread_number], l);
+        char *ptr = static_cast<char *>(realloc(g_baseout[thread_number], l));
         if (ptr == nullptr) {
             exit(2);
         }
@@ -269,13 +269,13 @@ int iniCalc(const char *path, const char *pvars, int threads) {
         g_to[thread_number] = nullptr;
         g_from[thread_number] = nullptr;
         g_childpid[thread_number] = 0;
-        g_fbuf[thread_number] = (char *) malloc(FROMFERMATBUFSIZE);
+        g_fbuf[thread_number] = static_cast<char *>(malloc(FROMFERMATBUFSIZE));
 
         if ((g_childpid[thread_number] = initFermat(&g_to[thread_number], &g_from[thread_number], pvars, thread_number)) < 0) {/*Error?*/
-            return (int) g_childpid[thread_number];
+            return int(g_childpid[thread_number]);
         }
         /*Allocate output buffer:*/
-        if ((g_baseout[thread_number] = (char *) malloc(DELTA_OUT)) != nullptr) {
+        if ((g_baseout[thread_number] = static_cast<char *>(malloc(DELTA_OUT))) != nullptr) {
             g_fullout[thread_number] = g_baseout[thread_number];
             g_stopout[thread_number] = g_baseout[thread_number] + DELTA_OUT;
         } else {/*Memory allocation error, kill started program and exit:*/

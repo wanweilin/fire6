@@ -47,18 +47,12 @@ void p_set(const point &p, unsigned int n, I termsB, I termsE, unsigned char lev
             }
             if (itr->first.s_number() != p.s_number()) {
                 *poss ^= (3) << i; // lower sector point
-#ifdef SMALL_POINT
-                unsigned short size = (2 + ((common::dimension + 1) >> 1) + ((common::dimension + 1) & 1));
-                memcpy(posp,reinterpret_cast<const char *>(&itr -> first) + sizeof(point) - size, size);
-                posp += size;
-#else
                 for (unsigned short k = 0; k != (common::dimension >> 1) + (common::dimension & 1); ++k) {
-                    posp[k] = reinterpret_cast<const char *>(&itr -> first)[MAX_IND - (k << 1) - 1] ^
-                              (reinterpret_cast<const char *>(&itr -> first)[MAX_IND - (k << 1) - 2] << 4); // making it compact
+                    posp[k] = reinterpret_cast<const unsigned char *>(&itr -> first)[MAX_IND - (k << 1) - 1] ^
+                              (reinterpret_cast<const unsigned char *>(&itr -> first)[MAX_IND - (k << 1) - 2] << 4); // making it compact
                 }
                 *reinterpret_cast<unsigned short *>(posp + (common::dimension >> 1) + (common::dimension & 1)) = itr->first.h1();
                 posp += (2 + (common::dimension >> 1) + (common::dimension & 1)); // half dimension + space for h1
-#endif
             } else if (itr->first.virt()) {
                 *poss ^= (2) << i; // virtual point
                 *reinterpret_cast<uint32_t *>(posp) = *reinterpret_cast<const uint32_t *>(itr->first.ww + sizeof(point) - 7); // that's where the virtual number is stored
@@ -66,18 +60,12 @@ void p_set(const point &p, unsigned int n, I termsB, I termsE, unsigned char lev
             } else {
                 // standard points in the same sector
                 *poss ^= (itr->first.h1() & 1) << i; // the bit indicating its priority, the high bit is 0
-#ifdef SMALL_POINT
-                unsigned short size = ((common::dimension + 1) >> 1) + ((common::dimension + 1) & 1);
-                memcpy(posp,reinterpret_cast<const char *>(&itr -> first) + sizeof(point) - size - 2, size);
-                posp += size;
-#else
                 for (unsigned short k = 0; k != (common::dimension >> 1) + (common::dimension & 1); ++k) {
-                    posp[k] = reinterpret_cast<const char *>(&itr -> first)[MAX_IND - (k << 1) - 1] ^
-                              (reinterpret_cast<const char *>(&itr -> first)[MAX_IND - (k << 1) - 2]
+                    posp[k] = reinterpret_cast<const unsigned char *>(&itr -> first)[MAX_IND - (k << 1) - 1] ^
+                              (reinterpret_cast<const unsigned char *>(&itr -> first)[MAX_IND - (k << 1) - 2]
                                       << 4);  // similar to lower points but we do not store h1
                 }
                 posp += ((common::dimension >> 1) + (common::dimension & 1)); // half dimension
-#endif
             }
             i += 2;
         }
