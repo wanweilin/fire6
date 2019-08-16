@@ -131,7 +131,7 @@ point::point(const vector<t_index> &v, virt_t virt, SECTOR ssector) {
         sn = common::sector_numbers_fast[s];
     }
 
-    *h1p() = (((uint64_t) sn) << 1);
+    *h1p() = sn << 1;
     if (sn == 0) {
         cout << s << endl;
         cout << endl << "Sector 0" << endl << "Possible error in symmetries" << endl;
@@ -139,7 +139,7 @@ point::point(const vector<t_index> &v, virt_t virt, SECTOR ssector) {
     }
 
     if (virt != 0) {
-        *((virt_t * )(ww + sizeof(point) - 7)) = (virt);
+        *reinterpret_cast<virt_t *>(ww + sizeof(point) - 7) = virt;
         ww[sizeof(point) - 3] = 0;
         return;
     }
@@ -158,7 +158,7 @@ point::point(const vector<t_index> &v, virt_t virt, SECTOR ssector) {
     } else {
         t_index *ordering_now = common::orderings_fast[s];
         t_index degrees[MAX_IND];
-        t_index *pos = (t_index *) degrees;
+        t_index *pos = static_cast<t_index *>(degrees);
         for (auto i = v.begin(); i != v.end(); ++pos, ++i) {
             if ((*i) > 0) {
                 *pos = (*i) - 1;
@@ -190,7 +190,7 @@ point::point(const vector<t_index> &v, virt_t virt, SECTOR ssector) {
 #endif
         }
         if (preferred[sn].find(v) == preferred[sn].end()) {
-            *h1p() |= ((unsigned short) 1);
+            *h1p() |= 1;
         }
     }
 }
@@ -205,7 +205,7 @@ point::point(const point_fast &pf, SECTOR ssector) {
     SECTOR s = ssector;
     if (s == static_cast<SECTOR>(-1)) { s = pf.sector_fast(); }
     unsigned short sn = common::sector_numbers_fast[s];
-    *h1p() = (((uint64_t) sn) << 1);
+    *h1p() = sn << 1;
     if (sn == 0) {
         cout << s << endl;
         cout << endl << "Sector 0" << endl << "Possible error in symmetries" << endl;
@@ -250,7 +250,7 @@ point::point(const point_fast &pf, SECTOR ssector) {
             }
         }
         if (preferred_fast[sn].find(pf) == preferred_fast[sn].end()) {
-            *h1p() |= ((unsigned short) 1);
+            *h1p() |= 1;
         }
     }
 }
@@ -287,22 +287,22 @@ point::point(const point &p, const point_fast& v, SECTOR ssector, bool not_prefe
         ++pos;
     }
 
-    *h1p() &= ~((unsigned short) 1u);
+    *h1p() &= ~1u;
     if (not_preferred) {
-        *h1p() |= ((unsigned short) 1);
+        *h1p() |= 1;
     }
 }
 
 
 point::point(char *buf) {
-    char *str = (char *) this;
+    auto str = reinterpret_cast<char *>(this);
     for (unsigned int i = 0; i != sizeof(point); ++i) {
         str[i] = (buf[i] << 4) ^ (buf[i + sizeof(point)] & 15);
     }
 }
 
 void point::safe_string(char *buf) const {
-    char *str = (char *) this;
+    auto str = reinterpret_cast<const char *>(this);
     for (unsigned int i = 0; i != sizeof(point); ++i) {
         buf[i] = (str[i] >> 4) | 64;
         buf[i + sizeof(point)] = (str[i] & 15) | 64;
@@ -318,23 +318,23 @@ string point::number() const {
 #ifdef SMALL_POINT
         if ((sn == 1) || (sn == common::virtual_sector)) {
             if (i & 1)
-                ss << std::setfill('0') << std::setw(3) << ((int) (((unsigned char *) ww)[sizeof(point) - (i>>1) - 3]&15) - 1 + 128 - 8);
+                ss << std::setfill('0') << std::setw(3) << (static_cast<int>(ww[sizeof(point) - (i>>1) - 3]&15) - 1 + 128 - 8);
             else
-                ss << std::setfill('0') << std::setw(3) << ((int) (((unsigned char *) ww)[sizeof(point) - (i>>1) - 3]>>4) - 1 + 128 - 8);
+                ss << std::setfill('0') << std::setw(3) << (static_cast<int>(ww[sizeof(point) - (i>>1) - 3]>>4) - 1 + 128 - 8);
         }
         else {
             if (!i)
-                ss << std::setfill('0') << std::setw(3) << ((int) ((unsigned char *) ww)[sizeof(point) - 3]&127);
+                ss << std::setfill('0') << std::setw(3) << (static_cast<int>(ww[sizeof(point) - 3]&127));
             else if (i & 1)
-                ss << std::setfill('0') << std::setw(3) << ((int) ((unsigned char *) ww)[sizeof(point) - (i>>1) - 4]>>4);
+                ss << std::setfill('0') << std::setw(3) << (static_cast<int>(ww[sizeof(point) - (i>>1) - 4]>>4));
             else
-                ss << std::setfill('0') << std::setw(3) << ((int) ((unsigned char *) ww)[sizeof(point) - (i>>1) - 3]&15);
+                ss << std::setfill('0') << std::setw(3) << (static_cast<int>(ww[sizeof(point) - (i>>1) - 3]&15));
         }
 #else
         if (common::small && ((sn == 1) || (sn == common::virtual_sector)))
-            ss << std::setfill('0') << std::setw(3) << ((int) ((unsigned char *) ww)[MAX_IND - i - 1] - 1 + 128 - 8);
+            ss << std::setfill('0') << std::setw(3) << (static_cast<int>(ww[MAX_IND - i - 1]) - 1 + 128 - 8);
         else
-            ss << std::setfill('0') << std::setw(3) << ((int) ((unsigned char *) ww)[MAX_IND - i - 1] - 1);
+            ss << std::setfill('0') << std::setw(3) << (static_cast<int>(ww[MAX_IND - i - 1]) - 1);
 #endif
     }
     return ss.str();
@@ -342,12 +342,12 @@ string point::number() const {
 
 bool point::is_zero() const {
 #ifndef SMALL_POINT
-    return  (((uint64_t * ) this)[2] == 0) &&
-            (((uint64_t * ) this)[1] == 0) &&
-            (((uint64_t * ) this)[0] == 0);
+    return  (reinterpret_cast<const uint64_t *>(this)[2] == 0) &&
+            (reinterpret_cast<const uint64_t *>(this)[1] == 0) &&
+            (reinterpret_cast<const uint64_t *>(this)[0] == 0);
 #else
-    return (((uint64_t * ) this)[1] == 0) &&
-        (((uint64_t * ) this)[0] == 0);
+    return (reinterpret_cast<const uint64_t *>(this)[1] == 0) &&
+        (reinterpret_cast<const uint64_t *>(this)[0] == 0);
 #endif
 }
 
@@ -361,12 +361,12 @@ ostream &operator<<(ostream &out, const point &p) {
     out << (point::print_g ? "G[" : "{") << common::global_pn << ",{";
     if (p.virt()) {
         out << p.s_number() << ",";
-        out << ((((virt_t * )(p.ww + sizeof(point) - 7))[0]));
+        out << reinterpret_cast<const virt_t *>(p.ww + sizeof(point) - 7)[0];
     } else {
         unsigned int it = 0;
         vector<t_index> v = p.get_vector();
-        out << (int) v[it];
-        for (it++; (it != v.size()); it++) out << "," << (int) (v[it]);
+        out << static_cast<int>(v[it]);
+        for (it++; (it != v.size()); it++) out << "," << static_cast<int>(v[it]);
     }
     out << "}" << (point::print_g ? "]" : "}");
     return out;
@@ -380,11 +380,11 @@ vector<t_index> point::get_vector() const {
         for (int i = 0; i != common::dimension; i++) {
 #ifdef SMALL_POINT
             if (i & 1)
-                result.push_back((t_index)(ww[sizeof(point) - (i>>1) - 3]&15) - 8);
+                result.push_back(ww[sizeof(point) - (i>>1) - 3]&15 - 8);
             else
-                result.push_back((t_index)(ww[sizeof(point) - (i>>1) - 3]>>4) - 8);
+                result.push_back(ww[sizeof(point) - (i>>1) - 3]>>4 - 8);
 #else
-            result.push_back((t_index)(ww[MAX_IND - i - 1] - (common::small ? 8 : 128)));
+            result.push_back(ww[MAX_IND - i - 1] - (common::small ? 8 : 128));
 #endif
         }
     } else {
