@@ -17,7 +17,7 @@ void p_set(const point &p, unsigned int n, I termsB, I termsE, unsigned char lev
     }
 #endif
 
-    char *buf = (char *) malloc(3 + n * sizeof(point) + string_size + 1);
+    char *buf = static_cast<char*>(malloc(3 + n * sizeof(point) + string_size + 1));
     // the structure of the buffer
     // 1) n, 2 bytes
     // 2) level, 1 byte
@@ -31,13 +31,13 @@ void p_set(const point &p, unsigned int n, I termsB, I termsE, unsigned char lev
         throw 1;
     }
 
-    ((unsigned short *) buf)[0] = n; // bytes 1 and 2
-    ((unsigned char *) buf)[2] = level; // byte 3
+    reinterpret_cast<unsigned short*>(buf)[0] = n; // bytes 1 and 2... can n be longer?
+    reinterpret_cast<unsigned char*>(buf)[2] = level; // byte 3
 
     unsigned int points_size;
     if (common::small) {
-        unsigned char *poss = (unsigned char *) buf + 3 - 1;
-        unsigned char *posp = (unsigned char *) buf + 3 + (n >> 2) + ((n & 3) ? 1 : 0); // the number of bytes needed to have 2 bit per point
+        char *poss = buf + 3 - 1;
+        char *posp = buf + 3 + (n >> 2) + ((n & 3) ? 1 : 0); // the number of bytes needed to have 2 bit per point
         unsigned short i = 8; // cycles through the internal 4-loop
         for (auto itr = termsB; itr != termsE; ++itr) {
             if (i == 8) {
@@ -49,31 +49,31 @@ void p_set(const point &p, unsigned int n, I termsB, I termsE, unsigned char lev
                 *poss ^= (3) << i; // lower sector point
 #ifdef SMALL_POINT
                 unsigned short size = (2 + ((common::dimension + 1) >> 1) + ((common::dimension + 1) & 1));
-                memcpy(posp,((unsigned char *) &itr->first) + sizeof(point) - size, size);
+                memcpy(posp,reinterpret_cast<const char *>(&itr -> first) + sizeof(point) - size, size);
                 posp += size;
 #else
                 for (unsigned short k = 0; k != (common::dimension >> 1) + (common::dimension & 1); ++k) {
-                    posp[k] = ((unsigned char *) &itr->first)[MAX_IND - (k << 1) - 1] ^
-                              (((unsigned char *) &itr->first)[MAX_IND - (k << 1) - 2] << 4); // making it compact
+                    posp[k] = reinterpret_cast<const char *>(&itr -> first)[MAX_IND - (k << 1) - 1] ^
+                              (reinterpret_cast<const char *>(&itr -> first)[MAX_IND - (k << 1) - 2] << 4); // making it compact
                 }
-                *(unsigned short *) (posp + (common::dimension >> 1) + (common::dimension & 1)) = itr->first.h1();
+                *reinterpret_cast<unsigned short *>(posp + (common::dimension >> 1) + (common::dimension & 1)) = itr->first.h1();
                 posp += (2 + (common::dimension >> 1) + (common::dimension & 1)); // half dimension + space for h1
 #endif
             } else if (itr->first.virt()) {
                 *poss ^= (2) << i; // virtual point
-                *(uint32_t *) posp = *(uint32_t *) (itr->first.ww + sizeof(point) - 7); // that's where the virtual number is stored
+                *reinterpret_cast<uint32_t *>(posp) = *reinterpret_cast<const uint32_t *>(itr->first.ww + sizeof(point) - 7); // that's where the virtual number is stored
                 posp += 4; // only storing the virtual number
             } else {
                 // standard points in the same sector
                 *poss ^= (itr->first.h1() & 1) << i; // the bit indicating its priority, the high bit is 0
 #ifdef SMALL_POINT
                 unsigned short size = ((common::dimension + 1) >> 1) + ((common::dimension + 1) & 1);
-                memcpy(posp,((unsigned char *) &itr->first) + sizeof(point) - size - 2, size);
+                memcpy(posp,reinterpret_cast<const char *>(&itr -> first) + sizeof(point) - size - 2, size);
                 posp += size;
 #else
                 for (unsigned short k = 0; k != (common::dimension >> 1) + (common::dimension & 1); ++k) {
-                    posp[k] = ((unsigned char *) &itr->first)[MAX_IND - (k << 1) - 1] ^
-                              (((unsigned char *) &itr->first)[MAX_IND - (k << 1) - 2]
+                    posp[k] = reinterpret_cast<const char *>(&itr -> first)[MAX_IND - (k << 1) - 1] ^
+                              (reinterpret_cast<const char *>(&itr -> first)[MAX_IND - (k << 1) - 2]
                                       << 4);  // similar to lower points but we do not store h1
                 }
                 posp += ((common::dimension >> 1) + (common::dimension & 1)); // half dimension
@@ -81,7 +81,7 @@ void p_set(const point &p, unsigned int n, I termsB, I termsE, unsigned char lev
             }
             i += 2;
         }
-        points_size = posp - ((unsigned char *) buf + 3);
+        points_size = posp - (buf + 3);
     } else {
         unsigned short j = 0;
         for (auto itr = termsB; itr != termsE; ++itr) {
@@ -133,11 +133,11 @@ void p_set(const point &p, unsigned int n, I termsB, I termsE, unsigned char lev
 
             *sp = buf_size;
 
-            unsigned short n = ((unsigned short *) buf)[0];
-            unsigned char level = ((unsigned char *) buf)[2];
+            unsigned short n = reinterpret_cast<unsigned short *>(buf)[0];
+            unsigned char level = buf[2];
 
-            unsigned short old_n = ((unsigned short *) vbuf)[0];
-            unsigned char old_level = ((unsigned char *) vbuf)[2];
+            unsigned short old_n = reinterpret_cast<const unsigned short *>(vbuf)[0];
+            unsigned char old_level = vbuf[2];
 
             if ((old_n != 0) && (n == 0)) {
                 //this means that we have a rule in a lower sector and now it is being marked as needed
@@ -152,7 +152,7 @@ void p_set(const point &p, unsigned int n, I termsB, I termsE, unsigned char lev
             }
             unsigned char new_level = old_level;
             if (level > new_level) new_level = level;
-            ((unsigned char *) buf)[2] = new_level;
+            reinterpret_cast<unsigned char *>(buf)[2] = new_level;
             return buf;
         }
 
@@ -174,6 +174,6 @@ void p_set(const point &p, unsigned int n, I termsB, I termsE, unsigned char lev
 
     visitor.buf = buf;
     visitor.buf_size = buf_size;
-    common::points[dsector]->accept((const char *) &p, sizeof(point), &visitor, true);
+    common::points[dsector]->accept(reinterpret_cast<const char *>(&p), sizeof(point), &visitor, true);
     free(buf);
 }

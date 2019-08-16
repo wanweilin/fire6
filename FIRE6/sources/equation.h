@@ -97,7 +97,7 @@ public:
      */
     explicit equation(unsigned int n) {
         this->length = 0; // not setting length
-        this->terms = (MONOM **) malloc(sizeof(MONOM *) * n);
+        this->terms = static_cast<MONOM **>(malloc(sizeof(MONOM *) * n));
         if (!this->terms) {
             cout<<"Cannot malloc in equation constructor"<<endl;
             throw 1;
