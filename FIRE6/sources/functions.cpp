@@ -326,7 +326,7 @@ void apply(const vector<pair<vector<COEFF>, point_fast > >& ibp, point_fast v, c
                 cfast += "+(";
                 cfast += (read->first)[i + 1].s;
                 cfast += ")*";
-                sprintf(buf, "%d", (int) (*pos));
+                sprintf(buf, "%d", static_cast<int>(*pos));
                 cfast += "(";
                 cfast += buf;
                 cfast += ") ";
@@ -1250,7 +1250,7 @@ void forward_stage(unsigned short thread_number, unsigned short ssector_number) 
                             unsigned long long n = mod(ss);
                             char res[32];
                             sprintf(res, "%lld", n);
-                            ss = (string) res;
+                            ss = string(res);
 #endif
                             if (ss != "0") {
                                 point new_p = point_reference(local_coeff.first);
@@ -1748,7 +1748,7 @@ void reduce_in_level(point Corner, vector<ibp_type> ibps, unsigned int thread_nu
         char buf[64];
         // we are expecting length 1 in current_levels now, keeping multiple for easy checks
         if (common::hint) {
-            sprintf(buf, "%s-%d-{%u,%u}.m", common::hint_path.data(), (int) ssector_number,
+            sprintf(buf, "%s-%d-{%u,%u}.m", common::hint_path.data(), static_cast<int>(ssector_number),
                     current_levels.begin()->first, current_levels.begin()->second);
             in.open(buf, fstream::in);
             if (in.good()) {
@@ -1950,9 +1950,9 @@ void reduce_in_level(point Corner, vector<ibp_type> ibps, unsigned int thread_nu
                             if (used_number) out << "," << endl;
                             out << "{{";
                             for (unsigned j = 0; j + 1 != common::dimension; ++j) {
-                                out << (int) p.buf[j] << ",";
+                                out << static_cast<int>(p.buf[j]) << ",";
                             }
-                            out << (int) p.buf[common::dimension - 1] << "}" << "," << i << "}";
+                            out << static_cast<int>(p.buf[common::dimension - 1]) << "}" << "," << i << "}";
                         }
                         ++used_number;
                     }
@@ -2020,9 +2020,9 @@ void reduce_in_level(point Corner, vector<ibp_type> ibps, unsigned int thread_nu
                     if (used_number) out << "," << endl;
                     out << "{{";
                     for (unsigned j = 0; j + 1 != common::dimension; ++j) {
-                        out << (int) p.buf[j] << ",";
+                        out << static_cast<int>(p.buf[j]) << ",";
                     }
-                    out << (int) p.buf[common::dimension - 1] << "}" << "," << i << "}";
+                    out << static_cast<int>(p.buf[common::dimension - 1]) << "}" << "," << i << "}";
                 }
 
                 ++used_number;
@@ -2368,7 +2368,6 @@ void run_child(int *pipe_from_child, int *pipe_to_child, int test_sector, int th
     char *nargv[32];
     for (int i=0; i!= count; ++i) {
         nargv[i] = (char*)par + (256*i);
-        //cout<<(string)(nargv[i])<<endl;
     }
 
     int rc = execv(par[0], nargv);
@@ -3147,7 +3146,7 @@ void Evaluate() {
                             char *res = common::points[sector.first]->get((const char *) &p, sizeof(point), &size);
                             if (res == nullptr) {
                                 cout << "Error on point transfer: " << p.s_number() << p
-                                     << ((string) common::points[sector.first]->error().message()) << endl;
+                                     << string(common::points[sector.first]->error().message()) << endl;
                                 throw 1;
                             }
                             if (!common::points[test_sector]->set((const char *) &p, sizeof(point), res, size)) {

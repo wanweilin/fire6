@@ -74,8 +74,8 @@ int main(int argc, char *argv[]) {
         cout << "Can't get current dir name" << endl;
         return 1;
     }
-    string scurrent = (string) current;
-    string srun = (string) argv[0];
+    string scurrent = string(current);
+    string srun = string(argv[0]);
 #ifdef PRIME
     srun = srun.substr(0, srun.length() - 6);
 #else

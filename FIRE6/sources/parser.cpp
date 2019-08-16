@@ -201,7 +201,7 @@ int s2v(const char *digit, vector<t_index> &result) {
     int move = 0;
     while (*(digit + move) == ' ') { move++; }
     if (*(digit + move) != '{') {
-        cout << "!error in s2v" << (string) (digit) << "!" << endl;
+        cout << "!error in s2v" << string(digit) << "!" << endl;
         cout << endl;
         throw 1;
     }
@@ -219,7 +219,7 @@ int s2v(const char *digit, vector<t_index> &result) {
             break;
         }
         if (*(digit + move) != ',') {
-            cout << "!error in s2v" << (string) (digit) << "!" << endl;
+            cout << "!error in s2v" << string(digit) << "!" << endl;
             cout << endl;
             throw 1;
         }
@@ -234,7 +234,7 @@ int s2sf(const char *digit, SECTOR &result) {
     int move = 0;
     while (*(digit + move) == ' ') { move++; }
     if (*(digit + move) != '{') {
-        cout << "!error in s2v" << (string) (digit) << "!" << endl;
+        cout << "!error in s2v" << string(digit) << "!" << endl;
         cout << endl;
         throw 1;
     }
@@ -256,7 +256,7 @@ int s2sf(const char *digit, SECTOR &result) {
             break;
         }
         if (*(digit + move) != ',') {
-            cout << "!error in s2sf" << (string) (digit) << "!" << endl;
+            cout << "!error in s2sf" << string(digit) << "!" << endl;
             cout << endl;
             throw 1;
         }
@@ -433,7 +433,7 @@ bool add_lbases(const char *c, const unsigned short ssector) {
 
     file = fopen(c, "r");
     if (file == nullptr) {
-        cerr << (string) c << endl << "Invalid lbases filename, exiting" << endl;
+        cerr << string(c) << endl << "Invalid lbases filename, exiting" << endl;
         return false;
     }
 
@@ -598,7 +598,7 @@ bool add_lbases(const char *c, const unsigned short ssector) {
             while (*(it + move) != '"') move++;
             char *itw = (char *)it + move;
             *itw = '\0';
-            term.first = (string) it;
+            term.first = string(it);
             for (char &sit : term.first) {
                 if (sit == '[') sit = '(';
                 if (sit == ']') sit = ')';
@@ -820,7 +820,7 @@ bool add_lbases(const char *c, const unsigned short ssector) {
                 char *itw = (char *)it + move;
                 *itw = '\0';
 
-                string cc = (string) it;
+                string cc = string(it);
                 if (sn == ssector) term.first = generate_free_coeff_from_string(cc, ssector);
 
                 it += move;
@@ -1025,7 +1025,7 @@ bool add_lbases(const char *c, const unsigned short ssector) {
                     char *itw = (char *)it + move;
                     *itw = '\0';
 
-                    string cc = (string) it;
+                    string cc = string(it);
                     if (sn == ssector) term.first = generate_free_coeff_from_string(cc, ssector);
 
                     it += move;
@@ -1232,7 +1232,7 @@ void set_masters_to_zero(const char *c, bool zero_sector =false) {
 
     file = fopen(c, "r");
     if (file == nullptr) {
-        cout << (string) c << endl << "Invalid masters filename, exiting" << endl;
+        cout << string(c) << endl << "Invalid masters filename, exiting" << endl;
         throw 1;
     }
 
@@ -1354,7 +1354,7 @@ bool add_rules(const char *c, const unsigned short sector) {
 
     file = fopen(c, "r");
     if (file == nullptr) {
-        cerr << (string) c << endl << "Invalid rules filename, exiting" << endl;
+        cerr << string(c) << endl << "Invalid rules filename, exiting" << endl;
         return false;
     }
 
@@ -1604,7 +1604,7 @@ bool add_problem(const unsigned short problem_number, const char *cc, const unsi
     if (*cc == '/') {
         c = cc;
     } else {
-        tmp = folder + (string) (cc + move);
+        tmp = folder + string(cc + move);
         c = tmp.c_str();
     }
 
@@ -1617,7 +1617,7 @@ bool add_problem(const unsigned short problem_number, const char *cc, const unsi
     int n, m;
     file = fopen(c, "r");
     if (file == nullptr) {
-        cerr << (string) c << endl << "Invalid problem filename, exiting" << endl;
+        cerr << string(c) << endl << "Invalid problem filename, exiting" << endl;
         return false;
     }
 
@@ -2061,9 +2061,9 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
     gethostname(hostname, 64);
 
     if (sector == 0) {
-        pid_folder = "/" + (string) hostname + "-" + to_string(getpid()); // master job in mpi_mode appends pid to database folder
+        pid_folder = "/" + string(hostname) + "-" + to_string(getpid()); // master job in mpi_mode appends pid to database folder
     } else {
-        pid_folder = "/" + (string) hostname + "-" + to_string(getppid()); // end the sector job appends parent pid folder
+        pid_folder = "/" + string(hostname) + "-" + to_string(getppid()); // end the sector job appends parent pid folder
     }
     string cdatabase;
     common::threads_number = 0;
@@ -2212,13 +2212,13 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
                             // then these parts get concatenated
                             char buf[16];
                             sprintf(buf, "%hu%s", common::var_values_from_arv[count_replaced_vars], begin);
-                            common::variable_replacements.emplace(left, (string) buf);
+                            common::variable_replacements.emplace(left, string(buf));
                             if (sector == 0) cout << "Using joined value " << buf << " for " << left << endl;
                             ++count_replaced_vars;
                         } else {
                             char buf[16];
                             sprintf(buf, "%hu", common::var_values_from_arv[count_replaced_vars]);
-                            common::variable_replacements.emplace(left, (string) buf);
+                            common::variable_replacements.emplace(left, string(buf));
                             if (sector == 0) cout << "Using arg value (overwrite) " << buf << " for " << left << endl;
                             ++count_replaced_vars;
                         }
@@ -2230,7 +2230,7 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
                         } else {
                             char buf[16];
                             sprintf(buf, "%hu", common::var_values_from_arv[count_replaced_vars]);
-                            common::variable_replacements.emplace(begin, (string) buf);
+                            common::variable_replacements.emplace(begin, string(buf));
                             if (sector == 0) cout << "Using arg value " << buf << " for " << begin << endl;
                             ++count_replaced_vars;
                         }
@@ -2571,7 +2571,7 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
                 }
                 while (*(r + move) == ' ') move++;
 
-                if (!add_problem(pn, (((string) (r + move))).c_str(), sector)) {
+                if (!add_problem(pn, (string(r + move)).c_str(), sector)) {
                     return 1;
                 }
 
@@ -3058,7 +3058,7 @@ pair<int,int> parseArgcArgv(int argc, char *argv[], bool main) {
     int sector = 0;
     for (int i = 1; i < argc; ++i) {
         if ((i + 1 != argc) && (!strcmp(argv[i],"-c"))) {
-            common::config_file = (string) argv[i + 1];
+            common::config_file = string(argv[i + 1]);
         }
         if ((i + 1 != argc) && (!strcmp(argv[i],"-out"))) {
             int fd;
@@ -3073,7 +3073,7 @@ pair<int,int> parseArgcArgv(int argc, char *argv[], bool main) {
             common::send_to_parent = true;
         }
         if ((i + 1 != argc) && (!strcmp(argv[i],"-database"))) {
-            common::path = (string) argv[i+1];
+            common::path = string(argv[i+1]);
         }
         if ((i + 1 != argc) && (!strcmp(argv[i],"-masters"))) {
             int pos = s2u(argv[i+1], common::master_number_min);
@@ -3101,7 +3101,7 @@ pair<int,int> parseArgcArgv(int argc, char *argv[], bool main) {
         }
         if ((i + 1 != argc) && (!strcmp(argv[i],"-variables"))) {
             const char *argvpos = argv[i + 1];
-            common::tables_prefix = (string) argvpos;
+            common::tables_prefix = string(argvpos);
             common::variables_set_from_command_line = true;
             const char *curpos = argvpos;
             while (true) {
