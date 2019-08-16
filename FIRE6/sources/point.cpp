@@ -138,7 +138,7 @@ point::point(const vector<t_index> &v, virt_t virt, SECTOR ssector) {
 
     if ((sn == 1) || (sn == common::virtual_sector)) {
         for (unsigned int i = 0; i != common::dimension; ++i) {
-            ww[MAX_IND - i - 1] = (common::small ? 8 : 128) + v[i];
+            ww[MAX_IND - i - 1] = 128 + v[i];
         }
     } else {
         t_index *ordering_now = common::orderings_fast[s];
@@ -152,7 +152,7 @@ point::point(const vector<t_index> &v, virt_t virt, SECTOR ssector) {
             }
         }
         for (unsigned int i = 0; i != common::dimension; ++i) {
-            unsigned char pr = 1;  // it should be at least 1 to be higher than virtual
+            char pr = 1;  // it should be at least 1 to be higher than virtual
             for (unsigned int j = 0; j != common::dimension; ++j) {
                 pr += ordering_now[i * common::dimension + j] * (degrees[j]);
             }
@@ -181,7 +181,7 @@ point::point(const point_fast &pf, SECTOR ssector) {
 
     if (sn == common::virtual_sector) { // we never have sector 1 here
         for (unsigned int i = 0; i != common::dimension; ++i) {
-            ww[MAX_IND - i - 1] = (common::small ? 8 : 128) + pf.buf[i];
+            ww[MAX_IND - i - 1] = 128 + pf.buf[i];
         }
     } else {
         t_index *ordering_now = common::orderings_fast[s];
@@ -231,17 +231,15 @@ point::point(const point &p, const point_fast& v, SECTOR ssector, bool not_prefe
 
 
 point::point(char *buf) {
-    auto str = reinterpret_cast<char *>(this);
     for (unsigned int i = 0; i != sizeof(point); ++i) {
-        str[i] = (buf[i] << 4) ^ (buf[i + sizeof(point)] & 15);
+        ww[i] = (buf[i] << 4) ^ (buf[i + sizeof(point)] & 15);
     }
 }
 
 void point::safe_string(char *buf) const {
-    auto str = reinterpret_cast<const char *>(this);
     for (unsigned int i = 0; i != sizeof(point); ++i) {
-        buf[i] = (str[i] >> 4) | 64;
-        buf[i + sizeof(point)] = (str[i] & 15) | 64;
+        buf[i] = (ww[i] >> 4) | 64;
+        buf[i + sizeof(point)] = (ww[i] & 15) | 64;
     }
 }
 
@@ -249,12 +247,8 @@ void point::safe_string(char *buf) const {
 string point::number() const {
     stringstream ss(stringstream::out);
     ss << h1();
-    unsigned short sn = this->s_number();
     for (int i = 0; i != common::dimension; ++i) {
-        if (common::small && ((sn == 1) || (sn == common::virtual_sector)))
-            ss << std::setfill('0') << std::setw(3) << (int(ww[MAX_IND - i - 1]) - 1 + 128 - 8);
-        else
-            ss << std::setfill('0') << std::setw(3) << (int(ww[MAX_IND - i - 1]) - 1);
+        ss << std::setfill('0') << std::setw(3) << (int(static_cast<unsigned char>(ww[MAX_IND - i - 1])) - 1);
     }
     return ss.str();
 }
@@ -292,7 +286,7 @@ vector<t_index> point::get_vector() const {
     vector<t_index> result;
     if ((sn == 1) || (sn == common::virtual_sector)) {
         for (int i = 0; i != common::dimension; i++) {
-            result.push_back(ww[MAX_IND - i - 1] - (common::small ? 8 : 128));
+            result.push_back(ww[MAX_IND - i - 1] - 128);
         }
     } else {
         vector<vector<t_index> > &iordering = common::iorderings.find(sn)->second;

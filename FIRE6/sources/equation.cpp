@@ -27,7 +27,7 @@ vector<point> p_get_monoms(const point &p, unsigned short fixed_database_sector)
     unsigned short dsector = (fixed_database_sector == 0) ? p.s_number() : fixed_database_sector;
 
     size_t size;
-    char *res = common::points[dsector]->get(reinterpret_cast<const char *>(&p), sizeof(point), &size);
+    char *res = common::points[dsector]->get(p.ww, sizeof(point), &size);
     if (res == nullptr) {
         if (common::points[dsector]->error().code() != kyotocabinet::BasicDB::Error::Code::NOREC) {
             cout << p.s_number() << p << string(common::points[dsector]->error().message()) << endl;
@@ -38,51 +38,8 @@ vector<point> p_get_monoms(const point &p, unsigned short fixed_database_sector)
 
     unsigned short len = reinterpret_cast<unsigned short *>(res)[0];
     result.reserve(len);
-    if (common::small) {
-        char *poss = res + 3 - 1;
-        char *posp = res + 3 + (len >> 2) + ((len & 3) ? 1 : 0); // the number of bytes needed to have 2 bit per point
-        unsigned short i = 8; // cycles through the internal 4-loop
-        for (unsigned int j = 0; j != len; ++j) {
-            if (i == 8) {
-                ++poss;
-                i = 0;
-            }
-            unsigned char type = ((*poss) >> i) & 3;
-            alignas(8) unsigned char pbuf[sizeof(point)];
-            reinterpret_cast<uint64_t *>(pbuf)[0] = 0;
-            reinterpret_cast<uint64_t *>(pbuf)[1] = 0;
-            reinterpret_cast<uint64_t *>(pbuf)[2] = 0;
-
-            if (type == 3) {
-                // point in a lower sector
-                *reinterpret_cast<unsigned short *>(pbuf + 22) = *reinterpret_cast<unsigned short *>(posp + (common::dimension >> 1) + (common::dimension & 1));
-                for (unsigned short k = 0; k != (common::dimension >> 1) + (common::dimension & 1); ++k) {
-                    pbuf[MAX_IND - (k << 1) - 1] = posp[k] & 15;  // decrypting one out of two
-                    pbuf[MAX_IND - (k << 1) - 2] = static_cast<unsigned char>(posp[k]) >> 4;
-                }
-                posp += (2 + (common::dimension >> 1) + (common::dimension & 1));
-            } else if (type == 2) {
-                // virtual
-                *reinterpret_cast<unsigned short *>(pbuf + sizeof(point) - 2) = ((p.s_number() << 1)); // virtual points have 0 at the preffered bit
-                *reinterpret_cast<uint32_t *>(pbuf + sizeof(point) - 7) = *reinterpret_cast<uint32_t *>(posp); // virtual number
-                pbuf[sizeof(point) - 3] = 0; // virtual indication
-                posp += 4;
-            } else { // 0 or 1
-                // points in this sector
-                for (unsigned short k = 0; k != (common::dimension >> 1) + (common::dimension & 1); ++k) {
-                    pbuf[MAX_IND - (k << 1) - 1] = posp[k] & 15;  // decrypting one out of two
-                    pbuf[MAX_IND - (k << 1) - 2] = static_cast<unsigned char>(posp[k]) >> 4;
-                }
-                posp += ((common::dimension >> 1) + (common::dimension & 1));
-                *reinterpret_cast<unsigned short *>(pbuf + sizeof(point) - 2) = ((p.s_number() << 1) ^ type); // that's the preffered bit
-            }
-            i += 2;
-            result.emplace_back(*reinterpret_cast<point *>(pbuf));
-        }
-    } else {
-        for (unsigned int i = 0; i != len; ++i) {
-            result.emplace_back((reinterpret_cast<point *>(res + 3))[i]);
-        }
+    for (unsigned int i = 0; i != len; ++i) {
+        result.emplace_back((reinterpret_cast<point *>(res + 3))[i]);
     }
 
     delete[] res;
@@ -101,7 +58,7 @@ vector<point> p_get_monoms(const point &p, unsigned short fixed_database_sector)
 bool p_is_empty(const point &p, unsigned short fixed_database_sector) {
     unsigned short dsector = (fixed_database_sector == 0) ? p.s_number() : fixed_database_sector;
     size_t size;
-    char *res = common::points[dsector]->get(reinterpret_cast<const char *>(&p), sizeof(point), &size);
+    char *res = common::points[dsector]->get(p.ww, sizeof(point), &size);
     if (res == nullptr) {
         if (common::points[dsector]->error().code() != kyotocabinet::BasicDB::Error::Code::NOREC) {
             cout << p.s_number() << p << string(common::points[dsector]->error().message()) << endl;
@@ -117,7 +74,7 @@ bool p_is_empty(const point &p, unsigned short fixed_database_sector) {
 void p_get(const point &p, vector<pair<point, COEFF> > &terms, unsigned short fixed_database_sector) {
     unsigned short dsector = (fixed_database_sector == 0) ? p.s_number() : fixed_database_sector;
     size_t size;
-    char *res = common::points[dsector]->get(reinterpret_cast<const char *>(&p), sizeof(point), &size);
+    char *res = common::points[dsector]->get(p.ww, sizeof(point), &size);
     if (res == nullptr) {
         if (common::points[dsector]->error().code() != kyotocabinet::BasicDB::Error::Code::NOREC) {
             cout << p.s_number() << p << string(common::points[dsector]->error().message()) << endl;
@@ -142,7 +99,7 @@ void p_get(const point &p, vector<pair<point, COEFF> > &terms, unsigned short fi
 void p_get(const point &p, list<pair<point, COEFF>, ALLOCATOR2> &terms, unsigned short fixed_database_sector) {
     unsigned short dsector = (fixed_database_sector == 0) ? p.s_number() : fixed_database_sector;
     size_t size;
-    char *res = common::points[dsector]->get(reinterpret_cast<const char *>(&p), sizeof(point), &size);
+    char *res = common::points[dsector]->get(p.ww, sizeof(point), &size);
     if (res == nullptr) {
         if (common::points[dsector]->error().code() != kyotocabinet::BasicDB::Error::Code::NOREC) {
             cout << p.s_number() << p << string(common::points[dsector]->error().message()) << endl;
@@ -166,35 +123,7 @@ void p_get(const point &p, list<pair<point, COEFF>, ALLOCATOR2> &terms, unsigned
 template<class I>
 void p_get_internal(const point &p, I &terms, unsigned short dsector, unsigned short len, char* res) {
 
-    char *pos;
-    if (common::small) {
-        // we have to calculate the coefficient shift
-        char *poss = res + 3 - 1;
-        char *posp = res + 3 + (len >> 2) + ((len & 3) ? 1 : 0); // the number of bytes needed to have 2 bit per point
-        unsigned short i = 8; // cycles through the internal 4-loop
-        for (unsigned int j = 0; j != len; ++j) {
-            if (i == 8) {
-                ++poss;
-                i = 0;
-            }
-            unsigned char type = ((*poss) >> i) & 3;
-            if (type == 3) {
-                posp += (2 + (common::dimension >> 1) + (common::dimension & 1));
-            } else if (type == 2) {
-                posp += 4;
-            } else { // 0 or 1
-                posp += ((common::dimension >> 1) + (common::dimension & 1));
-            }
-            i += 2;
-        }
-        pos = posp;
-    } else {
-        pos = res + 3 + len * sizeof(point);
-    }
-
-    char *poss = res + 3 - 1; // needed only in small
-    char *posp = res + 3 + (len >> 2) + ((len & 3) ? 1 : 0); // the number of bytes needed to have 2 bit per point
-    unsigned short i = 8; // cycles through the internal 4-loop
+    char *pos = res + 3 + len * sizeof(point);
 
     for (unsigned int j = 0; j != len; ++j) {
         COEFF c;
@@ -209,48 +138,7 @@ void p_get_internal(const point &p, I &terms, unsigned short dsector, unsigned s
         pos = end;
         ++pos;
 #endif
-        if (common::small) {
-            if (i == 8) {
-                ++poss;
-                i = 0;
-            }
-            unsigned char type = ((*poss) >> i) & 3;
-            alignas(8) char pbuf[sizeof(point)];
-            reinterpret_cast<uint64_t *>(pbuf)[0] = 0;
-            reinterpret_cast<uint64_t *>(pbuf)[1] = 0;
-            reinterpret_cast<uint64_t *>(pbuf)[2] = 0;
-
-            if (type == 3) {
-                // point in a lower sector
-                *reinterpret_cast<unsigned short *>(pbuf + 22) = *reinterpret_cast<unsigned short *>(posp + (common::dimension >> 1) + (common::dimension & 1));
-                for (unsigned short k = 0; k != (common::dimension >> 1) + (common::dimension & 1); ++k) {
-                    pbuf[MAX_IND - (k << 1) - 1] = posp[k] & 15;  // decrypting one out of two
-                    pbuf[MAX_IND - (k << 1) - 2] = static_cast<unsigned char>(posp[k]) >> 4;
-                }
-                posp += (2 + (common::dimension >> 1) + (common::dimension & 1));
-            } else if (type == 2) {
-                // virtual
-                *reinterpret_cast<unsigned short *>(pbuf + sizeof(point) - 2) = ((p.s_number() << 1)); // virtual points have 0 at the preffered bit
-                *reinterpret_cast<uint32_t *>(pbuf + sizeof(point) - 7) = *reinterpret_cast<uint32_t *>(posp); // virtual number
-                pbuf[sizeof(point) - 3] = 0; // virtual indication
-                posp += 4;
-            } else { // 0 or 1
-                // points in this sector
-                char* posfrom = posp;
-                char* posto = pbuf + MAX_IND - 1;
-                posp += ((common::dimension >> 1) + (common::dimension & 1));
-                while (posfrom != posp) {
-                    *(posto--) = *posfrom & 15;  // decrypting one out of two
-                    *(posto--) = static_cast<unsigned char>(*posfrom) >> 4;
-                    ++posfrom;
-                }
-                *reinterpret_cast<unsigned short *>(pbuf + sizeof(point) - 2) = ((p.s_number() << 1) ^ type); // that's the preffered bit
-            }
-            i += 2;
-            terms.emplace_back(*reinterpret_cast<point *>(pbuf), c);
-        } else {
-            terms.emplace_back(reinterpret_cast<point *>(res + 3)[j], c);
-        }
+        terms.emplace_back(reinterpret_cast<point *>(res + 3)[j], c);
     }
 
     delete[] res;

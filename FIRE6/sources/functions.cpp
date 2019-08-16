@@ -3143,13 +3143,13 @@ void Evaluate() {
                         total_size += realsize(test_sector);
                         for (const auto &p : sector.second) {
                             size_t size;
-                            char *res = common::points[sector.first]->get(reinterpret_cast<const char *>(&p), sizeof(point), &size);
+                            char *res = common::points[sector.first]->get(p.ww, sizeof(point), &size);
                             if (res == nullptr) {
                                 cout << "Error on point transfer: " << p.s_number() << p
                                      << string(common::points[sector.first]->error().message()) << endl;
                                 throw 1;
                             }
-                            if (!common::points[test_sector]->set(reinterpret_cast<const char *>(&p), sizeof(point), res, size)) {
+                            if (!common::points[test_sector]->set(p.ww, sizeof(point), res, size)) {
                                 cout << "Can't write on point transfer" << endl;
                                 throw 1;
                             }

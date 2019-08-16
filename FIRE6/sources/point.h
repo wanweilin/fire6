@@ -96,7 +96,7 @@ public:
     *  virtual number point.
     *  Last two bytes are the so called h1.
      */
-    unsigned char ww[MAX_IND + 2];
+    char ww[MAX_IND + 2];
 
     /**
     * 15 top bits are for the sector number.

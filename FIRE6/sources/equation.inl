@@ -35,50 +35,13 @@ void p_set(const point &p, unsigned int n, I termsB, I termsE, unsigned char lev
     buf[2] = level; // byte 3
 
     unsigned int points_size;
-    if (common::small) {
-        char *poss = buf + 3 - 1;
-        char *posp = buf + 3 + (n >> 2) + ((n & 3) ? 1 : 0); // the number of bytes needed to have 2 bit per point
-        unsigned short i = 8; // cycles through the internal 4-loop
-        for (auto itr = termsB; itr != termsE; ++itr) {
-            if (i == 8) {
-                ++poss;
-                *poss = 0;
-                i = 0;
-            }
-            if (itr->first.s_number() != p.s_number()) {
-                *poss ^= (3) << i; // lower sector point
-                for (unsigned short k = 0; k != (common::dimension >> 1) + (common::dimension & 1); ++k) {
-                    posp[k] = reinterpret_cast<const unsigned char *>(&itr -> first)[MAX_IND - (k << 1) - 1] ^
-                              (reinterpret_cast<const unsigned char *>(&itr -> first)[MAX_IND - (k << 1) - 2] << 4); // making it compact
-                }
-                *reinterpret_cast<unsigned short *>(posp + (common::dimension >> 1) + (common::dimension & 1)) = itr->first.h1();
-                posp += (2 + (common::dimension >> 1) + (common::dimension & 1)); // half dimension + space for h1
-            } else if (itr->first.virt()) {
-                *poss ^= (2) << i; // virtual point
-                *reinterpret_cast<uint32_t *>(posp) = *reinterpret_cast<const uint32_t *>(itr->first.ww + sizeof(point) - 7); // that's where the virtual number is stored
-                posp += 4; // only storing the virtual number
-            } else {
-                // standard points in the same sector
-                *poss ^= (itr->first.h1() & 1) << i; // the bit indicating its priority, the high bit is 0
-                for (unsigned short k = 0; k != (common::dimension >> 1) + (common::dimension & 1); ++k) {
-                    posp[k] = reinterpret_cast<const unsigned char *>(&itr -> first)[MAX_IND - (k << 1) - 1] ^
-                              (reinterpret_cast<const unsigned char *>(&itr -> first)[MAX_IND - (k << 1) - 2]
-                                      << 4);  // similar to lower points but we do not store h1
-                }
-                posp += ((common::dimension >> 1) + (common::dimension & 1)); // half dimension
-            }
-            i += 2;
-        }
-        points_size = posp - (buf + 3);
-    } else {
-        unsigned short j = 0;
-        for (auto itr = termsB; itr != termsE; ++itr) {
-            reinterpret_cast<point *>(buf + 3)[j] = itr->first;
-            ++j;
-        }
-        points_size = n * sizeof(point);
+    unsigned short j = 0;
+    for (auto itr = termsB; itr != termsE; ++itr) {
+        reinterpret_cast<point *>(buf + 3)[j] = itr->first;
+        ++j;
     }
-
+    points_size = n * sizeof(point);
+    
     uint32_t buf_size = 3 + points_size + string_size + 1;
     if (n) { // just some checks
         auto terms_itr = termsE;
@@ -138,7 +101,7 @@ void p_set(const point &p, unsigned int n, I termsB, I termsE, unsigned char lev
                 cout << "SOMEHOW " << p << " IS NO LONGER A MASTER!!!" << endl;
                 old_level = 126;
             }
-            unsigned char new_level = old_level;
+            char new_level = old_level;
             if (level > new_level) new_level = level;
             buf[2] = new_level;
             return buf;
@@ -162,6 +125,6 @@ void p_set(const point &p, unsigned int n, I termsB, I termsE, unsigned char lev
 
     visitor.buf = buf;
     visitor.buf_size = buf_size;
-    common::points[dsector]->accept(reinterpret_cast<const char *>(&p), sizeof(point), &visitor, true);
+    common::points[dsector]->accept(p.ww, sizeof(point), &visitor, true);
     free(buf);
 }

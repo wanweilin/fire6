@@ -2308,8 +2308,7 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
             common::keep_all = true;
             if ((sector == 0) && (!common::silent)) { cout << "Keeping all entries" << endl; }
         } else if (str.substr(0, 6) == "#small") {
-            common::small = true;
-            if ((sector == 0) && (!common::silent)) { cout << "Using small point size in database" << endl; }
+            if ((sector == 0) && (!common::silent)) { cout << "#small OPTION REMOVED AS UNSAFE FOR REAL CALCULATIONS!!!!" << endl; }
         } else if (str.substr(0, 5) == "#ksub") {
             //common::ksub = true; // we ignore this option for this release
             //if ((sector == 0) && (!common::silent)) { cout << "Using KIRA-inspired backward substitution technique" << endl; }
