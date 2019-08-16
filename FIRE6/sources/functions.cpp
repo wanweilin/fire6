@@ -158,11 +158,9 @@ string GBsize(int64_t size) {
 }
 
 
-int64_t realsize(KCDB *db) {
-    auto *pdb = (kyotocabinet::PolyDB *) db;
-    kyotocabinet::BasicDB *bdb = pdb->reveal_inner_db();
+int64_t realsize(int number) {
     std::map<std::string, std::string> status;
-    if (bdb->status(&status)) {
+    if (common::points[number]->status(&status)) {
         int64_t realsize = kyotocabinet::atoi(status["realsize"].c_str());
         return realsize;
     } else {
@@ -893,24 +891,24 @@ void finish_sector(const set<point> &needed_lower_temp, unsigned short test_sect
             reinterpret_cast<point*>(points)[i] = *sitr;
         }
 
-        if (!kcdbset(common::points[test_sector], "lower", 5, (const char *) points, needed_lower_temp.size() * sizeof(point))) {
+        if (!common::points[test_sector]->set("lower", 5, (const char *) points, needed_lower_temp.size() * sizeof(point))) {
             cout << "Can't write in finish_sector" << endl;
             throw 1;
         }
         free(points);
     }
 
-    kcdbincrint(common::points[test_sector], "eqs_max", 7, used_number_global_total, INT64_MAX);
-    kcdbincrint(common::points[test_sector], "eqs_tot", 7, eqs_number_global_total, INT64_MAX);
+    common::points[test_sector]->increment(string("eqs_max"), used_number_global_total, INT64_MAX);
+    common::points[test_sector]->increment(string("eqs_tot"), eqs_number_global_total, INT64_MAX);
 
     // INT64_MAX means override anyway
-    kcdbincrint(common::points[test_sector], "lower_size", 10, needed_lower_temp.size(), INT64_MAX);
+    common::points[test_sector]->increment(string("lower_size"), needed_lower_temp.size(), INT64_MAX);
 
     process_mem_usage(true);
-    kcdbincrint(common::points[test_sector], "mem_vsi", 7, max_vsize, INT64_MAX);
-    kcdbincrint(common::points[test_sector], "mem_rss", 7, max_rss, INT64_MAX);
+    common::points[test_sector]->increment(string("mem_vsi"), max_vsize, INT64_MAX);
+    common::points[test_sector]->increment(string("mem_rss"), max_rss, INT64_MAX);
 
-    close_database(common::points + test_sector, test_sector);
+    close_database(test_sector);
     double c_time_here = (round(common::c_time / 1000)) / 1000;
 
     gettimeofday(&thread_stop_time, nullptr);
@@ -1055,7 +1053,7 @@ void forward_stage(unsigned short thread_number, unsigned short ssector_number) 
     //  thread number is now purely for printing information
     common::c_time = 0; // track fermat
     gettimeofday(&thread_start_time, nullptr); // laporta in sector
-    open_database(common::points + ssector_number, common::msiz, ssector_number);
+    open_database(ssector_number);
 
     if (common::wrap_databases) {
         remove((common::path + int2string(ssector_number) + ".tmp").c_str());
@@ -1070,7 +1068,7 @@ void forward_stage(unsigned short thread_number, unsigned short ssector_number) 
                 return elem == 1;
             }));
 
-    auto *pdb = (kyotocabinet::PolyDB *) common::points[ssector_number];
+    auto *pdb = common::points[ssector_number];
 
     class VisitorImpl : public kyotocabinet::DB::Visitor {
         // call back function for an existing record
@@ -1475,11 +1473,11 @@ void forward_stage(unsigned short thread_number, unsigned short ssector_number) 
                 char buf[128];
                 sprintf(buf, "$USED_%d_%d", current_level.first, current_level.second);
                 size_t size;
-                char *res = kcdbget(common::points[ssector_number], buf, strlen(buf), &size);
+                char *res = common::points[ssector_number]->get(buf, strlen(buf), &size);
                 if (res == nullptr) {
                     levels.insert(current_level);
                 } else {
-                    kcfree(res);
+                    delete[] res;
                 }
             }
         }
@@ -1515,10 +1513,10 @@ void forward_stage(unsigned short thread_number, unsigned short ssector_number) 
             }
 
             // time to check if database reopen is needed
-            int64_t entries = kcdbcount(common::points[ssector_number]);
+            int64_t entries = common::points[ssector_number]->count();
             if (2 * entries > common::buckets_full[ssector_number]) {
                 common::buckets[ssector_number]++;
-                reopen_database(common::points + ssector_number, common::msiz, ssector_number);
+                reopen_database(ssector_number);
             }
 
             if (!common::silent) {
@@ -1591,7 +1589,7 @@ void forward_stage(unsigned short thread_number, unsigned short ssector_number) 
             for (const auto &current_level : current_levels) {
                 char buf[128];
                 sprintf(buf, "$USED_%d_%d", current_level.first, current_level.second);
-                kcdbset(common::points[ssector_number], buf, strlen(buf), "True", 4);
+                common::points[ssector_number]->set(buf, strlen(buf), "True", 4);
                 if (common::pos_pref > 1 && current_level.first == 1 && current_level.second == 1 && levels.size() > 1) {
                     // do not mark corner
                 } else if (common::pos_pref > 1 && current_level.first + current_level.second == 3) {
@@ -2076,19 +2074,24 @@ void clear_sector(unsigned short sn, set<point, indirect_more> *ivpl) {
     // and they hurt at the substitution stage... unless we rewrite it with finding a list of needed for higher and then building the tree
     // and since we clear, the rules points are marked as absolutely needed
     int64_t records2;
-    records2 = kcdbcount(common::points[sn]);
+    records2 = common::points[sn]->count();
     double records2log;
     records2log = log2(records2);
     if (!common::silent) {
-        cout << "Database " << sn << " has size " << GBsize(common::memory_db ? kcdbsize(common::points[sn]) : realsize(common::points[sn])) << " and " << records2
-             << " entries (log = " << records2log << ")" << endl;
+        cout << "Database " << sn << " has size ";
+        #ifdef DISK_DB
+            cout  << GBsize(realsize(sn));
+        #else
+            cout  << GBsize(common::points[sn]->size());
+        #endif
+        cout << " and " << records2 << " entries (log = " << records2log << ")" << endl;
     }
     if (common::keep_all) {
         return;
     }
 
     if (ivpl != nullptr) {
-        auto *pdb = (kyotocabinet::PolyDB *) common::points[sn];
+        auto *pdb = common::points[sn];
         class VisitorImpl : public kyotocabinet::DB::Visitor {
             // call back function for an existing record
             const char *visit_full(const char *kbuf, size_t ksiz, const char *vbuf, size_t vsiz, size_t *sp) override {
@@ -2134,12 +2137,12 @@ void perform_substitution(unsigned short thread_number, unsigned short ssector_n
     print_vector(common::ssectors[ssector_number]);
     if (!common::silent) cout << "} " << ssector_number << endl;
 
-    open_database(common::points + ssector_number, common::msiz, ssector_number);
+    open_database(ssector_number);
     if (common::wrap_databases) {
         remove((common::path + int2string(ssector_number) + ".tmp").c_str());
     }
 
-    auto *pdb = (kyotocabinet::PolyDB *) common::points[ssector_number];
+    auto *pdb = common::points[ssector_number];
     class VisitorImpl : public kyotocabinet::DB::Visitor {
         // call back function for an existing record
         const char *visit_full(const char *kbuf, size_t ksiz, const char *vbuf, size_t vsiz, size_t *sp) override {
@@ -2272,7 +2275,7 @@ void perform_substitution(unsigned short thread_number, unsigned short ssector_n
         cout << "iterate error on clearing: " << ssector_number << endl;
         throw 1;
     }
-    close_database(common::points + ssector_number, ssector_number);
+    close_database(ssector_number);
 
     if (common::cpath != "") {
         if (common::cpath_on_substitutions) {
@@ -2963,10 +2966,10 @@ void Evaluate() {
                 if (common::wrap_databases) {
                     database_to_file_or_back(test_sector, false);
                 }
-                open_database(common::points + test_sector, common::msiz, test_sector);
+                open_database(test_sector);
 
                 // we want to read out the original entry;
-                int64_t new_size = kcdbincrint(common::points[test_sector], "lower_size", 10, 0, INT64_MIN);
+                int64_t new_size = common::points[test_sector]->increment(string("lower_size"), 0, INT64_MIN);
 
                 if (new_size > 0) {
                     char *points = (char*) malloc(sizeof(point) * new_size);
@@ -2974,7 +2977,7 @@ void Evaluate() {
                         cout<<"Cannot malloc in Evaluate"<<endl;
                         throw 1;
                     }
-                    if (!kcdbgetbuf(common::points[test_sector], "lower", 5, points, new_size * sizeof(point))) {
+                    if (!common::points[test_sector]->get("lower", 5, points, new_size * sizeof(point))) {
                         cout << "Can't read in Evaluate" << endl;
                         throw 1;
                     }
@@ -2984,15 +2987,15 @@ void Evaluate() {
                     free(points);
                 }
 
-                common::eqs_max += kcdbincrint(common::points[test_sector], "eqs_max", 7, 0, INT64_MIN);
-                common::eqs_total += kcdbincrint(common::points[test_sector], "eqs_tot", 7, 0, INT64_MIN);
+                common::eqs_max += common::points[test_sector]->increment(string("eqs_max"), 0, INT64_MIN);
+                common::eqs_total += common::points[test_sector]->increment(string("eqs_tot"), 0, INT64_MIN);
                 vsi[count] = 0;
                 rss[count] = 0;
-                vsi[count] += kcdbincrint(common::points[test_sector], "mem_vsi", 7, 0, INT64_MIN);
-                rss[count] += kcdbincrint(common::points[test_sector], "mem_rss", 7, 0, INT64_MIN);
+                vsi[count] += common::points[test_sector]->increment(string("mem_vsi"), 0, INT64_MIN);
+                rss[count] += common::points[test_sector]->increment(string("mem_rss"), 0, INT64_MIN);
                 ++count;
 
-                close_database(common::points + test_sector, test_sector);
+                close_database(test_sector);
                 if (common::wrap_databases) {
                     database_to_file_or_back(test_sector, true);
                 }
@@ -3016,13 +3019,13 @@ void Evaluate() {
                 if (common::wrap_databases) {
                     database_to_file_or_back(sector.first, false);
                 }
-                open_database(common::points + sector.first, common::msiz, sector.first);
+                open_database(sector.first);
 
                 vector<pair<point, COEFF> > t;
                 for (const auto &pnt : sector.second) {
                     p_set(pnt, t, 2 * last_level + inlsectors + 1);
                 }
-                close_database(common::points + sector.first, sector.first);
+                close_database(sector.first);
 
                 if (common::wrap_databases) {
                     database_to_file_or_back(sector.first, true);
@@ -3109,19 +3112,19 @@ void Evaluate() {
                     if (common::wrap_databases) {
                         database_to_file_or_back(test_sector, false);
                     }
-                    open_database(common::points + test_sector, common::msiz, test_sector);
-                    __sync_fetch_and_add(&total_substituted, kcdbcount(common::points[test_sector]));
+                    open_database(test_sector);
+                    __sync_fetch_and_add(&total_substituted, common::points[test_sector]->count());
                     map<unsigned short, set<point> > needed_lower;
 
                     // here we read and fill needed_for for the current sector
-                    int64_t new_size = kcdbincrint(common::points[test_sector], "lower_size", 10, 0, INT64_MIN);
+                    int64_t new_size = common::points[test_sector]->increment(string("lower_size"), 0, INT64_MIN);
                     if (new_size > 0) {
                         char *points = (char*) malloc(sizeof(point) * new_size);
                         if (!points) {
                             cout<<"Cannot malloc in Evaluate"<<endl;
                             throw 1;
                         }
-                        if (!kcdbgetbuf(common::points[test_sector], "lower", 5, points, new_size * sizeof(point))) {
+                        if (!common::points[test_sector]->get("lower", 5, points, new_size * sizeof(point))) {
                             cout << "Can't read in Evaluate" << endl;
                             throw 1;
                         }
@@ -3137,28 +3140,28 @@ void Evaluate() {
                         if (common::wrap_databases) {
                             database_to_file_or_back(sector.first, false);
                         }
-                        open_database(common::points + sector.first, common::msiz, sector.first);
-                        total_size += realsize(common::points[test_sector]);
+                        open_database(sector.first);
+                        total_size += realsize(test_sector);
                         for (const auto &p : sector.second) {
                             size_t size;
-                            char *res = kcdbget(common::points[sector.first], (const char *) &p, sizeof(point), &size);
+                            char *res = common::points[sector.first]->get((const char *) &p, sizeof(point), &size);
                             if (res == nullptr) {
                                 cout << "Error on point transfer: " << p.s_number() << p
-                                     << ((string) kcdbemsg(common::points[sector.first])) << endl;
+                                     << ((string) common::points[sector.first]->error().message()) << endl;
                                 throw 1;
                             }
-                            if (!kcdbset(common::points[test_sector], (const char *) &p, sizeof(point), res, size)) {
+                            if (!common::points[test_sector]->set((const char *) &p, sizeof(point), res, size)) {
                                 cout << "Can't write on point transfer" << endl;
                                 throw 1;
                             }
-                            kcfree(res);
+                            delete[] res;
                         }
-                        close_database(common::points + sector.first, sector.first);
+                        close_database(sector.first);
                         if (common::wrap_databases) {
                             database_to_file_or_back(sector.first, true);
                         }
                     }
-                    close_database(common::points + test_sector, test_sector);
+                    close_database(test_sector);
                     if (common::wrap_databases) {
                         database_to_file_or_back(test_sector, true);
                     }
@@ -3232,9 +3235,9 @@ void Evaluate() {
     print_memory(max_rss_est, 1, -1);
     cout << endl;
 
-    if (!common::memory_db) {
+    #ifdef DISK_DB
         cout << "Maximum total size of databases: " << GBsize(total_size) << endl;
-    }
+    #endif
 
     child_stop = true;
     worker_stop = true;

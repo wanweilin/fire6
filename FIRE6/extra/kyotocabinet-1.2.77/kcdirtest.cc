@@ -1,5 +1,5 @@
 /*************************************************************************************************
- * The test cases of the file hash database
+ * The test cases of the directory hash database
  *                                                               Copyright (C) 2009-2012 FAL Labs
  * This file is part of Kyoto Cabinet.
  * This program is free software: you can redistribute it and/or modify it under the terms of
@@ -13,7 +13,7 @@
  *************************************************************************************************/
 
 
-#include <kchashdb.h>
+#include <kcdirdb.h>
 #include "cmdcommon.h"
 
 
@@ -33,17 +33,13 @@ static int32_t runqueue(int argc, char** argv);
 static int32_t runwicked(int argc, char** argv);
 static int32_t runtran(int argc, char** argv);
 static int32_t procorder(const char* path, int64_t rnum, int32_t thnum, bool rnd, int32_t mode,
-                         bool tran, int32_t oflags, int32_t apow, int32_t fpow,
-                         int32_t opts, int64_t bnum, int64_t msiz, int64_t dfunit, bool lv);
+                         bool tran, int32_t oflags, int32_t opts, bool lv);
 static int32_t procqueue(const char* path, int64_t rnum, int32_t thnum, int32_t itnum,
-                         bool rnd, int32_t oflags, int32_t apow, int32_t fpow, int32_t opts,
-                         int64_t bnum, int64_t msiz, int64_t dfunit, bool lv);
+                         bool rnd, int32_t oflags, int32_t opts, bool lv);
 static int32_t procwicked(const char* path, int64_t rnum, int32_t thnum, int32_t itnum,
-                          int32_t oflags, int32_t apow, int32_t fpow, int32_t opts,
-                          int64_t bnum, int64_t msiz, int64_t dfunit, bool lv);
+                          int32_t oflags, int32_t opts, bool lv);
 static int32_t proctran(const char* path, int64_t rnum, int32_t thnum, int32_t itnum, bool hard,
-                        int32_t oflags, int32_t apow, int32_t fpow, int32_t opts,
-                        int64_t bnum, int64_t msiz, int64_t dfunit, bool lv);
+                        int32_t oflags, int32_t opts, bool lv);
 
 
 // main routine
@@ -80,21 +76,17 @@ int main(int argc, char** argv) {
 
 // print the usage and exit
 static void usage() {
-  eprintf("%s: test cases of the file hash database of Kyoto Cabinet\n", g_progname);
+  eprintf("%s: test cases of the directory hash database of Kyoto Cabinet\n", g_progname);
   eprintf("\n");
   eprintf("usage:\n");
   eprintf("  %s order [-th num] [-rnd] [-set|-get|-getw|-rem|-etc] [-tran]"
-          " [-oat|-oas|-onl|-otl|-onr] [-apow num] [-fpow num] [-ts] [-tl] [-tc] [-bnum num]"
-          " [-msiz num] [-dfunit num] [-lv] path rnum\n", g_progname);
-  eprintf("  %s queue [-th num] [-it num] [-rnd] [-oat|-oas|-onl|-otl|-onr]"
-          " [-apow num] [-fpow num] [-ts] [-tl] [-tc] [-bnum num] [-msiz num] [-dfunit num]"
-          " [-lv] path rnum\n", g_progname);
-  eprintf("  %s wicked [-th num] [-it num] [-oat|-oas|-onl|-otl|-onr]"
-          " [-apow num] [-fpow num] [-ts] [-tl] [-tc] [-bnum num] [-msiz num] [-dfunit num]"
-          " [-lv] path rnum\n", g_progname);
-  eprintf("  %s tran [-th num] [-it num] [-hard] [-oat|-oas|-onl|-otl|-onr]"
-          " [-apow num] [-fpow num] [-ts] [-tl] [-tc] [-bnum num] [-msiz num] [-dfunit num]"
-          " [-lv] path rnum\n", g_progname);
+          " [-oat|-oas|-onl|-otl|-onr] [-tc] [-lv] path rnum\n", g_progname);
+  eprintf("  %s queue [-th num] [-it num] [-rnd] [-oat|-oas|-onl|-otl|-onr] [-tc] [-lv]"
+          " path rnum\n", g_progname);
+  eprintf("  %s wicked [-th num] [-it num] [-oat|-oas|-onl|-otl|-onr] [-tc] [-lv]"
+          " path rnum\n", g_progname);
+  eprintf("  %s tran [-th num] [-it num] [-hard] [-oat|-oas|-onl|-otl|-onr] [-tc] [-lv]"
+          " path rnum\n", g_progname);
   eprintf("\n");
   std::exit(1);
 }
@@ -113,8 +105,6 @@ static void dbmetaprint(kc::BasicDB* db, bool verbose) {
   if (verbose) {
     std::map<std::string, std::string> status;
     status["opaque"] = "";
-    status["fbpnum_used"] = "";
-    status["bnum_used"] = "";
     if (db->status(&status)) {
       uint32_t type = kc::atoi(status["type"].c_str());
       oprintf("type: %s (%s) (type=0x%02X)\n",
@@ -129,28 +119,19 @@ static void dbmetaprint(kc::BasicDB* db, bool verbose) {
       oprintf("path: %s\n", status["path"].c_str());
       int32_t flags = kc::atoi(status["flags"].c_str());
       oprintf("status flags:");
-      if (flags & kc::HashDB::FOPEN) oprintf(" open");
-      if (flags & kc::HashDB::FFATAL) oprintf(" fatal");
+      if (flags & kc::DirDB::FOPEN) oprintf(" open");
+      if (flags & kc::DirDB::FFATAL) oprintf(" fatal");
       oprintf(" (flags=%d)", flags);
       if (kc::atoi(status["recovered"].c_str()) > 0) oprintf(" (recovered)");
       if (kc::atoi(status["reorganized"].c_str()) > 0) oprintf(" (reorganized)");
-      if (kc::atoi(status["trimmed"].c_str()) > 0) oprintf(" (trimmed)");
       oprintf("\n", flags);
-      int32_t apow = kc::atoi(status["apow"].c_str());
-      oprintf("alignment: %d (apow=%d)\n", 1 << apow, apow);
-      int32_t fpow = kc::atoi(status["fpow"].c_str());
-      int32_t fbpnum = fpow > 0 ? 1 << fpow : 0;
-      int32_t fbpused = kc::atoi(status["fbpnum_used"].c_str());
-      int64_t frgcnt = kc::atoi(status["frgcnt"].c_str());
-      oprintf("free block pool: %d (fpow=%d) (used=%d) (frg=%lld)\n",
-              fbpnum, fpow, fbpused, (long long)frgcnt);
       int32_t opts = kc::atoi(status["opts"].c_str());
       oprintf("options:");
-      if (opts & kc::HashDB::TSMALL) oprintf(" small");
-      if (opts & kc::HashDB::TLINEAR) oprintf(" linear");
-      if (opts & kc::HashDB::TCOMPRESS) oprintf(" compress");
+      if (opts & kc::DirDB::TSMALL) oprintf(" small");
+      if (opts & kc::DirDB::TLINEAR) oprintf(" linear");
+      if (opts & kc::DirDB::TCOMPRESS) oprintf(" compress");
       oprintf(" (opts=%d)\n", opts);
-      if (status["opaque"].size() >= 16) {
+      if (status.find("opaque") != status.end()) {
         const char* opaque = status["opaque"].c_str();
         oprintf("opaque:");
         if (std::count(opaque, opaque + 16, 0) != 16) {
@@ -162,25 +143,12 @@ static void dbmetaprint(kc::BasicDB* db, bool verbose) {
         }
         oprintf("\n");
       }
-      int64_t bnum = kc::atoi(status["bnum"].c_str());
-      int64_t bnumused = kc::atoi(status["bnum_used"].c_str());
       int64_t count = kc::atoi(status["count"].c_str());
-      double load = 0;
-      if (count > 0 && bnumused > 0) {
-        load = (double)count / bnumused;
-        if (!(opts & kc::HashDB::TLINEAR)) load = std::log(load + 1) / std::log(2.0);
-      }
-      oprintf("buckets: %lld (used=%lld) (load=%.2f)\n",
-              (long long)bnum, (long long)bnumused, load);
       std::string cntstr = unitnumstr(count);
       oprintf("count: %lld (%s)\n", count, cntstr.c_str());
       int64_t size = kc::atoi(status["size"].c_str());
-      int64_t msiz = kc::atoi(status["msiz"].c_str());
-      int64_t realsize = kc::atoi(status["realsize"].c_str());
       std::string sizestr = unitnumstrbyte(size);
-      oprintf("size: %lld (%s) (map=%lld)", size, sizestr.c_str(), (long long)msiz);
-      if (size != realsize) oprintf(" (gap=%lld)", (long long)(realsize - size));
-      oprintf("\n");
+      oprintf("size: %lld (%s)\n", size, sizestr.c_str());
     }
   } else {
     oprintf("count: %lld\n", (long long)db->count());
@@ -201,12 +169,7 @@ static int32_t runorder(int argc, char** argv) {
   int32_t mode = 0;
   bool tran = false;
   int32_t oflags = 0;
-  int32_t apow = -1;
-  int32_t fpow = -1;
   int32_t opts = 0;
-  int64_t bnum = -1;
-  int64_t msiz = -1;
-  int64_t dfunit = -1;
   bool lv = false;
   for (int32_t i = 2; i < argc; i++) {
     if (!argbrk && argv[i][0] == '-') {
@@ -230,36 +193,17 @@ static int32_t runorder(int argc, char** argv) {
       } else if (!std::strcmp(argv[i], "-tran")) {
         tran = true;
       } else if (!std::strcmp(argv[i], "-oat")) {
-        oflags |= kc::HashDB::OAUTOTRAN;
+        oflags |= kc::DirDB::OAUTOTRAN;
       } else if (!std::strcmp(argv[i], "-oas")) {
-        oflags |= kc::HashDB::OAUTOSYNC;
+        oflags |= kc::DirDB::OAUTOSYNC;
       } else if (!std::strcmp(argv[i], "-onl")) {
-        oflags |= kc::HashDB::ONOLOCK;
+        oflags |= kc::DirDB::ONOLOCK;
       } else if (!std::strcmp(argv[i], "-otl")) {
-        oflags |= kc::HashDB::OTRYLOCK;
+        oflags |= kc::DirDB::OTRYLOCK;
       } else if (!std::strcmp(argv[i], "-onr")) {
-        oflags |= kc::HashDB::ONOREPAIR;
-      } else if (!std::strcmp(argv[i], "-apow")) {
-        if (++i >= argc) usage();
-        apow = kc::atoix(argv[i]);
-      } else if (!std::strcmp(argv[i], "-fpow")) {
-        if (++i >= argc) usage();
-        fpow = kc::atoix(argv[i]);
-      } else if (!std::strcmp(argv[i], "-ts")) {
-        opts |= kc::HashDB::TSMALL;
-      } else if (!std::strcmp(argv[i], "-tl")) {
-        opts |= kc::HashDB::TLINEAR;
+        oflags |= kc::DirDB::ONOREPAIR;
       } else if (!std::strcmp(argv[i], "-tc")) {
-        opts |= kc::HashDB::TCOMPRESS;
-      } else if (!std::strcmp(argv[i], "-bnum")) {
-        if (++i >= argc) usage();
-        bnum = kc::atoix(argv[i]);
-      } else if (!std::strcmp(argv[i], "-msiz")) {
-        if (++i >= argc) usage();
-        msiz = kc::atoix(argv[i]);
-      } else if (!std::strcmp(argv[i], "-dfunit")) {
-        if (++i >= argc) usage();
-        dfunit = kc::atoix(argv[i]);
+        opts |= kc::DirDB::TCOMPRESS;
       } else if (!std::strcmp(argv[i], "-lv")) {
         lv = true;
       } else {
@@ -278,8 +222,7 @@ static int32_t runorder(int argc, char** argv) {
   int64_t rnum = kc::atoix(rstr);
   if (rnum < 1 || thnum < 1) usage();
   if (thnum > THREADMAX) thnum = THREADMAX;
-  int32_t rv = procorder(path, rnum, thnum, rnd, mode, tran, oflags,
-                         apow, fpow, opts, bnum, msiz, dfunit, lv);
+  int32_t rv = procorder(path, rnum, thnum, rnd, mode, tran, oflags, opts, lv);
   return rv;
 }
 
@@ -293,12 +236,7 @@ static int32_t runqueue(int argc, char** argv) {
   int32_t itnum = 1;
   bool rnd = false;
   int32_t oflags = 0;
-  int32_t apow = -1;
-  int32_t fpow = -1;
   int32_t opts = 0;
-  int64_t bnum = -1;
-  int64_t msiz = -1;
-  int64_t dfunit = -1;
   bool lv = false;
   for (int32_t i = 2; i < argc; i++) {
     if (!argbrk && argv[i][0] == '-') {
@@ -313,36 +251,17 @@ static int32_t runqueue(int argc, char** argv) {
       } else if (!std::strcmp(argv[i], "-rnd")) {
         rnd = true;
       } else if (!std::strcmp(argv[i], "-oat")) {
-        oflags |= kc::HashDB::OAUTOTRAN;
+        oflags |= kc::DirDB::OAUTOTRAN;
       } else if (!std::strcmp(argv[i], "-oas")) {
-        oflags |= kc::HashDB::OAUTOSYNC;
+        oflags |= kc::DirDB::OAUTOSYNC;
       } else if (!std::strcmp(argv[i], "-onl")) {
-        oflags |= kc::HashDB::ONOLOCK;
+        oflags |= kc::DirDB::ONOLOCK;
       } else if (!std::strcmp(argv[i], "-otl")) {
-        oflags |= kc::HashDB::OTRYLOCK;
+        oflags |= kc::DirDB::OTRYLOCK;
       } else if (!std::strcmp(argv[i], "-onr")) {
-        oflags |= kc::HashDB::ONOREPAIR;
-      } else if (!std::strcmp(argv[i], "-apow")) {
-        if (++i >= argc) usage();
-        apow = kc::atoix(argv[i]);
-      } else if (!std::strcmp(argv[i], "-fpow")) {
-        if (++i >= argc) usage();
-        fpow = kc::atoix(argv[i]);
-      } else if (!std::strcmp(argv[i], "-ts")) {
-        opts |= kc::HashDB::TSMALL;
-      } else if (!std::strcmp(argv[i], "-tl")) {
-        opts |= kc::HashDB::TLINEAR;
+        oflags |= kc::DirDB::ONOREPAIR;
       } else if (!std::strcmp(argv[i], "-tc")) {
-        opts |= kc::HashDB::TCOMPRESS;
-      } else if (!std::strcmp(argv[i], "-bnum")) {
-        if (++i >= argc) usage();
-        bnum = kc::atoix(argv[i]);
-      } else if (!std::strcmp(argv[i], "-msiz")) {
-        if (++i >= argc) usage();
-        msiz = kc::atoix(argv[i]);
-      } else if (!std::strcmp(argv[i], "-dfunit")) {
-        if (++i >= argc) usage();
-        dfunit = kc::atoix(argv[i]);
+        opts |= kc::DirDB::TCOMPRESS;
       } else if (!std::strcmp(argv[i], "-lv")) {
         lv = true;
       } else {
@@ -361,8 +280,7 @@ static int32_t runqueue(int argc, char** argv) {
   int64_t rnum = kc::atoix(rstr);
   if (rnum < 1 || thnum < 1 || itnum < 1) usage();
   if (thnum > THREADMAX) thnum = THREADMAX;
-  int32_t rv = procqueue(path, rnum, thnum, itnum, rnd, oflags,
-                         apow, fpow, opts, bnum, msiz, dfunit, lv);
+  int32_t rv = procqueue(path, rnum, thnum, itnum, rnd, oflags, opts, lv);
   return rv;
 }
 
@@ -375,12 +293,7 @@ static int32_t runwicked(int argc, char** argv) {
   int32_t thnum = 1;
   int32_t itnum = 1;
   int32_t oflags = 0;
-  int32_t apow = -1;
-  int32_t fpow = -1;
   int32_t opts = 0;
-  int64_t bnum = -1;
-  int64_t msiz = -1;
-  int64_t dfunit = -1;
   bool lv = false;
   for (int32_t i = 2; i < argc; i++) {
     if (!argbrk && argv[i][0] == '-') {
@@ -393,36 +306,17 @@ static int32_t runwicked(int argc, char** argv) {
         if (++i >= argc) usage();
         itnum = kc::atoix(argv[i]);
       } else if (!std::strcmp(argv[i], "-oat")) {
-        oflags |= kc::HashDB::OAUTOTRAN;
+        oflags |= kc::DirDB::OAUTOTRAN;
       } else if (!std::strcmp(argv[i], "-oas")) {
-        oflags |= kc::HashDB::OAUTOSYNC;
+        oflags |= kc::DirDB::OAUTOSYNC;
       } else if (!std::strcmp(argv[i], "-onl")) {
-        oflags |= kc::HashDB::ONOLOCK;
+        oflags |= kc::DirDB::ONOLOCK;
       } else if (!std::strcmp(argv[i], "-otl")) {
-        oflags |= kc::HashDB::OTRYLOCK;
+        oflags |= kc::DirDB::OTRYLOCK;
       } else if (!std::strcmp(argv[i], "-onr")) {
-        oflags |= kc::HashDB::ONOREPAIR;
-      } else if (!std::strcmp(argv[i], "-apow")) {
-        if (++i >= argc) usage();
-        apow = kc::atoix(argv[i]);
-      } else if (!std::strcmp(argv[i], "-fpow")) {
-        if (++i >= argc) usage();
-        fpow = kc::atoix(argv[i]);
-      } else if (!std::strcmp(argv[i], "-ts")) {
-        opts |= kc::HashDB::TSMALL;
-      } else if (!std::strcmp(argv[i], "-tl")) {
-        opts |= kc::HashDB::TLINEAR;
+        oflags |= kc::DirDB::ONOREPAIR;
       } else if (!std::strcmp(argv[i], "-tc")) {
-        opts |= kc::HashDB::TCOMPRESS;
-      } else if (!std::strcmp(argv[i], "-bnum")) {
-        if (++i >= argc) usage();
-        bnum = kc::atoix(argv[i]);
-      } else if (!std::strcmp(argv[i], "-msiz")) {
-        if (++i >= argc) usage();
-        msiz = kc::atoix(argv[i]);
-      } else if (!std::strcmp(argv[i], "-dfunit")) {
-        if (++i >= argc) usage();
-        dfunit = kc::atoix(argv[i]);
+        opts |= kc::DirDB::TCOMPRESS;
       } else if (!std::strcmp(argv[i], "-lv")) {
         lv = true;
       } else {
@@ -441,8 +335,7 @@ static int32_t runwicked(int argc, char** argv) {
   int64_t rnum = kc::atoix(rstr);
   if (rnum < 1 || thnum < 1 || itnum < 1) usage();
   if (thnum > THREADMAX) thnum = THREADMAX;
-  int32_t rv = procwicked(path, rnum, thnum, itnum, oflags,
-                          apow, fpow, opts, bnum, msiz, dfunit, lv);
+  int32_t rv = procwicked(path, rnum, thnum, itnum, oflags, opts, lv);
   return rv;
 }
 
@@ -456,12 +349,7 @@ static int32_t runtran(int argc, char** argv) {
   int32_t itnum = 1;
   bool hard = false;
   int32_t oflags = 0;
-  int32_t apow = -1;
-  int32_t fpow = -1;
   int32_t opts = 0;
-  int64_t bnum = -1;
-  int64_t msiz = -1;
-  int64_t dfunit = -1;
   bool lv = false;
   for (int32_t i = 2; i < argc; i++) {
     if (!argbrk && argv[i][0] == '-') {
@@ -476,36 +364,17 @@ static int32_t runtran(int argc, char** argv) {
       } else if (!std::strcmp(argv[i], "-hard")) {
         hard = true;
       } else if (!std::strcmp(argv[i], "-oat")) {
-        oflags |= kc::HashDB::OAUTOTRAN;
+        oflags |= kc::DirDB::OAUTOTRAN;
       } else if (!std::strcmp(argv[i], "-oas")) {
-        oflags |= kc::HashDB::OAUTOSYNC;
+        oflags |= kc::DirDB::OAUTOSYNC;
       } else if (!std::strcmp(argv[i], "-onl")) {
-        oflags |= kc::HashDB::ONOLOCK;
+        oflags |= kc::DirDB::ONOLOCK;
       } else if (!std::strcmp(argv[i], "-otl")) {
-        oflags |= kc::HashDB::OTRYLOCK;
+        oflags |= kc::DirDB::OTRYLOCK;
       } else if (!std::strcmp(argv[i], "-onr")) {
-        oflags |= kc::HashDB::ONOREPAIR;
-      } else if (!std::strcmp(argv[i], "-apow")) {
-        if (++i >= argc) usage();
-        apow = kc::atoix(argv[i]);
-      } else if (!std::strcmp(argv[i], "-fpow")) {
-        if (++i >= argc) usage();
-        fpow = kc::atoix(argv[i]);
-      } else if (!std::strcmp(argv[i], "-ts")) {
-        opts |= kc::HashDB::TSMALL;
-      } else if (!std::strcmp(argv[i], "-tl")) {
-        opts |= kc::HashDB::TLINEAR;
+        oflags |= kc::DirDB::ONOREPAIR;
       } else if (!std::strcmp(argv[i], "-tc")) {
-        opts |= kc::HashDB::TCOMPRESS;
-      } else if (!std::strcmp(argv[i], "-bnum")) {
-        if (++i >= argc) usage();
-        bnum = kc::atoix(argv[i]);
-      } else if (!std::strcmp(argv[i], "-msiz")) {
-        if (++i >= argc) usage();
-        msiz = kc::atoix(argv[i]);
-      } else if (!std::strcmp(argv[i], "-dfunit")) {
-        if (++i >= argc) usage();
-        dfunit = kc::atoix(argv[i]);
+        opts |= kc::DirDB::TCOMPRESS;
       } else if (!std::strcmp(argv[i], "-lv")) {
         lv = true;
       } else {
@@ -524,37 +393,29 @@ static int32_t runtran(int argc, char** argv) {
   int64_t rnum = kc::atoix(rstr);
   if (rnum < 1 || thnum < 1 || itnum < 1) usage();
   if (thnum > THREADMAX) thnum = THREADMAX;
-  int32_t rv = proctran(path, rnum, thnum, itnum, hard, oflags,
-                        apow, fpow, opts, bnum, msiz, dfunit, lv);
+  int32_t rv = proctran(path, rnum, thnum, itnum, hard, oflags, opts, lv);
   return rv;
 }
 
 
 // perform order command
 static int32_t procorder(const char* path, int64_t rnum, int32_t thnum, bool rnd, int32_t mode,
-                         bool tran, int32_t oflags, int32_t apow, int32_t fpow,
-                         int32_t opts, int64_t bnum, int64_t msiz, int64_t dfunit, bool lv) {
+                         bool tran, int32_t oflags, int32_t opts, bool lv) {
   oprintf("<In-order Test>\n  seed=%u  path=%s  rnum=%lld  thnum=%d  rnd=%d  mode=%d  tran=%d"
-          "  oflags=%d  apow=%d  fpow=%d  opts=%d  bnum=%lld  msiz=%lld  dfunit=%lld"
-          "  lv=%d\n\n", g_randseed, path, (long long)rnum, thnum, rnd, mode, tran,
-          oflags, apow, fpow, opts, (long long)bnum, (long long)msiz, (long long)dfunit, lv);
+          "  oflags=%d  opts=%d  lv=%d\n\n",
+          g_randseed, path, (long long)rnum, thnum, rnd, mode, tran, oflags, opts, lv);
   bool err = false;
-  kc::HashDB db;
+  kc::DirDB db;
   oprintf("opening the database:\n");
   double stime = kc::time();
   db.tune_logger(stdlogger(g_progname, &std::cout),
                  lv ? kc::UINT32MAX : kc::BasicDB::Logger::WARN | kc::BasicDB::Logger::ERROR);
-  if (apow >= 0) db.tune_alignment(apow);
-  if (fpow >= 0) db.tune_fbp(fpow);
   if (opts > 0) db.tune_options(opts);
-  if (bnum > 0) db.tune_buckets(bnum);
-  if (msiz >= 0) db.tune_map(msiz);
-  if (dfunit > 0) db.tune_defrag(dfunit);
-  uint32_t omode = kc::HashDB::OWRITER | kc::HashDB::OCREATE | kc::HashDB::OTRUNCATE;
+  uint32_t omode = kc::DirDB::OWRITER | kc::DirDB::OCREATE | kc::DirDB::OTRUNCATE;
   if (mode == 'r') {
-    omode = kc::HashDB::OWRITER | kc::HashDB::OCREATE;
+    omode = kc::DirDB::OWRITER | kc::DirDB::OCREATE;
   } else if (mode == 'g' || mode == 'w') {
-    omode = kc::HashDB::OREADER;
+    omode = kc::DirDB::OREADER;
   }
   if (!db.open(path, omode | oflags)) {
     dberrprint(&db, __LINE__, "DB::open");
@@ -949,8 +810,8 @@ static int32_t procorder(const char* path, int64_t rnum, int32_t thnum, bool rnd
               }
               case 2: {
                 if (!db_->remove(kbuf, ksiz) &&
-                    db_->error() != kc::BasicDB::Error::NOPERM &&
-                    db_->error() != kc::BasicDB::Error::NOREC) {
+                    db_->error() != kc::BasicDB::Error::NOREC &&
+                    db_->error() != kc::BasicDB::Error::NOPERM) {
                   dberrprint(db_, __LINE__, "DB::remove");
                   err_ = true;
                 }
@@ -1255,7 +1116,7 @@ static int32_t procorder(const char* path, int64_t rnum, int32_t thnum, bool rnd
       dberrprint(&db, __LINE__, "DB::begin_transaction");
       err = true;
     }
-    kc::HashDB::Cursor cur(&db);
+    kc::DirDB::Cursor cur(&db);
     if (!cur.jump() && db.error() != kc::BasicDB::Error::NOREC) {
       dberrprint(&db, __LINE__, "Cursor::jump");
       err = true;
@@ -1318,22 +1179,20 @@ static int32_t procorder(const char* path, int64_t rnum, int32_t thnum, bool rnd
     }
     class SyncProcessor : public kc::BasicDB::FileProcessor {
      public:
-      explicit SyncProcessor(int64_t rnum, bool rnd, int64_t size, int64_t msiz) :
-          rnum_(rnum), rnd_(rnd), size_(size), msiz_(msiz) {}
+      explicit SyncProcessor(int64_t rnum, bool rnd, int64_t size) :
+          rnum_(rnum), rnd_(rnd), size_(size) {}
      private:
       bool process(const std::string& path, int64_t count, int64_t size) {
         kc::File::Status sbuf;
         if (!kc::File::status(path, &sbuf)) return false;
-        if (sbuf.size != size_ && sbuf.size != msiz_ &&
-            sbuf.size % (1 << 20) != 0) return false;
+        if (!sbuf.isdir) return false;
         if (size != size_) return false;
         return true;
       }
       int64_t rnum_;
       bool rnd_;
       int64_t size_;
-      int64_t msiz_;
-    } syncprocessor(rnum, rnd, db.size(), msiz);
+    } syncprocessor(rnum, rnd, db.size());
     if (!db.synchronize(false, &syncprocessor)) {
       dberrprint(&db, __LINE__, "DB::synchronize");
       err = true;
@@ -1564,34 +1423,27 @@ static int32_t procorder(const char* path, int64_t rnum, int32_t thnum, bool rnd
 
 // perform queue command
 static int32_t procqueue(const char* path, int64_t rnum, int32_t thnum, int32_t itnum,
-                         bool rnd, int32_t oflags, int32_t apow, int32_t fpow, int32_t opts,
-                         int64_t bnum, int64_t msiz, int64_t dfunit, bool lv) {
+                         bool rnd, int32_t oflags, int32_t opts, bool lv) {
   oprintf("<Queue Test>\n  seed=%u  path=%s  rnum=%lld  thnum=%d  itnum=%d  rnd=%d"
-          "  oflags=%d  apow=%d  fpow=%d  opts=%d  bnum=%lld  msiz=%lld  dfunit=%lld"
-          "  lv=%d\n\n", g_randseed, path, (long long)rnum, thnum, itnum, rnd,
-          oflags, apow, fpow, opts, (long long)bnum, (long long)msiz, (long long)dfunit, lv);
+          "  oflags=%d  opts=%d  lv=%d\n\n",
+          g_randseed, path, (long long)rnum, thnum, itnum, rnd, oflags, opts, lv);
   bool err = false;
-  kc::HashDB db;
+  kc::DirDB db;
   db.tune_logger(stdlogger(g_progname, &std::cout),
                  lv ? kc::UINT32MAX : kc::BasicDB::Logger::WARN | kc::BasicDB::Logger::ERROR);
-  if (apow >= 0) db.tune_alignment(apow);
-  if (fpow >= 0) db.tune_fbp(fpow);
   if (opts > 0) db.tune_options(opts);
-  if (bnum > 0) db.tune_buckets(bnum);
-  if (msiz >= 0) db.tune_map(msiz);
-  if (dfunit > 0) db.tune_defrag(dfunit);
   for (int32_t itcnt = 1; itcnt <= itnum; itcnt++) {
     if (itnum > 1) oprintf("iteration %d:\n", itcnt);
     double stime = kc::time();
-    uint32_t omode = kc::HashDB::OWRITER | kc::HashDB::OCREATE;
-    if (itcnt == 1) omode |= kc::HashDB::OTRUNCATE;
+    uint32_t omode = kc::DirDB::OWRITER | kc::DirDB::OCREATE;
+    if (itcnt == 1) omode |= kc::DirDB::OTRUNCATE;
     if (!db.open(path, omode | oflags)) {
       dberrprint(&db, __LINE__, "DB::open");
       err = true;
     }
     class ThreadQueue : public kc::Thread {
      public:
-      void setparams(int32_t id, kc::HashDB* db, int64_t rnum, int32_t thnum, bool rnd,
+      void setparams(int32_t id, kc::DirDB* db, int64_t rnum, int32_t thnum, bool rnd,
                      int64_t width) {
         id_ = id;
         db_ = db;
@@ -1700,7 +1552,7 @@ static int32_t procqueue(const char* path, int64_t rnum, int32_t thnum, int32_t 
       }
      private:
       int32_t id_;
-      kc::HashDB* db_;
+      kc::DirDB* db_;
       int64_t rnum_;
       int32_t thnum_;
       bool rnd_;
@@ -1765,34 +1617,27 @@ static int32_t procqueue(const char* path, int64_t rnum, int32_t thnum, int32_t 
 
 // perform wicked command
 static int32_t procwicked(const char* path, int64_t rnum, int32_t thnum, int32_t itnum,
-                          int32_t oflags, int32_t apow, int32_t fpow, int32_t opts,
-                          int64_t bnum, int64_t msiz, int64_t dfunit, bool lv) {
+                          int32_t oflags, int32_t opts, bool lv) {
   oprintf("<Wicked Test>\n  seed=%u  path=%s  rnum=%lld  thnum=%d  itnum=%d"
-          "  oflags=%d  apow=%d  fpow=%d  opts=%d  bnum=%lld  msiz=%lld  dfunit=%lld"
-          "  lv=%d\n\n", g_randseed, path, (long long)rnum, thnum, itnum,
-          oflags, apow, fpow, opts, (long long)bnum, (long long)msiz, (long long)dfunit, lv);
+          "  oflags=%d  opts=%d  lv=%d\n\n",
+          g_randseed, path, (long long)rnum, thnum, itnum, oflags, opts, lv);
   bool err = false;
-  kc::HashDB db;
+  kc::DirDB db;
   db.tune_logger(stdlogger(g_progname, &std::cout),
                  lv ? kc::UINT32MAX : kc::BasicDB::Logger::WARN | kc::BasicDB::Logger::ERROR);
-  if (apow >= 0) db.tune_alignment(apow);
-  if (fpow >= 0) db.tune_fbp(fpow);
   if (opts > 0) db.tune_options(opts);
-  if (bnum > 0) db.tune_buckets(bnum);
-  if (msiz >= 0) db.tune_map(msiz);
-  if (dfunit > 0) db.tune_defrag(dfunit);
   for (int32_t itcnt = 1; itcnt <= itnum; itcnt++) {
     if (itnum > 1) oprintf("iteration %d:\n", itcnt);
     double stime = kc::time();
-    uint32_t omode = kc::HashDB::OWRITER | kc::HashDB::OCREATE;
-    if (itcnt == 1) omode |= kc::HashDB::OTRUNCATE;
+    uint32_t omode = kc::DirDB::OWRITER | kc::DirDB::OCREATE;
+    if (itcnt == 1) omode |= kc::DirDB::OTRUNCATE;
     if (!db.open(path, omode | oflags)) {
       dberrprint(&db, __LINE__, "DB::open");
       err = true;
     }
     class ThreadWicked : public kc::Thread {
      public:
-      void setparams(int32_t id, kc::HashDB* db, int64_t rnum, int32_t thnum,
+      void setparams(int32_t id, kc::DirDB* db, int64_t rnum, int32_t thnum,
                      const char* lbuf) {
         id_ = id;
         db_ = db;
@@ -2037,16 +1882,9 @@ static int32_t procwicked(const char* path, int64_t rnum, int32_t thnum, int32_t
           }
           if (i == rnum_ / 2) {
             if (myrand(thnum_ * 4) == 0) {
-              if (myrand(2) == 0) {
-                if (!db_->defrag(0)) {
-                  dberrprint(db_, __LINE__, "DB::defrag");
-                  err_ = true;
-                }
-              } else {
-                if (!db_->clear()) {
-                  dberrprint(db_, __LINE__, "DB::clear");
-                  err_ = true;
-                }
+              if (!db_->clear()) {
+                dberrprint(db_, __LINE__, "DB::clear");
+                err_ = true;
               }
             } else {
               class SyncProcessor : public kc::BasicDB::FileProcessor {
@@ -2078,7 +1916,7 @@ static int32_t procwicked(const char* path, int64_t rnum, int32_t thnum, int32_t
       }
      private:
       int32_t id_;
-      kc::HashDB* db_;
+      kc::DirDB* db_;
       int64_t rnum_;
       int32_t thnum_;
       const char* lbuf_;
@@ -2115,30 +1953,23 @@ static int32_t procwicked(const char* path, int64_t rnum, int32_t thnum, int32_t
 
 // perform tran command
 static int32_t proctran(const char* path, int64_t rnum, int32_t thnum, int32_t itnum, bool hard,
-                        int32_t oflags, int32_t apow, int32_t fpow, int32_t opts,
-                        int64_t bnum, int64_t msiz, int64_t dfunit, bool lv) {
+                        int32_t oflags, int32_t opts, bool lv) {
   oprintf("<Transaction Test>\n  seed=%u  path=%s  rnum=%lld  thnum=%d  itnum=%d  hard=%d"
-          "  oflags=%d  apow=%d  fpow=%d  opts=%d  bnum=%lld  msiz=%lld  dfunit=%lld"
-          "  lv=%d\n\n", g_randseed, path, (long long)rnum, thnum, itnum, hard,
-          oflags, apow, fpow, opts, (long long)bnum, (long long)msiz, (long long)dfunit, lv);
+          "  oflags=%d  opts=%d  lv=%d\n\n",
+          g_randseed, path, (long long)rnum, thnum, itnum, hard, oflags, opts, lv);
   bool err = false;
-  kc::HashDB db;
-  kc::HashDB paradb;
+  kc::DirDB db;
+  kc::DirDB paradb;
   db.tune_logger(stdlogger(g_progname, &std::cout),
                  lv ? kc::UINT32MAX : kc::BasicDB::Logger::WARN | kc::BasicDB::Logger::ERROR);
   paradb.tune_logger(stdlogger(g_progname, &std::cout), lv ? kc::UINT32MAX :
                      kc::BasicDB::Logger::WARN | kc::BasicDB::Logger::ERROR);
-  if (apow >= 0) db.tune_alignment(apow);
-  if (fpow >= 0) db.tune_fbp(fpow);
   if (opts > 0) db.tune_options(opts);
-  if (bnum > 0) db.tune_buckets(bnum);
-  if (msiz >= 0) db.tune_map(msiz);
-  if (dfunit > 0) db.tune_defrag(dfunit);
   for (int32_t itcnt = 1; itcnt <= itnum; itcnt++) {
     oprintf("iteration %d updating:\n", itcnt);
     double stime = kc::time();
-    uint32_t omode = kc::HashDB::OWRITER | kc::HashDB::OCREATE;
-    if (itcnt == 1) omode |= kc::HashDB::OTRUNCATE;
+    uint32_t omode = kc::DirDB::OWRITER | kc::DirDB::OCREATE;
+    if (itcnt == 1) omode |= kc::DirDB::OTRUNCATE;
     if (!db.open(path, omode | oflags)) {
       dberrprint(&db, __LINE__, "DB::open");
       err = true;
@@ -2150,7 +1981,7 @@ static int32_t proctran(const char* path, int64_t rnum, int32_t thnum, int32_t i
     }
     class ThreadTran : public kc::Thread {
      public:
-      void setparams(int32_t id, kc::HashDB* db, kc::HashDB* paradb, int64_t rnum,
+      void setparams(int32_t id, kc::DirDB* db, kc::DirDB* paradb, int64_t rnum,
                      int32_t thnum, bool hard, const char* lbuf) {
         id_ = id;
         db_ = db;
@@ -2247,7 +2078,7 @@ static int32_t proctran(const char* path, int64_t rnum, int32_t thnum, int32_t i
               std::string key;
               if (cur->get_key(&key)) {
                 keys.push_back(key);
-                if (!cur->get_value(&key) && kc::BasicDB::Error::NOREC) {
+                if (!cur->get_value(&key) && db_->error() != kc::BasicDB::Error::NOREC) {
                   dberrprint(db_, __LINE__, "Cursor::get_value");
                   err_ = true;
                 }
@@ -2322,8 +2153,8 @@ static int32_t proctran(const char* path, int64_t rnum, int32_t thnum, int32_t i
       }
      private:
       int32_t id_;
-      kc::HashDB* db_;
-      kc::HashDB* paradb_;
+      kc::DirDB* db_;
+      kc::DirDB* paradb_;
       int64_t rnum_;
       int32_t thnum_;
       bool hard_;

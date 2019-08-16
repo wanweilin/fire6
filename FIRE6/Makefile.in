@@ -96,9 +96,9 @@ depend:
 	cd extra/snappy-1.1.7/ && mkdir -p build && cd build && cmake ../
 	$(MAKE) -C ./extra/snappy-1.1.7/build
 	$(MAKE) -C ./extra/snappy-1.1.7/build DESTDIR=../../../ install
-	cd extra/kyotocabinet-1.2.76/ && ./configure --prefix=`pwd`/../../usr/ --disable-zlib
-	$(ASIE) $(MAKE) -C ./extra/kyotocabinet-1.2.76
-	$(MAKE) -C ./extra/kyotocabinet-1.2.76 install
+	cd extra/kyotocabinet-1.2.77/ && ./configure --prefix=`pwd`/../../usr/ --disable-zlib
+	$(ASIE) $(MAKE) -C ./extra/kyotocabinet-1.2.77
+	$(MAKE) -C ./extra/kyotocabinet-1.2.77 install
 	$(MAKE) -C ./extra/lz4-r131
 	$(MAKE) -C ./extra/lz4-r131 PREFIX=`pwd`/usr/ install
 	cd extra/gperftools-2.7/ && ./configure --enable-minimal --prefix=`pwd`/../../usr/
@@ -114,6 +114,6 @@ cleandep:
 	rm -rf usr/share/*
 	rm -rf usr/lib64/*
 	rm -rf usr/bin/*
-	if [ -f extra/kyotocabinet-1.2.76/Makefile ]; then $(MAKE) -C ./extra/kyotocabinet-1.2.76 distclean; fi;
+	if [ -f extra/kyotocabinet-1.2.77/Makefile ]; then $(MAKE) -C ./extra/kyotocabinet-1.2.77 distclean; fi;
 	rm -rf extra/snappy-1.1.7/build
 	$(MAKE) -C ./extra/lz4-r131 PREFIX=`pwd`/usr/ clean

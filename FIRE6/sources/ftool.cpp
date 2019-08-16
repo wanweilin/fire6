@@ -64,12 +64,12 @@ int main(int argc, char *argv[]) {
     if (common::cpath != "") {   // we need the file here locally
         copy_database(abs(sector), true);
     }
-    open_database(common::points + sector, common::msiz, sector);
+    open_database(sector);
     point::print_g = true;
 
     cout << "{" << endl;
 
-    kyotocabinet::PolyDB *pdb = (kyotocabinet::PolyDB *) common::points[sector];
+    auto *pdb = common::points[sector];
     class VisitorImpl : public kyotocabinet::DB::Visitor {
         // call back function for an existing record
         const char *visit_full(const char *kbuf, size_t ksiz, const char *vbuf, size_t vsiz, size_t *sp) override {
@@ -144,7 +144,7 @@ int main(int argc, char *argv[]) {
 
     cout << "{}}" << endl;
 
-    close_database(common::points + sector, sector);
+    close_database(sector);
     if (common::cpath != "") {
         clear_database(sector);
     }

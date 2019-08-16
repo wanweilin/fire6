@@ -27,10 +27,10 @@ vector<point> p_get_monoms(const point &p, unsigned short fixed_database_sector)
     unsigned short dsector = (fixed_database_sector == 0) ? p.s_number() : fixed_database_sector;
 
     size_t size;
-    char *res = kcdbget(common::points[dsector], (const char *) &p, sizeof(point), &size);
+    char *res = common::points[dsector]->get((const char *) &p, sizeof(point), &size);
     if (res == nullptr) {
-        if (kcdbecode(common::points[dsector]) != KCENOREC) {
-            cout << p.s_number() << p << ((string) kcdbemsg(common::points[dsector])) << endl;
+        if (common::points[dsector]->error().code() != kyotocabinet::BasicDB::Error::Code::NOREC) {
+            cout << p.s_number() << p << ((string) common::points[dsector]->error().message()) << endl;
             throw 1;
         }
         return result;
@@ -103,7 +103,7 @@ vector<point> p_get_monoms(const point &p, unsigned short fixed_database_sector)
         }
     }
 
-    kcfree(res);
+    delete[] res;
     if ((len != 0) && (p != result.back())) {
         cout << "get_monoms error" << endl;
         cout << p << endl;
@@ -119,26 +119,26 @@ vector<point> p_get_monoms(const point &p, unsigned short fixed_database_sector)
 bool p_is_empty(const point &p, unsigned short fixed_database_sector) {
     unsigned short dsector = (fixed_database_sector == 0) ? p.s_number() : fixed_database_sector;
     size_t size;
-    char *res = kcdbget(common::points[dsector], (const char *) &p, sizeof(point), &size);
+    char *res = common::points[dsector]->get((const char *) &p, sizeof(point), &size);
     if (res == nullptr) {
-        if (kcdbecode(common::points[dsector]) != KCENOREC) {
-            cout << p.s_number() << p << ((string) kcdbemsg(common::points[dsector])) << endl;
+        if (common::points[dsector]->error().code() != kyotocabinet::BasicDB::Error::Code::NOREC) {
+            cout << p.s_number() << p << ((string) common::points[dsector]->error().message()) << endl;
             throw 1;
         }
         return true;
     }
     unsigned short len = ((unsigned short *) res)[0];
-    kcfree(res);
+    delete[] res;
     return len == 0;
 }
 
 void p_get(const point &p, vector<pair<point, COEFF> > &terms, unsigned short fixed_database_sector) {
     unsigned short dsector = (fixed_database_sector == 0) ? p.s_number() : fixed_database_sector;
     size_t size;
-    char *res = kcdbget(common::points[dsector], (const char *) &p, sizeof(point), &size);
+    char *res = common::points[dsector]->get((const char *) &p, sizeof(point), &size);
     if (res == nullptr) {
-        if (kcdbecode(common::points[dsector]) != KCENOREC) {
-            cout << p.s_number() << p << ((string) kcdbemsg(common::points[dsector])) << endl;
+        if (common::points[dsector]->error().code() != kyotocabinet::BasicDB::Error::Code::NOREC) {
+            cout << p.s_number() << p << ((string) common::points[dsector]->error().message()) << endl;
             throw 1;
         }
         terms.clear();
@@ -148,7 +148,7 @@ void p_get(const point &p, vector<pair<point, COEFF> > &terms, unsigned short fi
     unsigned short len = ((unsigned short *) res)[0];
     if (len == 0) {
         terms.clear();
-        kcfree(res);
+        delete[] res;
         return;
     } // empty point
 
@@ -160,10 +160,10 @@ void p_get(const point &p, vector<pair<point, COEFF> > &terms, unsigned short fi
 void p_get(const point &p, list<pair<point, COEFF>, ALLOCATOR2> &terms, unsigned short fixed_database_sector) {
     unsigned short dsector = (fixed_database_sector == 0) ? p.s_number() : fixed_database_sector;
     size_t size;
-    char *res = kcdbget(common::points[dsector], (const char *) &p, sizeof(point), &size);
+    char *res = common::points[dsector]->get((const char *) &p, sizeof(point), &size);
     if (res == nullptr) {
-        if (kcdbecode(common::points[dsector]) != KCENOREC) {
-            cout << p.s_number() << p << ((string) kcdbemsg(common::points[dsector])) << endl;
+        if (common::points[dsector]->error().code() != kyotocabinet::BasicDB::Error::Code::NOREC) {
+            cout << p.s_number() << p << ((string) common::points[dsector]->error().message()) << endl;
             throw 1;
         }
         terms.clear();
@@ -173,7 +173,7 @@ void p_get(const point &p, list<pair<point, COEFF>, ALLOCATOR2> &terms, unsigned
     unsigned short len = ((unsigned short *) res)[0];
     if (len == 0) {
         terms.clear();
-        kcfree(res);
+        delete[] res;
         return;
     } // empty point
 
@@ -297,7 +297,7 @@ void p_get_internal(const point &p, I &terms, unsigned short dsector, unsigned s
         }
     }
 
-    kcfree(res);
+    delete[] res;
     if ((len != 0) && (p != terms.back().first)) {
         cout << "p_get error" << endl;
         cout << p << endl;
@@ -307,59 +307,6 @@ void p_get_internal(const point &p, I &terms, unsigned short dsector, unsigned s
         }
         throw 1;
     }
-}
-
-
-/** @brief call back function for an existing record, that is to be modified
- * @param kbuf the buffer of the record key
- * @param ksiz key size
- * @param vbuf the buffer of the visited record value
- * @param vsiz value size
- * @param sp size of new entry written
- * @param opq buffer passed with the new entry and extra data
- * @return the start of the buffer to write into the database
- */
-const char *visitfullset(const char *kbuf, size_t ksiz, const char *vbuf, size_t vsiz, size_t *sp, void *opq) {
-    const point p = *reinterpret_cast<const point *>(kbuf);
-    char *buf = (char *) opq;
-    *sp = ((uint32_t *) buf)[0];
-    unsigned short n = ((unsigned short *) buf)[2];
-    unsigned char level = ((unsigned char *) buf)[6];
-    unsigned short len = 0;
-    unsigned char old_level = 0;
-    const char *res = vbuf;
-
-    len = ((unsigned short *) res)[0];
-    old_level = ((unsigned char *) res)[2];  // third byte
-
-    if ((len != 0) && (n == 0)) {
-        //this means that we have a rule in a lower sector and now it is being marked as needed
-        //we should not change the table in this case... but only check the level it is needed up to
-        return KCVISNOP;
-    }
-
-    if ((old_level == 255) && (n) && (level != 255)) {
-        // the point was marked as a master, but now we have a table
-        cout << "SOMEHOW " << p << " IS NO LONGER A MASTER!!!" << endl;
-        old_level = 254;
-    }
-    unsigned char new_level = old_level;
-    if (level > new_level) new_level = level;
-    ((unsigned char *) buf)[6] = new_level;
-    return buf + 4;
-}
-
-
-/** @brief call back function for an empty record space, writing anew
- * @param kbuf the buffer of the record key
- * @param ksiz key size
- * @param sp size of new entry written
- * @param opq buffer passed with the new entry and extra data
- * @return the start of the buffer to write into the database
- */
-const char *visitemptyset(const char *kbuf, size_t ksiz, size_t *sp, void *opq) {
-    *sp = ((uint32_t *) opq)[0];
-    return (char *) opq + 4;
 }
 
 void p_set(const point &p, const vector<pair<point, COEFF> > &terms, unsigned char level, unsigned short fixed_database_sector) {

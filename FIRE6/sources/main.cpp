@@ -161,14 +161,14 @@ int main(int argc, char *argv[]) {
         if (common::wrap_databases) {
             database_to_file_or_back(item.first, false);
         }
-        open_database(common::points + item.first, common::msiz, item.first);
+        open_database(item.first);
 
         vector<pair<point, COEFF> > t;
         for (const auto &pnt : item.second) {
             p_set(pnt, t, 254);
         }
 
-        close_database(common::points + item.first, item.first);
+        close_database(item.first);
         if (common::wrap_databases) {
             database_to_file_or_back(item.first, true);
         }
@@ -201,7 +201,7 @@ int main(int argc, char *argv[]) {
             if (common::wrap_databases) {
                 database_to_file_or_back(item.first, false);
             }
-            open_database(common::points + item.first, common::msiz, item.first);
+            open_database(item.first);
 
             for (const auto &pnt : item.second) {
                 vector<pair<point, COEFF> > terms;
@@ -218,7 +218,7 @@ int main(int argc, char *argv[]) {
                     }
                 }
             }
-            close_database(common::points + item.first, item.first);
+            close_database(item.first);
             if (common::wrap_databases) {
                 database_to_file_or_back(item.first, true);
             }
@@ -231,9 +231,8 @@ int main(int argc, char *argv[]) {
             if (common::wrap_databases) {
                 database_to_file_or_back(test_sector, false);
             }
-            open_database(common::points + test_sector, common::msiz, test_sector);
+            open_database(test_sector);
 
-            auto *pdb = (kyotocabinet::PolyDB *) common::points[test_sector];
             class VisitorImpl : public kyotocabinet::DB::Visitor {
                 // call back function for an existing record
                 const char *visit_full(const char *kbuf, size_t ksiz, const char *vbuf, size_t vsiz, size_t *sp) override {
@@ -257,12 +256,12 @@ int main(int argc, char *argv[]) {
 
             visitor.masters = &masters;
 
-            if (!pdb->iterate(&visitor, false)) {
+            if (!common::points[test_sector]->iterate(&visitor, false)) {
                 cout << "Iterate error on master collection: " << test_sector << endl;
                 throw 1;
             }
 
-            close_database(common::points + test_sector, test_sector);
+            close_database(test_sector);
             if (common::wrap_databases) {
                 database_to_file_or_back(test_sector, true);
             }

@@ -20,14 +20,13 @@
 #include <unistd.h>
 #include <sys/time.h>
 #include <algorithm>
-#include <kclangc.h>
-#include <kcpolydb.h>
 #include <kcdb.h>
 #include <kchashdb.h>
+#include <kccachedb.h>
+//#include <kcutil.h>
 #include <cstdint>
 #include <lz4.h>
 #include <lz4hc.h>
-#include <kcutil.h>
 #include <pwd.h>
 #include <fcntl.h>
 #include <thread>
@@ -513,7 +512,11 @@ public:
     /**
      * Database handlers.
      */
-    static KCDB *points[MAX_SECTORS + 1];
+#ifdef DISK_DB
+    static kyotocabinet::HashDB *points[MAX_SECTORS + 1];
+#else
+    static kyotocabinet::CacheDB *points[MAX_SECTORS + 1];
+#endif
 
     /** @name Database bucket settings and sizes.*/
     /**@{*/
@@ -767,27 +770,21 @@ void clear_database(int number);
 
 /**
  * Open a database (either on disk, or in RAM).
- * @param db poinder to database array
- * @param msiz databae tuning option
- * @param number sector number
- * @param reorganize request to refresh database structure
+  * @param number sector number
  */
-void open_database(KCDB **db, int msiz, int number, bool reorganize = false);
+void open_database(int number);
 
 /**
  * Reopen database by number.
- * @param db poinder to database array
- * @param msiz databae tuning option
  * @param number sector number
  */
-void reopen_database(KCDB **db, int msiz, int number);
+void reopen_database(int number);
 
 /**
  * Close database by number.
- * @param db poinder to database array
  * @param number sector number
  */
-void close_database(KCDB **db, int number);
+void close_database(int number);
 
 /**
  * Copy database by number to or from storage.

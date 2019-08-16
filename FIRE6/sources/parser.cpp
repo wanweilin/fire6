@@ -1307,10 +1307,10 @@ void set_masters_to_zero(const char *c, bool zero_sector =false) {
                 if (common::wrap_databases) {
                     database_to_file_or_back(p.s_number(), false);
                 }
-                open_database(common::points + p.s_number(), common::msiz, p.s_number(), false);
+                open_database(p.s_number());
                 //cout<<p.h1()<<endl;
                 p_set(p, terms, 255);
-                close_database(common::points + p.s_number(), p.s_number());
+                close_database(p.s_number());
                 if (common::wrap_databases) {
                     database_to_file_or_back(p.s_number(), true);
                 }
@@ -1475,7 +1475,7 @@ bool add_rules(const char *c, const unsigned short sector) {
                         if (common::wrap_databases) {
                             database_to_file_or_back(p2.s_number(), false);
                         }
-                        open_database(common::points + p2.s_number(), common::msiz, p2.s_number(), false);
+                        open_database(p2.s_number());
 
                         if (common::split_masters) {
                             if (p_get_monoms(p2,p2.s_number()).size() != 1) {
@@ -1488,7 +1488,7 @@ bool add_rules(const char *c, const unsigned short sector) {
                             mon.emplace_back(p3, current_COEFF);
                             if (!common::silent) cout << "New master integral: " << (p2) << endl;
                         }
-                        close_database(common::points + p2.s_number(), p2.s_number());
+                        close_database(p2.s_number());
                         if (common::wrap_databases) {
                             database_to_file_or_back(p2.s_number(), true);
                         }
@@ -1552,9 +1552,9 @@ bool add_rules(const char *c, const unsigned short sector) {
                 if (common::wrap_databases) {
                     database_to_file_or_back(p.s_number(), false);
                 }
-                open_database(common::points + p.s_number(), common::msiz, p.s_number(), false);
+                open_database(p.s_number());
                 p_set(p, terms, 254);  // the left rule side is not really needed... but should not hurt
-                close_database(common::points + p.s_number(), p.s_number());
+                close_database(p.s_number());
                 if (common::wrap_databases) {
                     database_to_file_or_back(p.s_number(), true);
                 }
@@ -2311,11 +2311,10 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
             #endif
         } else
         if (str.substr(0, 7) == "#memory") {
-            common::memory_db = true;
-            if ((sector == 0) && (!common::silent)) { cout << "Active databases will be stored in RAM" << endl; }
+            if ((sector == 0) && (!common::silent)) { cout << "OPTION MEMORY HAS NO LONGER ANY MEANING AND IS DEFAULT. RECONFIGURE TO ENABLE DISK DATABASES!" << endl; }
         } else if (str.substr(0, 6) == "#clean") {
             if (sector == 0) {
-                if (!common::silent) { cout << "#clean OPTION HAS NO LONGER ANY EFFECT SINCE WE ARE NOT USING SEMAPHORES!!!!" << endl; }                
+                if (!common::silent) { cout << "#clean OPTION HAS NO LONGER ANY EFFECT SINCE WE ARE NOT USING SEMAPHORES!!!!" << endl; }
             }
         } else if (str.substr(0, 9) == "#external") {
             if ((sector == 0) && (!common::silent)) { cout << "Saving external relations (Deprecated, has no effect)" << endl; }
@@ -2535,6 +2534,10 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
             common::path = common::path + "/";
 
             if ((sector == 0) && common::wrap_databases) {
+                if (common::cpath != "") {
+                    cout << "Storage and wrap options are incompatible" << endl;
+                    throw 1;
+                }
                 if (!common::silent) { cout << "Using database wrapping to a single file" << endl; }
                 database_to_file_or_back(0, false);  // start the database wrapper thread, only by FIRE, not FLAME
             }

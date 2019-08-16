@@ -1,5 +1,5 @@
 /*************************************************************************************************
- * The test cases of the cache hash database
+ * The test cases of the stash database
  *                                                               Copyright (C) 2009-2012 FAL Labs
  * This file is part of Kyoto Cabinet.
  * This program is free software: you can redistribute it and/or modify it under the terms of
@@ -13,7 +13,7 @@
  *************************************************************************************************/
 
 
-#include <kccachedb.h>
+#include <kcstashdb.h>
 #include "cmdcommon.h"
 
 
@@ -33,13 +33,11 @@ static int32_t runqueue(int argc, char** argv);
 static int32_t runwicked(int argc, char** argv);
 static int32_t runtran(int argc, char** argv);
 static int32_t procorder(int64_t rnum, int32_t thnum, bool rnd, bool etc, bool tran,
-                         int32_t opts, int64_t bnum, int64_t capcnt, int64_t capsiz, bool lv);
+                         int64_t bnum, bool lv);
 static int32_t procqueue(int64_t rnum, int32_t thnum, int32_t itnum, bool rnd,
-                         int32_t opts, int64_t bnum, int64_t capcnt, int64_t capsiz, bool lv);
-static int32_t procwicked(int64_t rnum, int32_t thnum, int32_t itnum,
-                          int32_t opts, int64_t bnum, int64_t capcnt, int64_t capsiz, bool lv);
-static int32_t proctran(int64_t rnum, int32_t thnum, int32_t itnum,
-                        int32_t opts, int64_t bnum, int64_t capcnt, int64_t capsiz, bool lv);
+                         int64_t bnum, bool lv);
+static int32_t procwicked(int64_t rnum, int32_t thnum, int32_t itnum, int64_t bnum, bool lv);
+static int32_t proctran(int64_t rnum, int32_t thnum, int32_t itnum, int64_t bnum, bool lv);
 
 
 // main routine
@@ -76,17 +74,14 @@ int main(int argc, char** argv) {
 
 // print the usage and exit
 static void usage() {
-  eprintf("%s: test cases of the cache hash database of Kyoto Cabinet\n", g_progname);
+  eprintf("%s: test cases of the stash database of Kyoto Cabinet\n", g_progname);
   eprintf("\n");
   eprintf("usage:\n");
-  eprintf("  %s order [-th num] [-rnd] [-etc] [-tran] [-tc] [-bnum num]"
-          " [-capcnt num] [-capsiz num] [-lv] rnum\n", g_progname);
-  eprintf("  %s queue [-th num] [-it num] [-rnd] [-tc] [-bnum num]"
-          " [-capcnt num] [-capsiz num] [-lv] rnum\n", g_progname);
-  eprintf("  %s wicked [-th num] [-it num] [-tc] [-bnum num]"
-          " [-capcnt num] [-capsiz num] [-lv] rnum\n", g_progname);
-  eprintf("  %s tran [-th num] [-it num] [-tc] [-bnum num]"
-          " [-capcnt num] [-capsiz num] [-lv] rnum\n", g_progname);
+  eprintf("  %s order [-th num] [-rnd] [-etc] [-tran] [-bnum num] [-lv] rnum\n",
+          g_progname);
+  eprintf("  %s queue [-th num] [-it num] [-rnd] [-bnum num] [-lv] rnum\n", g_progname);
+  eprintf("  %s wicked [-th num] [-it num] [-bnum num] [-lv] rnum\n", g_progname);
+  eprintf("  %s tran [-th num] [-it num] [-bnum num] [-lv] rnum\n", g_progname);
   eprintf("\n");
   std::exit(1);
 }
@@ -114,24 +109,6 @@ static void dbmetaprint(kc::BasicDB* db, bool verbose) {
       if (rtype > 0 && rtype != type)
         oprintf("real type: %s (%s) (realtype=0x%02X)\n",
                 kc::BasicDB::typecname(rtype), kc::BasicDB::typestring(rtype), rtype);
-      uint32_t chksum = kc::atoi(status["chksum"].c_str());
-      oprintf("format version: %s (libver=%s.%s) (chksum=0x%02X)\n", status["fmtver"].c_str(),
-              status["libver"].c_str(), status["librev"].c_str(), chksum);
-      oprintf("path: %s\n", status["path"].c_str());
-      int32_t flags = kc::atoi(status["flags"].c_str());
-      oprintf("status flags:");
-      if (flags & kc::CacheDB::FOPEN) oprintf(" open");
-      if (flags & kc::CacheDB::FFATAL) oprintf(" fatal");
-      oprintf(" (flags=%d)", flags);
-      if (kc::atoi(status["recovered"].c_str()) > 0) oprintf(" (recovered)");
-      if (kc::atoi(status["reorganized"].c_str()) > 0) oprintf(" (reorganized)");
-      oprintf("\n", flags);
-      int32_t opts = kc::atoi(status["opts"].c_str());
-      oprintf("options:");
-      if (opts & kc::CacheDB::TSMALL) oprintf(" small");
-      if (opts & kc::CacheDB::TLINEAR) oprintf(" linear");
-      if (opts & kc::CacheDB::TCOMPRESS) oprintf(" compress");
-      oprintf(" (opts=%d)\n", opts);
       if (status["opaque"].size() >= 16) {
         const char* opaque = status["opaque"].c_str();
         oprintf("opaque:");
@@ -148,19 +125,14 @@ static void dbmetaprint(kc::BasicDB* db, bool verbose) {
       int64_t bnumused = kc::atoi(status["bnum_used"].c_str());
       int64_t count = kc::atoi(status["count"].c_str());
       double load = 0;
-      if (count > 0 && bnumused > 0) {
-        load = (double)count / bnumused;
-        if (!(opts & kc::CacheDB::TLINEAR)) load = std::log(load + 1) / std::log(2.0);
-      }
+      if (count > 0 && bnumused > 0) load = (double)count / bnumused;
       oprintf("buckets: %lld (used=%lld) (load=%.2f)\n",
               (long long)bnum, (long long)bnumused, load);
       std::string cntstr = unitnumstr(count);
-      int64_t capcnt = kc::atoi(status["capcnt"].c_str());
-      oprintf("count: %lld (%s) (capcnt=%lld)\n", count, cntstr.c_str(), (long long)capcnt);
+      oprintf("count: %lld (%s)\n", count, cntstr.c_str());
       int64_t size = kc::atoi(status["size"].c_str());
       std::string sizestr = unitnumstrbyte(size);
-      int64_t capsiz = kc::atoi(status["capsiz"].c_str());
-      oprintf("size: %lld (%s) (capsiz=%lld)\n", size, sizestr.c_str(), (long long)capsiz);
+      oprintf("size: %lld (%s)\n", size, sizestr.c_str());
     }
   } else {
     oprintf("count: %lld\n", (long long)db->count());
@@ -179,10 +151,7 @@ static int32_t runorder(int argc, char** argv) {
   bool rnd = false;
   bool etc = false;
   bool tran = false;
-  int32_t opts = 0;
   int64_t bnum = -1;
-  int64_t capcnt = -1;
-  int64_t capsiz = -1;
   bool lv = false;
   for (int32_t i = 2; i < argc; i++) {
     if (!argbrk && argv[i][0] == '-') {
@@ -197,17 +166,9 @@ static int32_t runorder(int argc, char** argv) {
         etc = true;
       } else if (!std::strcmp(argv[i], "-tran")) {
         tran = true;
-      } else if (!std::strcmp(argv[i], "-tc")) {
-        opts |= kc::CacheDB::TCOMPRESS;
       } else if (!std::strcmp(argv[i], "-bnum")) {
         if (++i >= argc) usage();
         bnum = kc::atoix(argv[i]);
-      } else if (!std::strcmp(argv[i], "-capcnt")) {
-        if (++i >= argc) usage();
-        capcnt = kc::atoix(argv[i]);
-      } else if (!std::strcmp(argv[i], "-capsiz")) {
-        if (++i >= argc) usage();
-        capsiz = kc::atoix(argv[i]);
       } else if (!std::strcmp(argv[i], "-lv")) {
         lv = true;
       } else {
@@ -224,7 +185,7 @@ static int32_t runorder(int argc, char** argv) {
   int64_t rnum = kc::atoix(rstr);
   if (rnum < 1 || thnum < 1) usage();
   if (thnum > THREADMAX) thnum = THREADMAX;
-  int32_t rv = procorder(rnum, thnum, rnd, etc, tran, opts, bnum, capcnt, capsiz, lv);
+  int32_t rv = procorder(rnum, thnum, rnd, etc, tran, bnum, lv);
   return rv;
 }
 
@@ -236,10 +197,7 @@ static int32_t runqueue(int argc, char** argv) {
   int32_t thnum = 1;
   int32_t itnum = 1;
   bool rnd = false;
-  int32_t opts = 0;
   int64_t bnum = -1;
-  int64_t capcnt = -1;
-  int64_t capsiz = -1;
   bool lv = false;
   for (int32_t i = 2; i < argc; i++) {
     if (!argbrk && argv[i][0] == '-') {
@@ -253,17 +211,9 @@ static int32_t runqueue(int argc, char** argv) {
         itnum = kc::atoix(argv[i]);
       } else if (!std::strcmp(argv[i], "-rnd")) {
         rnd = true;
-      } else if (!std::strcmp(argv[i], "-tc")) {
-        opts |= kc::CacheDB::TCOMPRESS;
       } else if (!std::strcmp(argv[i], "-bnum")) {
         if (++i >= argc) usage();
         bnum = kc::atoix(argv[i]);
-      } else if (!std::strcmp(argv[i], "-capcnt")) {
-        if (++i >= argc) usage();
-        capcnt = kc::atoix(argv[i]);
-      } else if (!std::strcmp(argv[i], "-capsiz")) {
-        if (++i >= argc) usage();
-        capsiz = kc::atoix(argv[i]);
       } else if (!std::strcmp(argv[i], "-lv")) {
         lv = true;
       } else {
@@ -280,7 +230,7 @@ static int32_t runqueue(int argc, char** argv) {
   int64_t rnum = kc::atoix(rstr);
   if (rnum < 1 || thnum < 1 || itnum < 1) usage();
   if (thnum > THREADMAX) thnum = THREADMAX;
-  int32_t rv = procqueue(rnum, thnum, itnum, rnd, opts, bnum, capcnt, capsiz, lv);
+  int32_t rv = procqueue(rnum, thnum, itnum, rnd, bnum, lv);
   return rv;
 }
 
@@ -291,10 +241,7 @@ static int32_t runwicked(int argc, char** argv) {
   const char* rstr = NULL;
   int32_t thnum = 1;
   int32_t itnum = 1;
-  int32_t opts = 0;
   int64_t bnum = -1;
-  int64_t capcnt = -1;
-  int64_t capsiz = -1;
   bool lv = false;
   for (int32_t i = 2; i < argc; i++) {
     if (!argbrk && argv[i][0] == '-') {
@@ -306,17 +253,9 @@ static int32_t runwicked(int argc, char** argv) {
       } else if (!std::strcmp(argv[i], "-it")) {
         if (++i >= argc) usage();
         itnum = kc::atoix(argv[i]);
-      } else if (!std::strcmp(argv[i], "-tc")) {
-        opts |= kc::CacheDB::TCOMPRESS;
       } else if (!std::strcmp(argv[i], "-bnum")) {
         if (++i >= argc) usage();
         bnum = kc::atoix(argv[i]);
-      } else if (!std::strcmp(argv[i], "-capcnt")) {
-        if (++i >= argc) usage();
-        capcnt = kc::atoix(argv[i]);
-      } else if (!std::strcmp(argv[i], "-capsiz")) {
-        if (++i >= argc) usage();
-        capsiz = kc::atoix(argv[i]);
       } else if (!std::strcmp(argv[i], "-lv")) {
         lv = true;
       } else {
@@ -333,7 +272,7 @@ static int32_t runwicked(int argc, char** argv) {
   int64_t rnum = kc::atoix(rstr);
   if (rnum < 1 || thnum < 1 || itnum < 1) usage();
   if (thnum > THREADMAX) thnum = THREADMAX;
-  int32_t rv = procwicked(rnum, thnum, itnum, opts, bnum, capcnt, capsiz, lv);
+  int32_t rv = procwicked(rnum, thnum, itnum, bnum, lv);
   return rv;
 }
 
@@ -344,10 +283,7 @@ static int32_t runtran(int argc, char** argv) {
   const char* rstr = NULL;
   int32_t thnum = 1;
   int32_t itnum = 1;
-  int32_t opts = 0;
   int64_t bnum = -1;
-  int64_t capcnt = -1;
-  int64_t capsiz = -1;
   bool lv = false;
   for (int32_t i = 2; i < argc; i++) {
     if (!argbrk && argv[i][0] == '-') {
@@ -359,17 +295,9 @@ static int32_t runtran(int argc, char** argv) {
       } else if (!std::strcmp(argv[i], "-it")) {
         if (++i >= argc) usage();
         itnum = kc::atoix(argv[i]);
-      } else if (!std::strcmp(argv[i], "-tc")) {
-        opts |= kc::CacheDB::TCOMPRESS;
       } else if (!std::strcmp(argv[i], "-bnum")) {
         if (++i >= argc) usage();
         bnum = kc::atoix(argv[i]);
-      } else if (!std::strcmp(argv[i], "-capcnt")) {
-        if (++i >= argc) usage();
-        capcnt = kc::atoix(argv[i]);
-      } else if (!std::strcmp(argv[i], "-capsiz")) {
-        if (++i >= argc) usage();
-        capsiz = kc::atoix(argv[i]);
       } else if (!std::strcmp(argv[i], "-lv")) {
         lv = true;
       } else {
@@ -386,29 +314,25 @@ static int32_t runtran(int argc, char** argv) {
   int64_t rnum = kc::atoix(rstr);
   if (rnum < 1 || thnum < 1 || itnum < 1) usage();
   if (thnum > THREADMAX) thnum = THREADMAX;
-  int32_t rv = proctran(rnum, thnum, itnum, opts, bnum, capcnt, capsiz, lv);
+  int32_t rv = proctran(rnum, thnum, itnum, bnum, lv);
   return rv;
 }
 
 
 // perform order command
 static int32_t procorder(int64_t rnum, int32_t thnum, bool rnd, bool etc, bool tran,
-                         int32_t opts, int64_t bnum, int64_t capcnt, int64_t capsiz, bool lv) {
+                         int64_t bnum, bool lv) {
   oprintf("<In-order Test>\n  seed=%u  rnum=%lld  thnum=%d  rnd=%d  etc=%d  tran=%d"
-          "  opts=%d  bnum=%lld  capcnt=%lld  capsiz=%lld  lv=%d\n\n",
-          g_randseed, (long long)rnum, thnum, rnd, etc, tran,
-          opts, (long long)bnum, (long long)capcnt, (long long)capsiz, lv);
+          "  bnum=%lld  lv=%d\n\n",
+          g_randseed, (long long)rnum, thnum, rnd, etc, tran, (long long)bnum, lv);
   bool err = false;
-  kc::CacheDB db;
+  kc::StashDB db;
   oprintf("opening the database:\n");
   double stime = kc::time();
   db.tune_logger(stdlogger(g_progname, &std::cout),
                  lv ? kc::UINT32MAX : kc::BasicDB::Logger::WARN | kc::BasicDB::Logger::ERROR);
-  if (opts > 0) db.tune_options(opts);
   if (bnum > 0) db.tune_buckets(bnum);
-  if (capcnt > 0) db.cap_count(capcnt);
-  if (capsiz > 0) db.cap_size(capsiz);
-  if (!db.open("*", kc::CacheDB::OWRITER | kc::CacheDB::OCREATE | kc::CacheDB::OTRUNCATE)) {
+  if (!db.open(":", kc::StashDB::OWRITER | kc::StashDB::OCREATE | kc::StashDB::OTRUNCATE)) {
     dberrprint(&db, __LINE__, "DB::open");
     err = true;
   }
@@ -1099,7 +1023,7 @@ static int32_t procorder(int64_t rnum, int32_t thnum, bool rnd, bool etc, bool t
       dberrprint(&db, __LINE__, "DB::begin_transaction");
       err = true;
     }
-    kc::CacheDB::Cursor cur(&db);
+    kc::StashDB::Cursor cur(&db);
     if (!cur.jump() && db.error() != kc::BasicDB::Error::NOREC) {
       dberrprint(&db, __LINE__, "Cursor::jump");
       err = true;
@@ -1185,7 +1109,7 @@ static int32_t procorder(int64_t rnum, int32_t thnum, bool rnd, bool etc, bool t
     dbmetaprint(&db, false);
     oprintf("time: %.3f\n", etime - stime);
   }
-  if (etc && capcnt < 1 && capsiz < 1 && db.size() < (256LL << 20)) {
+  if (etc && db.size() < (256LL << 20)) {
     oprintf("dumping records into snapshot:\n");
     stime = kc::time();
     std::ostringstream ostrm;
@@ -1401,31 +1325,27 @@ static int32_t procorder(int64_t rnum, int32_t thnum, bool rnd, bool etc, bool t
 
 // perform queue command
 static int32_t procqueue(int64_t rnum, int32_t thnum, int32_t itnum, bool rnd,
-                         int32_t opts, int64_t bnum, int64_t capcnt, int64_t capsiz, bool lv) {
+                         int64_t bnum, bool lv) {
   oprintf("<Queue Test>\n  seed=%u  rnum=%lld  thnum=%d  itnum=%d  rnd=%d"
-          "  opts=%d  bnum=%lld  capcnt=%lld  capsiz=%lld  lv=%d\n\n",
-          g_randseed, (long long)rnum, thnum, itnum, rnd,
-          opts, (long long)bnum, (long long)capcnt, (long long)capsiz, lv);
+          "  bnum=%lld  lv=%d\n\n",
+          g_randseed, (long long)rnum, thnum, itnum, rnd, (long long)bnum, lv);
   bool err = false;
-  kc::CacheDB db;
+  kc::StashDB db;
   db.tune_logger(stdlogger(g_progname, &std::cout),
                  lv ? kc::UINT32MAX : kc::BasicDB::Logger::WARN | kc::BasicDB::Logger::ERROR);
-  if (opts > 0) db.tune_options(opts);
   if (bnum > 0) db.tune_buckets(bnum);
-  if (capcnt > 0) db.cap_count(capcnt);
-  if (capsiz > 0) db.cap_size(capsiz);
   for (int32_t itcnt = 1; itcnt <= itnum; itcnt++) {
     if (itnum > 1) oprintf("iteration %d:\n", itcnt);
     double stime = kc::time();
-    uint32_t omode = kc::CacheDB::OWRITER | kc::CacheDB::OCREATE;
-    if (itcnt == 1) omode |= kc::CacheDB::OTRUNCATE;
-    if (!db.open("*", omode)) {
+    uint32_t omode = kc::StashDB::OWRITER | kc::StashDB::OCREATE;
+    if (itcnt == 1) omode |= kc::StashDB::OTRUNCATE;
+    if (!db.open(":", omode)) {
       dberrprint(&db, __LINE__, "DB::open");
       err = true;
     }
     class ThreadQueue : public kc::Thread {
      public:
-      void setparams(int32_t id, kc::CacheDB* db, int64_t rnum, int32_t thnum, bool rnd,
+      void setparams(int32_t id, kc::StashDB* db, int64_t rnum, int32_t thnum, bool rnd,
                      int64_t width) {
         id_ = id;
         db_ = db;
@@ -1534,7 +1454,7 @@ static int32_t procqueue(int64_t rnum, int32_t thnum, int32_t itnum, bool rnd,
       }
      private:
       int32_t id_;
-      kc::CacheDB* db_;
+      kc::StashDB* db_;
       int64_t rnum_;
       int32_t thnum_;
       bool rnd_;
@@ -1598,32 +1518,27 @@ static int32_t procqueue(int64_t rnum, int32_t thnum, int32_t itnum, bool rnd,
 
 
 // perform wicked command
-static int32_t procwicked(int64_t rnum, int32_t thnum, int32_t itnum,
-                          int32_t opts, int64_t bnum, int64_t capcnt, int64_t capsiz, bool lv) {
+static int32_t procwicked(int64_t rnum, int32_t thnum, int32_t itnum, int64_t bnum, bool lv) {
   oprintf("<Wicked Test>\n  seed=%u  rnum=%lld  thnum=%d  itnum=%d"
-          "  opts=%d  bnum=%lld  capcnt=%lld  capsiz=%lld  lv=%d\n\n",
-          g_randseed, (long long)rnum, thnum, itnum,
-          opts, (long long)bnum, (long long)capcnt, (long long)capsiz, lv);
+          "  bnum=%lld  lv=%d\n\n",
+          g_randseed, (long long)rnum, thnum, itnum, (long long)bnum, lv);
   bool err = false;
-  kc::CacheDB db;
+  kc::StashDB db;
   db.tune_logger(stdlogger(g_progname, &std::cout),
                  lv ? kc::UINT32MAX : kc::BasicDB::Logger::WARN | kc::BasicDB::Logger::ERROR);
-  if (opts > 0) db.tune_options(opts);
   if (bnum > 0) db.tune_buckets(bnum);
-  if (capcnt > 0) db.cap_count(capcnt);
-  if (capsiz > 0) db.cap_size(capsiz);
   for (int32_t itcnt = 1; itcnt <= itnum; itcnt++) {
     if (itnum > 1) oprintf("iteration %d:\n", itcnt);
     double stime = kc::time();
-    uint32_t omode = kc::CacheDB::OWRITER | kc::CacheDB::OCREATE;
-    if (itcnt == 1) omode |= kc::CacheDB::OTRUNCATE;
-    if (!db.open("*", omode)) {
+    uint32_t omode = kc::StashDB::OWRITER | kc::StashDB::OCREATE;
+    if (itcnt == 1) omode |= kc::StashDB::OTRUNCATE;
+    if (!db.open(":", omode)) {
       dberrprint(&db, __LINE__, "DB::open");
       err = true;
     }
     class ThreadWicked : public kc::Thread {
      public:
-      void setparams(int32_t id, kc::CacheDB* db, int64_t rnum, int32_t thnum,
+      void setparams(int32_t id, kc::StashDB* db, int64_t rnum, int32_t thnum,
                      const char* lbuf) {
         id_ = id;
         db_ = db;
@@ -1865,10 +1780,6 @@ static int32_t procwicked(int64_t rnum, int32_t thnum, int32_t itnum,
                 break;
               }
             }
-            if (!db_->switch_rotation(myrand(4) > 0)) {
-              dberrprint(db_, __LINE__, "DB::switch_rotation");
-              err_ = true;
-            }
           }
           if (i == rnum_ / 2) {
             if (myrand(thnum_ * 4) == 0) {
@@ -1906,7 +1817,7 @@ static int32_t procwicked(int64_t rnum, int32_t thnum, int32_t itnum,
       }
      private:
       int32_t id_;
-      kc::CacheDB* db_;
+      kc::StashDB* db_;
       int64_t rnum_;
       int32_t thnum_;
       const char* lbuf_;
@@ -1942,29 +1853,24 @@ static int32_t procwicked(int64_t rnum, int32_t thnum, int32_t itnum,
 
 
 // perform tran command
-static int32_t proctran(int64_t rnum, int32_t thnum, int32_t itnum,
-                        int32_t opts, int64_t bnum, int64_t capcnt, int64_t capsiz, bool lv) {
+static int32_t proctran(int64_t rnum, int32_t thnum, int32_t itnum, int64_t bnum, bool lv) {
   oprintf("<Transaction Test>\n  seed=%u  rnum=%lld  thnum=%d  itnum=%d"
-          "  opts=%d  bnum=%lld  capcnt=%lld  capsiz=%lld  lv=%d\n\n",
-          g_randseed, (long long)rnum, thnum, itnum,
-          opts, (long long)bnum, (long long)capcnt, (long long)capsiz, lv);
+          "  bnum=%lld  lv=%d\n\n",
+          g_randseed, (long long)rnum, thnum, itnum, (long long)bnum, lv);
   bool err = false;
-  kc::CacheDB db;
-  kc::CacheDB paradb;
+  kc::StashDB db;
+  kc::StashDB paradb;
   db.tune_logger(stdlogger(g_progname, &std::cout),
                  lv ? kc::UINT32MAX : kc::BasicDB::Logger::WARN | kc::BasicDB::Logger::ERROR);
   paradb.tune_logger(stdlogger(g_progname, &std::cout), lv ? kc::UINT32MAX :
                      kc::BasicDB::Logger::WARN | kc::BasicDB::Logger::ERROR);
-  if (opts > 0) db.tune_options(opts);
   if (bnum > 0) db.tune_buckets(bnum);
-  if (capcnt > 0) db.cap_count(capcnt);
-  if (capsiz > 0) db.cap_size(capsiz);
   for (int32_t itcnt = 1; itcnt <= itnum; itcnt++) {
     oprintf("iteration %d updating:\n", itcnt);
     double stime = kc::time();
-    uint32_t omode = kc::CacheDB::OWRITER | kc::CacheDB::OCREATE;
-    if (itcnt == 1) omode |= kc::CacheDB::OTRUNCATE;
-    if (!db.open("*", omode)) {
+    uint32_t omode = kc::StashDB::OWRITER | kc::StashDB::OCREATE;
+    if (itcnt == 1) omode |= kc::StashDB::OTRUNCATE;
+    if (!db.open(":", omode)) {
       dberrprint(&db, __LINE__, "DB::open");
       err = true;
     }
@@ -1974,7 +1880,7 @@ static int32_t proctran(int64_t rnum, int32_t thnum, int32_t itnum,
     }
     class ThreadTran : public kc::Thread {
      public:
-      void setparams(int32_t id, kc::CacheDB* db, kc::CacheDB* paradb, int64_t rnum,
+      void setparams(int32_t id, kc::StashDB* db, kc::StashDB* paradb, int64_t rnum,
                      int32_t thnum, const char* lbuf) {
         id_ = id;
         db_ = db;
@@ -2070,7 +1976,7 @@ static int32_t proctran(int64_t rnum, int32_t thnum, int32_t itnum,
               std::string key;
               if (cur->get_key(&key)) {
                 keys.push_back(key);
-                if (!cur->get_value(&key) && kc::BasicDB::Error::NOREC) {
+                if (!cur->get_value(&key) && db_->error() != kc::BasicDB::Error::NOREC) {
                   dberrprint(db_, __LINE__, "Cursor::get_value");
                   err_ = true;
                 }
@@ -2145,8 +2051,8 @@ static int32_t proctran(int64_t rnum, int32_t thnum, int32_t itnum,
       }
      private:
       int32_t id_;
-      kc::CacheDB* db_;
-      kc::CacheDB* paradb_;
+      kc::StashDB* db_;
+      kc::StashDB* paradb_;
       int64_t rnum_;
       int32_t thnum_;
       const char* lbuf_;

@@ -40,10 +40,10 @@ string GBsize(int64_t size);
 
 /**
  * Get real database size on disk.
- * @param db database handler
+ * @param number sector number
  * @return size on disk in bytes
  */
-int64_t realsize(KCDB *db);
+int64_t realsize(int number);
 
 /**
  * UNIX way to read memory usage to the global vsize and rss variables.
