@@ -948,9 +948,9 @@ class COEFF {
 #ifdef PRIME
         uint128_t n1 = c1.n;
         uint128_t n2 = c2.n;
-        uint128_t n = n1 + n2;
-        n = n % common::prime;
-        result.n = n;
+        uint128_t n_new = n1 + n2;
+        n_new = n_new % common::prime;
+        result.n = n_new;
 #else
         if (c1.s == "")
             result.s = c2.s;
@@ -975,9 +975,9 @@ class COEFF {
         uint128_t n2 = c2.n;
         uint128_t p = common::prime;
         n2 = p - n2;
-        uint128_t n = n1 + n2;
-        n = n % common::prime;
-        result.n = n;
+        uint128_t n_new = n1 + n2;
+        n_new = n_new % common::prime;
+        result.n = n_new;
 #else
         if ((c1.s == "") && (c2.s == ""))
             result.s = "";
@@ -1002,9 +1002,9 @@ class COEFF {
 #ifdef PRIME
         uint128_t n1 = c1.n;
         uint128_t n2 = c2.n;
-        uint128_t n = n1 * n2;
-        n = n % common::prime;
-        result.n = n;
+        uint128_t n_new = n1 * n2;
+        n_new = n_new % common::prime;
+        result.n = n_new;
 #else
         if (c1.s == "")
             result.s = "";

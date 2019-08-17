@@ -1241,7 +1241,7 @@ void forward_stage(unsigned short thread_number, unsigned short ssector_number) 
 #ifdef PRIME
                             unsigned long long n = mod(ss);
                             char res[32];
-                            sprintf(res, "%lld", n);
+                            sprintf(res, "%llu", n);
                             ss = string(res);
 #endif
                             if (ss != "0") {
@@ -2642,8 +2642,17 @@ void socket_writer_thread(int current_socket) {  // parent writing to child
         cout << ">>>>>>>> Sent job " << test_sector << " to child" << endl;
         if (temp.size() == common::threads_number) {
             auto itr = remote_signals.find(current_socket);
+            if (itr == remote_signals.end()) {
+                cout << "Somehow current socket had no job"<<endl;
+                abort();
+            }
+            auto itrt = remote_tasks.find(current_socket);
+            if (itrt == remote_tasks.end()) {
+                cout << "Somehow current socket had no job"<<endl;
+                abort();
+            }
             cout << ">>>>>>>> Child cannot accept more jobs" << endl;
-            itr->second.wait(worker_lock, [current_socket](){return (remote_tasks.find(current_socket)->second.size() != common::threads_number);});
+            itr->second.wait(worker_lock, [&itrt](){return (itrt->second.size() != common::threads_number);});
             // we simultaneously unlock the mutex and start waiting on the signal, that will be produced by a reader on the first "done"
             cout << ">>>>>>>> Child ready to accept again" << endl;
         }   // upon receiving the signal we will lock the mutex again
