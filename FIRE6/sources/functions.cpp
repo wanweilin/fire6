@@ -121,34 +121,29 @@ __uint64_t max_rss_est = 0;
 /**@}*/
 
 /**
- * Count of substitution points.
- */
-int64_t total_substituted = 0;
-
-/**
  * Number of virtual points.
  */
-uint64_t virts_number = 1;
+atomic<uint64_t> virts_number{1};
 
 /** @name Equation-related statistics variables.*/
 /**@{*/
 /**
- * Number of equations in a sector by thread.
+ * Number of equations in a sector during a level
  */
-uint64_t eqs_number_global = 0;
+atomic<unsigned long long> eqs_number_sector_level{};
 /**
- * Number of used equations in a sector by thread.
+ * Number of used equations in a sector during a level.
  */
-uint64_t used_number_global = 0;
+atomic<unsigned long long> used_number_sector_level{};
 
 /**
  * Total number of equations in a sector by all threads in forward stage.
  */
-uint64_t eqs_number_global_total = 0;
+unsigned long long eqs_number_sector_total{};
 /**
  * Total number of used equations in a sector by all threads in forward stage.
  */
-uint64_t used_number_global_total = 0;
+unsigned long long used_number_sector_total{};
 /**@}*/
 
 string GBsize(int64_t size) {
@@ -867,11 +862,7 @@ void add_needed(map<unsigned short, set<point> > &needed_lower, const point &p) 
 /**
  * Timestamp of beginning of work of a thread for statistics.
  */
-timeval thread_start_time;
-/**
- * Timestamp of end of work of a thread for statistics.
- */
-timeval thread_stop_time;
+chrono::time_point<chrono::steady_clock> thread_start_time;
 
 
 /**
@@ -898,8 +889,8 @@ void finish_sector(const set<point> &needed_lower_temp, unsigned short test_sect
         free(points);
     }
 
-    common::points[test_sector]->increment(string("eqs_max"), used_number_global_total, INT64_MAX);
-    common::points[test_sector]->increment(string("eqs_tot"), eqs_number_global_total, INT64_MAX);
+    common::points[test_sector]->increment(string("eqs_max"), used_number_sector_total, INT64_MAX);
+    common::points[test_sector]->increment(string("eqs_tot"), eqs_number_sector_total, INT64_MAX);
 
     // INT64_MAX means override anyway
     common::points[test_sector]->increment(string("lower_size"), needed_lower_temp.size(), INT64_MAX);
@@ -909,15 +900,13 @@ void finish_sector(const set<point> &needed_lower_temp, unsigned short test_sect
     common::points[test_sector]->increment(string("mem_rss"), max_rss, INT64_MAX);
 
     close_database(test_sector);
-    double c_time_here = (round(common::c_time / 1000)) / 1000;
 
-    gettimeofday(&thread_stop_time, nullptr);
-    int64_t thread_time = 1000000 * (thread_stop_time.tv_sec - thread_start_time.tv_sec) +
-                          (thread_stop_time.tv_usec - thread_start_time.tv_usec);
-    double thread_time_here = (round(thread_time / 1000)) / 1000;
+    auto thread_stop_time = chrono::steady_clock::now();
 
     if (!common::silent) {
-        cout << "Fermat/total reduction time in sector " << test_sector << ": " << c_time_here << "/" << thread_time_here << endl;
+        cout << "Fermat/total reduction time in sector " << test_sector << ": "
+            << chrono::duration_cast<chrono::duration<float>>(chrono::microseconds(common::fermat_time)).count() << "/"
+            << chrono::duration_cast<chrono::duration<float>>(thread_stop_time - thread_start_time).count() << endl;
         cout << "Memory usage by sector " << test_sector << " (virtual|resident): ";
     }
     print_memory(max_vsize, 0);
@@ -1051,8 +1040,7 @@ void forward_stage(unsigned short thread_number, unsigned short ssector_number) 
     }
 
     //  thread number is now purely for printing information
-    common::c_time = 0; // track fermat
-    gettimeofday(&thread_start_time, nullptr); // laporta in sector
+    thread_start_time = chrono::steady_clock::now(); // laporta in sector
     open_database(ssector_number);
 
     if (common::wrap_databases) {
@@ -1527,10 +1515,7 @@ void forward_stage(unsigned short thread_number, unsigned short ssector_number) 
                 cout << endl;
             }
 
-            // current_levels is a list of different levels
-            // (1,1) is minimal and unique at level 1
-            timeval start_time{};
-            gettimeofday(&start_time, nullptr);
+            auto start_time = chrono::steady_clock::now();
 
             int symmetries = 0;
             if (common::pos_pref) {
@@ -1554,8 +1539,8 @@ void forward_stage(unsigned short thread_number, unsigned short ssector_number) 
 
             // finished writing symmetries --- directly to database
 
-            eqs_number_global = 0;
-            used_number_global = 0;
+            eqs_number_sector_level = 0;
+            used_number_sector_level = 0;
 
             {
                 lock_guard<mutex> guard(level_mutex); // we will be putting tasks
@@ -1571,20 +1556,17 @@ void forward_stage(unsigned short thread_number, unsigned short ssector_number) 
                 level_done_cond.wait(guard,[](){return level_tasks_count==0;}); // waiting for all work to be done
             }
 
-            timeval stop_time{};
-            gettimeofday(&stop_time, nullptr);
-            timeval diff_time{};
-            timeval_subtract(&diff_time, &stop_time, &start_time);
+            auto stop_time = chrono::steady_clock::now();
+
             if (!common::silent) {
                 cout << "Thread " << thread_number << " (sector " << ssector_number << "): ";
-                cout << "Equations: " << eqs_number_global << ", ";
-                cout << "used: " << used_number_global << ", ";
-                cout << "reduction time: " << (double) diff_time.tv_sec + ((double) diff_time.tv_usec / 1000000.0)
-                     << endl;
+                cout << "Equations: " << eqs_number_sector_level << ", ";
+                cout << "used: " << used_number_sector_level << ", ";
+                cout << "reduction time: " << chrono::duration_cast<chrono::duration<float>>(stop_time - start_time).count() << endl;
             }
 
-            eqs_number_global_total += eqs_number_global;
-            used_number_global_total += used_number_global;
+            eqs_number_sector_total += eqs_number_sector_level;
+            used_number_sector_total += used_number_sector_level;
 
             for (const auto &current_level : current_levels) {
                 char buf[128];
@@ -2056,8 +2038,8 @@ void reduce_in_level(point Corner, vector<ibp_type> ibps, unsigned int thread_nu
             }
         }
 
-        __sync_fetch_and_add_8(&eqs_number_global, eqs_number);
-        __sync_fetch_and_add_8(&used_number_global, used_number);
+        eqs_number_sector_level += eqs_number;
+        used_number_sector_level += used_number;
 
         {
             lock_guard<mutex> guard(level_mutex);
@@ -2130,8 +2112,8 @@ void clear_sector(unsigned short sn, set<point, indirect_more> *ivpl) {
 
 
 void perform_substitution(unsigned short thread_number, unsigned short ssector_number) {
-    timeval start_timeP{}, stop_timeP{};
-    gettimeofday(&start_timeP, nullptr);
+
+    auto start_timeP = chrono::steady_clock::now();
 
     if (!common::silent) cout << "THREAD " << thread_number << ": Substituting in {" << common::global_pn << ",";
     print_vector(common::ssectors[ssector_number]);
@@ -2207,11 +2189,10 @@ void perform_substitution(unsigned short thread_number, unsigned short ssector_n
     pass_back(needed, ritr, ssector_number);
 
     // clearing here
-    gettimeofday(&stop_timeP, nullptr);
+    auto stop_timeP = chrono::steady_clock::now();
     if (!common::silent) {
         cout << "THREAD " << thread_number << " (" << needed.size() << " integrals): substituted ("
-             << ((stop_timeP.tv_sec - start_timeP.tv_sec) +
-                 (double) (stop_timeP.tv_usec - start_timeP.tv_usec) / 1000000.0) << " seconds)." << endl;
+             << chrono::duration_cast<chrono::duration<float>>(stop_timeP - start_timeP).count() << " seconds)." << endl;
     }
 
     start_timeP = stop_timeP;
@@ -2283,12 +2264,10 @@ void perform_substitution(unsigned short thread_number, unsigned short ssector_n
         }
     }
 
-    gettimeofday(&stop_timeP, nullptr);
+    stop_timeP = chrono::steady_clock::now();
     if (!common::silent) {
         cout << "THREAD " << thread_number << " (" << needed.size() << " integrals): removed "
-             << clearing_visitor.removed << " (" << ((stop_timeP.tv_sec - start_timeP.tv_sec) +
-                                                     (double) (stop_timeP.tv_usec - start_timeP.tv_usec) / 1000000.0)
-             << " seconds)." << endl;
+            << clearing_visitor.removed << " (" << chrono::duration_cast<chrono::duration<float>>(stop_timeP - start_timeP).count() << " seconds)." << endl;
         }
 }
 
@@ -2496,8 +2475,7 @@ void worker_thread(unsigned short thread_ready) {
             database_to_file_or_back(abs(test_sector), false);
         }
 
-        timeval start_timeA{}, stop_timeA{};
-        gettimeofday(&start_timeA, nullptr);
+        auto start_timeA = chrono::steady_clock::now();
 
         int pipe_from_child[2];
         int pipe_to_child[2];
@@ -2529,8 +2507,9 @@ void worker_thread(unsigned short thread_ready) {
             // we unlock it. other threads can pick up jobs
         }
 
-        gettimeofday(&stop_timeA, nullptr);
-        __sync_fetch_and_add_8(&common::thread_time, 1000000 * (stop_timeA.tv_sec - start_timeA.tv_sec) + (stop_timeA.tv_usec - start_timeA.tv_usec));
+        auto stop_timeA = chrono::steady_clock::now();
+
+        common::thread_time += chrono::duration_cast<chrono::microseconds>(stop_timeA - start_timeA).count();
 
         {
             lock_guard<mutex> guard(worker_mutex);
@@ -2890,7 +2869,8 @@ void work_with_master() {
 
 
 void Evaluate() {
-    common::eqs_max = 0;
+    unsigned long long eqs_total{};
+    unsigned long long eqs_used{};
 
     if (common::port != 0) {
         common::socket_listen = thread(socket_listen_thread);
@@ -2901,8 +2881,7 @@ void Evaluate() {
     }
     int last_level = common::abs_max_level;
 
-    timeval start_time{}, subst_time{}, stop_time{};
-    gettimeofday(&start_time, nullptr);
+    auto start_time = chrono::steady_clock::now();
 
     // forward reduction level by level
     while (last_level >= common::abs_min_level) {
@@ -2986,8 +2965,8 @@ void Evaluate() {
                     free(points);
                 }
 
-                common::eqs_max += common::points[test_sector]->increment(string("eqs_max"), 0, INT64_MIN);
-                common::eqs_total += common::points[test_sector]->increment(string("eqs_tot"), 0, INT64_MIN);
+                eqs_total += common::points[test_sector]->increment(string("eqs_tot"), 0, INT64_MIN);
+                eqs_used += common::points[test_sector]->increment(string("eqs_max"), 0, INT64_MIN);
                 vsi[count] = 0;
                 rss[count] = 0;
                 vsi[count] += common::points[test_sector]->increment(string("mem_vsi"), 0, INT64_MIN);
@@ -3060,7 +3039,7 @@ void Evaluate() {
         last_level--;
     }
 
-    gettimeofday(&subst_time, nullptr);
+    auto subst_time = chrono::steady_clock::now();
 
     if (common::sthreads_number != common::threads_number) {
         // stopping
@@ -3079,6 +3058,8 @@ void Evaluate() {
 
     // backward substitutions level by level
     if (not common::only_masters) {
+        unsigned long long total_substituted{};
+
         if (!common::cpath_on_substitutions) child_stop = true; // no storage on substitutions means no child communication
         while (last_level <= common::abs_max_level) {
             int inlsectors = 0;
@@ -3103,8 +3084,7 @@ void Evaluate() {
 
                 fflush(stdout);
 
-                timeval start_timeP{}, stop_timeP{};
-                gettimeofday(&start_timeP, nullptr);
+                auto start_timeP = chrono::steady_clock::now();
 
                 for (sector_set_this_level_itr = sector_set_this_level.begin(); sector_set_this_level_itr != sector_set_this_level.end(); ++sector_set_this_level_itr) {
                     unsigned short test_sector = *sector_set_this_level_itr;
@@ -3112,7 +3092,7 @@ void Evaluate() {
                         database_to_file_or_back(test_sector, false);
                     }
                     open_database(test_sector);
-                    __sync_fetch_and_add(&total_substituted, common::points[test_sector]->count());
+                    total_substituted += common::points[test_sector]->count();
                     map<unsigned short, set<point> > needed_lower;
 
                     // here we read and fill needed_for for the current sector
@@ -3169,13 +3149,11 @@ void Evaluate() {
                     }
                 }
 
-                gettimeofday(&stop_timeP, nullptr);
+                auto stop_timeP = chrono::steady_clock::now();
 
                 if (!common::silent) {
-                    cout << "Copying results from lower sectors";
-                    cout << ": " << ((stop_timeP.tv_sec - start_timeP.tv_sec) +
-                                     (double) (stop_timeP.tv_usec - start_timeP.tv_usec) / 1000000.0) << " seconds."
-                         << endl;
+                    cout << "Copying results from lower sectors: "
+                        << chrono::duration_cast<chrono::duration<float>>(stop_timeP - start_timeP).count() << " seconds." << endl;
                 }
 
                 {
@@ -3211,18 +3189,13 @@ void Evaluate() {
         }
     }  // if making substitutions
 
-    gettimeofday(&stop_time, nullptr);
-    double thread_time_here = (round(common::thread_time / 1000)) / 1000;
+    auto stop_time = chrono::steady_clock::now();
 
     cout << "STATISTICS" << endl;
-    cout << "Total time: "
-         << ((stop_time.tv_sec - start_time.tv_sec) + (double) (stop_time.tv_usec - start_time.tv_usec) / 1000000.0)
-         << endl;
-    cout << "Substitution time: "
-         << ((stop_time.tv_sec - subst_time.tv_sec) + (double) (stop_time.tv_usec - subst_time.tv_usec) / 1000000.0)
-         << endl;
-    cout << "Thread time: " << thread_time_here << endl;
-    cout << "Eqs (total/used): " << common::eqs_total << " | " << common::eqs_max << endl;
+    cout << "Total time: " << chrono::duration_cast<chrono::duration<float>>(stop_time - start_time).count() << endl;
+    cout << "Substitution time: " << chrono::duration_cast<chrono::duration<float>>(stop_time - subst_time).count() << endl;
+    cout << "Thread time: " << chrono::duration_cast<chrono::duration<float>>(chrono::microseconds(common::thread_time)).count() << endl;
+    cout << "Eqs (total/used): " << eqs_total << " | " << eqs_used << endl;
     cout << "Maximal memory by the main process (virtual|resident): ";
     print_memory(max_vsi_main, 0, -1);
     cout << " | ";
@@ -3588,7 +3561,7 @@ void split(vector<pair<point, COEFF> > &terms, unsigned short sector_number)
         // so do not touch this!
 
         // starting the split
-        uint64_t virts_temp = __sync_fetch_and_add_8(&virts_number, 1);
+        uint64_t virts_temp = ++virts_number; //atomic
         // virts_temp gets the old value, then virts_number gets increased
 
         point p(common::ssectors[sector_number], virts_temp); // virtual

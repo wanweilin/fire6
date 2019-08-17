@@ -80,7 +80,6 @@ bool common::send_to_parent = false;
 unsigned short common::port = 0;
 
 bool common::remote_worker = false;
-bool common::small = false;
 
 int common::abs_max_sector = 3;
 
@@ -93,11 +92,8 @@ int common::abs_min_level = 100;
     kyotocabinet::CacheDB *common::points[MAX_SECTORS + 1];
 #endif
 
-uint64_t common::c_time;
-uint64_t common::thread_time;
-
-unsigned long common::eqs_total = 0;
-unsigned long common::eqs_max = 0;
+atomic<long long> common::fermat_time{};
+atomic<long long> common::thread_time{};
 
 int common::msiz = 26;
 
