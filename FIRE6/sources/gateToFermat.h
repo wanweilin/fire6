@@ -15,7 +15,10 @@
 #ifndef GATETOFERMAT_H
 #define GATETOFERMAT_H 1
 #define MAX_THREADS 64///<Maximal number of fermat threads, 64 is just a number
+#include "common.h"
 #include <cstdio>
+#include <iostream>
+#include <string>
 
 /**
  * Stop Fermat and worker threads.
@@ -28,7 +31,7 @@ void closeCalc();
  * @param thread_number number of thread that'll receive the job.
  * @return pointer to the result of calculations.
  */
-char *calc(const char *buf, int thread_number);
+char *calc(const string &buf, int thread_number);
 
 /**
  * Make some initializations and start Fermat.

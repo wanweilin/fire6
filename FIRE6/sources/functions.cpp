@@ -2809,7 +2809,7 @@ void work_with_master() {
         FILE *file = fopen(filename.c_str(), "r");
         if (file) {
             fclose(file);
-            ifstream src(filename.c_str(), ios::binary);
+            ifstream src(filename, ios::binary);
             getline(src, fbuffer);
             int result = inet_pton(AF_INET, fbuffer.c_str(), &serv_addr.sin_addr);
             if (result == 1) {

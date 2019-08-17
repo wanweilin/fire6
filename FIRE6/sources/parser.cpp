@@ -344,7 +344,7 @@ COEFF generate_free_coeff_from_string(string cc, const unsigned short ssector) {
 #ifdef PRIME
     // the coefficient is a number but it can be a fraction
     if ((ssector == 0) && (!common::receive_from_child)) {
-        cc = calc(cc.c_str(), 0);
+        cc = calc(cc, 0);
     } else {
         calc_wrapper(cc, 0);
     }
@@ -1406,7 +1406,7 @@ bool add_rules(const char *c, const unsigned short sector) {
                 current_coeff = ReplaceAllVariables(current_coeff);
                 if ((sector == 0) && (!common::receive_from_child)) {
                     current_coeff.erase(std::remove(current_coeff.begin(), current_coeff.end(), ' '), current_coeff.end());
-                    current_coeff = calc(current_coeff.c_str(), 0);
+                    current_coeff = calc(current_coeff, 0);
                 } else {
                     calc_wrapper(current_coeff, 0);
                 }
@@ -1519,7 +1519,7 @@ bool add_rules(const char *c, const unsigned short sector) {
 #else
                     if (!common::receive_from_child) {
                         coeff2.s.erase(std::remove(coeff2.s.begin(), coeff2.s.end(), ' '), coeff2.s.end());
-                        coeff2.s = calc(coeff2.s.c_str(), 0);
+                        coeff2.s = calc(coeff2.s, 0);
                     } else {
                         calc_wrapper(coeff2.s, 0);
                     }
@@ -1624,8 +1624,7 @@ bool add_problem(const unsigned short problem_number, const char *cc, const unsi
                 }
             }
             string substr = ("ExampleDimension");
-            if (strncmp(str.c_str(), substr.c_str(), substr.size()) == 0) {
-
+            if (str.substr(0,substr.size()) == substr) {
                 found = str.find('=');
                 str = str.substr(found + 2);
                 s2i(str.data(), n);
@@ -1671,7 +1670,7 @@ bool add_problem(const unsigned short problem_number, const char *cc, const unsi
                 continue;
             }
             substr = ("SBasis0L");
-            if (strncmp(str.c_str(), substr.c_str(), substr.size()) == 0) {
+            if (str.substr(0,substr.size()) == substr) {
                 if (sector > 0) {
                     found = str.find('=');
                     str = str.substr(found + 2);
@@ -1684,7 +1683,7 @@ bool add_problem(const unsigned short problem_number, const char *cc, const unsi
                 continue;
             }
             substr = ("SBasisR");
-            if (strncmp(str.c_str(), substr.c_str(), substr.size()) == 0) {
+            if (str.substr(0,substr.size()) == substr) {
                 found = str.find("True");
                 if (found != string::npos) {
                     found = str.find(',');
@@ -1698,7 +1697,7 @@ bool add_problem(const unsigned short problem_number, const char *cc, const unsi
                 continue;
             }
             substr = ("SBasis0C");
-            if (strncmp(str.c_str(), substr.c_str(), substr.size()) == 0) {
+            if (str.substr(0,substr.size()) == substr) {
                 if (sector > 0) {
                     found = str.find(',');
                     str = str.substr(found + 2);
@@ -1761,7 +1760,7 @@ bool add_problem(const unsigned short problem_number, const char *cc, const unsi
                 continue;
             }
             substr = ("SBasisS");
-            if (strncmp(str.c_str(), substr.c_str(), substr.size()) == 0) {
+            if (str.substr(0,substr.size()) == substr) {
                 found = str.find('{'); //"}"
                 str = str.substr(found);
                 s2vvv(str.data(), local_symmetries);
@@ -1770,7 +1769,7 @@ bool add_problem(const unsigned short problem_number, const char *cc, const unsi
             }
 
             substr = ("SBasisN");
-            if (strncmp(str.c_str(), substr.c_str(), substr.size()) == 0) {
+            if (str.substr(0,substr.size()) == substr) {
                 found = str.find(',');
                 str = str.substr(found + 1);
                 const char *pos = str.c_str();
@@ -1785,7 +1784,7 @@ bool add_problem(const unsigned short problem_number, const char *cc, const unsi
 
 
             substr = ("SBasisO");
-            if (strncmp(str.c_str(), substr.c_str(), substr.size()) == 0) {
+            if (str.substr(0,substr.size()) == substr) {
                 found = str.find(',');
                 str = str.substr(found + 2);
                 vector<t_index> sec;
@@ -2025,7 +2024,7 @@ int mkpath(std::string s, mode_t mode) {
     return 0;
 }
 
-int parse_config(const char *filename, set<point, indirect_more> &points, string &output, const int sector, const bool force_no_send_to_parent) {
+int parse_config(const string &filename, set<point, indirect_more> &points, string &output, const int sector, const bool force_no_send_to_parent) {
     if (sector == 0) {
         common::receive_from_child = true;
         common::send_to_parent = false;
@@ -2036,7 +2035,7 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
 
     if (force_no_send_to_parent) common::send_to_parent = false;
 
-    FILE *config_file = fopen(filename, "r");
+    FILE *config_file = fopen(filename.c_str(), "r");
     if (config_file == nullptr) {
         cerr << "No " << filename << ", exiting!" << endl;
         return 1;
@@ -2086,21 +2085,21 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
             string compressor = str.substr(pos);
             compressor[compressor.find('\n')] = '\0';
 
-            if (!strcmp(compressor.c_str(), "lz4")) common::compressor = t_compressor::C_LZ4;
-            else if (!strcmp(compressor.c_str(), "lz4fast")) common::compressor = t_compressor::C_LZ4FAST;
+            if (!compressor.compare(0,5,"lz4hc")) common::compressor = t_compressor::C_LZ4HC;
+            else if (!compressor.compare(0,7,"lz4fast")) common::compressor = t_compressor::C_LZ4FAST;
+            else if (!compressor.compare(0,3,"lz4")) common::compressor = t_compressor::C_LZ4;            
 #ifdef WITH_ZLIB
-            else if (!strcmp(compressor.c_str(),"zlib")) common::compressor = t_compressor::C_ZLIB;
+            else if (!compressor.compare(0,4,"zlib")) common::compressor = t_compressor::C_ZLIB;
 #endif
-            else if (!strcmp(compressor.c_str(), "none")) common::compressor = t_compressor::C_NONE;
+            else if (!compressor.compare(0,4,"none")) common::compressor = t_compressor::C_NONE;
 #ifdef WITH_SNAPPY
-            else if (!strcmp(compressor.c_str(),"snappy")) common::compressor = t_compressor::C_SNAPPY;
+            else if (!compressor.compare(0,6,"snappy")) common::compressor = t_compressor::C_SNAPPY;
 #endif
 #ifdef WITH_ZSTD
-            else if (!strcmp(compressor.c_str(),"zstd")) common::compressor = t_compressor::C_ZSTD;
+            else if (!compressor.compare(0,4,"zstd")) common::compressor = t_compressor::C_ZSTD;
 #endif
-            else if (!strcmp(compressor.c_str(), "lz4hc")) common::compressor = t_compressor::C_LZ4HC;
             else {
-                cerr << "Incorrect compressor: " << compressor << endl
+                cerr << "Incorrect compressor: " << compressor << "|" << endl
                 << "Options that are are always valid are lz4 (default), lz4fast, lz4hc, none." << endl
                 << "Depending on the ./configure options one can also have zlib, snappy, zstd." << endl;
                 abort();
@@ -2517,8 +2516,8 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
                             stat((common::cpath + ep->d_name).c_str(), &st);
                             if (S_ISDIR(st.st_mode) == 0) {
                                 if (!common::silent) { cout << "Copying file \"" << ep->d_name << "\"" << endl; }
-                                ifstream src((common::cpath + ep->d_name).c_str(), ios::binary);
-                                ofstream dst((common::path + "/" + ep->d_name).c_str(), ios::binary);
+                                ifstream src(common::cpath + ep->d_name, ios::binary);
+                                ofstream dst(common::path + "/" + ep->d_name, ios::binary);
                                 dst << src.rdbuf();
                             }
                         }

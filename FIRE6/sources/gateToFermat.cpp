@@ -287,19 +287,17 @@ int iniCalc(const char *path, const char *pvars, int threads) {
     return 0;
 }
 
-char *calc(const char *buf, int thread_number) {
+char *calc(const string &buf, int thread_number) {
     const char *c;
     /*Feed the buffer to Fermat:*/
-    for (c = buf; *c != '\0'; c++) {
+    for (c = buf.c_str(); *c != '\0'; c++) {
         if (putc(*c, g_to[thread_number]) != *c) {
-            fprintf(stderr, "\n!\n%s\nFermat crash on fputc!\n", buf);
-            printf("\n!\n%s\nFermat crash on fputc!\n", buf);
+            cout << endl << endl << "Fermat crash on fputc!" << endl << buf <<endl;
             abort();
         }
     }
     if (putc('\n', g_to[thread_number]) != '\n') {
-        fprintf(stderr, "\n!\n%s\nFermat crash on fputc 2!\n", buf);
-        printf("\n!\n%s\nFermat crash on fputc 2!\n", buf);
+        cout << endl << endl << "Fermat crash on fputc2!" << endl << buf <<endl;
         abort();
     };/*stroke the line*/
     fflush(g_to[thread_number]);/*Now Fermat starts to work*/
@@ -309,8 +307,7 @@ char *calc(const char *buf, int thread_number) {
     do {
         c = fgets(g_fbuf[thread_number], FROMFERMATBUFSIZE, g_from[thread_number]);
         if (c == nullptr) {
-            fprintf(stderr, "\n!\n%s\nFermat crash on fgets!\n", buf);
-            printf("\n!\n%s\nFermat crash on fgets!\n", buf);
+            cout << endl << endl << "Fermat crash on fgets!" << endl << buf <<endl;
             abort();
         };
         while (*c <= ' ') {
@@ -339,8 +336,7 @@ char *calc(const char *buf, int thread_number) {
 
         c = fgets(g_fbuf[thread_number], FROMFERMATBUFSIZE, g_from[thread_number]);
         if (c == nullptr) {
-            fprintf(stderr, "\n!\n%s\nFermat crash on fgets 2!\n", buf);
-            printf("\n!\n%s\nFermat crash on fgets 2!\n", buf);
+            cout << endl << endl << "Fermat crash on fgets2!" << endl << buf <<endl;
             abort();
         };
 
@@ -348,8 +344,7 @@ char *calc(const char *buf, int thread_number) {
             // that is the first \n, not second
             c = fgets(g_fbuf[thread_number], FROMFERMATBUFSIZE, g_from[thread_number]);
             if (c == nullptr) {
-                fprintf(stderr, "\n!\n%s\nFermat crash on fgets 3!\n", buf);
-                printf("\n!\n%s\nFermat crash on fgets 3!\n", buf);
+                cout << endl << endl << "Fermat crash on fgets3!" << endl << buf <<endl;
                 abort();
             };
         }
