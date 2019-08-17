@@ -189,11 +189,10 @@ void add(const vector<pair<point, COEFF> > &terms1, const vector<pair<point, COE
  * @param ibp the ibp to be applied
  * @param v point to apply in
  * @param ssector_fast sector where ibp is applied
- * @param eq location where to write result
  * @param thread_number number of thread for fermat usage
+ * @return resulting equation, nullptr if trivial
  */
-void apply(const vector<pair<vector<COEFF>, point_fast > >& ibp, point_fast v, const SECTOR ssector_fast,
-           equation **eq, unsigned int thread_number);
+equation* apply(const vector<pair<vector<COEFF>, point_fast > >& ibp, point_fast v, const SECTOR ssector_fast, unsigned int thread_number);
 
 /**
  * Fast way to find lowest in sector under the assumption that it is the lowest sector in orbit.

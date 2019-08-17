@@ -272,12 +272,8 @@ bool MONOM_smaller(const MONOM *lhs, const MONOM *rhs) {
 }
 
 
-void apply(const vector<pair<vector<COEFF>, point_fast > >& ibp, point_fast v, const SECTOR ssector_fast, equation **eq, unsigned int thread_number) {
-    *eq = new equation(ibp.size());
-    if (!eq) {
-        cout << "Cannot new in apply"<<endl;
-        abort();
-    }
+equation* apply(const vector<pair<vector<COEFF>, point_fast > >& ibp, point_fast v, const SECTOR ssector_fast, unsigned int thread_number) {
+    auto result = new equation(ibp.size());
     unsigned int length = 0;
     unsigned short sn = common::sector_numbers_fast[ssector_fast];
     point p_orig(v,ssector_fast);
@@ -311,8 +307,8 @@ void apply(const vector<pair<vector<COEFF>, point_fast > >& ibp, point_fast v, c
         if (res) {
             COEFF c;
             c.n = res;
-            (*eq)->terms[length]->p = new_p;
-            (*eq)->terms[length]->c = c;
+            result->terms[length]->p = new_p;
+            result->terms[length]->c = c;
             ++length;
         }
 #else
@@ -334,51 +330,52 @@ void apply(const vector<pair<vector<COEFF>, point_fast > >& ibp, point_fast v, c
         if (cfast != "0") {
             COEFF c;
             c.s = cfast;
-            (*eq)->terms[length]->p = new_p;
-            (*eq)->terms[length]->c = c;
+            result->terms[length]->p = new_p;
+            result->terms[length]->c = c;
             ++length;
         }
 #endif
     }
 
-    (*eq)->length = length;
-    sort((*eq)->terms, (*eq)->terms + length, MONOM_smaller);
+    result->length = length;
+    sort(result->terms, result->terms + length, MONOM_smaller);
 
     unsigned int k = 0; // k is where we write to; i is where we read from;
-    for (unsigned int i = 0; i != (*eq)->length; ++i, ++k) {
+    for (unsigned int i = 0; i != result->length; ++i, ++k) {
         if (k != i) {
-            (*eq)->terms[k] = (*eq)->terms[i]; // just changing the pointer to another portion of data
+            result->terms[k] = result->terms[i]; // just changing the pointer to another portion of data
         }
 
-        while (((i + 1) != (*eq)->length) && ((*eq)->terms[i + 1]->p == (*eq)->terms[k]->p)) {
+        while (((i + 1) != result->length) && (result->terms[i + 1]->p == result->terms[k]->p)) {
             // the next term is equal
 #ifdef PRIME
-            uint128_t nB = (*eq)->terms[k]->c.n;
-            nB += (*eq)->terms[i + 1]->c.n;
+            uint128_t nB = result->terms[k]->c.n;
+            nB += result->terms[i + 1]->c.n;
             nB %= common::prime;
-            (*eq)->terms[k]->c.n = nB;
-            if ((*eq)->terms[k]->c.n == 0) {
+            result->terms[k]->c.n = nB;
+            if (result->terms[k]->c.n == 0) {
                 --k;
                 ++i;
                 break; // out of the internal cycle. we will anyway increase i and k
             }
 #else
-            (*eq)->terms[k]->c.s += "+(" + (*eq)->terms[i + 1]->c.s + ")";
+            result->terms[k]->c.s += "+(" + result->terms[i + 1]->c.s + ")";
 #endif
             ++i;
         }
     }
-    (*eq)->length -= ((*eq)->length - k);
+    result->length -= (result->length - k);
 
 #ifndef PRIME
-    normalize_eq(*eq, thread_number);
-    sort((*eq)->terms, (*eq)->terms + (*eq)->length, MONOM_smaller);
+    normalize_eq(result, thread_number);
+    sort(result->terms, result->terms + result->length, MONOM_smaller);
 #endif
 
-    if (((*eq)->length) == 0) {
-        delete *eq;
-        *eq = nullptr;
+    if ((result->length) == 0) {
+        delete result;
+        result = nullptr;
     }
+    return result;
 }
 
 /**
@@ -1856,7 +1853,7 @@ void reduce_in_level(point Corner, vector<ibp_type> ibps, unsigned int thread_nu
                 // just generating the first equation from hint
                 unsigned short i = (ibps_itr)->second.second;
                 const point_fast &p = (ibps_itr)->second.first;
-                apply(ibps[i], p, sector_fast, eqs, thread_number);
+                eqs[0] = apply(ibps[i], p, sector_fast, thread_number);
                 write = 1; //there is just one equation
             } else { // moving until the highest member is changed
                 int dist = 0;
@@ -1875,7 +1872,7 @@ void reduce_in_level(point Corner, vector<ibp_type> ibps, unsigned int thread_nu
                     const point_fast &p = (ibps_itr + k)->second.first;
                     eqs[write] = nullptr;
                     // apply will call new
-                    apply(ibps[i], p, sector_fast, eqs + write, thread_number);
+                    eqs[write] = apply(ibps[i], p, sector_fast, thread_number);
                     // generating
                     if (eqs[write]) {
                         eqs[write]->source = (ibps_itr + k)->second;
