@@ -612,9 +612,9 @@ public:
     /** @name Variables for statistics.*/
     /**@{*/
     /**
-     * Total calculation time.
+     * Time spend for expression simplification
      */
-    static uint64_t c_time;
+    static uint64_t fermat_time;
     /**
      * Total time spent in thread.
      */

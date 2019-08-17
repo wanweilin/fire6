@@ -26,9 +26,7 @@ string common::config_file;
 */
 int main(int argc, char *argv[]) {
 
-    timeval start_time{};
-    gettimeofday(&start_time, nullptr);
-
+    auto start_time = chrono::steady_clock::now();
 
 #ifdef WITH_DEBUG
     attach_handler();
@@ -128,12 +126,9 @@ int main(int argc, char *argv[]) {
     if (!sector) cout<<"Done"<<endl;
 
 
-    timeval stop_time{};
-    gettimeofday(&stop_time, nullptr);
-    timeval diff_time{};
-    timeval_subtract(&diff_time, &stop_time, &start_time);
+    auto stop_time = chrono::steady_clock::now();
     if (!common::silent) {
-        cout << "FLAME time ("<<sector<<"): " << (double) diff_time.tv_sec + ((double) diff_time.tv_usec / 1000000.0) << endl;
+        cout << "FLAME time ("<<sector<<"): " << chrono::duration_cast<chrono::duration<float>>(stop_time - start_time).count() << endl;
     }
 
     return 0;

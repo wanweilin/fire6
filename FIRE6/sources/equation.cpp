@@ -7,6 +7,7 @@
 #include "equation.h"
 #include <mutex>
 #include <condition_variable>
+#include <chrono>
 
 //initialization of static class members
 map<vector<t_index>, point> equation::initial;
@@ -315,8 +316,7 @@ void normalize(vector<pair<point, COEFF> > &terms, unsigned short thread_number)
     mon.reserve(terms.size());
 
     if (common::send_to_parent) {
-        timeval start_time{}, stop_time{};
-        gettimeofday(&start_time, nullptr);
+        auto start_time = chrono::steady_clock::now();
 
         char lbuf[10];
         sprintf(lbuf, "%d\n", int(terms.size()));
@@ -360,9 +360,9 @@ void normalize(vector<pair<point, COEFF> > &terms, unsigned short thread_number)
             submitted--;
             free(bbuf);
         }
-        gettimeofday(&stop_time, nullptr);
-        __sync_fetch_and_add_8(&common::c_time, 1000000 * (stop_time.tv_sec - start_time.tv_sec) +
-                                                (stop_time.tv_usec - start_time.tv_usec));
+        auto stop_time = chrono::steady_clock::now();
+
+        __sync_fetch_and_add_8(&common::fermat_time, chrono::duration_cast<chrono::microseconds>(stop_time - start_time).count());
 
     } else {
         list<pair<int, pair<point, string> > > to_submit;
@@ -386,17 +386,15 @@ void normalize(vector<pair<point, COEFF> > &terms, unsigned short thread_number)
         to_submit.clear();
 
         while (submitted != 0) {
-            timeval start_timeA{}, stop_timeA{};
-            gettimeofday(&start_timeA, nullptr);
+            auto start_timeA = chrono::steady_clock::now();
             unique_lock<mutex> guard(equation::f_receive_mutex[thread_number]); // mutex is locked
             equation::f_receive_cond[thread_number].wait(guard,[thread_number](){return !equation::f_result[thread_number].empty();});
             // mutex is unlocked while waiting, then locked again
             pair<point, string> res = *(equation::f_result[thread_number].begin()); // take the result
             equation::f_result[thread_number].pop_front(); // remove result from queue
             guard.unlock(); // unlock guard, proceed to work;
-            gettimeofday(&stop_timeA, nullptr);
-            __sync_fetch_and_add_8(&common::thread_time, -1000000 * (stop_timeA.tv_sec - start_timeA.tv_sec) -
-                                                         (stop_timeA.tv_usec - start_timeA.tv_usec));
+            auto stop_timeA = chrono::steady_clock::now();
+            __sync_fetch_and_add_8(&common::thread_time, -chrono::duration_cast<chrono::microseconds>(stop_timeA - start_timeA).count());
 
             if (res.second != "0") {
                 COEFF c;
@@ -413,8 +411,7 @@ void normalize(vector<pair<point, COEFF> > &terms, unsigned short thread_number)
 
 void normalize_eq(equation *eq, unsigned short thread_number) {
     if (common::send_to_parent) {
-        timeval start_time{}, stop_time{};
-        gettimeofday(&start_time, nullptr);
+        auto start_time = chrono::steady_clock::now();
         char lbuf[10];
         sprintf(lbuf, "%d\n", int(eq->length));
         fputs(lbuf, common::child_stream_from_child);
@@ -457,9 +454,8 @@ void normalize_eq(equation *eq, unsigned short thread_number) {
             free(bbuf);
         }
         eq->length = new_length;
-        gettimeofday(&stop_time, nullptr);
-        __sync_fetch_and_add_8(&common::c_time, 1000000 * (stop_time.tv_sec - start_time.tv_sec) +
-                                                (stop_time.tv_usec - start_time.tv_usec));
+        auto stop_time = chrono::steady_clock::now();
+        __sync_fetch_and_add_8(&common::fermat_time, chrono::duration_cast<chrono::microseconds>(stop_time - start_time).count());
 
     } else {
         list<pair<int, pair<point, string> > > to_submit;
@@ -484,16 +480,15 @@ void normalize_eq(equation *eq, unsigned short thread_number) {
 
         int new_length = 0;
         while (submitted != 0) {
-            timeval start_timeA{}, stop_timeA{};
-            gettimeofday(&start_timeA, nullptr);
+
+            auto start_timeA = chrono::steady_clock::now();
             unique_lock<mutex> guard(equation::f_receive_mutex[thread_number]); // mutex is locked
             equation::f_receive_cond[thread_number].wait(guard,[thread_number](){return !equation::f_result[thread_number].empty();});
             pair<point, string> res = *(equation::f_result[thread_number].begin());
             equation::f_result[thread_number].pop_front();
             guard.unlock();
-            gettimeofday(&stop_timeA, nullptr);
-            __sync_fetch_and_add_8(&common::thread_time, -1000000 * (stop_timeA.tv_sec - start_timeA.tv_sec) -
-                                                         (stop_timeA.tv_usec - start_timeA.tv_usec));
+            auto stop_timeA = chrono::steady_clock::now();
+            __sync_fetch_and_add_8(&common::thread_time, -chrono::duration_cast<chrono::microseconds>(stop_timeA - start_timeA).count());
 
             if (res.second != "0") {
                 eq->terms[new_length][0].p = res.first;
@@ -569,8 +564,7 @@ void f_worker(unsigned short fnum, unsigned short qnum) {
         equation::f_jobs[qnum].pop_front(); // we take the data out of the queue
         guard.unlock(); // mutex is unlocked for other threads, and we start working
 
-        timeval start_time{}, stop_time{};
-        gettimeofday(&start_time, nullptr);
+        auto start_time = chrono::steady_clock::now();
         f_submit.second.erase(std::remove(f_submit.second.begin(), f_submit.second.end(), ' '), f_submit.second.end());
         f_submit.second = calc(f_submit.second.c_str(), fnum);
 
@@ -578,9 +572,8 @@ void f_worker(unsigned short fnum, unsigned short qnum) {
             f_submit.second = "0";
         }
 
-        gettimeofday(&stop_time, nullptr);
-        __sync_fetch_and_add_8(&common::c_time, 1000000 * (stop_time.tv_sec - start_time.tv_sec) +
-                                                (stop_time.tv_usec - start_time.tv_usec));
+        auto stop_time = chrono::steady_clock::now();
+        __sync_fetch_and_add_8(&common::fermat_time, chrono::duration_cast<chrono::microseconds>(stop_time - start_time).count());
 
         {
             lock_guard<mutex> receive_guard(equation::f_receive_mutex[t_number]);
