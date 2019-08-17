@@ -1413,7 +1413,7 @@ bool add_rules(const char *c, const unsigned short sector) {
                 COEFF current_COEFF;
 #ifdef PRIME
                 char buf[COEFF_BUF_SIZE];
-                sprintf(buf, "%s|%llu", current_coeff.c_str(), (unsigned long long) common::prime); // or it can become big!
+                sprintf(buf, "%s|%lu", current_coeff.c_str(), common::prime); // or it can become big!
                 if ((sector == 0) && (!common::receive_from_child)) {
                     current_coeff = calc(buf, 0);
                 } else {

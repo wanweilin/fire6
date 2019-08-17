@@ -129,7 +129,7 @@ void p_get_internal(const point &p, I &terms, unsigned short dsector, unsigned s
     for (unsigned int j = 0; j != len; ++j) {
         COEFF c;
 #ifdef PRIME
-        c.n = *(unsigned long long *) pos;
+        c.n = *reinterpret_cast<unsigned long long *>(pos);
         pos += sizeof(unsigned long long);
 #else
         char *end = pos;

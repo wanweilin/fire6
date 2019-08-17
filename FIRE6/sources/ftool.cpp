@@ -91,7 +91,7 @@ int main(int argc, char *argv[]) {
             for (unsigned int i = 0; i != len; ++i) {
 #ifdef PRIME
                 char buff[16];
-                sprintf(buff, "%llu", *(unsigned long long *) (buf + pos));
+                sprintf(buff, "%llu", *reinterpret_cast<const unsigned long long *>(buf + pos));
                 coeffs.push_back(string(buff));
                 pos += 8;
 #else

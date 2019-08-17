@@ -300,7 +300,7 @@ equation* apply(const vector<pair<vector<COEFF>, point_fast > >& ibp, point_fast
         int128_t res = (read->first)[0].n;
         t_index *pos = v.buf;
         for (unsigned short i = 0; i != common::dimension; ++i, ++pos) {
-            res += ((int128_t) (*pos) * (read->first)[i + 1].n);
+            res += (int128_t(*pos) * (read->first)[i + 1].n);
         }
         res %= common::prime;
         if (res < 0) res += common::prime;
@@ -442,13 +442,13 @@ map<point_fast, COEFF> calculate_product(const list<vector<pair<COEFF, point_fas
                     if (i3 == new_local_coeffs.end()) {
                         COEFF new_c;
                         uint128_t nB = i1.first.n;
-                        nB *= (uint128_t) local_coeff.second.n;
+                        nB *= uint128_t(local_coeff.second.n);
                         nB %= common::prime;
                         new_c.n = nB;
                         new_local_coeffs.emplace_hint(i3, new_v, new_c);
                     } else {
                         uint128_t nB = i1.first.n;
-                        nB *= (uint128_t) local_coeff.second.n;
+                        nB *= uint128_t(local_coeff.second.n);
                         nB += i3->second.n;
                         nB %= common::prime;
                         i3->second.n = nB;
@@ -3312,7 +3312,7 @@ void add_to(list<pair<point, COEFF>, ALLOCATOR2 > &terms1, I termsB, I termsE, c
             ++itr1;
         } else if ((itr1 == terms1.end()) || (itr2->first < itr1->first)) { // second equation only. have to multiply
             uint128_t nB = itr2->second.n;
-            nB *= (uint128_t) coeff.n;
+            nB *= uint128_t(coeff.n);
             nB %= common::prime;
             if (nB) {
                 COEFF c;
@@ -3325,7 +3325,7 @@ void add_to(list<pair<point, COEFF>, ALLOCATOR2 > &terms1, I termsB, I termsE, c
             uint128_t num1, num2;
             num1 = itr1->second.n;
             num2 = itr2->second.n;
-            num2 *= (uint128_t) coeff.n;
+            num2 *= uint128_t(coeff.n);
             num1 += num2;
             num1 %= common::prime;
             if (num1) {

@@ -57,7 +57,7 @@ void p_set(const point &p, unsigned int n, I termsB, I termsE, unsigned char lev
     char *pos = buf + 3 + points_size; // preparing a string of coeffs
     for (auto itr = termsB; itr != termsE; ++itr) {
 #ifdef PRIME
-        *(unsigned long long *) pos = itr->second.n;
+        *reinterpret_cast<unsigned long long *>(pos) = itr->second.n;
         pos += sizeof(unsigned long long);
 #else
         strncpy(pos, itr->second.s.c_str(), itr->second.s.size());

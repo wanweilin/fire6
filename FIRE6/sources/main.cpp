@@ -336,7 +336,7 @@ int main(int argc, char *argv[]) {
                 denum = mul_inv(denum, common::prime);
                 num *= denum;
                 num %= common::prime;
-                out << (uint64_t) num;
+                out << static_cast<uint64_t>(num);
 #else
                 out << "-(" << terms[i].second.s << ")/(" << terms.back().second.s << ")";
 #endif
