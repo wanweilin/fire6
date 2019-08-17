@@ -905,12 +905,12 @@ void finish_sector(const set<point> &needed_lower_temp, unsigned short test_sect
     common::points[test_sector]->increment(string("mem_rss"), max_rss, INT64_MAX);
 
     close_database(test_sector);
-    double c_time_here = (round(common::fermat_time / 1000)) / 1000;
 
     auto thread_stop_time = chrono::steady_clock::now();
 
     if (!common::silent) {
-        cout << "Fermat/total reduction time in sector " << test_sector << ": " << c_time_here << "/"
+        cout << "Fermat/total reduction time in sector " << test_sector << ": "
+            << chrono::duration_cast<chrono::duration<float>>(chrono::microseconds(common::fermat_time)).count() << "/"
             << chrono::duration_cast<chrono::duration<float>>(thread_stop_time - thread_start_time).count() << endl;
         cout << "Memory usage by sector " << test_sector << " (virtual|resident): ";
     }
@@ -3193,12 +3193,10 @@ void Evaluate() {
 
     auto stop_time = chrono::steady_clock::now();
 
-    double thread_time_here = (round(common::thread_time / 1000)) / 1000;
-
     cout << "STATISTICS" << endl;
     cout << "Total time: " << chrono::duration_cast<chrono::duration<float>>(stop_time - start_time).count() << endl;
     cout << "Substitution time: " << chrono::duration_cast<chrono::duration<float>>(stop_time - subst_time).count() << endl;
-    cout << "Thread time: " << thread_time_here << endl;
+    cout << "Thread time: " << chrono::duration_cast<chrono::duration<float>>(chrono::microseconds(common::thread_time)).count() << endl;
     cout << "Eqs (total/used): " << common::eqs_total << " | " << common::eqs_max << endl;
     cout << "Maximal memory by the main process (virtual|resident): ";
     print_memory(max_vsi_main, 0, -1);
