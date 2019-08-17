@@ -48,7 +48,7 @@ typedef char t_index;
 ///<Maximal number of threads, 64 is just a number
 #define MAX_SOCKET_THREADS 64
 ///<Maximal number of socket threads (child communication), 64 is just a number
-#define MAX_SECTORS 128*256
+#define MAX_SECTORS (128*256)
 ///<Number of sectors should fit into 2^15
 
 /**
@@ -109,7 +109,7 @@ private:
         _assert_(buf && size <= MEMMAXSIZ && sp);
         if (!sp) {
             cout<<"Nullptr passed to decompress"<<endl;
-            throw 1;
+            abort();
         }
         *sp = ZSTD_getDecompressedSize(buf, size);
         if (!*sp) {
@@ -635,7 +635,7 @@ public:
     /**
      * Inverse orderings in sectors (matrices)
      */
-    static map<unsigned short, vector<vector<t_index> > > iorderings;
+    static vector<vector<vector<t_index> > > iorderings;
 
     /**
      * Maps numbers to sectors (as vectors).
@@ -899,14 +899,14 @@ class COEFF {
         else if (number == -1)
             n = common::prime - 1;
         else
-            throw 1;
+            abort();
 #else
         if (number == 1)
             s = "1";
         else if (number == -1)
             s = "-1";
         else
-            throw 1;
+            abort();
 #endif
     }
 
@@ -948,9 +948,9 @@ class COEFF {
 #ifdef PRIME
         uint128_t n1 = c1.n;
         uint128_t n2 = c2.n;
-        uint128_t n = n1 + n2;
-        n = n % common::prime;
-        result.n = n;
+        uint128_t n_new = n1 + n2;
+        n_new = n_new % common::prime;
+        result.n = n_new;
 #else
         if (c1.s == "")
             result.s = c2.s;
@@ -975,9 +975,9 @@ class COEFF {
         uint128_t n2 = c2.n;
         uint128_t p = common::prime;
         n2 = p - n2;
-        uint128_t n = n1 + n2;
-        n = n % common::prime;
-        result.n = n;
+        uint128_t n_new = n1 + n2;
+        n_new = n_new % common::prime;
+        result.n = n_new;
 #else
         if ((c1.s == "") && (c2.s == ""))
             result.s = "";
@@ -1002,9 +1002,9 @@ class COEFF {
 #ifdef PRIME
         uint128_t n1 = c1.n;
         uint128_t n2 = c2.n;
-        uint128_t n = n1 * n2;
-        n = n % common::prime;
-        result.n = n;
+        uint128_t n_new = n1 * n2;
+        n_new = n_new % common::prime;
+        result.n = n_new;
 #else
         if (c1.s == "")
             result.s = "";

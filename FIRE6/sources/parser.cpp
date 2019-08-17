@@ -77,11 +77,11 @@ inline static void invers(double m[M][M], const int N) {
         gaus_deter *= static_cast<long int>(m[jved][kved]);
         if (abs(gaus_deter) != 1) {
             cout << "error in invers: " << abs(gaus_deter) << endl;
-            throw 1;
+            abort();
         }
         if (vved < 1e-99) {
             cout << "too small leading term" <<endl;
-            throw 1;
+            abort();
         }
 
         int jt = rn[jved], kt = cn[kved];
@@ -175,7 +175,7 @@ int s2u(const char *digit, unsigned int &result) {
         if (*(digit + move) == '-') {
             if (!move) {
                 cout << "Unexpected -"<<endl;
-                throw 1;
+                abort();
             } else {
                 break;
             }
@@ -195,7 +195,7 @@ int s2v(const char *digit, vector<t_index> &result) {
     if (*(digit + move) != '{') {
         cout << "!error in s2v" << string(digit) << "!" << endl;
         cout << endl;
-        throw 1;
+        abort();
     }
     move++;
     while (*(digit + move) == ' ') { move++; }
@@ -213,7 +213,7 @@ int s2v(const char *digit, vector<t_index> &result) {
         if (*(digit + move) != ',') {
             cout << "!error in s2v" << string(digit) << "!" << endl;
             cout << endl;
-            throw 1;
+            abort();
         }
         move++;
         while (*(digit + move) == ' ') { move++; }
@@ -228,7 +228,7 @@ int s2sf(const char *digit, SECTOR &result) {
     if (*(digit + move) != '{') {
         cout << "!error in s2v" << string(digit) << "!" << endl;
         cout << endl;
-        throw 1;
+        abort();
     }
     move++;
     while (*(digit + move) == ' ') { move++; }
@@ -250,7 +250,7 @@ int s2sf(const char *digit, SECTOR &result) {
         if (*(digit + move) != ',') {
             cout << "!error in s2sf" << string(digit) << "!" << endl;
             cout << endl;
-            throw 1;
+            abort();
         }
         move++;
         while (*(digit + move) == ' ') { move++; }
@@ -264,7 +264,7 @@ int s2vv(const char *digit, vector<vector<t_index> > &result) {
     while (*(digit + move) == ' ') { move++; }
     if (*(digit + move) != '{') {
         cout << "error in s2vv";
-        throw 1;
+        abort();
     }
     move++;
     if (*(digit + move) == '}') {
@@ -283,7 +283,7 @@ int s2vv(const char *digit, vector<vector<t_index> > &result) {
         }
         if (*(digit + move) != ',') {
             cout << "error in s2vv" << *(digit + move) << endl;
-            throw 1;
+            abort();
         }
         { move++; }
         while (*(digit + move) == ' ') { move++; }
@@ -297,7 +297,7 @@ int s2vvv(const char *digit, vector<vector<vector<t_index> > > &result) {
     while (*(digit + move) == ' ') { move++; }
     if (*digit != '{') {
         cout << "error in s2vvv" <<endl;
-        throw 1;
+        abort();
     }
     move++;
     while (*digit != '}') {
@@ -313,7 +313,7 @@ int s2vvv(const char *digit, vector<vector<vector<t_index> > > &result) {
         }
         if (*(digit + move) != ',') {
             cout << "error in s2vvv" << *(digit + move) << endl;
-            throw 1;
+            abort();
         }
         { move++; }
         while (*(digit + move) == ' ') { move++; }
@@ -334,7 +334,7 @@ COEFF generate_free_coeff_from_string(string cc, const unsigned short ssector) {
     for (const char &symb : cc) {
         if (symb == '[' || symb == ']') {
             cout << "strange symbol in internal symmetries coefficient\n";
-            throw 1;
+            abort();
         }
     }
     cc.erase(remove(cc.begin(), cc.end(), ' '), cc.end());
@@ -442,29 +442,29 @@ bool add_lbases(const char *c, const unsigned short ssector) {
     const char *it = str.data();
     if (*it != '{') {
         cout << "wrong start (should be a pair)" << endl;
-        throw 1;
+        abort();
     }
     it++;
     if (*it != '{') {
         cout << "wrong start of normal rules (should be a list)" << endl;
-        throw 1;
+        abort();
     }
     it++;
     while (*it != '}') {
         if (*it != '{') {
             cout << "wrong start of rule (should be a triple)" << endl;
-            throw 1;
+            abort();
         }
         it++;
         if (*it != '{') {
             cout << "wrong start of point (should be a pair)" << endl;
-            throw 1;
+            abort();
         }
         it++;
         move = s2i(it, n);
         if (n != common::global_pn) {
             cout << "wrong problem number" << endl;
-            throw 1;
+            abort();
         }
         it += move;
         if (*it != ',') {
@@ -475,13 +475,13 @@ bool add_lbases(const char *c, const unsigned short ssector) {
                 it++;
             }
             cout << endl;
-            throw 1;
+            abort();
         }
         it++;
         while (*it == ' ') it++;
         if (*it != '{') {
             cout << "wrong start of sector" << endl;
-            throw 1;
+            abort();
         }
         SECTOR sf;
         move = s2sf(it, sf);
@@ -494,18 +494,18 @@ bool add_lbases(const char *c, const unsigned short ssector) {
         }
         if (*it != '}') {
             cout << "closing bracket after sector missing" << endl;
-            throw 1;
+            abort();
         }
         it++;
         if (*it != ',') {
             cout << "no comma after sector" << endl;
-            throw 1;
+            abort();
         }
         it++;
         while (*it == ' ') it++;
         if (*it != '{') {
             cout << "wrong start of conditions" << endl;
-            throw 1;
+            abort();
         }
         it++;
         vector<pair<vector<t_index>, pair<short, bool> > > conditions;
@@ -514,19 +514,19 @@ bool add_lbases(const char *c, const unsigned short ssector) {
             pair<vector<t_index>, pair<short, bool> > p1; //complete condition
             if (*it != '{') {
                 cout << "wrong start of condition (should be a triple)" << endl;
-                throw 1;
+                abort();
             }
             it++;
             if (*it != '{') {
                 cout << "wrong start of indices coefficients list" << endl;
-                throw 1;
+                abort();
             }
             move = s2v(it, v);
             p1.first = v;
             it += move;
             if (*it != ',') {
                 cout << "no comma after indices coefficients" << endl;
-                throw 1;
+                abort();
             }
             it++;
             while (*it == ' ') it++;
@@ -535,7 +535,7 @@ bool add_lbases(const char *c, const unsigned short ssector) {
             it += move;
             if (*it != ',') {
                 cout << "no comma after free term" << endl;
-                throw 1;
+                abort();
             }
             it++;
             while (*it == ' ') it++;
@@ -546,14 +546,14 @@ bool add_lbases(const char *c, const unsigned short ssector) {
                 p2.second = false;
             } else {
                 cout << "incorrect condition" << endl;
-                throw 1;
+                abort();
             }
             p1.second = p2;
             conditions.push_back(p1);
             it += move;
             if (*it != '}') {
                 cout << "no closing bracket after bool check" << endl;
-                throw 1;
+                abort();
             }
             it++;
             if (*it == ',') it++;
@@ -562,13 +562,13 @@ bool add_lbases(const char *c, const unsigned short ssector) {
         it++;
         if (*it != ',') {
             cout << "comma missing after conditions" << *it << endl;
-            throw 1;
+            abort();
         }
         it++;
         while (*it == ' ') it++;
         if (*it != '{') {
             cout << "wrong start of right side" << endl;
-            throw 1;
+            abort();
         }
         it++;
         vector<pair<string, vector<pair<vector<t_index>, short> > > > right;
@@ -577,13 +577,13 @@ bool add_lbases(const char *c, const unsigned short ssector) {
             while (*it == ' ') { it++; }
             if (*it != '{') {
                 cout << "wrong start of a term (should be a pair)" << endl;
-                throw 1;
+                abort();
             }
             it++;
             while (*it == ' ') it++;
             if (*it != '"') {
                 cout << "starting quote missing for a coefficient" << endl;
-                throw 1;
+                abort();
             }
             it++;
             move = 0;
@@ -604,13 +604,13 @@ bool add_lbases(const char *c, const unsigned short ssector) {
             while (*it == ' ') { it++; }
             if (*it != ',') {
                 cout << "no comma after coefficient" << endl;
-                throw 1;
+                abort();
             }
             it++;
             while (*it == ' ') { it++; }
             if (*it != '{') {
                 cout << "wrong start of target indices (should be a list)" << endl;
-                throw 1;
+                abort();
             }
             it++;
             vector<pair<vector<t_index>, short> > indices;
@@ -619,19 +619,19 @@ bool add_lbases(const char *c, const unsigned short ssector) {
                 pair<vector<t_index>, short> index;
                 if (*it != '{') {
                     cout << "wrong start of index definition (should be a pair)" << endl;
-                    throw 1;
+                    abort();
                 }
                 it++;
                 if (*it != '{') {
                     cout << "wrong start of index row" << endl;
-                    throw 1;
+                    abort();
                 }
                 move = s2v(it, v);
                 index.first = v;
                 it += move;
                 if (*it != ',') {
                     cout << "no comma after index row" << endl;
-                    throw 1;
+                    abort();
                 }
                 it++;
                 while (*it == ' ') { it++; }
@@ -641,7 +641,7 @@ bool add_lbases(const char *c, const unsigned short ssector) {
                 while (*it == ' ') it++;
                 if (*it != '}') {
                     cout << "missing closing bracket after index definition" << endl;
-                    throw 1;
+                    abort();
                 }
                 it++;
                 if (*it == ',') it++;
@@ -652,7 +652,7 @@ bool add_lbases(const char *c, const unsigned short ssector) {
             it++;
             if (*it != '}') {
                 cout << "missing closing bracket after a term" << endl;
-                throw 1;
+                abort();
             }
             it++;
             if (*it == ',') it++;
@@ -662,7 +662,7 @@ bool add_lbases(const char *c, const unsigned short ssector) {
         it++;
         if (*it != '}') {
             cout << "missing closing bracket after a rule" << endl;
-            throw 1;
+            abort();
         }
         it++;
         if (*it == ',') it++;
@@ -686,7 +686,7 @@ bool add_lbases(const char *c, const unsigned short ssector) {
     while (*it == ' ') { it++; }
     if (*it != ',') {
         cout << "missing comma after normal rules" << endl;
-        throw 1;
+        abort();
     }
     it++;
 
@@ -694,14 +694,14 @@ bool add_lbases(const char *c, const unsigned short ssector) {
     while (*it == ' ') { it++; }
     if (*it != '{') {
         cout << "wrong start of delayed rules (should be a list)" << endl;
-        throw 1;
+        abort();
     }
     it++;
     while (*it != '}') {
         while (*it == ' ') { it++; }
         if (*it != '{') {
             cout << "wrong start of a delayed term (should be a triple)" << endl;
-            throw 1;
+            abort();
         }
         it++;
         while (*it == ' ') { it++; }
@@ -709,25 +709,25 @@ bool add_lbases(const char *c, const unsigned short ssector) {
         int here_pn;
         if (*it != '{') {
             cout << "wrong start of a point in delayed rule" << *it << endl;
-            throw 1;
+            abort();
         }
         it++;
         move = s2i(it, here_pn);
         if (here_pn != common::global_pn) {
             cout << "wrong problem number" << endl;
-            throw 1;
+            abort();
         }
         it += move;
         while (*it == ' ') it++;
         if (*it != ',') {
             cout << "missing comma after a problem number in delayed rule" << endl;
-            throw 1;
+            abort();
         }
         it++;
         while (*it == ' ') it++;
         if (*it != '{') {
             cout << "wrong start of a sector" << *it << endl;
-            throw 1;
+            abort();
         }
         SECTOR sf;
         move = s2sf(it, sf);
@@ -735,13 +735,13 @@ bool add_lbases(const char *c, const unsigned short ssector) {
         while (*it == ' ') it++;
         if (*it != '}') {
             cout << "missing closing bracket after a sector" << endl;
-            throw 1;
+            abort();
         }
         it++;
         while (*it == ' ') it++;
         if (*it != ',') {
             cout << "missing comma after a point" << endl;
-            throw 1;
+            abort();
         }
         it++;
         unsigned short sn = common::sector_numbers_fast[sf];
@@ -759,20 +759,20 @@ bool add_lbases(const char *c, const unsigned short ssector) {
         vector<t_index> permutation;
         if (*it != '{') {
             cout << "wrong start of a permutation" << *it << endl;
-            throw 1;
+            abort();
         }
         move = s2v(it, permutation);
         it += move;
         while (*it == ' ') it++;
         if (*it != ',') {
             cout << "missing comma after a permutation" << endl;
-            throw 1;
+            abort();
         }
         it++;
         while (*it == ' ') it++;
         if (*it != '{') {
             cout << "wrong start of product (should be a list)" << *it << endl;
-            throw 1;
+            abort();
         }
         it++;
         pair<vector<t_index>, vector<pair<vector<pair<COEFF, point_fast> >, t_index> > > right;
@@ -782,13 +782,13 @@ bool add_lbases(const char *c, const unsigned short ssector) {
             while (*it == ' ') it++;
             if (*it != '{') {
                 cout << "wrong start of a product term (should be a pair)" << endl;
-                throw 1;
+                abort();
             }
             it++;
             while (*it == ' ') it++;
             if (*it != '{') {
                 cout << "wrong start of a sum (should be a list)" << endl;
-                throw 1;
+                abort();
             }
             it++;
             while (*it != '}') {  //sum
@@ -796,13 +796,13 @@ bool add_lbases(const char *c, const unsigned short ssector) {
                 while (*it == ' ') it++;
                 if (*it != '{') {
                     cout << "wrong start of a sum term (should be a pair)" << endl;
-                    throw 1;
+                    abort();
                 }
                 it++;
                 while (*it == ' ') it++;
                 if (*it != '"') {
                     cout << "starting quote missing for a coefficient" << *it << endl;
-                    throw 1;
+                    abort();
                 }
                 it++;
                 move = 0;
@@ -816,13 +816,13 @@ bool add_lbases(const char *c, const unsigned short ssector) {
                 while (*it == ' ') it++;
                 if (*it != ',') {
                     cout << "no comma after coefficient" << endl;
-                    throw 1;
+                    abort();
                 }
                 it++;
                 while (*it == ' ') it++;
                 if (*it != '{') {
                     cout << "wrong start of a sum term indices (should be a list)" << endl;
-                    throw 1;
+                    abort();
                 }
                 vector<t_index> tempv;
                 move = s2v(it, tempv);
@@ -832,7 +832,7 @@ bool add_lbases(const char *c, const unsigned short ssector) {
                 while (*it == ' ') it++;
                 if (*it != '}') {
                     cout << "wrong end of a sum term (should be a pair)" << endl;
-                    throw 1;
+                    abort();
                 }
                 it++;
                 while (*it == ' ') it++;
@@ -844,7 +844,7 @@ bool add_lbases(const char *c, const unsigned short ssector) {
             while (*it == ' ') it++;
             if (*it != ',') {
                 cout << "comma missing after sum" << endl;
-                throw 1;
+                abort();
             }
             it++;
             while (*it == ' ') it++;
@@ -854,7 +854,7 @@ bool add_lbases(const char *c, const unsigned short ssector) {
             while (*it == ' ') it++;
             if (*it != '}') {
                 cout << "missing closing bracket after product term" << endl;
-                throw 1;
+                abort();
             }
             it++;
             while (*it == ' ') it++;
@@ -866,7 +866,7 @@ bool add_lbases(const char *c, const unsigned short ssector) {
             auto it0 = point::dbases.find(sn);
             if (it0 != point::dbases.end()) {
                 cout << "Repeated delayed rule!!!";
-                throw 1;
+                abort();
             }
             point::dbases.emplace(sn, right);
         }
@@ -879,7 +879,7 @@ bool add_lbases(const char *c, const unsigned short ssector) {
         while (*it == ' ') it++;
         if (*it != '}') {
             cout << "missing closing bracket after delayed rule" << endl;
-            throw 1;
+            abort();
         }
         it++;
         while (*it == ' ') it++;
@@ -892,45 +892,45 @@ bool add_lbases(const char *c, const unsigned short ssector) {
         int internal_count = 0;
         if (*it != ',') {
             cout << "wrong end" << endl;
-            throw 1;
+            abort();
         }
         it++;
         while (*it == ' ') it++;
         if (*it != '{') {
             cout << "wrong start of symmetry rules (should be a list)" << endl;
-            throw 1;
+            abort();
         }
         it++;
         while (*it != '}') {
             while (*it == ' ') it++;
             if (*it != '{') {
                 cout << "wrong start of a symmetry term (should be a triple)" << endl;
-                throw 1;
+                abort();
             }
             it++;
             while (*it == ' ') it++;
             int here_pn;
             if (*it != '{') {
                 cout << "wrong start of a point in symmetry rule" << *it << endl;
-                throw 1;
+                abort();
             }
             it++;
             move = s2i(it, here_pn);
             if (here_pn != common::global_pn) {
                 cout << "wrong problem number" << endl;
-                throw 1;
+                abort();
             }
             it += move;
             while (*it == ' ') it++;
             if (*it != ',') {
                 cout << "missing comma after a problem number in symmetry rule" << endl;
-                throw 1;
+                abort();
             }
             it++;
             while (*it == ' ') it++;
             if (*it != '{') {
                 cout << "wrong start of a sector" << *it << endl;
-                throw 1;
+                abort();
             }
             SECTOR sf;
             move = s2sf(it, sf);
@@ -938,13 +938,13 @@ bool add_lbases(const char *c, const unsigned short ssector) {
             while (*it == ' ') it++;
             if (*it != '}') {
                 cout << "missing closing bracket after a sector" << endl;
-                throw 1;
+                abort();
             }
             it++;
             while (*it == ' ') it++;
             if (*it != ',') {
                 cout << "missing comma after a point" << endl;
-                throw 1;
+                abort();
             }
             it++;
             unsigned short sn = common::sector_numbers_fast[sf];
@@ -962,20 +962,20 @@ bool add_lbases(const char *c, const unsigned short ssector) {
             vector<t_index> permutation;
             if (*it != '{') {
                 cout << "wrong start of a permutation" << *it << endl;
-                throw 1;
+                abort();
             }
             move = s2v(it, permutation);
             it += move;
             while (*it == ' ') it++;
             if (*it != ',') {
                 cout << "missing comma after a permutation" << endl;
-                throw 1;
+                abort();
             }
             it++;
             while (*it == ' ') it++;
             if (*it != '{') {
                 cout << "wrong start of product (should be a list)" << *it << endl;
-                throw 1;
+                abort();
             }
             it++;
             pair<vector<t_index>, vector<pair<vector<pair<COEFF, point_fast> >, t_index> > > right;
@@ -985,13 +985,13 @@ bool add_lbases(const char *c, const unsigned short ssector) {
                 while (*it == ' ') it++;
                 if (*it != '{') {
                     cout << "wrong start of a product term (should be a pair)" << endl;
-                    throw 1;
+                    abort();
                 }
                 it++;
                 while (*it == ' ') it++;
                 if (*it != '{') {
                     cout << "wrong start of a sum (should be a list)" << endl;
-                    throw 1;
+                    abort();
                 }
                 it++;
                 while (*it != '}') {  //sum
@@ -999,13 +999,13 @@ bool add_lbases(const char *c, const unsigned short ssector) {
                     while (*it == ' ') it++;
                     if (*it != '{') {
                         cout << "wrong start of a sum term (should be a pair)" << endl;
-                        throw 1;
+                        abort();
                     }
                     it++;
                     while (*it == ' ') it++;
                     if (*it != '"') {
                         cout << "starting quote missing for a coefficient" << *it << endl;
-                        throw 1;
+                        abort();
                     }
                     it++;
                     move = 0;
@@ -1019,13 +1019,13 @@ bool add_lbases(const char *c, const unsigned short ssector) {
                     while (*it == ' ') it++;
                     if (*it != ',') {
                         cout << "no comma after coefficient" << endl;
-                        throw 1;
+                        abort();
                     }
                     it++;
                     while (*it == ' ') it++;
                     if (*it != '{') {
                         cout << "wrong start of a sum term indices (should be a list)" << endl;
-                        throw 1;
+                        abort();
                     }
                     vector<t_index> tempv;
                     move = s2v(it, tempv);
@@ -1034,7 +1034,7 @@ bool add_lbases(const char *c, const unsigned short ssector) {
                     while (*it == ' ') it++;
                     if (*it != '}') {
                         cout << "wrong end of a sum term (should be a pair)" << endl;
-                        throw 1;
+                        abort();
                     }
                     it++;
                     while (*it == ' ') it++;
@@ -1046,7 +1046,7 @@ bool add_lbases(const char *c, const unsigned short ssector) {
                 while (*it == ' ') it++;
                 if (*it != ',') {
                     cout << "comma missing after sum" << endl;
-                    throw 1;
+                    abort();
                 }
                 it++;
                 while (*it == ' ') it++;
@@ -1056,7 +1056,7 @@ bool add_lbases(const char *c, const unsigned short ssector) {
                 while (*it == ' ') it++;
                 if (*it != '}') {
                     cout << "missing closing bracket after product term" << endl;
-                    throw 1;
+                    abort();
                 }
                 it++;
                 while (*it == ' ') it++;
@@ -1091,7 +1091,7 @@ bool add_lbases(const char *c, const unsigned short ssector) {
             while (*it == ' ') it++;
             if (*it != '}') {
                 cout << "missing closing bracket after delayed rule" << endl;
-                throw 1;
+                abort();
             }
             it++;
             while (*it == ' ') it++;
@@ -1106,7 +1106,7 @@ bool add_lbases(const char *c, const unsigned short ssector) {
 
     if (*it != '}') {
         cout << "missing final closing bracket" << endl;
-        throw 1;
+        abort();
     }
 
     fclose(file);
@@ -1157,7 +1157,7 @@ int load_preferred(const char* c) {
         while (all[move] == ' ') move++;
         if (all[move] != '{') {
             cout << "Error in pref:" << all[move] << endl;
-            throw 1;
+            abort();
         }
         move++;
         while (all[move] == ' ') move++;
@@ -1165,12 +1165,13 @@ int load_preferred(const char* c) {
         move += s2i(all + move, i);
         if (i != common::global_pn) {
             cerr << "Unknown problem number " << i << endl;
+            fclose(preferred_int_file);
             return -1;
         }
         while (all[move] == ' ') move++;
         if (all[move] != ',') {
             cout << "Error in pref:";
-            throw 1;
+            abort();
         }
         move++;
         while (all[move] == ' ') move++;
@@ -1189,17 +1190,18 @@ int load_preferred(const char* c) {
         while (all[move] == ' ') move++;
         if (all[move] != '}') {
             cout << "Error in pref:";
-            throw 1;
+            abort();
         }
         move++;
         while (all[move] == ' ') move++;
         if (all[move] == '}') break;
         if (all[move] != ',') {
             cout << "Error in pref:";
-            throw 1;
+            abort();
         }
         move++;
     }
+    fclose(preferred_int_file);
     return pref_count;
 }
 
@@ -1219,7 +1221,7 @@ void set_masters_to_zero(const char *c, bool zero_sector =false) {
     file = fopen(c, "r");
     if (file == nullptr) {
         cout << string(c) << endl << "Invalid masters filename, exiting" << endl;
-        throw 1;
+        abort();
     }
 
     string contents{};
@@ -1239,7 +1241,7 @@ void set_masters_to_zero(const char *c, bool zero_sector =false) {
         while (all[move] == ' ') move++;
         if (all[move] != '{') {
             cout << "Error in masters: " << all[move] << endl;
-            throw 1;
+            abort();
         }
         move++;
         while (all[move] == ' ') move++;
@@ -1247,13 +1249,13 @@ void set_masters_to_zero(const char *c, bool zero_sector =false) {
         move += s2i(all + move, i);
         if (i != common::global_pn) {
             cout << "Unknown problem number in master" << i << endl;
-            throw 1;
+            abort();
         }
 
         while (all[move] == ' ') move++;
         if (all[move] != ',') {
             cout << "Error in integrals, missing comma";
-            throw 1;
+            abort();
         }
         move++;
         while (all[move] == ' ') move++;
@@ -1307,21 +1309,22 @@ void set_masters_to_zero(const char *c, bool zero_sector =false) {
         while (all[move] == ' ') move++;
         if (all[move] != '}') {
             cout << "Error in masters, missing closing bracket ";
-            throw 1;
+            abort();
         }
         move++;
         while (all[move] == ' ') move++;
         if (all[move] == '}') break;
         if (all[move] != ',') {
             cout << "Error in masters, missing comma between integrals";
-            throw 1;
+            abort();
         }
         move++;
     }
     if (master_counter <= common::master_number_max) {
         cout << "Specified maximal master number ("<<common::master_number_max<<") is bigger than the number of masters in file ("<<master_counter-1<<")"<<endl;
-        throw 1;
+        abort();
     }
+    fclose(file);
 }
 
 
@@ -1410,7 +1413,7 @@ bool add_rules(const char *c, const unsigned short sector) {
                 COEFF current_COEFF;
 #ifdef PRIME
                 char buf[COEFF_BUF_SIZE];
-                sprintf(buf, "%s|%llu", current_coeff.c_str(), (unsigned long long) common::prime); // or it can become big!
+                sprintf(buf, "%s|%lu", current_coeff.c_str(), common::prime); // or it can become big!
                 if ((sector == 0) && (!common::receive_from_child)) {
                     current_coeff = calc(buf, 0);
                 } else {
@@ -1466,7 +1469,7 @@ bool add_rules(const char *c, const unsigned short sector) {
                         if (common::split_masters) {
                             if (p_get_monoms(p2,p2.s_number()).size() != 1) {
                                 cout << "Master integral in right-hand side of rules not listed in masters file"<<endl;
-                                throw 1;
+                                abort();
                             }
                         } else {
                             p_set(p2, t, 127);  // the rule right-hand sides are masters
@@ -1582,7 +1585,7 @@ bool add_problem(const unsigned short problem_number, const char *cc, const unsi
             move++;
         } else {
             cerr << "Incorrect problem syntax" << endl;
-            throw 1;
+            abort();
         }
     }
     const char *c;
@@ -1635,7 +1638,7 @@ bool add_problem(const unsigned short problem_number, const char *cc, const unsi
                 common::orderings_fast = static_cast<t_index **>(malloc(sizeof(t_index *) * (1 << (n))));
                 if (!common::orderings_fast) {
                     cout<< "Cannot malloc in add_problem"<<endl;
-                    throw 1;
+                    abort();
                 }
                 memset(common::orderings_fast, 0, 8 * (1u << n));
 
@@ -1643,7 +1646,7 @@ bool add_problem(const unsigned short problem_number, const char *cc, const unsi
                 common::sector_numbers_fast = static_cast<unsigned short *>(malloc(sizeof(unsigned short) * max_sectors));
                 if (!common::sector_numbers_fast) {
                     cout<< "Cannot malloc in add_problem"<<endl;
-                    throw 1;
+                    abort();
                 }
                 point::preferred.reserve(max_sectors);
                 point::preferred_fast.reserve(max_sectors);
@@ -1799,7 +1802,7 @@ bool add_problem(const unsigned short problem_number, const char *cc, const unsi
                 common::orderings_fast[sector_fast(sec)] = static_cast<t_index *>(malloc(common::dimension * common::dimension));
                 if (!common::orderings_fast[sector_fast(sec)]) {
                     cout<< "Cannot malloc in add_problem"<<endl;
-                    throw 1;
+                    abort();
                 }
                 t_index *mat = common::orderings_fast[sector_fast(sec)];
                 int row = 0;
@@ -1831,7 +1834,7 @@ bool add_problem(const unsigned short problem_number, const char *cc, const unsi
     common::symmetries = local_symmetries;
     if (dimension == 0) {
         cout << "Something weird in add_problem - dimension wasn't set!" << endl;
-        throw 1;
+        abort();
     }
     vector<vector<t_index> > all0 = all_sectors(dimension, positive, positive_start);
     vector<vector<t_index> > all;
@@ -1872,6 +1875,7 @@ bool add_problem(const unsigned short problem_number, const char *cc, const unsi
                 ++current_sector;
                 if (current_sector == MAX_SECTORS - 2) {
                     cerr << "Too many non-zero sectors!";
+                    fclose(file);
                     return false;
                 }
             }
@@ -1901,25 +1905,27 @@ bool add_problem(const unsigned short problem_number, const char *cc, const unsi
     common::abs_max_sector = current_sector - 1;
     if (common::abs_min_level == 0) {
         cout << "Non-zero zero sector (no restrictions at all)" << endl;
-        throw 1;
+        abort();
     }
 
 
     // invert orderings
     int sn = 0;
+    common::iorderings.resize(common::abs_max_sector + 2);
+
     for (const auto &ssector : common::ssectors) {
         if (sn > 1) {
             if (common::orderings_fast[sector_fast(ssector)] == nullptr) {
                 common::orderings_fast[sector_fast(ssector)] = static_cast<t_index*>(malloc(common::dimension * common::dimension));
                 if (!common::orderings_fast[sector_fast(ssector)]) {
                     cout<< "Cannot malloc in add_problem"<<endl;
-                    throw 1;
+                    abort();
                 }
                 make_ordering(common::orderings_fast[sector_fast(ssector)], ssector);
             }
             if (dimension == -1) {
                 cout << "Something weird in add_problem - dimension wasn't set!" << endl;
-                throw 1;
+                abort();
             }
             double matrix[MAX_IND][MAX_IND];
             for (int i = 0; i != dimension; ++i) {
@@ -1929,19 +1935,18 @@ bool add_problem(const unsigned short problem_number, const char *cc, const unsi
             }
 
             invers(matrix, dimension);
-            vector<vector<t_index> > iord;
+            vector<vector<t_index> >& iord = common::iorderings[sn];
             for (int i = 0; i != dimension; ++i) {
                 vector<t_index> temp;
                 for (int j = 0; j != dimension; ++j) {
                     if (double(t_index(matrix[i][j])) != matrix[i][j]) {
                         cout << "Bad inverse!" << endl;
-                        throw 1;
+                        abort();
                     }
                     temp.push_back(t_index(matrix[i][j]));
                 }
                 iord.push_back(temp);
             }
-            common::iorderings.emplace(sn, iord);
         }
         ++sn;
     }
@@ -2098,7 +2103,7 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
                 cerr << "Incorrect compressor: " << compressor << endl
                 << "Options that are are always valid are lz4 (default), lz4fast, lz4hc, none." << endl
                 << "Depending on the ./configure options one can also have zlib, snappy, zstd." << endl;
-                throw 1;
+                abort();
             }
         } else if (str.substr(0, 8) == "#threads") {
             size_t pos = 8;
@@ -2237,7 +2242,7 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
             }
             if (count_replaced_vars < common::var_values_from_arv.size()) {
                 cout << "Too many variables in command line"<<endl;
-                throw 1;
+                abort();
             }
         } else if (str.substr(0, 9) == "#database") {
             if (common::path == "") {
@@ -2324,21 +2329,25 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
         } else if (str.substr(0, 6) == "#start") {
             if (started) {
                 cerr << "extra #start directive, exiting" << endl;
+                fclose(config_file);
                 return 1;
             }
 #ifdef PRIME
             if (!common::prime) {
                 cerr << "no proper #prime setting, exiting" << endl;
+                fclose(config_file);
                 return 1;
             }
             if (variables!="") {
                 cerr << "not all variables have values, exiting" << endl;
                 cout<<variables<<endl;
+                fclose(config_file);
                 return 1;
             }
 #endif
             if (fermat == "") {
                 cerr << "No proper #fermat setting, exiting" << endl;
+                fclose(config_file);
                 return 1;
             }
             if (common::path == "") {
@@ -2346,16 +2355,19 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
             }
             if (bucket_value <= 0) {
                 cerr << "No proper #bucket setting, exiting" << endl;
+                fclose(config_file);
                 return 1;
             }
             if (common::threads_number <= 0) {
                 cerr << "No proper #threads setting, exiting" << endl;
+                fclose(config_file);
                 return 1;
             }
 #ifndef PRIME
             if (common::send_to_parent && common::lthreads_number > 1) {
                 cerr << "Level threads in poly version require separate fermat workers";
-                throw 1;
+                fclose(config_file);
+                return 1;
             }
 #endif
 
@@ -2368,6 +2380,7 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
             if (((sector != 0) && (!common::send_to_parent)) || ((sector == 0) && (common::receive_from_child))) {
                 if (iniCalc(fermat.c_str(), variables.c_str(), common::fthreads_number) != 0) {
                     cerr << "Error starting fermat, exiting" << endl;
+                    fclose(config_file);
                     return 1;
                 }
                 for (unsigned int i = 0; i != common::fthreads_number; ++i) {
@@ -2400,7 +2413,7 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
                     break;
                 default:
                     cerr << "Incorrect compressor" << endl;
-                    throw 1;
+                    abort();
             }
 
             if (common::path[common::path.size() - 1] == '/') { common::path = common::path.substr(0, common::path.size() - 1); }
@@ -2426,12 +2439,12 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
                         if (!common::silent) { cout << "The specified path is a file, trying to remove." << endl; }
                         if (remove(common::path.c_str()) != 0) {
                             cerr << "Error removing" << endl;
-                            throw 1;
+                            abort();
                         }
                         if (!common::silent) { cout << "Removed, creating a directory" << endl; }
                         if (mkpath(common::path, 0777) != 0) {
                             cerr << "Error creating directory" << endl;
-                            throw 1;
+                            abort();
                         }
                         if (!common::silent) { cout << "Created" << endl; }
                     }
@@ -2440,7 +2453,7 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
                     int res = mkpath(common::path, 0777);
                     if (res != 0) {
                         cerr << "Error creating directory " << common::path << " with code " << res << endl;
-                        throw 1;
+                        abort();
                     }
                     if (!common::silent) { cout << "Created" << endl; }
                 }
@@ -2448,12 +2461,12 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
                     FILE *f = fopen((common::path + "/test").c_str(), "w");
                     if (f == nullptr) {
                         cerr << "Error creating temporary file" << endl;
-                        throw 1;
+                        abort();
                     }
                     fclose(f);
                     if (remove((common::path + "/test").c_str()) != 0) {
                         cerr << "Error removing temporary file" << endl;
-                        throw 1;
+                        abort();
                     }
                 }
 
@@ -2474,7 +2487,7 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
                         closedir(dp);
                     } else {
                         cerr << "Couldn't open the directory." << endl;
-                        throw 1;
+                        abort();
                     }
                 }
 
@@ -2487,13 +2500,13 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
                             if (!common::silent) { cout << "Storage directory located" << endl; }
                         } else {
                             if (!common::silent) { cout << "The specified storage path is a file, exiting." << endl; }
-                            throw 1;
+                            abort();
                         }
                     } else {
                         if (!common::silent) { cout << "Creating storage directory" << endl; }
                         if (mkpath(cdatabase, 0777) != 0) {
                             cerr << "Error creating directory" << endl;
-                            throw 1;
+                            abort();
                         }
                         if (!common::silent) { cout << "Created" << endl; }
                     }
@@ -2512,7 +2525,7 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
                         closedir(dp);
                     } else {
                         cerr << "Couldn't open storage folder." << endl;
-                        throw 1;
+                        abort();
                     }
                 }
             }
@@ -2521,7 +2534,7 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
             if ((sector == 0) && common::wrap_databases) {
                 if (common::cpath != "") {
                     cout << "Storage and wrap options are incompatible" << endl;
-                    throw 1;
+                    abort();
                 }
                 if (!common::silent) { cout << "Using database wrapping to a single file" << endl; }
                 database_to_file_or_back(0, false);  // start the database wrapper thread, only by FIRE, not FLAME
@@ -2530,6 +2543,7 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
         } else {
             if (!started) {
                 cerr << "#start directive missing, exiting" << endl;
+                fclose(config_file);
                 return 1;
             }
 
@@ -2552,11 +2566,13 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
                 int move = s2i(r, pn);
                 if (int(static_cast<unsigned short>(pn)) != pn) {
                     cerr << "Incorrect problem number, exiting" << endl;
+                    fclose(config_file);
                     return 1;
                 }
                 while (*(r + move) == ' ') move++;
 
                 if (!add_problem(pn, (string(r + move)).c_str(), sector)) {
+                    fclose(config_file);
                     return 1;
                 }
 
@@ -2591,10 +2607,12 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
                     if ((sector == 0) && (!common::receive_from_child)) { // only if the fermat is distributed among children but parent has to use it once
                         if (iniCalc(fermat.c_str(), variables.c_str(), 1) != 0) {
                             cerr << "Error starting fermat, exiting" << endl;
+                            fclose(config_file);
                             return 1;
                         }
                     }
                     if (!add_rules(r, sector)) {
+                        fclose(config_file);
                         return 1;
                     }
                     if ((sector == 0) && (!common::receive_from_child)) {
@@ -2671,13 +2689,13 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
                     // that's the split masters mode
                     if (lbases_loaded) {
                         cout<<"Lbases should be loaded after masters in split master mode"<<endl;
-                        throw 1;
+                        abort();
                     }
 
                     common::split_masters = true;
                     if (loaded_rules) {
                         cout << "Masters file for split master mode should be specified before rules!"<<endl;
-                        throw 1;
+                        abort();
                     }
                     char buf[256];
                     if (common::master_number_min) {
@@ -2689,7 +2707,7 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
                             while ((*poss) && (*poss!='|')) ++poss;
                             if (!(*poss)) {
                                 cout << "Incorrect syntax for master file with master numbers passed (no second |)"<<endl;
-                                throw 1;
+                                abort();
                             }
                             str = str.substr(poss+1-str.c_str());
                         }
@@ -2700,7 +2718,7 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
                         while ((*poss) && (*poss!='|') && (*poss!='-')) ++poss;
                         if (!(*poss)) {
                             cout << "Incorrect syntax for master file (no second |)"<<endl;
-                            throw 1;
+                            abort();
                         }
                         if (*poss == '-') {
                             sscanf(str.data(),"|%u-%u|%255s",&common::master_number_min,&common::master_number_max,buf);
@@ -2710,11 +2728,11 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
                         }
                         if (!common::master_number_min) {
                             cout << "Incorrect syntax for master file"<<endl;
-                            throw 1;
+                            abort();
                         }
                         if (common::master_number_max < common::master_number_min) {
                             cout << "Incorrect range of master integrals"<<endl;
-                            throw 1;
+                            abort();
                         }
                     }
                     string masters_list_file(buf);
@@ -2761,7 +2779,7 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
                     const char* r = str.data();
                     int pref_count = load_preferred(r);
                     if (pref_count == -1) {
-                        throw 1;
+                        abort();
                     }
                     if (!sector && !common::silent) cout<< "Loaded "<<pref_count<< " preferred points"<<endl;
                 }
@@ -2829,7 +2847,7 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
                         while (all[move] == ' ') move++;
                         if (all[move] != '{') {
                             cout << "error in integrals: " << all[move] << endl;
-                            throw 1;
+                            abort();
                         }
                         move++;
                         while (all[move] == ' ') move++;
@@ -2837,13 +2855,14 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
                         move += s2i(all + move, i);
                         if (i != common::global_pn) {
                             cerr << "Unknown problem number " << i << endl;
+                            fclose(integral_file);
                             return -1;
                         }
 
                         while (all[move] == ' ') move++;
                         if (all[move] != ',') {
                             cout << "error in integrals: ";
-                            throw 1;
+                            abort();
                         }
                         move++;
                         while (all[move] == ' ') move++;
@@ -2858,7 +2877,7 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
                             if (level > common::abs_max_level) { common::abs_max_level = level; }
                             if (s_number > common::abs_max_sector) {
                                 cout << "Integral in a sector that does not exist!"<<endl;
-                                throw 1;
+                                abort();
                             }
                         }
                         equation::initial.emplace(v, p); //mapping from requested vectors to our points
@@ -2866,17 +2885,18 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
                         while (all[move] == ' ') move++;
                         if (all[move] != '}') {
                             cout << "error in integrals: ";
-                            throw 1;
+                            abort();
                         }
                         move++;
                         while (all[move] == ' ') move++;
                         if (all[move] == '}') break;
                         if (all[move] != ',') {
                             cout << "error in integrals: ";
-                            throw 1;
+                            abort();
                         }
                         move++;
                     }
+                    fclose(integral_file);
                 }
             } else if (str.length() > 1 && str[0] != '\n' && str[1] != '\n'){
                 cout << "Met strange option, ignoring it. Line:" << endl << str << endl;
@@ -2885,7 +2905,7 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
     }
     if (!common::split_masters && common::master_number_min) {
         cout << "Master numbers set from command line, but #master option missing"<<endl;
-        throw 1;
+        abort();
     }
 
 
@@ -2974,7 +2994,7 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
         }
     }
 
-
+    fclose(config_file);
     return 0;
 }
 
@@ -2994,7 +3014,7 @@ vector<COEFF> split_coeff(const string &s) {
     while ((*pos != '\0') && (*pos != '{')) ++pos; //}
     if (*pos != '{') {
         cout << "No opening bracket at coefficient start, perhaps old form of start file" << endl;
-        throw 1;
+        abort();
     }
     ++pos;
     while (true) { // a cycle to find all pairs in coeff - coefficient and number of a
@@ -3002,7 +3022,7 @@ vector<COEFF> split_coeff(const string &s) {
         if (*pos == '}') break; // closing bracket of all the list
         if (*pos != '{') {
             cout << "No opening bracket inside coefficient";
-            throw 1;
+            abort();
         } // for internal pair
         ++pos;
         string coeff;
@@ -3092,7 +3112,7 @@ pair<int,int> parseArgcArgv(int argc, char *argv[], bool main) {
             while (true) {
                 if (*curpos == '-') {
                     cout<< "Leading or double -"<<endl;
-                    throw 1;
+                    abort();
                 }
                 const char *pos = curpos;
 
@@ -3113,7 +3133,7 @@ pair<int,int> parseArgcArgv(int argc, char *argv[], bool main) {
             }
             if (*curpos == '\0') {
                 cout<< "-variables option should not end with a trailing -"<<endl;
-                throw 1;
+                abort();
             }
             #ifdef PRIME
                 sscanf(curpos, "%hu", &common::prime_number);
@@ -3128,7 +3148,7 @@ pair<int,int> parseArgcArgv(int argc, char *argv[], bool main) {
     }
     if (common::config_file == "") {
         cout << "Config file not specified"<<endl;
-        throw 1;
+        abort();
     }
 
     if (common::parallel_mode) {

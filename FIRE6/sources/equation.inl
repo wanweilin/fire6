@@ -28,7 +28,7 @@ void p_set(const point &p, unsigned int n, I termsB, I termsE, unsigned char lev
 
     if (!buf) {
         cout<<"Cannot malloc in p_set"<<endl;
-        throw 1;
+        abort();
     }
 
     reinterpret_cast<unsigned short*>(buf)[0] = n; // bytes 1 and 2... can n be longer?
@@ -41,7 +41,7 @@ void p_set(const point &p, unsigned int n, I termsB, I termsE, unsigned char lev
         ++j;
     }
     points_size = n * sizeof(point);
-    
+
     uint32_t buf_size = 3 + points_size + string_size + 1;
     if (n) { // just some checks
         auto terms_itr = termsE;
@@ -51,13 +51,13 @@ void p_set(const point &p, unsigned int n, I termsB, I termsE, unsigned char lev
             cout << p << endl;
             cout << n << endl;
             for (auto itr = termsB; itr != termsE; ++itr) { cout << itr->first << endl; }
-            throw 1;
+            abort();
         }
     }
     char *pos = buf + 3 + points_size; // preparing a string of coeffs
     for (auto itr = termsB; itr != termsE; ++itr) {
 #ifdef PRIME
-        *(unsigned long long *) pos = itr->second.n;
+        *reinterpret_cast<unsigned long long *>(pos) = itr->second.n;
         pos += sizeof(unsigned long long);
 #else
         strncpy(pos, itr->second.s.c_str(), itr->second.s.size());
