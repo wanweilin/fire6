@@ -121,11 +121,6 @@ __uint64_t max_rss_est = 0;
 /**@}*/
 
 /**
- * Count of substitution points.
- */
-int64_t total_substituted = 0;
-
-/**
  * Number of virtual points.
  */
 uint64_t virts_number = 1;
@@ -3063,6 +3058,8 @@ void Evaluate() {
 
     // backward substitutions level by level
     if (not common::only_masters) {
+        unsigned long long total_substituted{};
+
         if (!common::cpath_on_substitutions) child_stop = true; // no storage on substitutions means no child communication
         while (last_level <= common::abs_max_level) {
             int inlsectors = 0;
@@ -3095,7 +3092,7 @@ void Evaluate() {
                         database_to_file_or_back(test_sector, false);
                     }
                     open_database(test_sector);
-                    __sync_fetch_and_add(&total_substituted, common::points[test_sector]->count());
+                    total_substituted += common::points[test_sector]->count();
                     map<unsigned short, set<point> > needed_lower;
 
                     // here we read and fill needed_for for the current sector
