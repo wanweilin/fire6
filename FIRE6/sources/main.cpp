@@ -392,25 +392,14 @@ int main(int argc, char *argv[]) {
 
     if (common::port != 0) {
         // we connect to ourself to make the socket_listen_thread stop
-        int sockfd;
-        struct sockaddr_in serv_addr{};
-        struct hostent *server;
-
-        sockfd = socket(AF_INET, SOCK_STREAM, 0);
+        int sockfd = socket(AF_INET, SOCK_STREAM, 0);
         if (sockfd < 0) {
             cout << "ERROR opening socket" << endl;
             throw 1;
         }
 
-        server = gethostbyname("localhost");
-        if (server == nullptr) {
-            fprintf(stderr, "ERROR, no such host\n");
-            throw 1;
-        }
-        bzero(reinterpret_cast<char *>(&serv_addr), sizeof(serv_addr));
-        serv_addr.sin_family = AF_INET;
-        bcopy(server->h_addr, reinterpret_cast<char *>(&serv_addr.sin_addr.s_addr), server->h_length);
-        serv_addr.sin_port = htons(common::port);
+        struct sockaddr_in serv_addr = {AF_INET,  htons(common::port), {.s_addr = inet_addr("127.0.0.1")}, {}};
+
         if (connect(sockfd, reinterpret_cast<struct sockaddr *>(&serv_addr), sizeof(serv_addr)) < 0) {
             cout << "Error connecting" << endl;
             throw 1;
