@@ -289,7 +289,7 @@ vector<t_index> point::get_vector() const {
             result.push_back(ww[MAX_IND - i - 1] - 128);
         }
     } else {
-        vector<vector<t_index> > &iordering = common::iorderings.find(sn)->second;
+        vector<vector<t_index> > &iordering = common::iorderings[sn];
         vector<t_index> ssector = common::ssectors[sn];
         int l = iordering.size();
         for (int i = 0; i != l; ++i) {

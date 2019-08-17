@@ -48,7 +48,7 @@ typedef char t_index;
 ///<Maximal number of threads, 64 is just a number
 #define MAX_SOCKET_THREADS 64
 ///<Maximal number of socket threads (child communication), 64 is just a number
-#define MAX_SECTORS 128*256
+#define MAX_SECTORS (128*256)
 ///<Number of sectors should fit into 2^15
 
 /**
@@ -635,7 +635,7 @@ public:
     /**
      * Inverse orderings in sectors (matrices)
      */
-    static map<unsigned short, vector<vector<t_index> > > iorderings;
+    static vector<vector<vector<t_index> > > iorderings;
 
     /**
      * Maps numbers to sectors (as vectors).

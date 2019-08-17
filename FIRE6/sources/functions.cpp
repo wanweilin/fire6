@@ -274,6 +274,10 @@ bool MONOM_smaller(const MONOM *lhs, const MONOM *rhs) {
 
 void apply(const vector<pair<vector<COEFF>, point_fast > >& ibp, point_fast v, const SECTOR ssector_fast, equation **eq, unsigned int thread_number) {
     *eq = new equation(ibp.size());
+    if (!eq) {
+        cout << "Cannot new in apply"<<endl;
+        abort();
+    }
     unsigned int length = 0;
     unsigned short sn = common::sector_numbers_fast[ssector_fast];
     point p_orig(v,ssector_fast);
@@ -2580,6 +2584,10 @@ void socket_reader_thread(int current_socket) {   // parent reading from child
         worker_done_cond.notify_one();      // work finished by socket worker
         worker_mutex.lock(); // we will reduce the set of remote jobs
         auto itr = remote_tasks.find(current_socket);
+        if (itr == remote_tasks.end()) {
+            cout << "Unexpected remote socket stop: "<< current_socket << endl;
+            abort();
+        }
         set<int> temp = itr->second;
         temp.erase(current_sector);  // the done sector
         itr->second = temp;

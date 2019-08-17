@@ -1911,6 +1911,8 @@ bool add_problem(const unsigned short problem_number, const char *cc, const unsi
 
     // invert orderings
     int sn = 0;
+    common::iorderings.resize(common::abs_max_sector + 2);
+
     for (const auto &ssector : common::ssectors) {
         if (sn > 1) {
             if (common::orderings_fast[sector_fast(ssector)] == nullptr) {
@@ -1933,7 +1935,7 @@ bool add_problem(const unsigned short problem_number, const char *cc, const unsi
             }
 
             invers(matrix, dimension);
-            vector<vector<t_index> > iord;
+            vector<vector<t_index> >& iord = common::iorderings[sn];
             for (int i = 0; i != dimension; ++i) {
                 vector<t_index> temp;
                 for (int j = 0; j != dimension; ++j) {
@@ -1945,7 +1947,6 @@ bool add_problem(const unsigned short problem_number, const char *cc, const unsi
                 }
                 iord.push_back(temp);
             }
-            common::iorderings.emplace(sn, iord);
         }
         ++sn;
     }

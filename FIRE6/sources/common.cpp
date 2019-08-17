@@ -104,8 +104,8 @@ unsigned int common::sthreads_number = 0;
 unsigned int common::fthreads_number = 0;
 unsigned int common::f_queues = 1;
 
-map<unsigned short, vector<vector<t_index> > > common::iorderings;
 
+vector<vector<vector<t_index> > > common::iorderings;
 vector<vector<vector<t_index> > > common::symmetries;
 
 vector<vector<t_index> > common::ssectors;
@@ -533,7 +533,11 @@ void read_from_stream(char **buf, int *buf_size, FILE *stream_from_child) {
         if (pos[rem_size - 2] == '\n') return; // '\n' is the last symbol of what we've been sending
         if (pos[rem_size - 2] == '\0') return; // prelast overwritten with end
         *buf_size = (*buf_size) * 2;
-        *buf = static_cast<char *>(realloc(*buf, static_cast<size_t>(*buf_size)));
+        auto nbuf = static_cast<char *>(realloc(*buf, static_cast<size_t>(*buf_size)));
+        if (nbuf == nullptr) {
+            cout << "Cannot realloc in read_from_stream"<<endl;
+            abort();
+        } else *buf = nbuf;
         read += (rem_size - 1);
         rem_size = (*buf_size) - read;
         pos = (*buf) + read;
