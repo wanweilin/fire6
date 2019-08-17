@@ -2546,13 +2546,11 @@ map<int, condition_variable&> remote_signals; // the remote thread has free work
  * @param current_socket the socket to read from
  */
 void socket_reader_thread(int current_socket) {   // parent reading from child
-    char buffer[256];
-    bzero(buffer, 256);
+    char buffer[256] = {};
     while (true) {
         char *pos = buffer;
-        bzero(buffer, 256);
+        std::fill(begin(buffer),end(buffer),'\0');
         while (true) {
-            //if (!recv(current_socket, buffer, sizeof(buffer), MSG_PEEK | MSG_DONTWAIT) == 0) {
             if (!read(current_socket, pos, 1)) {
                 cout << "Child communication closed on socket reader"<<endl;
                 return;
@@ -2600,8 +2598,7 @@ void socket_reader_thread(int current_socket) {   // parent reading from child
  * @param current_socket the socket to write to
  */
 void socket_writer_thread(int current_socket) {  // parent writing to child
-    char buffer[256];
-    bzero(buffer, 256);
+    char buffer[256] = {};
     while (true) {
         unique_lock<mutex> guard(worker_mutex); // we lock the mutex to work with the list
         worker_cond.wait(guard,[](){return worker_stop || child_stop || !worker_tasks.empty();}); // we wait until there is some job
@@ -2651,7 +2648,7 @@ void socket_writer_thread(int current_socket) {  // parent writing to child
  * Thread listening for outer connections from processes like FLAME on socket.
  */
 void socket_listen_thread() {
-    struct sockaddr_in serv_addr{};
+
     int sockfd;
     sockfd = socket(AF_INET, SOCK_STREAM, 0);
     if (sockfd < 0) {
@@ -2664,10 +2661,7 @@ void socket_listen_thread() {
         throw 1;
     }
 
-    bzero(reinterpret_cast<char *>(&serv_addr), sizeof(serv_addr));
-    serv_addr.sin_family = AF_INET;
-    serv_addr.sin_addr.s_addr = INADDR_ANY;
-    serv_addr.sin_port = htons(common::port);
+    struct sockaddr_in serv_addr = {AF_INET, htons(common::port), INADDR_ANY, {}};
 
     if (bind(sockfd, reinterpret_cast<struct sockaddr *>(&serv_addr), sizeof(serv_addr)) < 0) {
         cout << "ERROR on binding port " << common::port << ", we won't be accepting child connections!" << endl;
@@ -2692,8 +2686,7 @@ void socket_listen_thread() {
             throw 1;
         }
 
-        char buffer[256];
-        bzero(buffer, 256);
+        char buffer[256] = {};
         if (!read(newsockfd[current_node], buffer, 255)) {
             cout << "ERROR on read" << endl;
             throw 1;
@@ -2735,8 +2728,7 @@ void socket_listen_thread() {
  */
 void master_receiver_thread(int sockfd) {   // child reads from parent
     while (true) {
-        char buffer[256];
-        bzero(buffer, 256);
+        char buffer[256] = {};        
         char *pos = buffer;
         while (true) {
             if (!read(sockfd, pos, 1)) {
@@ -2783,10 +2775,7 @@ void work_with_master() {
     }
 
     // connect to master process at another node
-    int sockfd;
-    struct sockaddr_in serv_addr{};
-
-    sockfd = socket(AF_INET, SOCK_STREAM, 0);
+    int sockfd = socket(AF_INET, SOCK_STREAM, 0);
     if (sockfd < 0) {
         cout << "ERROR opening socket" << endl;
         throw 1;
@@ -2798,6 +2787,8 @@ void work_with_master() {
     } else {
         filename = common::path + "IP";
     }
+
+    struct sockaddr_in serv_addr = {AF_INET,  htons(common::port), INADDR_ANY, {}};
 
     string fbuffer;
     while (true) {
@@ -2819,9 +2810,6 @@ void work_with_master() {
     }
     cout << "Read from IP file: " << fbuffer << endl;
 
-    serv_addr.sin_family = AF_INET;
-    serv_addr.sin_port = htons(common::port);
-
     while (connect(sockfd, reinterpret_cast<struct sockaddr *>(&serv_addr), sizeof(serv_addr)) < 0) {
         cout << "Waiting for connection" << endl;
         sleep(1);
@@ -2830,9 +2818,8 @@ void work_with_master() {
     // create a thread for receiving tasks from master
     thread master_receiver(master_receiver_thread, sockfd);
 
-    char buffer[256];
-    bzero(buffer, sizeof(buffer));
-    sprintf(buffer, "FIRE!!!");
+    char buffer[256] = {"FIRE!!!"};
+
     ssize_t n = write(sockfd, buffer, 8);
     if (n!=8) {
         cout<< "Cannot start connection" <<endl;
