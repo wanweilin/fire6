@@ -103,7 +103,7 @@ int main(int argc, char *argv[]) {
             if (len > 0) {
                 if (test != monoms.back()) {
                     cout << "error in database rules " << endl;
-                    throw 1;
+                    abort();
                 }
                 monoms.pop_back();
                 string c = coeffs.back();
@@ -139,7 +139,7 @@ int main(int argc, char *argv[]) {
 
     if (!pdb->iterate(&visitor, false)) {
         cout << "Iterate error" << sector << endl;
-        throw 1;
+        abort();
     }
 
     cout << "{}}" << endl;

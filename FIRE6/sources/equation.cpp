@@ -32,7 +32,7 @@ vector<point> p_get_monoms(const point &p, unsigned short fixed_database_sector)
     if (res == nullptr) {
         if (common::points[dsector]->error().code() != kyotocabinet::BasicDB::Error::Code::NOREC) {
             cout << p.s_number() << p << string(common::points[dsector]->error().message()) << endl;
-            throw 1;
+            abort();
         }
         return result;
     }
@@ -51,7 +51,7 @@ vector<point> p_get_monoms(const point &p, unsigned short fixed_database_sector)
         for (const auto & pnt : result) {
             cout << pnt << endl;
         }
-        throw 1;
+        abort();
     }
     return result;
 }
@@ -63,7 +63,7 @@ bool p_is_empty(const point &p, unsigned short fixed_database_sector) {
     if (res == nullptr) {
         if (common::points[dsector]->error().code() != kyotocabinet::BasicDB::Error::Code::NOREC) {
             cout << p.s_number() << p << string(common::points[dsector]->error().message()) << endl;
-            throw 1;
+            abort();
         }
         return true;
     }
@@ -79,7 +79,7 @@ void p_get(const point &p, vector<pair<point, COEFF> > &terms, unsigned short fi
     if (res == nullptr) {
         if (common::points[dsector]->error().code() != kyotocabinet::BasicDB::Error::Code::NOREC) {
             cout << p.s_number() << p << string(common::points[dsector]->error().message()) << endl;
-            throw 1;
+            abort();
         }
         terms.clear();
         return;
@@ -104,7 +104,7 @@ void p_get(const point &p, list<pair<point, COEFF>, ALLOCATOR2> &terms, unsigned
     if (res == nullptr) {
         if (common::points[dsector]->error().code() != kyotocabinet::BasicDB::Error::Code::NOREC) {
             cout << p.s_number() << p << string(common::points[dsector]->error().message()) << endl;
-            throw 1;
+            abort();
         }
         terms.clear();
         return;
@@ -150,7 +150,7 @@ void p_get_internal(const point &p, I &terms, unsigned short dsector, unsigned s
         for (const auto & term : terms) {
             cout << term.first << endl;
         }
-        throw 1;
+        abort();
     }
 }
 
@@ -217,7 +217,7 @@ bool point_fast_smaller_in_sector(const point_fast & pf1, const point_fast & pf2
     for (unsigned int i = 0; i != common::dimension; ++i) cout << int(pf2.buf[i]) << ";";
     cout << endl;
     cout << "impossible point compare" << endl;
-    throw 1;// this should not happen
+    abort();// this should not happen
 }
 
 
@@ -345,7 +345,7 @@ void normalize(vector<pair<point, COEFF> > &terms, unsigned short thread_number)
             char *bbuf = static_cast<char *>(malloc(static_cast<size_t>(buf_size)));
             if (!bbuf) {
                 cout<<"Cannot malloc in normalize"<<endl;
-                throw 1;
+                abort();
             }
 
             read_from_stream(&bbuf, &buf_size, common::child_stream_to_child);
@@ -439,7 +439,7 @@ void normalize_eq(equation *eq, unsigned short thread_number) {
             char *bbuf = static_cast<char *>(malloc(static_cast<size_t>(buf_size)));
             if (!bbuf) {
                 cout<<"Cannot malloc in normalize_eq"<<endl;
-                throw 1;
+                abort();
             }
 
             read_from_stream(&bbuf, &buf_size, common::child_stream_to_child);
@@ -523,7 +523,7 @@ void calc_wrapper(string &s, unsigned short thread_number) {
         char *bbuf = static_cast<char *>(malloc(static_cast<size_t>(buf_size)));
         if (!bbuf) {
             cout<<"Cannot malloc in calc_wrapper"<<endl;
-            throw 1;
+            abort();
         }
 
         read_from_stream(&bbuf, &buf_size, common::child_stream_to_child);

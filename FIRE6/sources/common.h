@@ -109,7 +109,7 @@ private:
         _assert_(buf && size <= MEMMAXSIZ && sp);
         if (!sp) {
             cout<<"Nullptr passed to decompress"<<endl;
-            throw 1;
+            abort();
         }
         *sp = ZSTD_getDecompressedSize(buf, size);
         if (!*sp) {
@@ -899,14 +899,14 @@ class COEFF {
         else if (number == -1)
             n = common::prime - 1;
         else
-            throw 1;
+            abort();
 #else
         if (number == 1)
             s = "1";
         else if (number == -1)
             s = "-1";
         else
-            throw 1;
+            abort();
 #endif
     }
 

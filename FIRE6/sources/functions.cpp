@@ -160,7 +160,7 @@ int64_t realsize(int number) {
         return realsize;
     } else {
         cout << "Can't get real size" << endl;
-        throw 1;
+        abort();
     }
 }
 
@@ -174,7 +174,7 @@ inline char digit2char(const int i) {
         return static_cast<char>('0' + i);
     }
     cout << "Error in digit2char" << endl;
-    throw 1;
+    abort();
 }
 
 /**
@@ -187,7 +187,7 @@ inline unsigned int char2digit(const char i) {
         return static_cast<unsigned int>(i - '0');
     }
     cout << "Error in char2digit" << endl;
-    throw 1;
+    abort();
 }
 
 
@@ -221,7 +221,7 @@ void subs2(string &str, const vector<t_index> &v) {
             cout << "subs2 error" << endl;
             cout << str << endl;
             cout << i << endl;
-            throw 1;
+            abort();
         }
         ind--;
         str[i] = '(';
@@ -544,7 +544,7 @@ int write_symmetries(const point &p_start, const unsigned int pos, const unsigne
                     int power = -pp.buf[pitr.second - 1];
                     if (power < 0) {
                         cout << "Wrong internal symmetry rule: " << p << endl;
-                        throw 1;
+                        abort();
                     }
                     for (int j = 0; j != power; j++) {
                         product.push_back(pitr.first);
@@ -590,14 +590,14 @@ int write_symmetries(const point &p_start, const unsigned int pos, const unsigne
                         if (new_p.s_number() == 1) { // it can send to sector 1???
                             cout << "Incorrect internal symmetry for " << p << endl;
                             cout << "Sending to " << new_p << endl;
-                            throw 1;
+                            abort();
                         }
 
                         if ((new_p.s_number() != p.s_number())) { // internal symmetry should not map to another sector of same level?
                             if (new_p.level() >= p.level()) {
                                 cout << "Incorrect internal symmetry for " << p << endl;
                                 cout << "Sending to " << new_p << endl;
-                                throw 1;
+                                abort();
                             }
                         }
                         mon.emplace_back(new_p, local_coeff.second);
@@ -760,7 +760,7 @@ void make_master(const point &p) {
     if (!common::silent) {
         if (common::split_masters) {
             cout<<"Unspecified master integral in masters mode: "<<p<<endl;
-            throw 1;
+            abort();
         } else
             cout << "New master integral: " << p << endl;
     }
@@ -875,7 +875,7 @@ void finish_sector(const set<point> &needed_lower_temp, unsigned short test_sect
         void *points = malloc(sizeof(point) * needed_lower_temp.size());
         if (!points) {
             cout<<"Cannot malloc in finish_sector"<<endl;
-            throw 1;
+            abort();
         }
         int i = 0;
         for (auto sitr = needed_lower_temp.begin(); sitr != needed_lower_temp.end(); ++sitr, ++i) {
@@ -884,7 +884,7 @@ void finish_sector(const set<point> &needed_lower_temp, unsigned short test_sect
 
         if (!common::points[test_sector]->set("lower", 5, static_cast<const char *>(points), needed_lower_temp.size() * sizeof(point))) {
             cout << "Can't write in finish_sector" << endl;
-            throw 1;
+            abort();
         }
         free(points);
     }
@@ -1092,7 +1092,7 @@ void forward_stage(unsigned short thread_number, unsigned short ssector_number) 
 
     if (!pdb->iterate(&visitor, false)) {
         cout << "Iterate error on Laporta start: " << ssector_number << endl;
-        throw 1;
+        abort();
     }
 
     set<point> *needed = &visitor.needed;
@@ -1248,13 +1248,13 @@ void forward_stage(unsigned short thread_number, unsigned short ssector_number) 
                                 if (new_p.s_number() == 1) {
                                     cout << "Incorrect l-basis-rule for " << p << endl;
                                     cout << "Sending to " << new_p << endl;
-                                    throw 1;
+                                    abort();
                                 }
                                 if (new_p.s_number() != p.s_number()) {
                                     if (new_p.level() >= p.level()) {
                                         cout << "Incorrect l-basis-rule for " << p << endl;
                                         cout << "Sending to " << new_p << endl;
-                                        throw 1;
+                                        abort();
                                     }
                                 }
 #ifdef PRIME
@@ -1286,7 +1286,7 @@ void forward_stage(unsigned short thread_number, unsigned short ssector_number) 
                             for (const auto &it : mon) {
                                 cout << it.first << ", " << endl;
                             }
-                            throw 1;
+                            abort();
                         }
                         made_table = true;
                         p_set(p, mon, 2 * sector_level);
@@ -1345,7 +1345,7 @@ void forward_stage(unsigned short thread_number, unsigned short ssector_number) 
                     int power = -y.buf[pitr.second - 1];
                     if (power < 0) {
                         cout << "Wrong delayed rule: " << p << endl;
-                        throw 1;
+                        abort();
                     }
                     for (int j = 0; j != power; j++) {
                         product.push_back(pitr.first);  // product is created from lbases. coefficients are strings
@@ -1393,24 +1393,24 @@ void forward_stage(unsigned short thread_number, unsigned short ssector_number) 
                         if (new_p.s_number() == 1) {
                             cout << "Incorrect l-rule for " << p << endl;
                             cout << "Sending to " << new_p << endl;
-                            throw 1;
+                            abort();
                         }
                         if ((new_p.s_number() == p.s_number()) && (new_p != p)) {
                             cout << "Incorrect l-rule for " << p << endl;
                             cout << "Sending to " << new_p << endl;
-                            throw 1;
+                            abort();
                         }
                         if (new_p.s_number() != p.s_number()) {
                             if (new_p.level() > p.level()) {
                                 cout << "Incorrect l-rule for " << p << endl;
                                 cout << "Sending to " << new_p << endl;
-                                throw 1;
+                                abort();
                             }
                             if (new_p.level() == p.level()) {
                                 if (common::lsectors.find(sector_fast(new_p.get_vector())) == common::lsectors.end()) {
                                     cout << "Incorrect l-rule for " << p << endl;
                                     cout << "Sending to " << new_p << endl;
-                                    throw 1;
+                                    abort();
                                 }
                             }
                         }
@@ -1426,7 +1426,7 @@ void forward_stage(unsigned short thread_number, unsigned short ssector_number) 
                     for (const auto &it : mon) {
                         cout << it.first << ", " << endl;
                     }
-                    throw 1;
+                    abort();
                 }
 
                 p_set(p, mon, 2 * sector_level + 1);
@@ -1738,7 +1738,7 @@ void reduce_in_level(point Corner, vector<ibp_type> ibps, unsigned int thread_nu
                 in.getline(readbuf, 64);
                 if (strcmp(readbuf, "{") != 0) {
                     cout << "incorrect hint" << endl;
-                    throw 1;
+                    abort();
                 }//}
             } else {
                 in.close();
@@ -1763,12 +1763,12 @@ void reduce_in_level(point Corner, vector<ibp_type> ibps, unsigned int thread_nu
                 const char *pos = readbuf;
                 if (*pos != '{') {
                     cout << "Wrong line start in hint;";
-                    throw 1;
+                    abort();
                 } //}
                 ++pos;
                 if (*pos != '{') {
                     cout << "Wrong line start in hint;";
-                    throw 1;
+                    abort();
                 } //}
                 ++pos;
                 int number;
@@ -1786,14 +1786,14 @@ void reduce_in_level(point Corner, vector<ibp_type> ibps, unsigned int thread_nu
                 }
                 if (*pos != ',') {
                     cout << "Wrong line middle in hint;";
-                    throw 1;
+                    abort();
                 }
                 ++pos;
                 int move = s2i(pos, number);
                 pos += move; //{
                 if (*pos != '}') {
                     cout << "Wrong line end in hint;";
-                    throw 1;
+                    abort();
                 }
                 ++pos; //{
                 ibps_vector.emplace_back(make_pair(point(), make_pair(p, number)));
@@ -1832,7 +1832,7 @@ void reduce_in_level(point Corner, vector<ibp_type> ibps, unsigned int thread_nu
             eqs = static_cast<equation **>(malloc(sizeof(equation *))); // no need to all this sorting if we already have a hint
             if (!eqs) {
                 cout<<"Cannot malloc in reduce_in_level"<<endl;
-                throw 1;
+                abort();
             }
         }
         for (vector<pair<point, pair<point_fast, unsigned short> > >::const_iterator ibps_itr = ibps_vector.begin(); ibps_itr != ibps_vector.end(); ++ibps_itr) {
@@ -1864,7 +1864,7 @@ void reduce_in_level(point Corner, vector<ibp_type> ibps, unsigned int thread_nu
                 eqs = static_cast<equation **>(malloc(sizeof(equation *) * dist)); // with same highest member
                 if (!eqs) {
                     cout<<"Cannot malloc in reduce_in_level"<<endl;
-                    throw 1;
+                    abort();
                 }
                 for (k = 0; k != dist; ++k) {
                     unsigned short i = (ibps_itr + k)->second.second;
@@ -2105,7 +2105,7 @@ void clear_sector(unsigned short sn, set<point, indirect_more> *ivpl) {
 
         if (!pdb->iterate(&visitor, false)) {
             cout << "iterate error: " << sn << endl;
-            throw 1;
+            abort();
         }
     };
 }
@@ -2177,7 +2177,7 @@ void perform_substitution(unsigned short thread_number, unsigned short ssector_n
     visitor.thread_number = thread_number;
     if (!pdb->iterate(&visitor, false)) {
         cout << "iterate error: " << ssector_number << endl;
-        throw 1;
+        abort();
     }
     set<point, indirect_more> &needed = visitor.s;
     set<point, indirect_more>::reverse_iterator ritr;
@@ -2254,7 +2254,7 @@ void perform_substitution(unsigned short thread_number, unsigned short ssector_n
     clearing_visitor.removed = 0;
     if (!pdb->iterate(&clearing_visitor, false)) {
         cout << "iterate error on clearing: " << ssector_number << endl;
-        throw 1;
+        abort();
     }
     close_database(ssector_number);
 
@@ -2353,7 +2353,7 @@ void run_child(int *pipe_from_child, int *pipe_to_child, int test_sector, int th
 
     printf("CHILD LAUNCH ERROR: rc = %d, errno = %d\n", rc, errno);
     perror("execve");
-    throw 1;
+    abort();
 }
 
 
@@ -2364,12 +2364,12 @@ void watch_child(int *pipe_from_child, int *pipe_to_child, int test_sector, int 
     FILE *stream_from_child = fdopen(pipe_from_child[0], "r");
     if (stream_from_child == nullptr) {
         cout << "Could not open stream from child" << endl;
-        throw 1;
+        abort();
     }
     FILE *stream_to_child = fdopen(pipe_to_child[1], "w");
     if (stream_to_child == nullptr) {
         cout << "Could not open stream to child" << endl;
-        throw 1;
+        abort();
     }
 
     string in;
@@ -2377,7 +2377,7 @@ void watch_child(int *pipe_from_child, int *pipe_to_child, int test_sector, int 
     char *buf = static_cast<char *>(malloc(buf_size));
     if (!buf) {
         cout<<"Cannot malloc in watch_child"<<endl;
-        throw 1;
+        abort();
     }
 
     while (true) {
@@ -2435,7 +2435,7 @@ void watch_child(int *pipe_from_child, int *pipe_to_child, int test_sector, int 
         cout << "Exited is " << WIFEXITED(status) << endl;
         cout << "Stopped is " << WIFSTOPPED(status) << endl;
         cout << "Exit status is " << WEXITSTATUS(status) << endl;
-        throw 1;
+        abort();
     }
 
     if (common::wrap_databases) {
@@ -2482,18 +2482,18 @@ void worker_thread(unsigned short thread_ready) {
         if (pipe(pipe_from_child) < 0) {
             perror("pipe");
             cout << "pipe" << endl;
-            throw 1;
+            abort();
         }
         if (pipe(pipe_to_child) < 0) {
             perror("pipe");
             cout << "pipe" << endl;
-            throw 1;
+            abort();
         }
 
         pid_t pid = fork();
         if (pid == -1) {
             cout << "Error on fork" << endl;
-            throw 1;
+            abort();
         } else if (pid > 0) {
             watch_child(pipe_from_child, pipe_to_child, test_sector, thread_ready, pid);
         } else {
@@ -2653,12 +2653,12 @@ void socket_listen_thread() {
     sockfd = socket(AF_INET, SOCK_STREAM, 0);
     if (sockfd < 0) {
         cout << "ERROR opening socket" << endl;
-        throw 1;
+        abort();
     }
     int enable = 1;
     if (setsockopt(sockfd, SOL_SOCKET, SO_REUSEADDR, &enable, sizeof(int)) < 0) {
         cout << "ERROR setting reuse" << endl;
-        throw 1;
+        abort();
     }
 
     struct sockaddr_in serv_addr = {AF_INET, htons(common::port), INADDR_ANY, {}};
@@ -2683,13 +2683,13 @@ void socket_listen_thread() {
         newsockfd[current_node] = accept(sockfd, reinterpret_cast<struct sockaddr *>(cli_addr) + current_node, clilen + current_node);
         if (newsockfd[current_node] < 0) {
             cout << "ERROR on accept" << endl;
-            throw 1;
+            abort();
         }
 
         char buffer[256] = {};
         if (!read(newsockfd[current_node], buffer, 255)) {
             cout << "ERROR on read" << endl;
-            throw 1;
+            abort();
         }
 
         if (!strcmp(buffer, "Stop")) {
@@ -2728,7 +2728,7 @@ void socket_listen_thread() {
  */
 void master_receiver_thread(int sockfd) {   // child reads from parent
     while (true) {
-        char buffer[256] = {};        
+        char buffer[256] = {};
         char *pos = buffer;
         while (true) {
             if (!read(sockfd, pos, 1)) {
@@ -2778,7 +2778,7 @@ void work_with_master() {
     int sockfd = socket(AF_INET, SOCK_STREAM, 0);
     if (sockfd < 0) {
         cout << "ERROR opening socket" << endl;
-        throw 1;
+        abort();
     }
 
     string filename;
@@ -2823,7 +2823,7 @@ void work_with_master() {
     ssize_t n = write(sockfd, buffer, 8);
     if (n!=8) {
         cout<< "Cannot start connection" <<endl;
-        throw 1;
+        abort();
     }
     while (true) {
         cout << "Waiting..." << endl;
@@ -2940,11 +2940,11 @@ void Evaluate() {
                     char *points = static_cast<char *>(malloc(sizeof(point) * new_size));
                     if (!points) {
                         cout<<"Cannot malloc in Evaluate"<<endl;
-                        throw 1;
+                        abort();
                     }
                     if (!common::points[test_sector]->get("lower", 5, points, new_size * sizeof(point))) {
                         cout << "Can't read in Evaluate" << endl;
-                        throw 1;
+                        abort();
                     }
                     for (int i = 0; i != new_size; ++i) {
                         add_needed(needed_lower, reinterpret_cast<point*>(points)[i]);
@@ -3088,11 +3088,11 @@ void Evaluate() {
                         char *points = static_cast<char *>(malloc(sizeof(point) * new_size));
                         if (!points) {
                             cout<<"Cannot malloc in Evaluate"<<endl;
-                            throw 1;
+                            abort();
                         }
                         if (!common::points[test_sector]->get("lower", 5, points, new_size * sizeof(point))) {
                             cout << "Can't read in Evaluate" << endl;
-                            throw 1;
+                            abort();
                         }
                         for (int i = 0; i != new_size; ++i) {
                             needed_for[test_sector].insert(reinterpret_cast<point*>(points)[i].s_number());
@@ -3114,11 +3114,11 @@ void Evaluate() {
                             if (res == nullptr) {
                                 cout << "Error on point transfer: " << p.s_number() << p
                                      << string(common::points[sector.first]->error().message()) << endl;
-                                throw 1;
+                                abort();
                             }
                             if (!common::points[test_sector]->set(p.ww, sizeof(point), res, size)) {
                                 cout << "Can't write on point transfer" << endl;
-                                throw 1;
+                                abort();
                             }
                             delete[] res;
                         }

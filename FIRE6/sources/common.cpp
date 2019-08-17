@@ -280,7 +280,7 @@ void make_ordering(t_index *mat, const vector<t_index> &sector) {
     } else {
         if (l_pos == static_cast<unsigned int>(-1) || l_neg == static_cast<unsigned int>(-1)) {
             cout << "Something wrong with make_ordering!" << endl;
-            throw 1;
+            abort();
         }
         result.push_back(one_vector);
         result.push_back(neg);
@@ -409,7 +409,7 @@ void open_database(int number) {
     #ifndef DISK_DB
         if (!pdb->open("*")) {
             cout << "Error opening database, exiting" << endl;
-            throw 1;
+            abort();
         }
         pdb->load_snapshot(common::path + int2string(number) + ".tmp");
     #else
@@ -418,7 +418,7 @@ void open_database(int number) {
 
         if (!pdb->open(common::path + int2string(number) + ".kch", flags)) {
             cout << "Error opening database (" << pdb->error().message() << "), exiting" << endl;
-            throw 1;
+            abort();
         }
     #endif
 
@@ -438,7 +438,7 @@ void file_not_needed(string path) {
     fd = open(path.c_str(), O_RDONLY);
     if (fd == -1) {
         cout << "File open error: "<< path;
-        throw 1;
+        abort();
     }
 #ifdef F_FULLFSYNC
     // OS X
@@ -524,7 +524,7 @@ void read_from_stream(char **buf, int *buf_size, FILE *stream_from_child) {
         if (feof(stream_from_child)) return;
         if (!temp || ferror(stream_from_child)) {
             cout << "Error reading from stream" << endl;
-            throw 1;
+            abort();
         }
         if (pos[rem_size - 2] == '\r')
             return; // we did not overwrite the prelast symbol, so we are done with reading the new line
@@ -598,7 +598,7 @@ void database_wrapper() {
     if (!db.open(common::path + "wrapper" + ".kch",
                  kyotocabinet::HashDB::OWRITER | kyotocabinet::HashDB::OCREATE | kyotocabinet::HashDB::OTRUNCATE)) {
         cout << "Wrapper open error: " << db.error().name() << endl;
-        throw 1;
+        abort();
     }
 
     unique_lock<mutex> guard(common::wrapper_mutex); // we will unlock it as signal wait
@@ -719,7 +719,7 @@ unsigned long long mod(string &s, bool positive_number_in_range) {
             sscanf(s.c_str() + pos + 1, "%lld", &temp);
             if (temp < 0) {
                 cout << "Bad denominator: " << s << endl;
-                throw 1;
+                abort();
                 // this cannot happen. we are reading a small number and the denominator cannot be big or negative
             }
             temp128 = temp;

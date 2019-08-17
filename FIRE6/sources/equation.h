@@ -87,7 +87,7 @@ public:
 
     equation() {
         cout << "no default construction for equation" << endl;
-        throw 1;
+        abort();
     }
 
     /**
@@ -101,7 +101,7 @@ public:
         this->terms = static_cast<MONOM **>(malloc(sizeof(MONOM *) * n));
         if (!this->terms) {
             cout<<"Cannot malloc in equation constructor"<<endl;
-            throw 1;
+            abort();
         }
         this->data = new MONOM[n];
         for (unsigned int i = 0; i != n; ++i) terms[i] = data + i;

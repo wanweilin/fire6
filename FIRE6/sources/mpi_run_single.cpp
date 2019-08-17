@@ -278,7 +278,7 @@ int main(int argc, char *argv[]) {
                     while ((*poss) && (*poss!='|') && (*poss!='-')) ++poss;
                     if (!(*poss)) {
                         printf("Incorrect syntax for master file (no second |)\n");
-                        throw 1;
+                        abort();
                     }
                     if (*poss == '-') {
                         sscanf(load_string + pos,"|%u-%u|",&master_number_min,&master_number_max);
@@ -288,11 +288,11 @@ int main(int argc, char *argv[]) {
                     }
                     if (!master_number_min) {
                         printf("Incorrect syntax for master file\n");
-                        throw 1;
+                        abort();
                     }
                     if (master_number_max < master_number_min) {
                         printf("Incorrect range of master integrals\n");
-                        throw 1;
+                        abort();
                     }
                     sprintf(masters_split_string,"-(%u-%u)",master_number_min,master_number_max);
                 }
@@ -354,7 +354,7 @@ int main(int argc, char *argv[]) {
             if (system(buf)) {
                 printf("Could not reserve tables file");
                 printf("%s\n", buf);
-                throw 1;
+                abort();
             }
 
             MPI_Send(&command, 1, MPI_INT, i, COMMAND, MPI_COMM_WORLD);
@@ -438,7 +438,7 @@ new_table:
                 if (system(buf)) {
                     printf("Could not reserve tables file");
                     printf("%s\n", buf);
-                    throw 1;
+                    abort();
                 }
 
                 MPI_Send(&command, 1, MPI_INT, res_i, COMMAND, MPI_COMM_WORLD);
@@ -574,7 +574,7 @@ new_table:
 
             if (pid == -1) {
                 printf("Error on fork\n");
-                throw 1;
+                abort();
             } else if (pid > 0) {
                 // that's the parent process
                 int status;
@@ -614,7 +614,7 @@ new_table:
                         sprintf(buf2, "rm %s", buf);
                         if (system(buf2)) {
                             printf("Could not delete temporary tables");
-                            throw 1;
+                            abort();
                         }
                     }
                     fclose(file);
@@ -633,7 +633,7 @@ new_table:
                 execv(EXEC_PATH, run_args);
                 // if exec is succesfull, we do not get here
                 perror("execve");
-                throw 1;
+                abort();
             }
             MPI_Send(result, 4, MPI_INT, MASTER, RESULT, MPI_COMM_WORLD);
             MPI_Recv(&command, 1, MPI_INT, MASTER, COMMAND, MPI_COMM_WORLD, MPI_STATUS_IGNORE);

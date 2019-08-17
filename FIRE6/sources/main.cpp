@@ -248,7 +248,7 @@ int main(int argc, char *argv[]) {
 
             if (!common::points[test_sector]->iterate(&visitor, false)) {
                 cout << "Iterate error on master collection: " << test_sector << endl;
-                throw 1;
+                abort();
             }
 
             close_database(test_sector);
@@ -395,14 +395,14 @@ int main(int argc, char *argv[]) {
         int sockfd = socket(AF_INET, SOCK_STREAM, 0);
         if (sockfd < 0) {
             cout << "ERROR opening socket" << endl;
-            throw 1;
+            abort();
         }
 
         struct sockaddr_in serv_addr = {AF_INET,  htons(common::port), {.s_addr = inet_addr("127.0.0.1")}, {}};
 
         if (connect(sockfd, reinterpret_cast<struct sockaddr *>(&serv_addr), sizeof(serv_addr)) < 0) {
             cout << "Error connecting" << endl;
-            throw 1;
+            abort();
         }
         char buffer[] = "Stop";
         ssize_t n = write(sockfd, buffer, 5);

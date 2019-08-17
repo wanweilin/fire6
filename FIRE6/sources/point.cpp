@@ -127,7 +127,7 @@ point::point(const vector<t_index> &v, virt_t virt, SECTOR ssector) {
     if (sn == 0) {
         cout << s << endl;
         cout << endl << "Sector 0" << endl << "Possible error in symmetries" << endl;
-        throw 1;
+        abort();
     }
 
     if (virt != 0) {
@@ -176,7 +176,7 @@ point::point(const point_fast &pf, SECTOR ssector) {
     if (sn == 0) {
         cout << s << endl;
         cout << endl << "Sector 0" << endl << "Possible error in symmetries" << endl;
-        throw 1;
+        abort();
     }
 
     if (sn == common::virtual_sector) { // we never have sector 1 here
