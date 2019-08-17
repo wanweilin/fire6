@@ -362,7 +362,7 @@ void normalize(vector<pair<point, COEFF> > &terms, unsigned short thread_number)
         }
         auto stop_time = chrono::steady_clock::now();
 
-        __sync_fetch_and_add_8(&common::fermat_time, chrono::duration_cast<chrono::microseconds>(stop_time - start_time).count());
+        common::fermat_time += chrono::duration_cast<chrono::microseconds>(stop_time - start_time).count();
 
     } else {
         list<pair<int, pair<point, string> > > to_submit;
@@ -394,7 +394,7 @@ void normalize(vector<pair<point, COEFF> > &terms, unsigned short thread_number)
             equation::f_result[thread_number].pop_front(); // remove result from queue
             guard.unlock(); // unlock guard, proceed to work;
             auto stop_timeA = chrono::steady_clock::now();
-            __sync_fetch_and_add_8(&common::thread_time, -chrono::duration_cast<chrono::microseconds>(stop_timeA - start_timeA).count());
+            common::thread_time -= chrono::duration_cast<chrono::microseconds>(stop_timeA - start_timeA).count();
 
             if (res.second != "0") {
                 COEFF c;
@@ -455,7 +455,7 @@ void normalize_eq(equation *eq, unsigned short thread_number) {
         }
         eq->length = new_length;
         auto stop_time = chrono::steady_clock::now();
-        __sync_fetch_and_add_8(&common::fermat_time, chrono::duration_cast<chrono::microseconds>(stop_time - start_time).count());
+        common::fermat_time += chrono::duration_cast<chrono::microseconds>(stop_time - start_time).count();
 
     } else {
         list<pair<int, pair<point, string> > > to_submit;
@@ -488,7 +488,7 @@ void normalize_eq(equation *eq, unsigned short thread_number) {
             equation::f_result[thread_number].pop_front();
             guard.unlock();
             auto stop_timeA = chrono::steady_clock::now();
-            __sync_fetch_and_add_8(&common::thread_time, -chrono::duration_cast<chrono::microseconds>(stop_timeA - start_timeA).count());
+            common::thread_time -= chrono::duration_cast<chrono::microseconds>(stop_timeA - start_timeA).count();
 
             if (res.second != "0") {
                 eq->terms[new_length][0].p = res.first;
@@ -573,7 +573,7 @@ void f_worker(unsigned short fnum, unsigned short qnum) {
         }
 
         auto stop_time = chrono::steady_clock::now();
-        __sync_fetch_and_add_8(&common::fermat_time, chrono::duration_cast<chrono::microseconds>(stop_time - start_time).count());
+        common::fermat_time += chrono::duration_cast<chrono::microseconds>(stop_time - start_time).count();
 
         {
             lock_guard<mutex> receive_guard(equation::f_receive_mutex[t_number]);

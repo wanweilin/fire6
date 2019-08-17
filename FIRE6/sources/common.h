@@ -32,6 +32,7 @@
 #include <thread>
 #include <mutex>
 #include <condition_variable>
+#include <atomic>
 
 /** Used for storing indices of integrals */
 typedef char t_index;
@@ -614,11 +615,11 @@ public:
     /**
      * Time spend for expression simplification
      */
-    static uint64_t fermat_time;
+    static atomic<long long> fermat_time;
     /**
      * Total time spent in thread.
      */
-    static uint64_t thread_time;
+    static atomic<long long> thread_time;
     /**
      * Total equations, read from database.
      */

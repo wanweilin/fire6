@@ -2514,7 +2514,7 @@ void worker_thread(unsigned short thread_ready) {
 
         auto stop_timeA = chrono::steady_clock::now();
 
-        __sync_fetch_and_add_8(&common::thread_time,  chrono::duration_cast<chrono::microseconds>(stop_timeA - start_timeA).count());
+        common::thread_time += chrono::duration_cast<chrono::microseconds>(stop_timeA - start_timeA).count();
 
         {
             lock_guard<mutex> guard(worker_mutex);
