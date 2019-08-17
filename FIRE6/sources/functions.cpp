@@ -123,7 +123,7 @@ __uint64_t max_rss_est = 0;
 /**
  * Number of virtual points.
  */
-uint64_t virts_number = 1;
+atomic<uint64_t> virts_number{1};
 
 /** @name Equation-related statistics variables.*/
 /**@{*/
@@ -3561,7 +3561,7 @@ void split(vector<pair<point, COEFF> > &terms, unsigned short sector_number)
         // so do not touch this!
 
         // starting the split
-        uint64_t virts_temp = __sync_fetch_and_add_8(&virts_number, 1);
+        uint64_t virts_temp = ++virts_number; //atomic
         // virts_temp gets the old value, then virts_number gets increased
 
         point p(common::ssectors[sector_number], virts_temp); // virtual
