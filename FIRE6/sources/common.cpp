@@ -95,9 +95,6 @@ int common::abs_min_level = 100;
 atomic<long long> common::fermat_time{};
 atomic<long long> common::thread_time{};
 
-unsigned long common::eqs_total = 0;
-unsigned long common::eqs_max = 0;
-
 int common::msiz = 26;
 
 unsigned short common::global_pn = 0;

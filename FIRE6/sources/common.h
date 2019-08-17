@@ -620,14 +620,6 @@ public:
      * Total time spent in thread.
      */
     static atomic<long long> thread_time;
-    /**
-     * Total equations, read from database.
-     */
-    static unsigned long eqs_total;
-    /**
-     * Maximum equations used, read from database.
-     */
-    static unsigned long eqs_max;
     /**@}*/
 
     /**

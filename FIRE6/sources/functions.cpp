@@ -133,22 +133,22 @@ uint64_t virts_number = 1;
 /** @name Equation-related statistics variables.*/
 /**@{*/
 /**
- * Number of equations in a sector by thread.
+ * Number of equations in a sector during a level
  */
-uint64_t eqs_number_global = 0;
+atomic<unsigned long long> eqs_number_sector_level{};
 /**
- * Number of used equations in a sector by thread.
+ * Number of used equations in a sector during a level.
  */
-uint64_t used_number_global = 0;
+atomic<unsigned long long> used_number_sector_level{};
 
 /**
  * Total number of equations in a sector by all threads in forward stage.
  */
-uint64_t eqs_number_global_total = 0;
+unsigned long long eqs_number_sector_total{};
 /**
  * Total number of used equations in a sector by all threads in forward stage.
  */
-uint64_t used_number_global_total = 0;
+unsigned long long used_number_sector_total{};
 /**@}*/
 
 string GBsize(int64_t size) {
@@ -894,8 +894,8 @@ void finish_sector(const set<point> &needed_lower_temp, unsigned short test_sect
         free(points);
     }
 
-    common::points[test_sector]->increment(string("eqs_max"), used_number_global_total, INT64_MAX);
-    common::points[test_sector]->increment(string("eqs_tot"), eqs_number_global_total, INT64_MAX);
+    common::points[test_sector]->increment(string("eqs_max"), used_number_sector_total, INT64_MAX);
+    common::points[test_sector]->increment(string("eqs_tot"), eqs_number_sector_total, INT64_MAX);
 
     // INT64_MAX means override anyway
     common::points[test_sector]->increment(string("lower_size"), needed_lower_temp.size(), INT64_MAX);
@@ -1544,8 +1544,8 @@ void forward_stage(unsigned short thread_number, unsigned short ssector_number) 
 
             // finished writing symmetries --- directly to database
 
-            eqs_number_global = 0;
-            used_number_global = 0;
+            eqs_number_sector_level = 0;
+            used_number_sector_level = 0;
 
             {
                 lock_guard<mutex> guard(level_mutex); // we will be putting tasks
@@ -1565,13 +1565,13 @@ void forward_stage(unsigned short thread_number, unsigned short ssector_number) 
 
             if (!common::silent) {
                 cout << "Thread " << thread_number << " (sector " << ssector_number << "): ";
-                cout << "Equations: " << eqs_number_global << ", ";
-                cout << "used: " << used_number_global << ", ";
+                cout << "Equations: " << eqs_number_sector_level << ", ";
+                cout << "used: " << used_number_sector_level << ", ";
                 cout << "reduction time: " << chrono::duration_cast<chrono::duration<float>>(stop_time - start_time).count() << endl;
             }
 
-            eqs_number_global_total += eqs_number_global;
-            used_number_global_total += used_number_global;
+            eqs_number_sector_total += eqs_number_sector_level;
+            used_number_sector_total += used_number_sector_level;
 
             for (const auto &current_level : current_levels) {
                 char buf[128];
@@ -2043,8 +2043,8 @@ void reduce_in_level(point Corner, vector<ibp_type> ibps, unsigned int thread_nu
             }
         }
 
-        __sync_fetch_and_add_8(&eqs_number_global, eqs_number);
-        __sync_fetch_and_add_8(&used_number_global, used_number);
+        eqs_number_sector_level += eqs_number;
+        used_number_sector_level += used_number;
 
         {
             lock_guard<mutex> guard(level_mutex);
@@ -2874,7 +2874,8 @@ void work_with_master() {
 
 
 void Evaluate() {
-    common::eqs_max = 0;
+    unsigned long long eqs_total{};
+    unsigned long long eqs_used{};
 
     if (common::port != 0) {
         common::socket_listen = thread(socket_listen_thread);
@@ -2969,8 +2970,8 @@ void Evaluate() {
                     free(points);
                 }
 
-                common::eqs_max += common::points[test_sector]->increment(string("eqs_max"), 0, INT64_MIN);
-                common::eqs_total += common::points[test_sector]->increment(string("eqs_tot"), 0, INT64_MIN);
+                eqs_total += common::points[test_sector]->increment(string("eqs_tot"), 0, INT64_MIN);
+                eqs_used += common::points[test_sector]->increment(string("eqs_max"), 0, INT64_MIN);
                 vsi[count] = 0;
                 rss[count] = 0;
                 vsi[count] += common::points[test_sector]->increment(string("mem_vsi"), 0, INT64_MIN);
@@ -3197,7 +3198,7 @@ void Evaluate() {
     cout << "Total time: " << chrono::duration_cast<chrono::duration<float>>(stop_time - start_time).count() << endl;
     cout << "Substitution time: " << chrono::duration_cast<chrono::duration<float>>(stop_time - subst_time).count() << endl;
     cout << "Thread time: " << chrono::duration_cast<chrono::duration<float>>(chrono::microseconds(common::thread_time)).count() << endl;
-    cout << "Eqs (total/used): " << common::eqs_total << " | " << common::eqs_max << endl;
+    cout << "Eqs (total/used): " << eqs_total << " | " << eqs_used << endl;
     cout << "Maximal memory by the main process (virtual|resident): ";
     print_memory(max_vsi_main, 0, -1);
     cout << " | ";
