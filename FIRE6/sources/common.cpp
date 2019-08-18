@@ -51,8 +51,6 @@ unsigned int common::master_number_max = 0;
 
 bool common::variables_set_from_command_line = false;
 
-char common::username[128];
-
 int common::virtual_sector = 0;
 
 bool common::parallel_mode = false;
@@ -752,14 +750,4 @@ string ReplaceAllVariables(string str) {
         str = ReplaceAll(str, variable_replacement.first, "(" + variable_replacement.second + ")");
     }
     return str;
-}
-
-void getUserName(char *buf) {
-    uid_t uid = geteuid();
-    struct passwd *pw = getpwuid(uid);
-    if (pw) {
-        strcpy(buf, pw->pw_name);
-    } else {
-        strcpy(buf, "NONAME");
-    }
 }

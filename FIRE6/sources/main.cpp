@@ -10,16 +10,13 @@
 #include "handler.h"
 #include "functions.h"
 #include <cstdio>
-#include <sys/types.h>
 #include <ifaddrs.h>
-#include <netinet/in.h>
 #include <cstring>
 #include <arpa/inet.h>
 #include <sys/stat.h>
 #include <sys/wait.h>
 #include <sys/socket.h>
-#include <netinet/in.h>
-#include <netdb.h>
+
 
 
 // routines to save and load temporary tables
@@ -81,7 +78,7 @@ int main(int argc, char *argv[]) {
 #else
     srun = srun.substr(0, srun.length() - 5);
 #endif
-    getUserName(common::username);
+
     if (srun[0] == '/') {  // running with full path
         common::FIRE_folder = srun;
     } else { //relative path, using current dir

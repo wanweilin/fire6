@@ -18,16 +18,13 @@
 #include <set>
 #include <vector>
 #include <unistd.h>
-#include <sys/time.h>
 #include <algorithm>
 #include <kcdb.h>
 #include <kchashdb.h>
 #include <kccachedb.h>
-//#include <kcutil.h>
 #include <cstdint>
 #include <lz4.h>
 #include <lz4hc.h>
-#include <pwd.h>
 #include <fcntl.h>
 #include <thread>
 #include <mutex>
@@ -506,11 +503,6 @@ public:
     static bool silent;
 
     /**
-     * Username of user that launched binary.
-     */
-    static char username[128];
-
-    /**
      * Database handlers.
      */
 #ifdef DISK_DB
@@ -858,12 +850,6 @@ string ReplaceAll(string str, const string &from, const string &to);
  * @return copy of updated string
  */
 string ReplaceAllVariables(string str);
-
-/**
- * Get username and store it in buf.
- * @param buf buffer with preallocated space for username
- */
-void getUserName(char *buf);
 
 /**
  * @brief Wrapper for coefficient in monoms.

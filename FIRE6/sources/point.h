@@ -14,7 +14,6 @@
 /** Used for enumerating virtual points (masked expressions) */
 typedef uint32_t virt_t;
 
-#include <semaphore.h>
 #include <iomanip>
 
 #ifndef DOXYGEN_DOCUMENTATION

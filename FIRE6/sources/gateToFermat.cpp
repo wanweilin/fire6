@@ -29,10 +29,8 @@
 #include <cstdio>
 #include <unistd.h>
 #include <cstring>
-#include <sys/types.h>
 #include <sys/wait.h>
 #include <sys/stat.h>
-#include <fcntl.h>
 #include <cerrno>
 #include <csignal>
 

@@ -57,7 +57,6 @@ int main(int argc, char *argv[]) {
     srun = srun.substr(0, srun.length() - 6);
 #endif
 
-    getUserName(common::username);
     if (srun[0] == '/') {  // running with full path
         common::FIRE_folder = srun;
     } else { //relative path, using current dir
