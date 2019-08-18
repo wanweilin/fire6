@@ -34,18 +34,18 @@
 /** Used for storing indices of integrals */
 typedef char t_index;
 
-#define MAX_IND 22
+constexpr size_t MAX_IND = {22};
 /**< @brief
  * 22 indices should be enough for most problems;
  * 5-loop propagator = 20;
  * 6-loop bubble = 21;
  */
 
-#define MAX_THREADS 64
+constexpr size_t MAX_THREADS = {64};
 ///<Maximal number of threads, 64 is just a number
-#define MAX_SOCKET_THREADS 64
+constexpr size_t MAX_SOCKET_THREADS = {64};
 ///<Maximal number of socket threads (child communication), 64 is just a number
-#define MAX_SECTORS (128*256)
+constexpr unsigned short MAX_SECTORS  = {128*256};
 ///<Number of sectors should fit into 2^15
 
 /**
