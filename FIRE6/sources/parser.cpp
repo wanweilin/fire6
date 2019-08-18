@@ -7,9 +7,8 @@
 
 #include "parser.h"
 
-#define LOAD_STR_SIZE 1000 ///<size of the string loaded from files
-#define MAX_COMMAND_SIZE 1035 ///<size of system command buffer
-#define COEFF_BUF_SIZE 1024 ///<size of buffer for parsing coefficients
+constexpr size_t LOAD_STR_SIZE = {1024}; ///<size of the string loaded from files
+constexpr size_t COEFF_BUF_SIZE = {1024}; ///<size of buffer for parsing coefficients
 
 
 /**
@@ -1413,7 +1412,7 @@ bool add_rules(const char *c, const unsigned short sector) {
                 COEFF current_COEFF;
 #ifdef PRIME
                 char buf[COEFF_BUF_SIZE];
-                sprintf(buf, "%s|%lu", current_coeff.c_str(), common::prime); // or it can become big!
+                sprintf(buf, "%s|%lu", current_coeff.c_str(), static_cast<unsigned long int>(common::prime)); // or it can become big!
                 if ((sector == 0) && (!common::receive_from_child)) {
                     current_coeff = calc(buf, 0);
                 } else {

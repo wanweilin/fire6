@@ -29,10 +29,8 @@
 #include <cstdio>
 #include <unistd.h>
 #include <cstring>
-#include <sys/types.h>
 #include <sys/wait.h>
 #include <sys/stat.h>
-#include <fcntl.h>
 #include <cerrno>
 #include <csignal>
 
@@ -41,11 +39,11 @@
 /**
  * Minimum memory allocation step for buffers.
  */
-#define DELTA_OUT 128
+constexpr size_t DELTA_OUT = {128};
 /**
  * Default read buffer size.
  */
-#define FROMFERMATBUFSIZE 1024
+constexpr int FROMFERMATBUFSIZE = {1024};
 
 static const char *g_thepath = nullptr;
 static int g_fermatExecNum = 0;

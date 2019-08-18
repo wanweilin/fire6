@@ -11,7 +11,6 @@
 
 #include <cstdio>
 #include <stdlib.h>
-#include <sys/types.h>
 #include <unistd.h>
 #include <execinfo.h>
 #include <csignal>

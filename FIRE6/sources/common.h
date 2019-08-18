@@ -18,16 +18,13 @@
 #include <set>
 #include <vector>
 #include <unistd.h>
-#include <sys/time.h>
 #include <algorithm>
 #include <kcdb.h>
 #include <kchashdb.h>
 #include <kccachedb.h>
-//#include <kcutil.h>
 #include <cstdint>
 #include <lz4.h>
 #include <lz4hc.h>
-#include <pwd.h>
 #include <fcntl.h>
 #include <thread>
 #include <mutex>
@@ -37,18 +34,18 @@
 /** Used for storing indices of integrals */
 typedef char t_index;
 
-#define MAX_IND 22
+constexpr size_t MAX_IND = {22};
 /**< @brief
  * 22 indices should be enough for most problems;
  * 5-loop propagator = 20;
  * 6-loop bubble = 21;
  */
 
-#define MAX_THREADS 64
+constexpr size_t MAX_THREADS = {64};
 ///<Maximal number of threads, 64 is just a number
-#define MAX_SOCKET_THREADS 64
+constexpr size_t MAX_SOCKET_THREADS = {64};
 ///<Maximal number of socket threads (child communication), 64 is just a number
-#define MAX_SECTORS (128*256)
+constexpr unsigned short MAX_SECTORS  = {128*256};
 ///<Number of sectors should fit into 2^15
 
 /**
@@ -506,11 +503,6 @@ public:
     static bool silent;
 
     /**
-     * Username of user that launched binary.
-     */
-    static char username[128];
-
-    /**
      * Database handlers.
      */
 #ifdef DISK_DB
@@ -858,12 +850,6 @@ string ReplaceAll(string str, const string &from, const string &to);
  * @return copy of updated string
  */
 string ReplaceAllVariables(string str);
-
-/**
- * Get username and store it in buf.
- * @param buf buffer with preallocated space for username
- */
-void getUserName(char *buf);
 
 /**
  * @brief Wrapper for coefficient in monoms.

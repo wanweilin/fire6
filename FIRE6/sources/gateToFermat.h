@@ -14,7 +14,7 @@
 
 #ifndef GATETOFERMAT_H
 #define GATETOFERMAT_H 1
-#define MAX_THREADS 64///<Maximal number of fermat threads, 64 is just a number
+
 #include "common.h"
 #include <cstdio>
 #include <iostream>
