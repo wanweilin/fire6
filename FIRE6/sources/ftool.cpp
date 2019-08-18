@@ -58,7 +58,7 @@ int main(int argc, char *argv[]) {
         return -1;
     }
     common::ftool = true;
-    if (parse_config((common::config_file + ".config").c_str(), points, output, sector, true)) {
+    if (parse_config(common::config_file + ".config", points, output, sector, true)) {
         return -1;
     }
     if (common::cpath != "") {   // we need the file here locally

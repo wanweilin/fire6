@@ -553,8 +553,8 @@ void copy_database(unsigned short number, bool from_storage) {
         name += ".tmp";
     #endif
     if (!common::silent) cout << "Copying file " << name << " " << (from_storage ? "from" : "to") << " storage" << endl;
-    ifstream src(((from_storage ? common::cpath : common::path) + name).c_str(), ios::binary);
-    ofstream dst(((from_storage ? common::path : common::cpath) + name).c_str(), ios::binary);
+    ifstream src((from_storage ? common::cpath : common::path) + name, ios::binary);
+    ofstream dst((from_storage ? common::path : common::cpath) + name, ios::binary);
     dst << src.rdbuf();
     src.close();
     dst.close();
@@ -624,7 +624,7 @@ void database_wrapper() {
                 string value;
                 if (db.get(key, &value)) {
                     db.remove(key);
-                    ofstream dst((common::path + int2string(common::database_request) + "." + "tmp").c_str(), ios::binary);
+                    ofstream dst(common::path + int2string(common::database_request) + "." + "tmp", ios::binary);
                     dst << value;
                     dst.close();
                 }
@@ -632,7 +632,7 @@ void database_wrapper() {
             }
         } else {
             // move snapshot from file to database
-            ifstream ifs((common::path + int2string(-common::database_request) + "." + "tmp").c_str(), ios::binary);
+            ifstream ifs(common::path + int2string(-common::database_request) + "." + "tmp", ios::binary);
             string key = int2string(-common::database_request);
             string value((std::istreambuf_iterator<char>(ifs)), (std::istreambuf_iterator<char>()));
             ifs.close();

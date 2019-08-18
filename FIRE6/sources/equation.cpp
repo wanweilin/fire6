@@ -566,9 +566,9 @@ void f_worker(unsigned short fnum, unsigned short qnum) {
 
         auto start_time = chrono::steady_clock::now();
         f_submit.second.erase(std::remove(f_submit.second.begin(), f_submit.second.end(), ' '), f_submit.second.end());
-        f_submit.second = calc(f_submit.second.c_str(), fnum);
+        f_submit.second = calc(f_submit.second, fnum);
 
-        if ((f_submit.second.c_str()[0] == '0') && (f_submit.second.c_str()[1] == '/')) {
+        if ((f_submit.second[0] == '0') && (f_submit.second[1] == '/')) {
             f_submit.second = "0";
         }
 

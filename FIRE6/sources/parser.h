@@ -23,7 +23,7 @@
  * @param force_no_send_to_parent
  * @return 0 if no errors, error code otherwise.
  */
-int parse_config(const char *filename, set<point, indirect_more> &points, string &output, int sector,
+int parse_config(const string& filename, set<point, indirect_more> &points, string &output, int sector,
                  bool force_no_send_to_parent = false);
 
 /**

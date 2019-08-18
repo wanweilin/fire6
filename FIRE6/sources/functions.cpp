@@ -1731,7 +1731,7 @@ void reduce_in_level(point Corner, vector<ibp_type> ibps, unsigned int thread_nu
         char buf[64];
         // we are expecting length 1 in current_levels now, keeping multiple for easy checks
         if (common::hint) {
-            sprintf(buf, "%s-%d-{%u,%u}.m", common::hint_path.data(), int(ssector_number),
+            sprintf(buf, "%s-%d-{%u,%u}.m", common::hint_path.c_str(), int(ssector_number),
                     current_levels.begin()->first, current_levels.begin()->second);
             in.open(buf, fstream::in);
             if (in.good()) {
@@ -2809,7 +2809,7 @@ void work_with_master() {
         FILE *file = fopen(filename.c_str(), "r");
         if (file) {
             fclose(file);
-            ifstream src(filename.c_str(), ios::binary);
+            ifstream src(filename, ios::binary);
             getline(src, fbuffer);
             int result = inet_pton(AF_INET, fbuffer.c_str(), &serv_addr.sin_addr);
             if (result == 1) {

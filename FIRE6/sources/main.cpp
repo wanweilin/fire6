@@ -95,7 +95,7 @@ int main(int argc, char *argv[]) {
     set<point, indirect_more> points;
 
     string output;
-    if (parse_config((common::config_file + ".config").c_str(), points, output, 0) != 0) {
+    if (parse_config(common::config_file + ".config", points, output, 0) != 0) {
         return -1;
     }
 
@@ -315,7 +315,7 @@ int main(int argc, char *argv[]) {
     cout << "Saving tables" << endl;
 
     fstream out;
-    out.open(output.c_str(), fstream::out);
+    out.open(output, fstream::out);
 
     out << "{" << endl << "    {" << endl;
     for (auto itr = points.begin(); itr != points.end(); ++itr) {

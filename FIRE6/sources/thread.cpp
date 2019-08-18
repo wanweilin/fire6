@@ -75,7 +75,7 @@ int main(int argc, char *argv[]) {
         thread_number = 0;
     }
 
-    if (parse_config((common::config_file + ".config").c_str(), points, output, sector, !with_fire)) {
+    if (parse_config(common::config_file + ".config", points, output, sector, !with_fire)) {
         return -1;
     }
 
