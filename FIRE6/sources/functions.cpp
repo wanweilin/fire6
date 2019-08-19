@@ -91,12 +91,12 @@ condition_variable level_done_cond;
 /** @name Memory-related statistics variables.*/
 /**@{*/
 /**
- * Virtual memory used by main thread.
+ * Virtual memory used by current thread (main or flame).
  */
 __uint64_t max_vsize = 0;
 
 /**
- * Resident memory used by main thread.
+ * Resident memory used by current thread (main or flame).
  */
 __uint64_t max_rss = 0;
 
@@ -2202,6 +2202,9 @@ void perform_substitution(unsigned short thread_number, unsigned short ssector_n
     print_memory(max_rss, 1);
     if (!common::silent) cout << endl;
 
+    common::points[ssector_number]->increment(string("mem_vsi"), max_vsize, INT64_MAX);
+    common::points[ssector_number]->increment(string("mem_rss"), max_rss, INT64_MAX);
+
     class ClearingVisitorImpl : public kyotocabinet::DB::Visitor {
         // call back function for an existing record
         const char *visit_full(const char *kbuf, size_t ksiz, const char *vbuf, size_t vsiz, size_t *sp) override {
@@ -2866,6 +2869,47 @@ void work_with_master() {
     }
 }
 
+void estimate_memory_usage(uint64_t* vsi, uint64_t* rss,const unsigned int count, const unsigned int threads_number) {
+    if (!count) return;
+
+    qsort(vsi, count, sizeof(uint64_t),
+        [](const void *p1, const void *p2) -> int {
+            auto i1 = *static_cast<const uint64_t *>(p1);
+            auto i2 = *static_cast<const uint64_t *>(p2);
+            if (i1 < i2) return -1;
+            if (i1 > i2) return 1;
+            return 0;
+        });
+    qsort(rss, count, sizeof(uint64_t),
+          [](const void *p1, const void *p2) -> int { return *static_cast<const uint64_t *>(p1) - *static_cast<const uint64_t *>(p2); });
+    // sort for rss is correct because it is memory divided by 1024 and would exceed the limit only if we have terabites per sector.
+
+    uint64_t vsi_tot = 0;
+    uint64_t rss_tot = 0;
+
+    for (size_t i = ((count < threads_number) ? 0 : (count - threads_number)); i != count; ++i) {
+        vsi_tot += vsi[i];
+        rss_tot += rss[i];
+    }
+
+    process_mem_usage(true);
+    if (!common::silent) cout << "Memory by main thread (virtual|resident): ";
+    print_memory(max_vsize, 0);
+    if (!common::silent) cout << " | ";
+    print_memory(max_rss, 1);
+    if (!common::silent) cout << endl << "Thread memory usage estimation by top " << threads_number << " sectors (virtual|resident): ";
+
+    print_memory(vsi_tot, 0);
+    if (!common::silent) cout << " | ";
+    print_memory(rss_tot, 1);
+    if (!common::silent) cout << endl;
+
+    if (max_vsize > max_vsi_main) max_vsi_main = max_vsize;
+    if (max_rss > max_rss_main)   max_rss_main = max_rss;
+    if (vsi_tot > max_vsi_est)    max_vsi_est = vsi_tot;
+    if (rss_tot > max_rss_est)    max_rss_est = rss_tot;
+}
+
 
 void Evaluate() {
     unsigned long long eqs_total{};
@@ -2978,26 +3022,6 @@ void Evaluate() {
                 }
             }
 
-            qsort(vsi, count, sizeof(uint64_t),
-                [](const void *p1, const void *p2) -> int {
-                    auto i1 = *static_cast<const uint64_t *>(p1);
-                    auto i2 = *static_cast<const uint64_t *>(p2);
-                    if (i1 < i2) return -1;
-                    if (i1 > i2) return 1;
-                    return 0;
-                });
-            qsort(rss, count, sizeof(uint64_t),
-                  [](const void *p1, const void *p2) -> int { return *static_cast<const uint64_t *>(p1) - *static_cast<const uint64_t *>(p2); });
-            // sort for rss is correct because it is memory divided by 1024 and would exceed the limit only if we have terabites per sector.
-
-            uint64_t vsi_tot = 0;
-            uint64_t rss_tot = 0;
-
-            for (size_t i = ((count < common::threads_number) ? 0 : (count - common::threads_number)); i != count; ++i) {
-                vsi_tot += vsi[i];
-                rss_tot += rss[i];
-            }
-
             for (const auto &sector : needed_lower) {
                 // now we go through all sectors and fill the lower-level databases with required input
                 if (common::wrap_databases) {
@@ -3018,25 +3042,7 @@ void Evaluate() {
                     copy_database(sector.first, false);
                 }
             }
-            if (count) {
-                process_mem_usage(true);
-                if (!common::silent) cout << "Memory by main thread (virtual|resident): ";
-                print_memory(max_vsize, 0);
-                if (!common::silent) cout << " | ";
-                print_memory(max_rss, 1);
-                if (!common::silent) cout << endl << "Thread memory usage estimation (forward) by top " << common::threads_number
-                         << " sectors (virtual|resident): ";
-
-                print_memory(vsi_tot, 0);
-                if (!common::silent) cout << " | ";
-                print_memory(rss_tot, 1);
-                if (!common::silent) cout << endl;
-
-                if (max_vsize > max_vsi_main) max_vsi_main = max_vsize;
-                if (max_rss > max_rss_main)   max_rss_main = max_rss;
-                if (vsi_tot > max_vsi_est)    max_vsi_est = vsi_tot;
-                if (rss_tot > max_rss_est)    max_rss_est = rss_tot;
-            }
+            estimate_memory_usage(vsi,rss,count,common::threads_number);
 
             if (!common::silent) {
                 cout << "FINISHED LEVEL " << last_level << "." << inlsectors + 1 << endl;
@@ -3141,6 +3147,7 @@ void Evaluate() {
                             }
                             delete[] res;
                         }
+
                         close_database(sector.first);
                         if (common::wrap_databases) {
                             database_to_file_or_back(sector.first, true);
@@ -3177,6 +3184,34 @@ void Evaluate() {
                     worker_done_cond.wait(guard,[](){return distributed_sectors==0;}); // we need to wait until all are ready
                 }
 
+                // let's estimate memory usage during level substitutions
+                uint64_t vsi[1024];
+                uint64_t rss[1024];
+                size_t count = 0;
+                for (sector_set_this_level_itr = sector_set_this_level.begin(); sector_set_this_level_itr != sector_set_this_level.end(); ++sector_set_this_level_itr) {
+                    unsigned short test_sector = (*sector_set_this_level_itr);
+
+                    if (common::wrap_databases) {
+                        database_to_file_or_back(test_sector, false);
+                    }
+                    open_database(test_sector);
+
+                    eqs_total += common::points[test_sector]->increment(string("eqs_tot"), 0, INT64_MIN);
+                    eqs_used += common::points[test_sector]->increment(string("eqs_max"), 0, INT64_MIN);
+                    vsi[count] = 0;
+                    rss[count] = 0;
+                    vsi[count] += common::points[test_sector]->increment(string("mem_vsi"), 0, INT64_MIN);
+                    rss[count] += common::points[test_sector]->increment(string("mem_rss"), 0, INT64_MIN);
+                    ++count;
+
+                    close_database(test_sector);
+                    if (common::wrap_databases) {
+                        database_to_file_or_back(test_sector, true);
+                    }
+                }
+
+                estimate_memory_usage(vsi,rss,count,common::sthreads_number);
+
                 if (inlsectorsbool) {
                     if (!common::silent) cout << "STARTING HIGHER SECTORS OF SAME LEVEL" << endl;
                 }
@@ -3186,7 +3221,6 @@ void Evaluate() {
             if (!common::silent) {
                 cout << "FINISHED LEVEL " << last_level << endl;
             }
-            process_mem_usage();
             last_level++;
         }
 
