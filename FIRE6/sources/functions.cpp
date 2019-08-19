@@ -2276,7 +2276,7 @@ void run_child(int *pipe_from_child, int *pipe_to_child, int test_sector, int th
     close(pipe_to_child[1]);
 
 
-    char par[32][256];
+    char par[32][256] = {{}};
     unsigned short count = 0;
 
     #ifdef PRIME
@@ -2340,13 +2340,15 @@ void run_child(int *pipe_from_child, int *pipe_to_child, int test_sector, int th
     sprintf(par[count], "%d", pipe_to_child[0]);
     ++count;
 
-    par[count][0] = '\0';
-    ++count;
+    //par[count][0] = '\0';
+    //++count;
 
     char *nargv[32];
     for (int i=0; i!= count; ++i) {
         nargv[i] = reinterpret_cast<char*>(par) + (256*i);
     }
+
+    nargv[count] = nullptr;
 
     int rc = execv(par[0], nargv);
 

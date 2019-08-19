@@ -366,5 +366,6 @@ void closeCalc() {
         g_baseout[thread_number] = nullptr;
         g_fullout[thread_number] = nullptr;
         g_stopout[thread_number] = nullptr;
+        free(g_fbuf[thread_number]);
     }
 }
