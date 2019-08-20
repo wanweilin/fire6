@@ -3198,8 +3198,6 @@ void Evaluate() {
                     }
                     open_database(test_sector);
 
-                    eqs_total += common::points[test_sector]->increment(string("eqs_tot"), 0, INT64_MIN);
-                    eqs_used += common::points[test_sector]->increment(string("eqs_max"), 0, INT64_MIN);
                     vsi[count] = 0;
                     rss[count] = 0;
                     vsi[count] += common::points[test_sector]->increment(string("mem_vsi"), 0, INT64_MIN);
