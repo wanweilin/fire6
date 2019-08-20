@@ -2883,8 +2883,13 @@ void estimate_memory_usage(uint64_t* vsi, uint64_t* rss,const unsigned int count
             return 0;
         });
     qsort(rss, count, sizeof(uint64_t),
-          [](const void *p1, const void *p2) -> int { return *static_cast<const uint64_t *>(p1) - *static_cast<const uint64_t *>(p2); });
-    // sort for rss is correct because it is memory divided by 1024 and would exceed the limit only if we have terabites per sector.
+        [](const void *p1, const void *p2) -> int {
+        auto i1 = *static_cast<const uint64_t *>(p1);
+        auto i2 = *static_cast<const uint64_t *>(p2);
+        if (i1 < i2) return -1;
+        if (i1 > i2) return 1;
+        return 0;
+    });
 
     uint64_t vsi_tot = 0;
     uint64_t rss_tot = 0;
