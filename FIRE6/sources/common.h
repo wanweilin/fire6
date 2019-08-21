@@ -413,10 +413,13 @@ public:
     static vector<unsigned short> var_values_from_arv;
 
     /**
-     * Compressor for database entries.
+     * Compressor choice for database entries.
      */
     static t_compressor compressor;
-
+    /**
+     * Compressor for database entries.
+     */
+    static unique_ptr<kyotocabinet::Compressor> compressor_class;
     /**
      * The number of a non-sector - the highest one that is used for all global symmetry mappings.
      */

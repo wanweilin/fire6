@@ -33,6 +33,7 @@ bool common::hint;
 string common::hint_path;
 
 t_compressor common::compressor = t_compressor::C_LZ4;
+unique_ptr<kyotocabinet::Compressor> common::compressor_class;
 
 uint64_t common::prime = 0; // the prime number for fast evaluations
 unsigned short common::prime_number(-1); //by default no prime is selected
@@ -373,35 +374,7 @@ void open_database(int number) {
 
     if (common::compressor != t_compressor::C_NONE) {
         pdb->tune_options(kyotocabinet::CacheDB::TLINEAR | kyotocabinet::CacheDB::TCOMPRESS);
-    }
-
-    // no preprocessor instructions for zlib since it will be compiled properly anyway
-    // we do not allow the options at parser level
-
-    switch (common::compressor) {
-        case t_compressor::C_SNAPPY:
-#ifdef WITH_SNAPPY
-            pdb->tune_compressor(new SnappyCompressor());
-#endif
-            break;
-        case t_compressor::C_ZLIB:
-            pdb->tune_compressor(new kyotocabinet::ZLIBCompressor<kyotocabinet::ZLIB::RAW>);
-            break;
-        case t_compressor::C_LZ4:
-            pdb->tune_compressor(new LZ4Compressor);
-            break;
-        case t_compressor::C_LZ4FAST:
-            pdb->tune_compressor(new LZ4FastCompressor);
-            break;
-        case t_compressor::C_LZ4HC:
-            pdb->tune_compressor(new LZ4HCCompressor);
-            break;
-        case t_compressor::C_ZSTD:
-#ifdef WITH_ZSTD
-            pdb->tune_compressor(new ZstdCompressor);
-#endif
-            break;
-        case t_compressor::C_NONE:;
+        pdb->tune_compressor(common::compressor_class.get());
     }
 
     #ifndef DISK_DB
@@ -569,32 +542,9 @@ void database_wrapper() {
     db.tune_defrag(1);
     if (common::compressor != t_compressor::C_NONE) {
         db.tune_options(kyotocabinet::HashDB::TCOMPRESS);
+        db.tune_compressor(common::compressor_class.get());
     }
-    switch (common::compressor) {
-        case t_compressor::C_SNAPPY:
-#ifdef WITH_SNAPPY
-            db.tune_compressor(new SnappyCompressor());
-#endif
-            break;
-        case t_compressor::C_ZLIB:
-            db.tune_compressor(new kyotocabinet::ZLIBCompressor<kyotocabinet::ZLIB::RAW>);
-            break;
-        case t_compressor::C_LZ4:
-            db.tune_compressor(new LZ4Compressor);
-            break;
-        case t_compressor::C_LZ4FAST:
-            db.tune_compressor(new LZ4FastCompressor);
-            break;
-        case t_compressor::C_LZ4HC:
-            db.tune_compressor(new LZ4HCCompressor);
-            break;
-        case t_compressor::C_ZSTD:
-#ifdef WITH_ZSTD
-            db.tune_compressor(new ZstdCompressor);
-#endif
-            break;
-        case t_compressor::C_NONE:;
-    }
+
 
     // open the wrapper database
     if (!db.open(common::path + "wrapper" + ".kch",
