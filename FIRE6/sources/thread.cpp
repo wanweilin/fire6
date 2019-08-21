@@ -115,13 +115,7 @@ int main(int argc, char *argv[]) {
             equation::f_threads[i].join();
         }
     }
-    free(common::sector_numbers_fast);
-    for (unsigned int i = 0; i != (1u << (common::dimension)); ++i) {
-        if (common::orderings_fast != nullptr) {
-            free(common::orderings_fast[i]);
-        }
-    }
-    free(common::orderings_fast);
+        
     if (!sector) cout<<"Done"<<endl;
 
 

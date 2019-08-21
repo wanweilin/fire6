@@ -16,8 +16,8 @@
 thread common::socket_listen;
 
 unsigned short common::dimension;
-unsigned short *common::sector_numbers_fast;
-t_index **common::orderings_fast;
+unique_ptr<unsigned short[]> common::sector_numbers_fast;
+unique_ptr<unique_ptr<t_index[]>[]> common::orderings_fast;
 
 string common::dep_file{};
 
