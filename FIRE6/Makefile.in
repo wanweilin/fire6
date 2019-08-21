@@ -99,13 +99,14 @@ depend:
 	cd extra/kyotocabinet-1.2.77/ && ./configure --prefix=`pwd`/../../usr/ --disable-zlib
 	$(ASIE) $(MAKE) -C ./extra/kyotocabinet-1.2.77
 	$(MAKE) -C ./extra/kyotocabinet-1.2.77 install
-	$(MAKE) -C ./extra/lz4-r131
-	$(MAKE) -C ./extra/lz4-r131 PREFIX=`pwd`/usr/ install
+	$(MAKE) -C ./extra/lz4-1.9.2
+	$(MAKE) -C ./extra/lz4-1.9.2 PREFIX=`pwd`/usr/ install
 	cd extra/gperftools-2.7/ && ./configure --enable-minimal --prefix=`pwd`/../../usr/
 	$(MAKE) -C ./extra/gperftools-2.7
 	$(MAKE) -C ./extra/gperftools-2.7 install
 	cp extra/FSBAllocator.hh usr/include/
 	$(MAKE) -C ./extra/zstd-1.3.8
+	$(MAKE) -C ./extra/zstd-1.3.8 uninstall
 	$(MAKE) -C ./extra/zstd-1.3.8 install
 
 cleandep:
@@ -116,4 +117,4 @@ cleandep:
 	rm -rf usr/bin/*
 	if [ -f extra/kyotocabinet-1.2.77/Makefile ]; then $(MAKE) -C ./extra/kyotocabinet-1.2.77 distclean; fi;
 	rm -rf extra/snappy-1.1.7/build
-	$(MAKE) -C ./extra/lz4-r131 PREFIX=`pwd`/usr/ clean
+	$(MAKE) -C ./extra/lz4-1.9.2 PREFIX=`pwd`/usr/ clean
