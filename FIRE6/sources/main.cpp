@@ -51,7 +51,11 @@ void p_get_temp(const point &p, vector<pair<point, COEFF> > &terms) {
 string common::FIRE_folder;
 string common::config_file;
 
-
+/**
+ * Run a system command and get output
+ * @param cmd the command
+ * @return joined resulting output
+ */
 std::string exec_command(const char* cmd) {
     std::array<char, 128> buffer;
     std::string result;

@@ -2873,6 +2873,12 @@ void work_with_master() {
     }
 }
 
+/** @brief Estimate and print memory usage of child FLAME processes
+ * @param vsi array virtual memory usage
+ * @param rss array of resident size
+ * @param count number sectors used
+ * @param threads_number number of simultaneous threads
+ */
 void estimate_memory_usage(uint64_t* vsi, uint64_t* rss,const unsigned int count, const unsigned int threads_number) {
     if (!count) return;
 
