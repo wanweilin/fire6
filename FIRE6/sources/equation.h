@@ -134,10 +134,6 @@ public:
     unsigned int length{};
 };
 
-const char *visitfullset(const char *, size_t, const char *, size_t, size_t *, void *);
-const char *visitemptyset(const char *, size_t, size_t *, void *opq);
-
-// for function implementations see equation.cpp
 /**
  * Compare pairs of points and coefficients by points only.
  * @param lhs first point.

@@ -52,6 +52,24 @@ string common::FIRE_folder;
 string common::config_file;
 
 /**
+ * Run a system command and get output
+ * @param cmd the command
+ * @return joined resulting output
+ */
+std::string exec_command(const char* cmd) {
+    std::array<char, 128> buffer;
+    std::string result;
+    std::unique_ptr<FILE, decltype(&pclose)> pipe(popen(cmd, "r"), pclose);
+    if (!pipe) {
+        throw std::runtime_error("popen() failed!");
+    }
+    while (fgets(buffer.data(), buffer.size(), pipe.get()) != nullptr) {
+        result += buffer.data();
+    }
+    return result;
+}
+
+/**
  * Launches reduction. For the list of options see the paper.
  * @param argc number of arguments
  * @param argv array of arguments
@@ -88,6 +106,17 @@ int main(int argc, char *argv[]) {
     static_assert(sizeof(point) == 24, "Strange size of point class");
 
     parseArgcArgv(argc, argv, true);
+
+    if (!common::silent) {
+        cout << "Path: " << current << endl;
+        char sys_command[128];
+        sprintf(sys_command, "cd %s && git log --oneline -1 2>/dev/null", common::FIRE_folder.c_str());
+        string version = exec_command(sys_command);
+        if (version == "")
+            cout << "Cannot get version, git not available." << endl;
+        else
+            cout << "Version: " << version;
+    }
 
     set<point, indirect_more> points;
 

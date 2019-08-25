@@ -70,15 +70,6 @@ void p_set(const point &p, unsigned int n, I termsB, I termsE, unsigned char lev
 
 
     class VisitorImpl : public kyotocabinet::DB::Visitor {
-        /** @brief call back function for an existing record, that is to be modified
-         * @param kbuf the buffer of the record key
-         * @param ksiz key size
-         * @param vbuf the buffer of the visited record value
-         * @param vsiz value size
-         * @param sp size of new entry written
-         * @param opq buffer passed with the new entry and extra data
-         * @return the start of the buffer to write into the database
-         */
         const char *visit_full(const char *kbuf, size_t ksiz, const char *vbuf, size_t vsiz, size_t *sp) {
             const point p = *reinterpret_cast<const point *>(kbuf);
 
@@ -107,13 +98,6 @@ void p_set(const point &p, unsigned int n, I termsB, I termsE, unsigned char lev
             return buf;
         }
 
-
-        /** @brief call back function for an empty record space, writing anew
-         * @param kbuf the buffer of the record key
-         * @param ksiz key size
-         * @param sp size of new entry written
-         * @return the start of the buffer to write into the database
-         */
         const char *visit_empty(const char *kbuf, size_t ksiz, size_t *sp) {
             *sp = buf_size;
             return buf;
