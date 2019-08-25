@@ -387,7 +387,7 @@ bool vector_smaller_in_sector(const point_fast &lhs, const point_fast &rhs, SECT
     if (lhs == rhs){
         return false;
     }
-    t_index *ordering_now = common::orderings_fast[s];
+    t_index *ordering_now = common::orderings_fast[s].get();
 
     vector<t_index> d1;
     vector<t_index> d2;
