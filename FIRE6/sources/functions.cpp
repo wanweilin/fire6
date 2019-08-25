@@ -387,7 +387,7 @@ bool vector_smaller_in_sector(const point_fast &lhs, const point_fast &rhs, SECT
     if (lhs == rhs){
         return false;
     }
-    t_index *ordering_now = common::orderings_fast[s];
+    t_index *ordering_now = common::orderings_fast[s].get();
 
     vector<t_index> d1;
     vector<t_index> d2;
@@ -2333,15 +2333,17 @@ void run_child(int *pipe_from_child, int *pipe_to_child, int test_sector, int th
     sprintf(par[count], "%d", thread_ready);
     ++count;
 
-    sprintf(par[count], "-out");
-    ++count;
-    sprintf(par[count], "%d", pipe_from_child[1]);
-    ++count;
+    if (common::receive_from_child) {
+        sprintf(par[count], "-out");
+        ++count;
+        sprintf(par[count], "%d", pipe_from_child[1]);
+        ++count;
 
-    sprintf(par[count], "-in");
-    ++count;
-    sprintf(par[count], "%d", pipe_to_child[0]);
-    ++count;
+        sprintf(par[count], "-in");
+        ++count;
+        sprintf(par[count], "%d", pipe_to_child[0]);
+        ++count;
+    }
 
     //par[count][0] = '\0';
     //++count;

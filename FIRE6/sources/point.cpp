@@ -141,7 +141,7 @@ point::point(const vector<t_index> &v, virt_t virt, SECTOR ssector) {
             ww[MAX_IND - i - 1] = 128 + v[i];
         }
     } else {
-        t_index *ordering_now = common::orderings_fast[s];
+        auto ordering_now = common::orderings_fast[s].get();
         t_index degrees[MAX_IND];
         t_index *pos = static_cast<t_index *>(degrees);
         for (auto i = v.begin(); i != v.end(); ++pos, ++i) {
@@ -184,7 +184,7 @@ point::point(const point_fast &pf, SECTOR ssector) {
             ww[MAX_IND - i - 1] = 128 + pf.buf[i];
         }
     } else {
-        t_index *ordering_now = common::orderings_fast[s];
+        auto ordering_now = common::orderings_fast[s].get();
         point_fast degrees = pf.degree();
 
         // size should be equal to common::dimension in this case
@@ -207,7 +207,7 @@ point::point(const point &p, const point_fast& v, SECTOR ssector, bool not_prefe
     reinterpret_cast<uint64_t *>(this)[1] = reinterpret_cast<const uint64_t *>(p.ww)[1];
     reinterpret_cast<uint64_t *>(this)[0] = reinterpret_cast<const uint64_t *>(p.ww)[0];
 
-    t_index *ordering_now = common::orderings_fast[ssector];
+    auto ordering_now = common::orderings_fast[ssector].get();
     SECTOR bit = 1<<(common::dimension-1);
     t_index *pos = ordering_now;
     for (unsigned int j = 0; j != common::dimension; ++j) {

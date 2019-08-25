@@ -341,11 +341,11 @@ public:
     /**
      * Array of sector numbers, takes SECTOR as index.
      */
-    static unsigned short *sector_numbers_fast;
+    static unique_ptr<unsigned short[]> sector_numbers_fast;
     /**
      * Array of pointers to ordering matrices, NULL initially.
      */
-    static t_index **orderings_fast;
+    static unique_ptr<unique_ptr<t_index[]>[]> orderings_fast;
     /**
      * Number of indices.
      */

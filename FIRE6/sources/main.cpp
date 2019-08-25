@@ -372,13 +372,6 @@ int main(int argc, char *argv[]) {
         database_to_file_or_back(0, true); // finish the wrapper thread
     }
 
-    free(common::sector_numbers_fast);
-    for (unsigned int i = 0; i != (1u << (common::dimension)); ++i) {
-        if (common::orderings_fast != nullptr) {
-            free(common::orderings_fast[i]);
-        }
-    }
-    free(common::orderings_fast);
     if (common::parallel_mode) {
         char sys_command[100];
         sprintf(sys_command, "rm -r %s", common::path.c_str());

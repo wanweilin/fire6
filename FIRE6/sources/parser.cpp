@@ -1633,19 +1633,11 @@ bool add_problem(const unsigned short problem_number, const char *cc, const unsi
                 vector<vector<t_index> > all = all_sectors(n, positive, positive_start);
 
                 common::dimension = n;
-                common::orderings_fast = static_cast<t_index **>(malloc(sizeof(t_index *) * (1 << (n))));
-                if (!common::orderings_fast) {
-                    cout<< "Cannot malloc in add_problem"<<endl;
-                    abort();
-                }
-                memset(common::orderings_fast, 0, 8 * (1u << n));
+                common::orderings_fast = unique_ptr<unique_ptr<t_index[]>[]>{new unique_ptr<t_index[]>[1 << (n)]{}};
 
                 size_t max_sectors = (1u << n);
-                common::sector_numbers_fast = static_cast<unsigned short *>(malloc(sizeof(unsigned short) * max_sectors));
-                if (!common::sector_numbers_fast) {
-                    cout<< "Cannot malloc in add_problem"<<endl;
-                    abort();
-                }
+                common::sector_numbers_fast = unique_ptr<unsigned short[]>{new unsigned short[max_sectors]()};
+
                 point::preferred.reserve(max_sectors);
                 point::preferred_fast.reserve(max_sectors);
                 for (unsigned int i = 0; i != max_sectors; ++i) {
@@ -1797,12 +1789,8 @@ bool add_problem(const unsigned short problem_number, const char *cc, const unsi
                 s2vv(str.c_str(), ord);
 
 
-                common::orderings_fast[sector_fast(sec)] = static_cast<t_index *>(malloc(common::dimension * common::dimension));
-                if (!common::orderings_fast[sector_fast(sec)]) {
-                    cout<< "Cannot malloc in add_problem"<<endl;
-                    abort();
-                }
-                t_index *mat = common::orderings_fast[sector_fast(sec)];
+                common::orderings_fast[sector_fast(sec)] = unique_ptr<t_index[]>(new t_index[common::dimension * common::dimension]);
+                auto mat = common::orderings_fast[sector_fast(sec)].get();
                 int row = 0;
                 for (auto itr_row = ord.begin(); itr_row != ord.end(); ++itr_row, ++row) {
                     // now we stopped using vectors, moving to arrays, it's much faster
@@ -1914,12 +1902,9 @@ bool add_problem(const unsigned short problem_number, const char *cc, const unsi
     for (const auto &ssector : common::ssectors) {
         if (sn > 1) {
             if (common::orderings_fast[sector_fast(ssector)] == nullptr) {
-                common::orderings_fast[sector_fast(ssector)] = static_cast<t_index*>(malloc(common::dimension * common::dimension));
-                if (!common::orderings_fast[sector_fast(ssector)]) {
-                    cout<< "Cannot malloc in add_problem"<<endl;
-                    abort();
-                }
-                make_ordering(common::orderings_fast[sector_fast(ssector)], ssector);
+                common::orderings_fast[sector_fast(ssector)] = unique_ptr<t_index[]>(new t_index[common::dimension * common::dimension]);
+
+                make_ordering(common::orderings_fast[sector_fast(ssector)].get(), ssector);
             }
             if (dimension == -1) {
                 cout << "Something weird in add_problem - dimension wasn't set!" << endl;

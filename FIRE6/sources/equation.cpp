@@ -173,7 +173,7 @@ bool is_lower_in_orbit(const vector<t_index> &lhs, const vector<t_index> &rhs) {
         if (sn1 > sn2) return (false);
     }
 
-    t_index *ordering_now = common::orderings_fast[sector_fast(lhs)];
+    t_index *ordering_now = common::orderings_fast[sector_fast(lhs)].get();
     vector<t_index> d1 = degree(lhs);
     vector<t_index> d2 = degree(rhs);
     unsigned int n = lhs.size();
@@ -199,7 +199,7 @@ bool pair_point_COEFF_smaller(const pair<point, COEFF> &lhs, const pair<point, C
 
 bool point_fast_smaller_in_sector(const point_fast & pf1, const point_fast & pf2, SECTOR s) {
     if (pf1 == pf2) return false;
-    t_index *ordering_now = common::orderings_fast[s];
+    t_index *ordering_now = common::orderings_fast[s].get();
     point_fast d1 = pf1.degree();
     point_fast d2 = pf2.degree();
 
