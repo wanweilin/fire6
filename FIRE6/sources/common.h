@@ -85,44 +85,6 @@ enum class t_compressor {
  */
 static set<unsigned short> needed_for[MAX_SECTORS + 1];
 
-#ifdef WITH_ZSTD
-
-#include <zstd.h>
-/**
- * @brief ZStandard Compressor extension for the kyotocabinet.
- */
-class ZstdCompressor : public kyotocabinet::Compressor {
-private:
-    char *compress(const void *buf, size_t size, size_t *sp) {
-        _assert_(buf && size <= MEMMAXSIZ && sp);
-        *sp = ZSTD_compressBound(size);
-        char *out = new char[*sp + 1];
-        *sp = ZSTD_compress(out, *sp, buf, size, 3);
-        out[*sp] = '\0';
-        return out;
-    }
-
-    char *decompress(const void *buf, size_t size, size_t *sp) {
-        _assert_(buf && size <= MEMMAXSIZ && sp);
-        if (!sp) {
-            cout<<"Nullptr passed to decompress"<<endl;
-            abort();
-        }
-        *sp = ZSTD_getDecompressedSize(buf, size);
-        if (!*sp) {
-            return nullptr;
-        }
-        char *out = new char[*sp + 1];
-        if (!ZSTD_decompress(out, *sp, buf, size)) {
-            delete[] out;
-            return nullptr;
-        }
-        out[*sp] = '\0';
-        return out;
-    }
-};
-
-#endif
 
 #ifdef WITH_SNAPPY
 
@@ -413,10 +375,13 @@ public:
     static vector<unsigned short> var_values_from_arv;
 
     /**
-     * Compressor for database entries.
+     * Compressor choice for database entries.
      */
     static t_compressor compressor;
-
+    /**
+     * Compressor for database entries.
+     */
+    static unique_ptr<kyotocabinet::Compressor> compressor_class;
     /**
      * The number of a non-sector - the highest one that is used for all global symmetry mappings.
      */
@@ -1002,6 +967,72 @@ class COEFF {
         return result;
     }
 };
+
+#ifdef WITH_ZSTD
+
+#include <zstd.h>
+/**
+ * @brief ZStandard Compressor extension for the kyotocabinet.
+ */
+class ZstdCompressor : public kyotocabinet::Compressor {
+private:
+    char *compress(const void *buf, size_t size, size_t *sp) {
+        _assert_(buf && size <= MEMMAXSIZ && sp);
+        *sp = ZSTD_compressBound(size);
+        char *out = new char[*sp + 1];
+        if (common::lthreads_number == 1) {
+            *sp = ZSTD_compressCCtx(ccontext, out, *sp, buf, size, 3);
+        } else {
+            *sp = ZSTD_compress(out, *sp, buf, size, 3);
+        }
+        out[*sp] = '\0';
+        return out;
+    }
+
+    ZstdCompressor(const ZstdCompressor&) = delete;
+    void operator=(ZstdCompressor const &x) = delete;
+
+    char *decompress(const void *buf, size_t size, size_t *sp) {
+        _assert_(buf && size <= MEMMAXSIZ && sp);
+        if (!sp) {
+            cout<<"Nullptr passed to decompress"<<endl;
+            abort();
+        }
+        *sp = ZSTD_getDecompressedSize(buf, size);
+        if (!*sp) {
+            return nullptr;
+        }
+        char *out = new char[*sp + 1];
+        if (common::lthreads_number == 1) {
+            if (!ZSTD_decompressDCtx(dcontext, out, *sp, buf, size)) {
+                delete[] out;
+                return nullptr;
+            }
+        } else {
+            if (!ZSTD_decompress(out, *sp, buf, size)) {
+                delete[] out;
+                return nullptr;
+            }
+        }
+        out[*sp] = '\0';
+        return out;
+    }
+    public:
+    ZstdCompressor() {
+        ccontext = ZSTD_createCCtx();
+        dcontext = ZSTD_createDCtx();
+    }
+    ~ZstdCompressor() {
+        ZSTD_freeCCtx(ccontext);
+        ZSTD_freeDCtx(dcontext);
+    }
+
+    private:
+        ZSTD_CCtx* ccontext;
+        ZSTD_DCtx* dcontext;
+};
+
+#endif
 
 
 #endif // COMMON_H_INCLUDED

@@ -2388,27 +2388,39 @@ int parse_config(const string &filename, set<point, indirect_more> &points, stri
             }
 
             switch (common::compressor) {
+#ifdef WITH_SNAPPY
                 case t_compressor::C_SNAPPY:
                     if (sector == 0 && !common::silent) cout << "Compressor: snappy" << endl;
+                    common::compressor_class = unique_ptr<kyotocabinet::Compressor>(new SnappyCompressor());
                     break;
+#endif
+#ifdef WITH_ZLIB
                 case t_compressor::C_ZLIB:
                     if (sector == 0 && !common::silent) cout << "Compressor: zlib" << endl;
+                    common::compressor_class = unique_ptr<kyotocabinet::Compressor>(new kyotocabinet::ZLIBCompressor<kyotocabinet::ZLIB::RAW>);
                     break;
+#endif
                 case t_compressor::C_NONE:
                     if (sector == 0 && !common::silent) cout << "Compressor: none" << endl;
                     break;
                 case t_compressor::C_LZ4:
                     if (sector == 0 && !common::silent) cout << "Compressor: lz4" << endl;
+                    common::compressor_class = unique_ptr<kyotocabinet::Compressor>(new LZ4Compressor);
                     break;
                 case t_compressor::C_LZ4FAST:
                     if (sector == 0 && !common::silent) cout << "Compressor: lz4fast" << endl;
+                    common::compressor_class = unique_ptr<kyotocabinet::Compressor>(new LZ4FastCompressor);
                     break;
                 case t_compressor::C_LZ4HC:
                     if (sector == 0 && !common::silent) cout << "Compressor: lz4hc" << endl;
+                    common::compressor_class = unique_ptr<kyotocabinet::Compressor>(new LZ4HCCompressor);
                     break;
+#ifdef WITH_ZSTD
                 case t_compressor::C_ZSTD:
                     if (sector == 0 && !common::silent) cout << "Compressor: zstd" << endl;
+                    common::compressor_class = unique_ptr<kyotocabinet::Compressor>(new ZstdCompressor);
                     break;
+#endif
                 default:
                     cerr << "Incorrect compressor" << endl;
                     abort();
