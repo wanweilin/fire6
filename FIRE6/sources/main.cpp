@@ -108,7 +108,7 @@ int main(int argc, char *argv[]) {
     parseArgcArgv(argc, argv, true);
 
     if (!common::silent) {
-        cout << "Path: " << current << endl;
+        cout << "Path: " << common::FIRE_folder << endl;
         char sys_command[128];
         sprintf(sys_command, "cd %s && git log --oneline -1 2>/dev/null", common::FIRE_folder.c_str());
         string version = exec_command(sys_command);
