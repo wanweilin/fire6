@@ -379,6 +379,10 @@ public:
      */
     static t_compressor compressor;
     /**
+     * Compressor level for database entries.
+     */
+    static int compressor_level;
+    /**
      * Compressor for database entries.
      */
     static unique_ptr<kyotocabinet::Compressor> compressor_class;
@@ -981,9 +985,9 @@ private:
         *sp = ZSTD_compressBound(size);
         char *out = new char[*sp + 1];
         if (common::lthreads_number == 1) {
-            *sp = ZSTD_compressCCtx(ccontext, out, *sp, buf, size, 3);
+            *sp = ZSTD_compressCCtx(ccontext, out, *sp, buf, size, common::compressor_level);
         } else {
-            *sp = ZSTD_compress(out, *sp, buf, size, 3);
+            *sp = ZSTD_compress(out, *sp, buf, size, common::compressor_level);
         }
         out[*sp] = '\0';
         return out;

@@ -33,6 +33,7 @@ bool common::hint;
 string common::hint_path;
 
 t_compressor common::compressor = t_compressor::C_LZ4;
+int common::compressor_level{};
 unique_ptr<kyotocabinet::Compressor> common::compressor_class;
 
 uint64_t common::prime = 0; // the prime number for fast evaluations

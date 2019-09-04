@@ -2080,7 +2080,14 @@ int parse_config(const string &filename, set<point, indirect_more> &points, stri
             else if (!compressor.compare(0,6,"snappy")) common::compressor = t_compressor::C_SNAPPY;
 #endif
 #ifdef WITH_ZSTD
-            else if (!compressor.compare(0,4,"zstd")) common::compressor = t_compressor::C_ZSTD;
+            else if (!compressor.compare(0,4,"zstd")) {
+                common::compressor = t_compressor::C_ZSTD;
+                if (compressor[4]==':') {
+                    sscanf(compressor.c_str(),"zstd:%d",&common::compressor_level);
+                } else {
+                    common::compressor_level = 3;
+                }
+            }
 #endif
             else {
                 cerr << "Incorrect compressor: " << compressor << "|" << endl
@@ -2402,7 +2409,7 @@ int parse_config(const string &filename, set<point, indirect_more> &points, stri
                     break;
 #ifdef WITH_ZSTD
                 case t_compressor::C_ZSTD:
-                    if (sector == 0 && !common::silent) cout << "Compressor: zstd" << endl;
+                    if (sector == 0 && !common::silent) cout << "Compressor: zstd, level " << common::compressor_level << endl;
                     common::compressor_class = unique_ptr<kyotocabinet::Compressor>(new ZstdCompressor);
                     break;
 #endif
