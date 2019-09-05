@@ -103,7 +103,11 @@ int main(int argc, char *argv[]) {
         common::FIRE_folder = scurrent + "/" + srun;
     }
 
+    #ifndef SMALL_POINT
     static_assert(sizeof(point) == 24, "Strange size of point class");
+    #else
+    static_assert(sizeof(point) == 16, "Strange size of point class");
+    #endif
 
     parseArgcArgv(argc, argv, true);
 

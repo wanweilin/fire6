@@ -95,7 +95,11 @@ public:
     *  virtual number point.
     *  Last two bytes are the so called h1.
      */
-    char ww[MAX_IND + 2];
+    #ifndef SMALL_POINT
+    char ww[24];
+    #else
+    char ww[16];
+    #endif
 
     /**
     * 15 top bits are for the sector number.
@@ -167,7 +171,9 @@ public:
      * @return True if they are equal
      */
     friend bool operator==(const point &p1, const point &p2) {
+        #ifndef SMALL_POINT
         if (reinterpret_cast<const uint64_t *>(p1.ww)[2] ^ reinterpret_cast<const uint64_t *>(p2.ww)[2]) return false;
+        #endif
         if (reinterpret_cast<const uint64_t *>(p1.ww)[1] ^ reinterpret_cast<const uint64_t *>(p2.ww)[1]) return false;
         if (reinterpret_cast<const uint64_t *>(p1.ww)[0] ^ reinterpret_cast<const uint64_t *>(p2.ww)[0]) return false;
         return true;
@@ -207,9 +213,11 @@ public:
      * @return true if p1 < p2, false otherwise
      */
     friend bool operator<(const point &p1, const point &p2) {
+        #ifndef SMALL_POINT
         if (reinterpret_cast<const uint64_t *>(p1.ww)[2] ^ reinterpret_cast<const uint64_t *>(p2.ww)[2]) {
             return reinterpret_cast<const uint64_t *>(p1.ww)[2] < reinterpret_cast<const uint64_t *>(p2.ww)[2];
         }
+        #endif
         if (reinterpret_cast<const uint64_t *>(p1.ww)[1] ^ reinterpret_cast<const uint64_t *>(p2.ww)[1]) {
             return reinterpret_cast<const uint64_t *>(p1.ww)[1] < reinterpret_cast<const uint64_t *>(p2.ww)[1];
         }
@@ -252,7 +260,11 @@ public:
      */
     static vector<ibp_type> ibps;
 }
+#ifndef SMALL_POINT
 __attribute__((aligned (8))); // size is 24, so align by 8
+#else
+__attribute__((aligned (16))); // size is 16, let's alighn by 16 too
+#endif
 
 /** @brief Primitive point class.
  *

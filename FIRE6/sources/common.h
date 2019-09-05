@@ -34,7 +34,12 @@
 /** Used for storing indices of integrals */
 typedef char t_index;
 
+#ifndef SMALL_POINT
 constexpr size_t MAX_IND = {22};
+#else
+constexpr size_t MAX_IND = {18};
+constexpr size_t BITS_PER_INDEX = {6};
+#endif
 /**< @brief
  * 22 indices should be enough for most problems;
  * 5-loop propagator = 20;
