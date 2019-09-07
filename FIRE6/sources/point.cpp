@@ -87,27 +87,39 @@ bool over_fast(const point_fast &l, const point_fast &r) {
 
 point::point(const point &p) {
     #ifndef SMALL_POINT
-    reinterpret_cast<uint64_t *>(this->ww)[2] = reinterpret_cast<const uint64_t *>(p.ww)[2];
+        reinterpret_cast<uint64_t *>(this->ww)[2] = reinterpret_cast<const uint64_t *>(p.ww)[2];
+        reinterpret_cast<uint64_t *>(this->ww)[1] = reinterpret_cast<const uint64_t *>(p.ww)[1];
+        reinterpret_cast<uint64_t *>(this->ww)[0] = reinterpret_cast<const uint64_t *>(p.ww)[0];
+    #else
+        reinterpret_cast<uint64_t *>(this->ww)[1] = reinterpret_cast<const uint64_t *>(p.ww)[1];
+        reinterpret_cast<uint64_t *>(this->ww)[0] = reinterpret_cast<const uint64_t *>(p.ww)[0];
+        //points in kyotocabinet are not aligned, so when taking data out we cannot rely on alignment
+        //reinterpret_cast<uint128_t *>(this->ww)[0] = reinterpret_cast<const uint128_t *>(p.ww)[0];
     #endif
-    reinterpret_cast<uint64_t *>(this->ww)[1] = reinterpret_cast<const uint64_t *>(p.ww)[1];
-    reinterpret_cast<uint64_t *>(this->ww)[0] = reinterpret_cast<const uint64_t *>(p.ww)[0];
 }
 
 point &point::operator=(const point &p) {
     #ifndef SMALL_POINT
-    reinterpret_cast<uint64_t *>(this->ww)[2] = reinterpret_cast<const uint64_t *>(p.ww)[2];
+        reinterpret_cast<uint64_t *>(this->ww)[2] = reinterpret_cast<const uint64_t *>(p.ww)[2];
+        reinterpret_cast<uint64_t *>(this->ww)[1] = reinterpret_cast<const uint64_t *>(p.ww)[1];
+        reinterpret_cast<uint64_t *>(this->ww)[0] = reinterpret_cast<const uint64_t *>(p.ww)[0];
+    #else
+        reinterpret_cast<uint64_t *>(this->ww)[1] = reinterpret_cast<const uint64_t *>(p.ww)[1];
+        reinterpret_cast<uint64_t *>(this->ww)[0] = reinterpret_cast<const uint64_t *>(p.ww)[0];
+        //points in kyotocabinet are not aligned, so when taking data out we cannot rely on alignment
+        //reinterpret_cast<uint128_t *>(this->ww)[0] = reinterpret_cast<const uint128_t *>(p.ww)[0];
     #endif
-    reinterpret_cast<uint64_t *>(this->ww)[1] = reinterpret_cast<const uint64_t *>(p.ww)[1];
-    reinterpret_cast<uint64_t *>(this->ww)[0] = reinterpret_cast<const uint64_t *>(p.ww)[0];
     return *this;
 }
 
 point::point() {
     #ifndef SMALL_POINT
-    reinterpret_cast<uint64_t *>(this->ww)[2] = 0;
+        reinterpret_cast<uint64_t *>(this->ww)[2] = 0;
+        reinterpret_cast<uint64_t *>(this->ww)[1] = 0;
+        reinterpret_cast<uint64_t *>(this->ww)[0] = 0;
+    #else
+        reinterpret_cast<uint128_t *>(this->ww)[0] = 0;
     #endif
-    reinterpret_cast<uint64_t *>(this->ww)[1] = 0;
-    reinterpret_cast<uint64_t *>(this->ww)[0] = 0;
 }
 
 
@@ -149,10 +161,13 @@ int point::level() const {
 
 point::point(const vector<t_index> &v, virt_t virt, SECTOR ssector) {
     #ifndef SMALL_POINT
-    reinterpret_cast<uint64_t *>(ww)[2] = 0;
+        reinterpret_cast<uint64_t *>(ww)[2] = 0;
+        reinterpret_cast<uint64_t *>(ww)[1] = 0;
+        reinterpret_cast<uint64_t *>(ww)[0] = 0;
+    #else
+        reinterpret_cast<uint128_t *>(ww)[0] = 0;
     #endif
-    reinterpret_cast<uint64_t *>(ww)[1] = 0;
-    reinterpret_cast<uint64_t *>(ww)[0] = 0;
+
 
     SECTOR s = ssector;
     if (s == static_cast<SECTOR>(-1)) s = sector_fast(v);
@@ -226,10 +241,12 @@ point::point(const vector<t_index> &v, virt_t virt, SECTOR ssector) {
 
 point::point(const point_fast &pf, SECTOR ssector) {
     #ifndef SMALL_POINT
-    reinterpret_cast<uint64_t *>(ww)[2] = 0;
+        reinterpret_cast<uint64_t *>(ww)[2] = 0;
+        reinterpret_cast<uint64_t *>(ww)[1] = 0;
+        reinterpret_cast<uint64_t *>(ww)[0] = 0;
+    #else
+        reinterpret_cast<uint128_t *>(ww)[0] = 0;
     #endif
-    reinterpret_cast<uint64_t *>(ww)[1] = 0;
-    reinterpret_cast<uint64_t *>(ww)[0] = 0;
 
     SECTOR s = ssector;
     if (s == static_cast<SECTOR>(-1)) { s = pf.sector_fast(); }
@@ -294,8 +311,7 @@ point::point(const point &p, const point_fast& v, SECTOR ssector, bool not_prefe
         reinterpret_cast<uint64_t *>(this)[1] = reinterpret_cast<const uint64_t *>(p.ww)[1];
         reinterpret_cast<uint64_t *>(this)[0] = reinterpret_cast<const uint64_t *>(p.ww)[0];
     #else
-        reinterpret_cast<uint64_t *>(this)[1] = 0;
-        reinterpret_cast<uint64_t *>(this)[0] = 0;
+        reinterpret_cast<uint128_t *>(this)[0] = 0;
         *h1p() = p.h1();
     #endif
 
@@ -403,8 +419,7 @@ bool point::is_zero() const {
             (reinterpret_cast<const uint64_t *>(this)[1] == 0) &&
             (reinterpret_cast<const uint64_t *>(this)[0] == 0);
     #else
-        return (reinterpret_cast<const uint64_t *>(this)[1] == 0) &&
-            (reinterpret_cast<const uint64_t *>(this)[0] == 0);
+        return reinterpret_cast<const uint128_t *>(this)[0] == 0;
     #endif
 }
 

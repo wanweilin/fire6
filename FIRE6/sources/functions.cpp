@@ -1063,7 +1063,7 @@ void forward_stage(unsigned short thread_number, unsigned short ssector_number) 
             if (ksiz < sizeof(point)) {
                 return NOP;
             }
-            const point test = *reinterpret_cast<const point *>(kbuf);
+            const point& test = *reinterpret_cast<const point *>(kbuf);
             if ((test.virt()) || (test.s_number() != sector)) {
                 return NOP;
             }
