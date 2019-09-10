@@ -7,14 +7,12 @@
 */
 #include "mpi.h"
 #include "handler.h"
-#include <stdio.h>
-#include <string.h>
-#include <time.h>
-#include <stdlib.h>
+#include <cstdio>
+#include <cstring>
+#include <ctime>
+#include <cstdlib>
 #include <unistd.h>
-#include <sys/types.h>
 #include <sys/wait.h>
-#include <limits.h>
 #include <dirent.h>
 
 /**
@@ -72,7 +70,7 @@ char ARG_PATH[STR_SIZE] = "examples/box";
  * @param tables_off_min minimal offset to start checking from
  * @param tables_am length of the matrix
  */
-void get_arg(int *tables_state, int *tables_off, int *tables_off_min, int tables_am) {
+void get_arg(const int *tables_state, int *tables_off, int *tables_off_min, int tables_am) {
     while (*tables_off_min != tables_am) {
         if (tables_state[*tables_off_min] == CREATED) {
             // going through created tables
@@ -98,17 +96,17 @@ int removedirectoryrecursively(const char *dirname) {
     DIR *dir;
     struct dirent *entry;
     char path[PATH_MAX];
-    if (path == NULL) {
+    if (path == nullptr) {
         fprintf(stderr, "Out of memory error\n");
         return 0;
     }
     dir = opendir(dirname);
-    if (dir == NULL) {
+    if (dir == nullptr) {
         return 0;
     }
 
-    while ((entry = readdir(dir)) != NULL) {
-        if (strcmp(entry->d_name, ".") && strcmp(entry->d_name, "..")) {
+    while ((entry = readdir(dir)) != nullptr) {
+        if (strcmp(entry->d_name, ".") != 0 && strcmp(entry->d_name, "..") != 0) {
             snprintf(path, (size_t) PATH_MAX, "%s/%s", dirname, entry->d_name);
             if (entry->d_type == DT_DIR) {
                 removedirectoryrecursively(path);
@@ -151,7 +149,7 @@ int main(int argc, char *argv[]) {
     EXEC_PATH[strlen(EXEC_PATH) - 4] = 'p';
     EXEC_PATH[strlen(EXEC_PATH) - 3] = '\0';
 
-    if (strcmp("-c",argv[1])) {
+    if (strcmp("-c",argv[1]) != 0) {
         printf("Syntax is -c config options!\n");
         MPI_Finalize();
         return 0;
@@ -164,11 +162,11 @@ int main(int argc, char *argv[]) {
             MPI_Finalize();
             return 0;
         }
-        struct timespec start, end;
+        struct timespec start{}, end{};
         clock_gettime(CLOCK_MONOTONIC, &start);
         printf("Total %d worker-processes!\n\n", NET_SIZE - 1);
 
-        int p_index = strtol(argv[3], NULL, 10);
+        int p_index = strtol(argv[3], nullptr, 10);
         if (p_index < 0 || p_index > MAX_P_INDEX) {
             printf("Invalid prime number index - resetting it to 1...\n");
             p_index = 1;
@@ -176,21 +174,21 @@ int main(int argc, char *argv[]) {
         int P_INDEX = p_index;
         int d_start, d_end;
         int x_start, x_end;
-        d_start = strtol(argv[4], NULL, 10);
-        d_end = strtol(argv[5], NULL, 10);
+        d_start = strtol(argv[4], nullptr, 10);
+        d_end = strtol(argv[5], nullptr, 10);
         int lim = 0; // maximal number of runs, 0 will lead to infinity
 
         if (argc <= 7) {
             x_start = 1;
             x_end = 1;
             if (argc == 7) {
-                lim = strtol(argv[6], NULL, 10);
+                lim = strtol(argv[6], nullptr, 10);
             }
         } else {
-            x_start = strtol(argv[6], NULL, 10);
-            x_end = strtol(argv[7], NULL, 10);
+            x_start = strtol(argv[6], nullptr, 10);
+            x_end = strtol(argv[7], nullptr, 10);
             if (argc == 9) {
-                lim = strtol(argv[8], NULL, 10);
+                lim = strtol(argv[8], nullptr, 10);
             }
         }
         if (lim != 0) {
@@ -225,7 +223,7 @@ int main(int argc, char *argv[]) {
         char filename[512];
         sprintf(filename, "%s.config", ARG_PATH);
         file = fopen(filename, "r");
-        if (file == 0) {
+        if (file == nullptr) {
             printf("No %s, exiting!\n", filename);
             return 1;
         }
@@ -317,7 +315,7 @@ int main(int argc, char *argv[]) {
                         sprintf(buf, "%s-%d-%d-%d%s.tables", output_buf, j, k, i,masters_split_string);
                     }
                     file = fopen(buf, "r");
-                    if (file != NULL) {
+                    if (file != nullptr) {
                         fgetc(file);
                         if (!feof(file)) {
                             printf("Tables already exist: %s\n", buf);
@@ -334,9 +332,9 @@ int main(int argc, char *argv[]) {
         int args[3];
         //'' = {d_start};
         enum command_type command = EVAL;
-        MPI_Request *reqs = (MPI_Request *) malloc(NET_SIZE * sizeof(MPI_Request));
-        MPI_Status *status = (MPI_Status *) malloc(NET_SIZE * sizeof(MPI_Status));
-        int *lims = (int *) malloc(NET_SIZE * sizeof(int));
+        auto reqs = (MPI_Request *) malloc(NET_SIZE * sizeof(MPI_Request));
+        auto status = (MPI_Status *) malloc(NET_SIZE * sizeof(MPI_Status));
+        auto lims = (int *) malloc(NET_SIZE * sizeof(int));
         for (i = 1; i < NET_SIZE; ++i) {
             lims[i] = lim;
             get_arg(tables_state, &tables_off, &tables_off_min, X_RANGE * D_RANGE * P_INDEX);
@@ -417,7 +415,7 @@ new_table:
 
                 // checking if the file appeared
                 file = fopen(buf, "r");
-                if (file != NULL) {
+                if (file != nullptr) {
                     fgetc(file);
                     if (!feof(file)) {
                         printf("Tables already exist: %s\n", buf);
@@ -472,7 +470,7 @@ new_table:
         char filename[512];
         sprintf(filename, "%s.config", ARG_PATH);
         file = fopen(filename, "r");
-        if (file == 0) {
+        if (file == nullptr) {
             printf("No %s, exiting!\n", filename);
             return 1;
         }
@@ -564,9 +562,9 @@ new_table:
             run_args[4] = ARG_PATH;
             run_args[5] = par4;
             run_args[6] = par5;
-            run_args[7] = (char *) 0;
+            run_args[7] = nullptr;
 
-            for (int i = 0; run_args[i] != (char *) 0; ++i) printf("%s ",run_args[i]);
+            for (int i = 0; run_args[i] != nullptr; ++i) printf("%s ",run_args[i]);
             printf("\n");
 
             printf("STARTING A TASK - %d-TH PROCESS\n", RANK);
@@ -606,7 +604,7 @@ new_table:
                 // checking if the file appeared
                 FILE *file;
                 file = fopen(buf, "r");
-                if (file != NULL) {
+                if (file != nullptr) {
                     fgetc(file);
                     if (feof(file)) {
                         printf("Reserved tables not created, deleting: %s\n", buf);
