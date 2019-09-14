@@ -1063,7 +1063,7 @@ void forward_stage(unsigned short thread_number, unsigned short ssector_number) 
             if (ksiz < sizeof(point)) {
                 return NOP;
             }
-            const point test = *reinterpret_cast<const point *>(kbuf);
+            const point& test = *reinterpret_cast<const point *>(kbuf);
             if ((test.virt()) || (test.s_number() != sector)) {
                 return NOP;
             }
@@ -2076,7 +2076,7 @@ void clear_sector(unsigned short sn, set<point, indirect_more> *ivpl) {
         class VisitorImpl : public kyotocabinet::DB::Visitor {
             // call back function for an existing record
             const char *visit_full(const char *kbuf, size_t ksiz, const char *vbuf, size_t vsiz, size_t *sp) override {
-                if (ksiz < 24) {
+                if (ksiz < sizeof(point)) {
                     return NOP;
                 }
                 const point test = *reinterpret_cast<const point *>(kbuf);
