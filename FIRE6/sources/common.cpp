@@ -538,19 +538,11 @@ void copy_database(unsigned short number, bool from_storage) {
 * A thread worker that wraps and unwraps databases into a global database on request (needed to minimize the number of files on disk)
 */
 void database_wrapper() {
-    kyotocabinet::HashDB db;
-    db.tune_buckets(4096);
-    db.tune_defrag(1);
-    if (common::compressor != t_compressor::C_NONE) {
-        db.tune_options(kyotocabinet::HashDB::TCOMPRESS);
-        db.tune_compressor(common::compressor_class.get());
-    }
 
-
-    // open the wrapper database
-    if (!db.open(common::path + "wrapper" + ".kch",
-                 kyotocabinet::HashDB::OWRITER | kyotocabinet::HashDB::OCREATE | kyotocabinet::HashDB::OTRUNCATE)) {
-        cout << "Wrapper open error: " << db.error().name() << endl;
+    char buffer[256];
+    snprintf(buffer, 256, "tar -cf %swrapper.tar --files-from /dev/null", common::path.c_str());
+    if (system(buffer)) {
+        cout << "Wrapper open error" << endl;
         abort();
     }
 
@@ -565,27 +557,33 @@ void database_wrapper() {
         if (common::database_request > 0) {
             if (common::database_request & 65536) {
                 // check database existence
-                string key = int2string(common::database_request & 65535);
-                common::wrapper_result = (db.check(key) != -1);
+                //cout<<"CHECKING "<<(common::database_request&65535)<<endl;
+                snprintf(buffer, 256, "tar -tf %swrapper.tar %04d.tmp >/dev/null 2>/dev/null", common::path.c_str(), common::database_request& 65535);
+                common::wrapper_result = !system(buffer);
             } else {
-                // move snapshot from database to file
-                string key = int2string(common::database_request);
-                string value;
-                if (db.get(key, &value)) {
-                    db.remove(key);
-                    ofstream dst(common::path + int2string(common::database_request) + "." + "tmp", ios::binary);
-                    dst << value;
-                    dst.close();
+                //cout<<"GETTING "<<common::database_request<<endl;
+                // move snapshot from tar to file
+                snprintf(buffer, 256, "tar -xf %swrapper.tar -C %s %04d.tmp >/dev/null 2>/dev/null", common::path.c_str(), common::path.c_str(), common::database_request);
+                if (!system(buffer)) { // extract file
+                    common::wrapper_result = true;
+                    snprintf(buffer, 256, "tar -f %swrapper.tar --delete %04d.tmp", common::path.c_str(), common::database_request);
+                    if (system(buffer)) {
+                        cout<<"Could not delete from tar "<<common::database_request<<endl;
+                        abort();
+                    };
+                } else {
+                    common::wrapper_result = false; // could not extract
+                    //cout<<"COULD NOT GET"<<endl;
                 }
-                common::wrapper_result = true;
             }
         } else {
             // move snapshot from file to database
-            ifstream ifs(common::path + int2string(-common::database_request) + "." + "tmp", ios::binary);
-            string key = int2string(-common::database_request);
-            string value((std::istreambuf_iterator<char>(ifs)), (std::istreambuf_iterator<char>()));
-            ifs.close();
-            db.set(key, value);
+            //cout<<"PUTTING "<<-common::database_request<<endl;
+            snprintf(buffer, 256, "tar -rf %swrapper.tar -C %s %04d.tmp", common::path.c_str(), common::path.c_str(), -common::database_request);
+            if (system(buffer)) {
+                cout << "Could not add file to tar "<<-common::database_request<<endl;
+                abort();
+            };
             remove((common::path + int2string(-common::database_request) + "." + "tmp").c_str());
             common::wrapper_result = true;
         }
@@ -597,7 +595,7 @@ void database_wrapper() {
     common::wrapper_cond.notify_one();  // inform the calling function on cycle end
     guard.unlock();
 
-    db.close();
+    // should we remove the wrapper?
 }
 
 
