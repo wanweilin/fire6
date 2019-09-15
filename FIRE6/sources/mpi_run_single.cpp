@@ -53,9 +53,11 @@ enum table_state {
     CREATED = 2
 };
 
-enum worker_response {
+enum ReturnValues {
+    FAIL = -1,
+    FAILED_TO_RESERVE = -1,
     SUCCESS = 0,
-    FAIL = 1
+    ALREADY_RESERVED = 1
 };
 
 /**
@@ -125,6 +127,57 @@ int removedirectoryrecursively(const char *dirname) {
     printf("Deleting: %s\n", dirname);
     remove(dirname);
     return 1;
+}
+
+int check_reserved_table(const char *filename) {
+    FILE *file;
+    char buf[256];
+    file = fopen(filename, "r");
+    if (file != nullptr) {
+        fgetc(file);
+        if (feof(file)) {
+            printf("Tables are reserved! %s\n", filename);
+        } else {
+            printf("Tables are already created! %s\n", filename);
+        }
+        fclose(file);
+        return ALREADY_RESERVED;
+    } else {
+        sprintf(buf, "touch '%s'", filename);
+    }
+    if (system(buf)) {
+        printf("Could not reserve tables file");
+        printf("%s\n", buf);
+        return FAILED_TO_RESERVE;
+    }
+    return SUCCESS;
+}
+
+int cleanup_temp_files(const char *table_filename, const char *database_path, pid_t pid) {
+    FILE *file;
+    file = fopen(table_filename, "r");
+    if (file != nullptr) {
+        fgetc(file);
+        if (feof(file)) {
+            printf("Reserved tables not created, deleting: %s\n", table_filename);
+            char buf2[512];
+            sprintf(buf2, "rm %s", table_filename);
+            if (system(buf2)) {
+                printf("Could not delete temporary table data");
+                return FAIL;
+            }
+        }
+        fclose(file);
+    }
+    // now we need to remove temporary database after the child
+    char hostname[64];
+    char db_directory[256];
+    gethostname(hostname, 64);
+    sprintf(db_directory, "%s%s-%d", database_path, hostname, pid);
+    printf("Removing %s\n", db_directory);
+    removedirectoryrecursively(db_directory);
+    printf("Removed %s\n", db_directory);
+    return SUCCESS;
 }
 
 /**
@@ -510,43 +563,22 @@ int main(int argc, char *argv[]) {
             result[2] = args[2]; // p_index
 
 // Check if table already exists or else reserve
-// TODO:  maybe we can pull it out in another function?
-            char buf[256];
+            char table_filename[256];
             if (argc <= 7) {// no x-variable
-                sprintf(buf, "%s-%d-%d%s.tables", output_buf, args[1], args[2], masters_split_string);
+                sprintf(table_filename, "%s-%d-%d%s.tables", output_buf, args[1], args[2], masters_split_string);
             } else {
-                sprintf(buf, "%s-%d-%d-%d%s.tables", output_buf, args[1], args[0], args[2], masters_split_string);
+                sprintf(table_filename, "%s-%d-%d-%d%s.tables", output_buf, args[1], args[0], args[2],
+                        masters_split_string);
             }
-// FIXME: (it was declared already)
-//            FILE *file;
-            file = fopen(buf, "r");
-            if (file != nullptr) {
-                fgetc(file);
-                if (feof(file)) {
-                    printf("Tables are reserved! %s\n", buf);
-                } else {
-                    printf("Tables are already created! %s\n", buf);
-                }
-                fclose(file);
+            int res = check_reserved_table(table_filename);
+            if (res == ALREADY_RESERVED) {
                 result[3] = SUCCESS;
                 MPI_Send(result, 4, MPI_INT, MASTER, RESULT, MPI_COMM_WORLD);
                 MPI_Recv(&command, 1, MPI_INT, MASTER, COMMAND, MPI_COMM_WORLD, MPI_STATUS_IGNORE);
                 continue;
-            } else {
-                if (argc <= 7) { // no x-variable
-                    sprintf(buf, "touch '%s-%d-%d%s.tables'", output_buf, args[1], args[2], masters_split_string);
-                } else {
-                    sprintf(buf, "touch '%s-%d-%d-%d%s.tables'", output_buf, args[1], args[0], args[2],
-                            masters_split_string);
-                }
-                if (system(buf)) {
-                    printf("Could not reserve tables file");
-                    printf("%s\n", buf);
-                    abort();
-                }
+            } else if (res == FAILED_TO_RESERVE) {
+                abort();
             }
-// Check if table already exists or else reserve [END]
-
 
 // Prepare to execute child process
             char *run_args[16];
@@ -595,45 +627,12 @@ int main(int argc, char *argv[]) {
                     } else
                         printf("TASK %d ENDED SUCCESSFULLY\n", RANK);
                 }
-// FIXME: (it was declared already)
-//                char buf[256];
-                // check if tables are empty
-                if (argc <= 7) {// no x-variable
-                    sprintf(buf, "%s-%d-%d%s.tables", output_buf, args[1], args[2], masters_split_string);
-                } else {
-                    sprintf(buf, "%s-%d-%d-%d%s.tables", output_buf, args[1], args[0], args[2], masters_split_string);
+                if (cleanup_temp_files(table_filename, database, pid) == FAIL) {
+                    abort();
                 }
-
-                // checking if the file appeared
-// FIXME: (it was declared already)
-//                FILE *file;
-                file = fopen(buf, "r");
-                if (file != nullptr) {
-                    fgetc(file);
-                    if (feof(file)) {
-                        printf("Reserved tables not created, deleting: %s\n", buf);
-                        char buf2[512];
-                        sprintf(buf2, "rm %s", buf);
-                        if (system(buf2)) {
-                            printf("Could not delete temporary tables");
-                            abort();
-                        }
-                    }
-                    fclose(file);
-                }
-
-                // now we need to remove temporary database after the child
-                char hostname[64];
-                gethostname(hostname, 64);
-
-                sprintf(buf, "%s%s-%d", database, hostname, pid);
-                printf("Removing %s\n", buf);
-                removedirectoryrecursively(buf);
-                printf("Removed %s\n", buf);
             } else {
                 // that's the child process
                 execv(EXEC_PATH, run_args);
-                // if exec is successful, we do not get here
                 perror("execve");
                 abort();
             }
