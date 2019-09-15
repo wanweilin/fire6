@@ -429,34 +429,14 @@ public:
     /** @name Database wrapper members.*/
     /**@{*/
     /**
-     * Mutex that controls access to DB.
+     * Mutex that controls access to wrapper tar file
      */
     static mutex wrapper_mutex;
-    /**
-     * Mutex that stops main routine until we finish sending signal.
-     */
-    static mutex wrapper_submitter_mutex;
-    /**
-     *  Wrapper thread variable.
-     */
-    static std::thread wrapper_thread;
-    /**
-     * Condition variable for communication between wrapper and main routine.
-     */
-    static condition_variable wrapper_cond;
-    /**
-     * Request variable for a database to be wrapped or unwrapped.
-     */
-    volatile static int database_request;
     /**
      * Flag that corresponds to \#wrap in config.
      * True if \#wrap is used, false otherwise.
      */
     static bool wrap_databases;
-    /**
-     * The result of processing the request, filled by wrapper thread, used my main thread.
-     */
-    static bool wrapper_result;
     /**@}*/
 
     /**

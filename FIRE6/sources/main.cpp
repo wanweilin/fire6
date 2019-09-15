@@ -401,10 +401,6 @@ int main(int argc, char *argv[]) {
     out << "    }" << endl << "}" << endl;
     out.close();
 
-    if (common::wrap_databases) {
-        database_to_file_or_back(0, true); // finish the wrapper thread
-    }
-
     if (common::parallel_mode) {
         char sys_command[100];
         sprintf(sys_command, "rm -r %s", common::path.c_str());

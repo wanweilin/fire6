@@ -2538,8 +2538,7 @@ int parse_config(const string &filename, set<point, indirect_more> &points, stri
                     cout << "Storage and wrap options are incompatible" << endl;
                     abort();
                 }
-                if (!common::silent) { cout << "Using database wrapping to a single file" << endl; }
-                database_to_file_or_back(0, false);  // start the database wrapper thread, only by FIRE, not FLAME
+                if (!common::silent) { cout << "Using database wrapping to a single file" << endl; }                
             }
             started = true;
         } else {

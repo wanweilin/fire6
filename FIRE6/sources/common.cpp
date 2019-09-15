@@ -116,16 +116,7 @@ map<unsigned short, vector<pair<vector<pair<vector<t_index>, pair<short, bool> >
 
 // database wrapper things
 mutex common::wrapper_mutex;
-mutex common::wrapper_submitter_mutex;
-thread common::wrapper_thread;
-condition_variable common::wrapper_cond;
-volatile int common::database_request;
-
-/** \brief bool database_request_exists An indication that there is a request for database to be moved */
-bool database_request_exists = false;
 bool common::wrap_databases;
-bool common::wrapper_result;
-
 
 vector<t_index> sector(const vector<t_index> &v) {
     vector<t_index> result;
@@ -338,8 +329,11 @@ void clear_database(int number) {
 }
 
 bool database_exists(int number) {
+    char buffer[256];
     if (common::wrap_databases) {
-        return database_to_file_or_back(number | 65536, false);
+        lock_guard<mutex> guard(common::wrapper_mutex);
+        snprintf(buffer, 256, "tar -tf %swrapper.tar %04d.tmp >/dev/null 2>/dev/null", common::path.c_str(), number);
+        return !system(buffer);
     }
     string name = common::path + int2string(number);
     #ifdef DISK_DB
@@ -534,97 +528,30 @@ void copy_database(unsigned short number, bool from_storage) {
     file_not_needed(common::cpath + name);
 }
 
-/**
-* A thread worker that wraps and unwraps databases into a global database on request (needed to minimize the number of files on disk)
-*/
-void database_wrapper() {
-
+bool database_to_file_or_back(int number, bool back) {
     char buffer[256];
-    snprintf(buffer, 256, "tar -cf %swrapper.tar --files-from /dev/null", common::path.c_str());
-    if (system(buffer)) {
-        cout << "Wrapper open error" << endl;
-        abort();
-    }
-
-    unique_lock<mutex> guard(common::wrapper_mutex); // we will unlock it as signal wait
-    while (true) {
-        common::wrapper_cond.wait(guard, [](){return database_request_exists;});  //  wrapper_mutex is unlocked, sleeping on condition variable
-        // received signal, mutex is locked
-        if (common::database_request == 0) {
-            common::wrapper_result = true;
-            break; // request to stop
-        }
-        if (common::database_request > 0) {
-            if (common::database_request & 65536) {
-                // check database existence
-                //cout<<"CHECKING "<<(common::database_request&65535)<<endl;
-                snprintf(buffer, 256, "tar -tf %swrapper.tar %04d.tmp >/dev/null 2>/dev/null", common::path.c_str(), common::database_request& 65535);
-                common::wrapper_result = !system(buffer);
-            } else {
-                //cout<<"GETTING "<<common::database_request<<endl;
-                // move snapshot from tar to file
-                snprintf(buffer, 256, "tar -xf %swrapper.tar -C %s %04d.tmp >/dev/null 2>/dev/null", common::path.c_str(), common::path.c_str(), common::database_request);
-                if (!system(buffer)) { // extract file
-                    common::wrapper_result = true;
-                    snprintf(buffer, 256, "tar -f %swrapper.tar --delete %04d.tmp", common::path.c_str(), common::database_request);
-                    if (system(buffer)) {
-                        cout<<"Could not delete from tar "<<common::database_request<<endl;
-                        abort();
-                    };
-                } else {
-                    common::wrapper_result = false; // could not extract
-                    //cout<<"COULD NOT GET"<<endl;
-                }
-            }
-        } else {
-            // move snapshot from file to database
-            //cout<<"PUTTING "<<-common::database_request<<endl;
-            snprintf(buffer, 256, "tar -rf %swrapper.tar -C %s %04d.tmp", common::path.c_str(), common::path.c_str(), -common::database_request);
+    lock_guard<mutex> guard(common::wrapper_mutex);
+    if (!back) {
+        snprintf(buffer, 256, "tar -xf %swrapper.tar -C %s %04d.tmp >/dev/null 2>/dev/null", common::path.c_str(), common::path.c_str(), number);
+        if (!system(buffer)) { // extract file
+            snprintf(buffer, 256, "tar -f %swrapper.tar --delete %04d.tmp", common::path.c_str(), number);
             if (system(buffer)) {
-                cout << "Could not add file to tar "<<-common::database_request<<endl;
+                cout<<"Could not delete from tar "<<number<<endl;
                 abort();
             };
-            remove((common::path + int2string(-common::database_request) + "." + "tmp").c_str());
-            common::wrapper_result = true;
+            return true;
+        } else {
+            return false;
         }
-        database_request_exists = false; // to prevent spurious wakeup
-        common::wrapper_cond.notify_one(); // inform the calling function on result. And it will go on after we go to pthread_cond_wait
-    }
-
-    database_request_exists = false; // to prevent spurious wakeup
-    common::wrapper_cond.notify_one();  // inform the calling function on cycle end
-    guard.unlock();
-
-    // should we remove the wrapper?
-}
-
-
-bool database_to_file_or_back(int number, bool back) {
-    if ((number == 0) && !back) {
-        common::wrapper_thread = thread(database_wrapper); // start database_wrapper thread
+    } else {
+        snprintf(buffer, 256, "tar -rf %swrapper.tar -C %s %04d.tmp", common::path.c_str(), common::path.c_str(), number);
+        if (system(buffer)) {
+            cout << "Could not add file to tar "<<number<<endl;
+            abort();
+        };
+        remove((common::path + int2string(number) + "." + "tmp").c_str());
         return true;
     }
-
-    common::wrapper_submitter_mutex.lock(); // so only one thread gets here
-    unique_lock<mutex> guard(common::wrapper_mutex); // we locked the mutex that is related to sleeping condition
-
-    common::database_request = !back ? number : -number; // database to file : file to database
-
-    database_request_exists = true;// to prevent spurious wakeups
-    common::wrapper_cond.notify_one(); // we are waking the database_wrapper, but it has to lock the mutex now
-    // next line should wake only if there is no more database_request;
-    common::wrapper_cond.wait(guard, [](){return !database_request_exists;});
-    //  wrapper_mutex is unlocked, sleeping on condition variable waiting for result
-
-    bool result = common::wrapper_result;
-
-    guard.unlock(); // we get the mutex back, time to unlock
-    common::wrapper_submitter_mutex.unlock(); // let other threads request for files
-
-    if (number == 0) {
-        common::wrapper_thread.join(); // finished
-    }
-    return result;
 }
 
 
