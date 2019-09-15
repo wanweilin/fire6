@@ -39,14 +39,14 @@
 /**
  * Type of command send from master process.
  */
-enum command_type {
+enum class CommandType : int {
     FINISH, EVAL
 };
 
 /**
  * State of FIRE6p result table.
  */
-enum table_state {
+enum table_state : char {
     NO_TABLE = -1,
     NONEXISTENT = 0,
     PROCESSING = 1,
@@ -77,7 +77,7 @@ char ARG_PATH[STR_SIZE] = "examples/box";
  * @param tables_off_min minimal offset to start checking from
  * @param tables_am length of the matrix
  */
-void get_arg(const int *tables_state, int *tables_off, int *tables_off_min, int tables_am) {
+void get_arg(const char *tables_state, int *tables_off, int *tables_off_min, int tables_am) {
     while (*tables_off_min != tables_am) {
         if (tables_state[*tables_off_min] == CREATED) {
             // going through created tables
@@ -277,7 +277,7 @@ int main(int argc, char *argv[]) {
         }
 
         //
-        int *tables_state = (int *) calloc(X_RANGE * D_RANGE * P_INDEX, sizeof(int));
+        auto tables_state = (char *) calloc(X_RANGE * D_RANGE * P_INDEX, sizeof(char));
         FILE *file;
         char filename[512];
         sprintf(filename, "%s.config", ARG_PATH);
@@ -364,7 +364,7 @@ int main(int argc, char *argv[]) {
         }
 
         int args[3];
-        enum command_type command = EVAL;
+        CommandType command = CommandType::EVAL;
         auto reqs = (MPI_Request *) malloc(NET_SIZE * sizeof(MPI_Request));
         auto status = (MPI_Status *) malloc(NET_SIZE * sizeof(MPI_Status));
         auto lims = (int *) malloc(NET_SIZE * sizeof(int));
@@ -386,7 +386,7 @@ int main(int argc, char *argv[]) {
         int new_NET_SIZE = i;
         if (i < NET_SIZE) {
             printf("Too many workers - shutting them down...\n");
-            command = FINISH;
+            command = CommandType::FINISH;
             for (; i < NET_SIZE; i++) {
                 MPI_Send(&command, 1, MPI_INT, i, COMMAND, MPI_COMM_WORLD);
             }
@@ -414,7 +414,7 @@ int main(int argc, char *argv[]) {
                 // this worker did all it could;
                 // let's stop it and continue
                 printf("Stopping worker %d\n", res_i);
-                command = FINISH;
+                command = CommandType::FINISH;
                 MPI_Send(&command, 1, MPI_INT, res_i, COMMAND, MPI_COMM_WORLD);
                 MPI_Waitany(NET_SIZE, reqs, &res_i, MPI_STATUS_IGNORE);
                 continue;
@@ -422,7 +422,7 @@ int main(int argc, char *argv[]) {
 
             get_arg(tables_state, &tables_off, &tables_off_min, X_RANGE * D_RANGE * P_INDEX);
             if (tables_off != NO_TABLE) { // our limit of tasks
-                command = EVAL;
+                command = CommandType::EVAL;
                 args[0] = x_start + (tables_off / (P_INDEX * D_RANGE));
                 args[1] = d_start + ((tables_off / P_INDEX) % D_RANGE);
                 args[2] = 1 + tables_off % P_INDEX;
@@ -432,7 +432,7 @@ int main(int argc, char *argv[]) {
                 MPI_Irecv(answers[res_i], 4, MPI_INT, res_i, RESULT, MPI_COMM_WORLD, &reqs[res_i]);
                 tables_state[tables_off] = PROCESSING;
             } else {
-                command = FINISH;
+                command = CommandType::FINISH;
                 printf("Stopping worker %d (no tasks left)\n", res_i);
                 MPI_Send(&command, 1, MPI_INT, res_i, COMMAND, MPI_COMM_WORLD);
             }
@@ -550,19 +550,18 @@ int main(int argc, char *argv[]) {
         if (!strncmp(output_buf + strlen(output_buf) - 7, ".tables", 7)) {
             output_buf[strlen(output_buf) - 7] = '\0';
         }
-        enum command_type command;
+        CommandType command;
         const int MASTER = 0;
         int result[4];
         int args[3];
 
         MPI_Recv(&command, 1, MPI_INT, MASTER, COMMAND, MPI_COMM_WORLD, MPI_STATUS_IGNORE);
-        while (command != FINISH) {
+        while (command != CommandType::FINISH) {
             MPI_Recv(args, 3, MPI_INT, MASTER, DATA, MPI_COMM_WORLD, MPI_STATUS_IGNORE);
             result[0] = args[0]; // x value
             result[1] = args[1]; // d value
             result[2] = args[2]; // p_index
 
-// Check if table already exists or else reserve
             char table_filename[256];
             if (argc <= 7) {// no x-variable
                 sprintf(table_filename, "%s-%d-%d%s.tables", output_buf, args[1], args[2], masters_split_string);
@@ -610,7 +609,9 @@ int main(int argc, char *argv[]) {
             if (pid == -1) {
                 printf("Error on fork\n");
                 abort();
-            } else if (pid > 0) {
+            }
+
+            if (pid > 0) {
                 // that's the parent process
                 int status;
                 waitpid(pid, &status, 0);
