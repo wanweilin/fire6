@@ -99,7 +99,7 @@ void get_arg(const char *tables_state, int *tables_off, int *tables_off_min, int
  * @param dirname full path
  * @return successfullness
  */
-int removedirectoryrecursively(const char *dirname) {
+int remove_directory_recursively(const char *dirname) {
     DIR *dir;
     struct dirent *entry;
     char path[PATH_MAX];
@@ -116,7 +116,7 @@ int removedirectoryrecursively(const char *dirname) {
         if (strcmp(entry->d_name, ".") != 0 && strcmp(entry->d_name, "..") != 0) {
             snprintf(path, (size_t) PATH_MAX, "%s/%s", dirname, entry->d_name);
             if (entry->d_type == DT_DIR) {
-                removedirectoryrecursively(path);
+                remove_directory_recursively(path);
             }
             printf("Deleting: %s\n", path);
             remove(path);
@@ -175,7 +175,7 @@ int cleanup_temp_files(const char *table_filename, const char *database_path, pi
     gethostname(hostname, 64);
     sprintf(db_directory, "%s%s-%d", database_path, hostname, pid);
     printf("Removing %s\n", db_directory);
-    removedirectoryrecursively(db_directory);
+    remove_directory_recursively(db_directory);
     printf("Removed %s\n", db_directory);
     return SUCCESS;
 }
@@ -366,7 +366,6 @@ int main(int argc, char *argv[]) {
         int args[3];
         CommandType command = CommandType::EVAL;
         auto reqs = (MPI_Request *) malloc(NET_SIZE * sizeof(MPI_Request));
-        auto status = (MPI_Status *) malloc(NET_SIZE * sizeof(MPI_Status));
         auto lims = (int *) malloc(NET_SIZE * sizeof(int));
         for (i = 1; i < NET_SIZE; ++i) {
             lims[i] = lim;
@@ -395,21 +394,19 @@ int main(int argc, char *argv[]) {
         reqs[0] = MPI_REQUEST_NULL;
         int res_i;
 
-        MPI_Waitany(NET_SIZE, reqs, &res_i, status);
-
+        MPI_Waitany(NET_SIZE, reqs, &res_i, MPI_STATUS_IGNORE);
         while (res_i != MPI_UNDEFINED) {
+            int received_table_index =
+                    ((answers[res_i][0] - x_start) * D_RANGE + (answers[res_i][1] - d_start)) * P_INDEX +
+                    (answers[res_i][2] - 1);
             if (answers[res_i][3] == SUCCESS) {
-                tables_state[((answers[res_i][0] - x_start) * D_RANGE + (answers[res_i][1] - d_start)) * P_INDEX +
-                             (answers[res_i][2] - 1)] = CREATED;
+                tables_state[received_table_index] = CREATED;
             } else {
-                tables_off_min = ((answers[res_i][0] - x_start) * D_RANGE + (answers[res_i][1] - d_start)) * P_INDEX +
-                                 (answers[res_i][2] - 1);
-                tables_state[((answers[res_i][0] - x_start) * D_RANGE + (answers[res_i][1] - d_start)) * P_INDEX +
-                             (answers[res_i][2] - 1)] = NONEXISTENT;
+                tables_off_min = received_table_index;
+                tables_state[received_table_index] = NONEXISTENT;
             }
 
             --lims[res_i];
-
             if (lims[res_i] == 0) {
                 // this worker did all it could;
                 // let's stop it and continue
@@ -453,11 +450,11 @@ int main(int argc, char *argv[]) {
         attach_handler();
 #endif
         FILE *file;
-        char filename[512];
-        sprintf(filename, "%s.config", ARG_PATH);
-        file = fopen(filename, "r");
+        char config_filename[512];
+        sprintf(config_filename, "%s.config", ARG_PATH);
+        file = fopen(config_filename, "r");
         if (file == nullptr) {
-            printf("No %s, exiting!\n", filename);
+            printf("No %s, exiting!\n", config_filename);
             return 1;
         }
         char load_string[1000] = "none";
@@ -602,8 +599,7 @@ int main(int argc, char *argv[]) {
             run_args[7] = nullptr;
 
             for (int i = 0; run_args[i] != nullptr; ++i) printf("%s ", run_args[i]);
-            printf("\n");
-            printf("STARTING A TASK - %d-TH PROCESS\n", RANK);
+            printf("\nSTARTING A TASK - %d-TH PROCESS\n", RANK);
 
             pid_t pid = fork();
             if (pid == -1) {
