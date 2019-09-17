@@ -8,7 +8,7 @@
 
 
 #include "common.h"
-
+#include <sys/stat.h>
 /* initializations of static variables
 * refer to common.h for details
 */
@@ -546,26 +546,61 @@ bool database_to_file_or_back(int number, bool back, bool remove_file) {
         return true;
     }
     if (!back) {
-        string key = int2string(number);
-        string value;
-        if (common::wrapper_database.get(key, &value)) {
-            if (remove_file) {
-                common::wrapper_database.remove(key);
+        class VisitorImpl : public kyotocabinet::DB::Visitor {
+            // call back function for an existing record
+            const char* visit_full(const char* kbuf, size_t ksiz, const char* vbuf, size_t vsiz, size_t *sp) {
+                FILE* fp;
+                if ((fp = fopen(write_to.c_str(), "w")) == nullptr) {
+                    printf("Cannot open file.\n");
+                    abort();
+                }
+                fwrite(vbuf, 1, vsiz, fp);
+                fclose(fp);
+                if (remove_file)
+                    return REMOVE;
+                else
+                    return NOP;
             }
-            ofstream dst(common::path + int2string(number) + "." + "tmp", ios::binary);
-            dst << value;
-            dst.close();
-            return true;
-        } else {
-            return false;
-        }
+            // call back function for an empty record space
+            const char* visit_empty(const char* kbuf, size_t ksiz, size_t *sp) {
+                return NOP;
+            }
+            public:
+                bool remove_file;
+                string write_to;
+        } get_visitor;
+        char buf[16];
+        sprintf(buf, "%04d", number);
+        get_visitor.remove_file = remove_file;
+        get_visitor.write_to = common::path + int2string(number) + "." + "tmp";
+        return common::wrapper_database.accept(buf, 4, &get_visitor, remove_file);
     } else {
-        ifstream ifs(common::path + int2string(number) + "." + "tmp", ios::binary);
+        string read_from = common::path + int2string(number) + "." + "tmp";
+        struct stat stat_buf;
+        int rc = stat(read_from.c_str(), &stat_buf);
+        if (rc) {
+            cout << "Empty file "<< read_from <<endl;
+            abort();
+        }
+        FILE* fp;
+        if ((fp = fopen(read_from.c_str(), "r")) == nullptr) {
+            printf("Cannot open file.\n");
+            abort();
+        }
+        auto rbuf = static_cast<char *>(malloc(stat_buf.st_size));
+        if (rbuf == nullptr) {
+            printf("Cannot malloc in database_to_file_or_back.\n");
+            abort();
+        }
+        if (!fread(rbuf, 1, stat_buf.st_size, fp)) {
+            cout << "Cannot read from file "<< read_from <<endl;
+            abort();
+        }
+        fclose(fp);
         string key = int2string(number);
-        string value((std::istreambuf_iterator<char>(ifs)), (std::istreambuf_iterator<char>()));
-        ifs.close();
-        common::wrapper_database.set(key, value);
-        remove((common::path + int2string(number) + "." + "tmp").c_str());
+        common::wrapper_database.set(key.c_str(), 4, rbuf, stat_buf.st_size);
+        free(rbuf);
+        remove(read_from.c_str());
         return true;
     }
 }
