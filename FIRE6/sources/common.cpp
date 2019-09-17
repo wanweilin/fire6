@@ -13,6 +13,8 @@
 * refer to common.h for details
 */
 
+kyotocabinet::HashDB common::wrapper_database;
+
 thread common::socket_listen;
 
 unsigned short common::dimension;
@@ -329,11 +331,10 @@ void clear_database(int number) {
 }
 
 bool database_exists(int number) {
-    char buffer[256];
     if (common::wrap_databases) {
         lock_guard<mutex> guard(common::wrapper_mutex);
-        snprintf(buffer, 256, "tar -tf %swrapper.tar %04d.tmp >/dev/null 2>/dev/null", common::path.c_str(), number);
-        return !system(buffer);
+        string key = int2string(number);
+        return (common::wrapper_database.check(key) != -1);
     }
     string name = common::path + int2string(number);
     #ifdef DISK_DB
@@ -529,31 +530,41 @@ void copy_database(unsigned short number, bool from_storage) {
 }
 
 bool database_to_file_or_back(int number, bool back, bool remove_file) {
-    char buffer[256];
     lock_guard<mutex> guard(common::wrapper_mutex);
     if (!number) {
+        if (!back) {
+            common::wrapper_database.tune_alignment(8);
+            common::wrapper_database.tune_buckets(4096);
+            if (!common::wrapper_database.open(common::path + "wrapper" + ".kch",
+                kyotocabinet::HashDB::OWRITER | kyotocabinet::HashDB::OCREATE | kyotocabinet::HashDB::OTRUNCATE)) {
+                cout << "Wrapper open error: " << common::wrapper_database.error().name() << endl;
+                abort();
+            }
+        } else {
+            common::wrapper_database.close();
+        }
         return true;
     }
     if (!back) {
-        snprintf(buffer, 256, "tar -xf %swrapper.tar -C %s %04d.tmp >/dev/null 2>/dev/null", common::path.c_str(), common::path.c_str(), number);
-        if (!system(buffer)) { // extract file
+        string key = int2string(number);
+        string value;
+        if (common::wrapper_database.get(key, &value)) {
             if (remove_file) {
-                snprintf(buffer, 256, "tar -f %swrapper.tar --delete %04d.tmp", common::path.c_str(), number);
-                if (system(buffer)) {
-                    cout<<"Could not delete from tar "<<number<<endl;
-                    abort();
-                };
+                common::wrapper_database.remove(key);
             }
+            ofstream dst(common::path + int2string(number) + "." + "tmp", ios::binary);
+            dst << value;
+            dst.close();
             return true;
         } else {
             return false;
         }
     } else {
-        snprintf(buffer, 256, "tar -rf %swrapper.tar -C %s %04d.tmp", common::path.c_str(), common::path.c_str(), number);
-        if (system(buffer)) {
-            cout << "Could not add file to tar "<<number<<endl;
-            abort();
-        };
+        ifstream ifs(common::path + int2string(number) + "." + "tmp", ios::binary);
+        string key = int2string(number);
+        string value((std::istreambuf_iterator<char>(ifs)), (std::istreambuf_iterator<char>()));
+        ifs.close();
+        common::wrapper_database.set(key, value);
         remove((common::path + int2string(number) + "." + "tmp").c_str());
         return true;
     }

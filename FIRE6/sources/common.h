@@ -433,6 +433,10 @@ public:
      */
     static mutex wrapper_mutex;
     /**
+     * Database for storing other databases
+     */
+    static kyotocabinet::HashDB wrapper_database;
+    /**
      * Flag that corresponds to \#wrap in config.
      * True if \#wrap is used, false otherwise.
      */
