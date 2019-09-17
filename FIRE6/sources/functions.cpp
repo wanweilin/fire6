@@ -3000,7 +3000,7 @@ void Evaluate() {
 
                 // first we need the needed list from each higher level database and add it to the map
                 if (common::wrap_databases) {
-                    database_to_file_or_back(test_sector, false);
+                    database_to_file_or_back(test_sector, false, false); // do not remove from storage
                 }
                 open_database(test_sector);
 
@@ -3033,7 +3033,7 @@ void Evaluate() {
 
                 close_database(test_sector);
                 if (common::wrap_databases) {
-                    database_to_file_or_back(test_sector, true);
+                    remove((common::path + int2string(test_sector) + "." + "tmp").c_str());
                 }
             }
 
@@ -3144,7 +3144,7 @@ void Evaluate() {
                     // we are moving entries from lower database to higher
                     for (const auto &sector : needed_lower) {
                         if (common::wrap_databases) {
-                            database_to_file_or_back(sector.first, false);
+                            database_to_file_or_back(sector.first, false, false); // only for reading
                         }
                         open_database(sector.first);
                         total_size += realsize(test_sector);
@@ -3165,7 +3165,7 @@ void Evaluate() {
 
                         close_database(sector.first);
                         if (common::wrap_databases) {
-                            database_to_file_or_back(sector.first, true);
+                            remove((common::path + int2string(sector.first) + "." + "tmp").c_str());
                         }
                     }
                     close_database(test_sector);
@@ -3207,7 +3207,7 @@ void Evaluate() {
                     unsigned short test_sector = (*sector_set_this_level_itr);
 
                     if (common::wrap_databases) {
-                        database_to_file_or_back(test_sector, false);
+                        database_to_file_or_back(test_sector, false, false);
                     }
                     open_database(test_sector);
 
@@ -3219,7 +3219,7 @@ void Evaluate() {
 
                     close_database(test_sector);
                     if (common::wrap_databases) {
-                        database_to_file_or_back(test_sector, true);
+                        remove((common::path + int2string(test_sector) + "." + "tmp").c_str());
                     }
                 }
 

@@ -742,10 +742,11 @@ void copy_database(unsigned short number, bool from_storage);
  * Use number of sector directly to write sector,
  * number|65536 to check existence of sector.
  * @param number sector number
- * @param back direction
+ * @param back direction; true for adding file to storage
+ * @param remove_file whether to remove the file from the storage after getting, important only in case of back=false
  * @return successfullness of the operation
  */
-bool database_to_file_or_back(int number, bool back);
+bool database_to_file_or_back(int number, bool back, bool remove_file=true);
 
 /**
  * Check whether a sector is in the list of sectors without Lee external symmetries (lower).

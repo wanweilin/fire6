@@ -528,17 +528,22 @@ void copy_database(unsigned short number, bool from_storage) {
     file_not_needed(common::cpath + name);
 }
 
-bool database_to_file_or_back(int number, bool back) {
+bool database_to_file_or_back(int number, bool back, bool remove_file) {
     char buffer[256];
     lock_guard<mutex> guard(common::wrapper_mutex);
+    if (!number) {
+        return true;
+    }
     if (!back) {
         snprintf(buffer, 256, "tar -xf %swrapper.tar -C %s %04d.tmp >/dev/null 2>/dev/null", common::path.c_str(), common::path.c_str(), number);
         if (!system(buffer)) { // extract file
-            snprintf(buffer, 256, "tar -f %swrapper.tar --delete %04d.tmp", common::path.c_str(), number);
-            if (system(buffer)) {
-                cout<<"Could not delete from tar "<<number<<endl;
-                abort();
-            };
+            if (remove_file) {
+                snprintf(buffer, 256, "tar -f %swrapper.tar --delete %04d.tmp", common::path.c_str(), number);
+                if (system(buffer)) {
+                    cout<<"Could not delete from tar "<<number<<endl;
+                    abort();
+                };
+            }
             return true;
         } else {
             return false;
