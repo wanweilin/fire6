@@ -1638,9 +1638,9 @@ bool add_problem(const unsigned short problem_number, const char *cc, const unsi
                 size_t max_sectors = (1u << n);
                 common::sector_numbers_fast = unique_ptr<unsigned short[]>{new unsigned short[max_sectors]()};
 
-                point::preferred.reserve(max_sectors);
-                point::preferred_fast.reserve(max_sectors);
-                for (unsigned int i = 0; i != max_sectors; ++i) {
+                point::preferred.reserve(max_sectors+1);
+                point::preferred_fast.reserve(max_sectors+1);
+                for (unsigned int i = 0; i != max_sectors+1; ++i) {
                     point::preferred.emplace_back();
                     point::preferred_fast.emplace_back();
                 }
