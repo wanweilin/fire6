@@ -1726,10 +1726,10 @@ void reduce_in_level(point Corner, vector<ibp_type> ibps, unsigned int thread_nu
         fstream in;
         char readbuf[128];
         bool hint_exists = false;
-        char buf[64];
+        char buf[256];
         // we are expecting length 1 in current_levels now, keeping multiple for easy checks
         if (common::hint) {
-            sprintf(buf, "%s-%d-{%u,%u}.m", common::hint_path.c_str(), int(ssector_number),
+            snprintf(buf, 256, "%s-%d-{%u,%u}.m", common::hint_path.c_str(), int(ssector_number),
                     current_levels.begin()->first, current_levels.begin()->second);
             in.open(buf, fstream::in);
             if (in.good()) {
