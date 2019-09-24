@@ -302,7 +302,6 @@ int main(int argc, char *argv[]) {
             return 1;
         }
         char load_string[1000] = "none";
-        char masters_split_string[64] = "";
         char output_buf[128];
         output_buf[0] = '\0';
         while (fgets(load_string, 1000, file)) {
@@ -334,39 +333,6 @@ int main(int argc, char *argv[]) {
                         break;
                     }
                     ++temp;
-                }
-            }
-            if (!strncmp(load_string, "#masters", 8)) {
-                unsigned int master_number_min = 0;
-                unsigned int master_number_max = 0;
-
-                size_t pos = 8;
-                while (load_string[pos] == ' ') pos++;
-
-                if (load_string[pos] == '|') {
-                    // that's the split masters mode
-                    const char *poss = load_string + pos;
-                    ++poss;
-                    while ((*poss) && (*poss != '|') && (*poss != '-')) ++poss;
-                    if (!(*poss)) {
-                        printf("Incorrect syntax for master file (no second |)\n");
-                        abort();
-                    }
-                    if (*poss == '-') {
-                        sscanf(load_string + pos, "|%u-%u|", &master_number_min, &master_number_max);
-                    } else {
-                        sscanf(load_string + pos, "|%u|", &master_number_min);
-                        master_number_max = master_number_min;
-                    }
-                    if (!master_number_min) {
-                        printf("Incorrect syntax for master file\n");
-                        abort();
-                    }
-                    if (master_number_max < master_number_min) {
-                        printf("Incorrect range of master integrals\n");
-                        abort();
-                    }
-                    sprintf(masters_split_string, "-(%u-%u)", master_number_min, master_number_max);
                 }
             }
         }
