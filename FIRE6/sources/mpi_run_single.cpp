@@ -39,7 +39,7 @@
 /**
  * Type of command send from master process.
  */
-enum class CommandType : int {
+enum class command_type : int {
     FINISH, EVAL
 };
 
@@ -53,7 +53,10 @@ enum table_state : char {
     CREATED = 2
 };
 
-enum ReturnValues {
+/**
+ * Return Values for functions
+ */
+enum return_values {
     FAIL = -1,
     FAILED_TO_RESERVE = -1,
     SUCCESS = 0,
@@ -129,7 +132,12 @@ int remove_directory_recursively(const char *dirname) {
     return 1;
 }
 
-int check_reserved_table(const char *filename) {
+/**
+ * Try to reserve output table for FIRE executable
+ * @param filename path to the table
+ * @return result of attempt
+ */
+int reserve_table(const char *filename) {
     FILE *file;
     char buf[256];
     file = fopen(filename, "r");
@@ -153,6 +161,13 @@ int check_reserved_table(const char *filename) {
     return SUCCESS;
 }
 
+/**
+ * Recursively remove temporary files created during computation and table, if it wasn't filled.
+ * @param table_filename path to table to be checked
+ * @param database_path path to temporary files
+ * @param pid pid of FIRE executable, to identify temporary files belonged to that process
+ * @return result of cleanup
+ */
 int cleanup_temp_files(const char *table_filename, const char *database_path, pid_t pid) {
     FILE *file;
     file = fopen(table_filename, "r");
@@ -364,7 +379,7 @@ int main(int argc, char *argv[]) {
         }
 
         int args[3];
-        CommandType command = CommandType::EVAL;
+        command_type command = command_type::EVAL;
         auto reqs = (MPI_Request *) malloc(NET_SIZE * sizeof(MPI_Request));
         auto lims = (int *) malloc(NET_SIZE * sizeof(int));
         for (i = 1; i < NET_SIZE; ++i) {
@@ -385,7 +400,7 @@ int main(int argc, char *argv[]) {
         int new_NET_SIZE = i;
         if (i < NET_SIZE) {
             printf("Too many workers - shutting them down...\n");
-            command = CommandType::FINISH;
+            command = command_type::FINISH;
             for (; i < NET_SIZE; i++) {
                 MPI_Send(&command, 1, MPI_INT, i, COMMAND, MPI_COMM_WORLD);
             }
@@ -411,7 +426,7 @@ int main(int argc, char *argv[]) {
                 // this worker did all it could;
                 // let's stop it and continue
                 printf("Stopping worker %d\n", res_i);
-                command = CommandType::FINISH;
+                command = command_type::FINISH;
                 MPI_Send(&command, 1, MPI_INT, res_i, COMMAND, MPI_COMM_WORLD);
                 MPI_Waitany(NET_SIZE, reqs, &res_i, MPI_STATUS_IGNORE);
                 continue;
@@ -419,7 +434,7 @@ int main(int argc, char *argv[]) {
 
             get_arg(tables_state, &tables_off, &tables_off_min, X_RANGE * D_RANGE * P_INDEX);
             if (tables_off != NO_TABLE) { // our limit of tasks
-                command = CommandType::EVAL;
+                command = command_type::EVAL;
                 args[0] = x_start + (tables_off / (P_INDEX * D_RANGE));
                 args[1] = d_start + ((tables_off / P_INDEX) % D_RANGE);
                 args[2] = 1 + tables_off % P_INDEX;
@@ -429,7 +444,7 @@ int main(int argc, char *argv[]) {
                 MPI_Irecv(answers[res_i], 4, MPI_INT, res_i, RESULT, MPI_COMM_WORLD, &reqs[res_i]);
                 tables_state[tables_off] = PROCESSING;
             } else {
-                command = CommandType::FINISH;
+                command = command_type::FINISH;
                 printf("Stopping worker %d (no tasks left)\n", res_i);
                 MPI_Send(&command, 1, MPI_INT, res_i, COMMAND, MPI_COMM_WORLD);
             }
@@ -547,13 +562,13 @@ int main(int argc, char *argv[]) {
         if (!strncmp(output_buf + strlen(output_buf) - 7, ".tables", 7)) {
             output_buf[strlen(output_buf) - 7] = '\0';
         }
-        CommandType command;
+        command_type command;
         const int MASTER = 0;
         int result[4];
         int args[3];
 
         MPI_Recv(&command, 1, MPI_INT, MASTER, COMMAND, MPI_COMM_WORLD, MPI_STATUS_IGNORE);
-        while (command != CommandType::FINISH) {
+        while (command != command_type::FINISH) {
             MPI_Recv(args, 3, MPI_INT, MASTER, DATA, MPI_COMM_WORLD, MPI_STATUS_IGNORE);
             result[0] = args[0]; // x value
             result[1] = args[1]; // d value
@@ -566,7 +581,7 @@ int main(int argc, char *argv[]) {
                 sprintf(table_filename, "%s-%d-%d-%d%s.tables", output_buf, args[1], args[0], args[2],
                         masters_split_string);
             }
-            int res = check_reserved_table(table_filename);
+            int res = reserve_table(table_filename);
             if (res == ALREADY_RESERVED) {
                 result[3] = SUCCESS;
                 MPI_Send(result, 4, MPI_INT, MASTER, RESULT, MPI_COMM_WORLD);
