@@ -286,7 +286,7 @@ int main(int argc, char *argv[]) {
         int tables_off_min = 0; // all the lower tables are done
         const int D_RANGE = d_end - d_start + 1;
         const int X_RANGE = x_end - x_start + 1;
-        int *answers[NET_SIZE];
+        auto answers = std::vector<int *>(NET_SIZE);
         for (i = 0; i < NET_SIZE; i++) {
             answers[i] = (int *) malloc(4 * sizeof(int)); // [0] - d_value, [1] - p_index, [2] - p_index, [3] - status
         }
@@ -380,10 +380,9 @@ int main(int argc, char *argv[]) {
 
         int args[3];
         command_type command = command_type::EVAL;
-        auto reqs = (MPI_Request *) malloc(NET_SIZE * sizeof(MPI_Request));
-        auto lims = (int *) malloc(NET_SIZE * sizeof(int));
+        auto requests = std::vector<MPI_Request>(NET_SIZE);
+        auto task_limits = std::vector<int>(NET_SIZE, lim);
         for (i = 1; i < NET_SIZE; ++i) {
-            lims[i] = lim;
             update_table_offsets(tables_state, &tables_off, &tables_off_min);
             if (tables_off == -1) break; // nothing more to submit
 
@@ -393,7 +392,7 @@ int main(int argc, char *argv[]) {
 
             MPI_Send(&command, 1, MPI_INT, i, COMMAND, MPI_COMM_WORLD);
             MPI_Send(args, 3, MPI_INT, i, DATA, MPI_COMM_WORLD);
-            MPI_Irecv(answers[i], 4, MPI_INT, i, RESULT, MPI_COMM_WORLD, &reqs[i]);
+            MPI_Irecv(answers[i], 4, MPI_INT, i, RESULT, MPI_COMM_WORLD, &requests[i]);
             tables_state[tables_off] = table_state::PROCESSING;
         }
 
@@ -406,10 +405,10 @@ int main(int argc, char *argv[]) {
             }
         }
         NET_SIZE = new_NET_SIZE;
-        reqs[0] = MPI_REQUEST_NULL;
+        requests[0] = MPI_REQUEST_NULL;
         int res_i;
 
-        MPI_Waitany(NET_SIZE, reqs, &res_i, MPI_STATUS_IGNORE);
+        MPI_Waitany(NET_SIZE, requests.data(), &res_i, MPI_STATUS_IGNORE);
         while (res_i != MPI_UNDEFINED) {
             int received_table_index =
                     ((answers[res_i][0] - x_start) * D_RANGE + (answers[res_i][1] - d_start)) * P_INDEX +
@@ -421,14 +420,14 @@ int main(int argc, char *argv[]) {
                 tables_state[received_table_index] = table_state::NONEXISTENT;
             }
 
-            --lims[res_i];
-            if (lims[res_i] == 0) {
+            --task_limits[res_i];
+            if (task_limits[res_i] == 0) {
                 // this worker did all it could;
                 // let's stop it and continue
                 printf("Stopping worker %d\n", res_i);
                 command = command_type::FINISH;
                 MPI_Send(&command, 1, MPI_INT, res_i, COMMAND, MPI_COMM_WORLD);
-                MPI_Waitany(NET_SIZE, reqs, &res_i, MPI_STATUS_IGNORE);
+                MPI_Waitany(NET_SIZE, requests.data(), &res_i, MPI_STATUS_IGNORE);
                 continue;
             }
 
@@ -441,14 +440,14 @@ int main(int argc, char *argv[]) {
 
                 MPI_Send(&command, 1, MPI_INT, res_i, COMMAND, MPI_COMM_WORLD);
                 MPI_Send(args, 3, MPI_INT, res_i, DATA, MPI_COMM_WORLD);
-                MPI_Irecv(answers[res_i], 4, MPI_INT, res_i, RESULT, MPI_COMM_WORLD, &reqs[res_i]);
+                MPI_Irecv(answers[res_i], 4, MPI_INT, res_i, RESULT, MPI_COMM_WORLD, &requests[res_i]);
                 tables_state[tables_off] = table_state::PROCESSING;
             } else {
                 command = command_type::FINISH;
                 printf("Stopping worker %d (no tasks left)\n", res_i);
                 MPI_Send(&command, 1, MPI_INT, res_i, COMMAND, MPI_COMM_WORLD);
             }
-            MPI_Waitany(NET_SIZE, reqs, &res_i, MPI_STATUS_IGNORE);
+            MPI_Waitany(NET_SIZE, requests.data(), &res_i, MPI_STATUS_IGNORE);
         }
         printf("Finished all jobs\n");
         clock_gettime(CLOCK_MONOTONIC, &end);
