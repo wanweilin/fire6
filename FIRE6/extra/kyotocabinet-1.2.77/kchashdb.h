@@ -3239,8 +3239,10 @@ class HashDB : public BasicDB {
       rsiz += 3;
     } else if (vsiz < (1ULL << 28)) {
       rsiz += 4;
-    } else {
+    } else if (vsiz < (1ULL << 35)) { 
       rsiz += 5;
+    } else {
+      rsiz += 6;
     }
     rsiz += ksiz;
     rsiz += vsiz;
