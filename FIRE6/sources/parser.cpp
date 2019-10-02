@@ -2539,7 +2539,7 @@ int parse_config(const string &filename, set<point, indirect_more> &points, stri
                     abort();
                 }
                 if (!common::silent) { cout << "Using database wrapping to a single file" << endl; }
-                database_to_file_or_back(0, false);  // start the database wrapper thread, only by FIRE, not FLAME
+                database_to_file_or_back(0, false);  // start the database wrapper thread, only by FIRE, not FLAME 
             }
             started = true;
         } else {
