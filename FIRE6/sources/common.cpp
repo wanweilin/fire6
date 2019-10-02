@@ -9,6 +9,7 @@
 
 #include "common.h"
 #include <sys/stat.h>
+#include <sys/mman.h>
 /* initializations of static variables
 * refer to common.h for details
 */
@@ -582,24 +583,20 @@ bool database_to_file_or_back(int number, bool back, bool remove_file) {
             cout << "Empty file "<< read_from <<endl;
             abort();
         }
-        FILE* fp;
-        if ((fp = fopen(read_from.c_str(), "r")) == nullptr) {
-            printf("Cannot open file.\n");
+        int fd = open(read_from.c_str(), O_RDONLY);
+        if (fd == -1) {
+            printf("Cannot open file\n");
             abort();
         }
-        auto rbuf = static_cast<char *>(malloc(stat_buf.st_size));
-        if (rbuf == nullptr) {
-            printf("Cannot malloc in database_to_file_or_back.\n");
+        void *addr = mmap(NULL, stat_buf.st_size, PROT_READ, MAP_PRIVATE, fd, 0);
+        if (addr == MAP_FAILED) {
+            cout << "Cannot mmap " <<endl;
             abort();
         }
-        if (!fread(rbuf, 1, stat_buf.st_size, fp)) {
-            cout << "Cannot read from file "<< read_from <<endl;
-            abort();
-        }
-        fclose(fp);
         string key = int2string(number);
-        common::wrapper_database.set(key.c_str(), 4, rbuf, stat_buf.st_size);
-        free(rbuf);
+        common::wrapper_database.set(key.c_str(), 4, static_cast<const char*>(addr), stat_buf.st_size);
+        munmap(addr, stat_buf.st_size);
+        close(fd);
         remove(read_from.c_str());
         return true;
     }
