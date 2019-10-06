@@ -7,14 +7,13 @@
 */
 #include "mpi.h"
 #include "handler.h"
-#include <stdio.h>
-#include <string.h>
-#include <time.h>
-#include <stdlib.h>
+#include <cstdio>
+#include <cstring>
+#include <ctime>
+#include <cstdlib>
 #include <unistd.h>
-#include <sys/types.h>
 #include <sys/wait.h>
-#include <limits.h>
+#include <vector>
 #include <dirent.h>
 
 /**
@@ -41,18 +40,27 @@
 /**
  * Type of command send from master process.
  */
-enum command_type {
+enum class command_type : int {
     FINISH, EVAL
 };
 
 /**
  * State of FIRE6p result table.
  */
-enum table_state {
-    NO_TABLE = -1,
+enum class table_state : char {
     NONEXISTENT = 0,
     PROCESSING = 1,
     CREATED = 2
+};
+
+/**
+ * Return Values for functions
+ */
+enum return_values {
+    FAIL = -1,
+    FAILED_TO_RESERVE = -1,
+    SUCCESS = 0,
+    ALREADY_RESERVED = 1
 };
 
 /**
@@ -66,27 +74,27 @@ char EXEC_PATH[128];
 char ARG_PATH[STR_SIZE] = "examples/box";
 
 /**
- * Get next set of arguments for next FIRE6p invocation.
- * @param tables_state matrix of table states
+ * Update offsets in matrix for next FIRE6p invocation's arguments.
+ * @param table_states matrix of table states
  * @param tables_off resulting offset from the matrix start
  * @param tables_off_min minimal offset to start checking from
- * @param tables_am length of the matrix
  */
-void get_arg(int *tables_state, int *tables_off, int *tables_off_min, int tables_am) {
+void update_table_offsets(const std::vector<table_state> &table_states, int *tables_off, int *tables_off_min) {
+    int tables_am = table_states.size();
     while (*tables_off_min != tables_am) {
-        if (tables_state[*tables_off_min] == CREATED) {
+        if (table_states[*tables_off_min] == table_state::CREATED) {
             // going through created tables
             ++*tables_off_min;
         } else break; // it might be non-existent or processing, need to recheck later in case of processing
     }
 
     for (int i = *tables_off_min; i != tables_am; i++) {
-        if (tables_state[i] == NONEXISTENT) {
+        if (table_states[i] == table_state::NONEXISTENT) {
             *tables_off = i;
             return;
         }
     }
-    *tables_off = NO_TABLE;
+    *tables_off = -1;
 }
 
 /**
@@ -94,24 +102,24 @@ void get_arg(int *tables_state, int *tables_off, int *tables_off_min, int tables
  * @param dirname full path
  * @return successfullness
  */
-int removedirectoryrecursively(const char *dirname) {
+int remove_directory_recursively(const char *dirname) {
     DIR *dir;
     struct dirent *entry;
     char path[PATH_MAX];
-    if (path == NULL) {
+    if (path == nullptr) {
         fprintf(stderr, "Out of memory error\n");
         return 0;
     }
     dir = opendir(dirname);
-    if (dir == NULL) {
+    if (dir == nullptr) {
         return 0;
     }
 
-    while ((entry = readdir(dir)) != NULL) {
-        if (strcmp(entry->d_name, ".") && strcmp(entry->d_name, "..")) {
+    while ((entry = readdir(dir)) != nullptr) {
+        if (strcmp(entry->d_name, ".") != 0 && strcmp(entry->d_name, "..") != 0) {
             snprintf(path, (size_t) PATH_MAX, "%s/%s", dirname, entry->d_name);
             if (entry->d_type == DT_DIR) {
-                removedirectoryrecursively(path);
+                remove_directory_recursively(path);
             }
             printf("Deleting: %s\n", path);
             remove(path);
@@ -122,6 +130,69 @@ int removedirectoryrecursively(const char *dirname) {
     printf("Deleting: %s\n", dirname);
     remove(dirname);
     return 1;
+}
+
+/**
+ * Try to reserve output table for FIRE executable
+ * @param filename path to the table
+ * @return result of attempt
+ */
+int reserve_table(const char *filename) {
+    FILE *file;
+    char buf[256];
+    file = fopen(filename, "r");
+    if (file != nullptr) {
+        fgetc(file);
+        if (feof(file)) {
+            printf("Tables are reserved! %s\n", filename);
+        } else {
+            printf("Tables are already created! %s\n", filename);
+        }
+        fclose(file);
+        return ALREADY_RESERVED;
+    } else {
+        sprintf(buf, "touch '%s'", filename);
+    }
+    if (system(buf)) {
+        printf("Could not reserve tables file");
+        printf("%s\n", buf);
+        return FAILED_TO_RESERVE;
+    }
+    return SUCCESS;
+}
+
+/**
+ * Recursively remove temporary files created during computation and table, if it wasn't filled.
+ * @param table_filename path to table to be checked
+ * @param database_path path to temporary files
+ * @param pid pid of FIRE executable, to identify temporary files belonged to that process
+ * @return result of cleanup
+ */
+int cleanup_temp_files(const char *table_filename, const char *database_path, pid_t pid) {
+    FILE *file;
+    file = fopen(table_filename, "r");
+    if (file != nullptr) {
+        fgetc(file);
+        if (feof(file)) {
+            printf("Reserved tables not created, deleting: %s\n", table_filename);
+            char buf2[512];
+            sprintf(buf2, "rm %s", table_filename);
+            if (system(buf2)) {
+                printf("Could not delete temporary table data");
+                return FAIL;
+            }
+        }
+        fclose(file);
+    }
+    // now we need to remove temporary database after the child
+    char hostname[64];
+    char db_directory[256];
+    gethostname(hostname, 64);
+    sprintf(db_directory, "%s%s-%d", database_path, hostname, pid);
+    printf("Removing %s\n", db_directory);
+    remove_directory_recursively(db_directory);
+    printf("Removed %s\n", db_directory);
+    return SUCCESS;
 }
 
 /**
@@ -151,24 +222,24 @@ int main(int argc, char *argv[]) {
     EXEC_PATH[strlen(EXEC_PATH) - 4] = 'p';
     EXEC_PATH[strlen(EXEC_PATH) - 3] = '\0';
 
-    if (strcmp("-c",argv[1])) {
+    if (strcmp("-c", argv[1]) != 0) {
         printf("Syntax is -c config options!\n");
         MPI_Finalize();
         return 0;
     }
 
-    strncpy(ARG_PATH, argv[2], STR_SIZE-1);
+    strncpy(ARG_PATH, argv[2], STR_SIZE - 1);
     if (RANK == 0) {
         if (NET_SIZE < 2) {
             printf("At least 2 processes are needed!\n");
             MPI_Finalize();
             return 0;
         }
-        struct timespec start, end;
+        struct timespec start{}, end{};
         clock_gettime(CLOCK_MONOTONIC, &start);
         printf("Total %d worker-processes!\n\n", NET_SIZE - 1);
 
-        int p_index = strtol(argv[3], NULL, 10);
+        int p_index = strtol(argv[3], nullptr, 10);
         if (p_index < 0 || p_index > MAX_P_INDEX) {
             printf("Invalid prime number index - resetting it to 1...\n");
             p_index = 1;
@@ -176,21 +247,21 @@ int main(int argc, char *argv[]) {
         int P_INDEX = p_index;
         int d_start, d_end;
         int x_start, x_end;
-        d_start = strtol(argv[4], NULL, 10);
-        d_end = strtol(argv[5], NULL, 10);
+        d_start = strtol(argv[4], nullptr, 10);
+        d_end = strtol(argv[5], nullptr, 10);
         int lim = 0; // maximal number of runs, 0 will lead to infinity
 
         if (argc <= 7) {
             x_start = 1;
             x_end = 1;
             if (argc == 7) {
-                lim = strtol(argv[6], NULL, 10);
+                lim = strtol(argv[6], nullptr, 10);
             }
         } else {
-            x_start = strtol(argv[6], NULL, 10);
-            x_end = strtol(argv[7], NULL, 10);
+            x_start = strtol(argv[6], nullptr, 10);
+            x_end = strtol(argv[7], nullptr, 10);
             if (argc == 9) {
-                lim = strtol(argv[8], NULL, 10);
+                lim = strtol(argv[8], nullptr, 10);
             }
         }
         if (lim != 0) {
@@ -215,22 +286,22 @@ int main(int argc, char *argv[]) {
         int tables_off_min = 0; // all the lower tables are done
         const int D_RANGE = d_end - d_start + 1;
         const int X_RANGE = x_end - x_start + 1;
-        int *answers[NET_SIZE];
+        auto answers = std::vector<int *>(NET_SIZE);
         for (i = 0; i < NET_SIZE; i++) {
             answers[i] = (int *) malloc(4 * sizeof(int)); // [0] - d_value, [1] - p_index, [2] - p_index, [3] - status
         }
-        int *tables_state = (int *) calloc(X_RANGE * D_RANGE * P_INDEX, sizeof(int));
 
+        //
+        auto tables_state = std::vector<table_state>(X_RANGE * D_RANGE * P_INDEX, table_state::NONEXISTENT);
         FILE *file;
         char filename[512];
         sprintf(filename, "%s.config", ARG_PATH);
         file = fopen(filename, "r");
-        if (file == 0) {
+        if (file == nullptr) {
             printf("No %s, exiting!\n", filename);
             return 1;
         }
         char load_string[1000] = "none";
-        char masters_split_string[64]="";
         char output_buf[128];
         output_buf[0] = '\0';
         while (fgets(load_string, 1000, file)) {
@@ -264,39 +335,6 @@ int main(int argc, char *argv[]) {
                     ++temp;
                 }
             }
-            if (!strncmp(load_string,"#masters", 8)) {
-                unsigned int master_number_min = 0;
-                unsigned int master_number_max = 0;
-
-                size_t pos = 8;
-                while (load_string[pos] == ' ') pos++;
-
-                if (load_string[pos] == '|') {
-                    // that's the split masters mode
-                    const char* poss = load_string + pos;
-                    ++poss;
-                    while ((*poss) && (*poss!='|') && (*poss!='-')) ++poss;
-                    if (!(*poss)) {
-                        printf("Incorrect syntax for master file (no second |)\n");
-                        abort();
-                    }
-                    if (*poss == '-') {
-                        sscanf(load_string + pos,"|%u-%u|",&master_number_min,&master_number_max);
-                    } else {
-                        sscanf(load_string + pos,"|%u|",&master_number_min);
-                        master_number_max = master_number_min;
-                    }
-                    if (!master_number_min) {
-                        printf("Incorrect syntax for master file\n");
-                        abort();
-                    }
-                    if (master_number_max < master_number_min) {
-                        printf("Incorrect range of master integrals\n");
-                        abort();
-                    }
-                    sprintf(masters_split_string,"-(%u-%u)",master_number_min,master_number_max);
-                }
-            }
         }
         fclose(file);
 
@@ -306,181 +344,104 @@ int main(int argc, char *argv[]) {
             output_buf[strlen(output_buf) - 7] = '\0';
         }
 
-        // let's check for existing tables from the previous run
-        for (i = 1; i != P_INDEX + 1; ++i) {
-            for (int k = x_start; k != x_start + X_RANGE; ++k) {
-                for (int j = d_start; j != d_start + D_RANGE; ++j) {
-                    char buf[256];
-                    if (argc <= 7) {// no x-variable
-                        sprintf(buf, "%s-%d-%d%s.tables", output_buf, j, i,masters_split_string);
-                    } else {
-                        sprintf(buf, "%s-%d-%d-%d%s.tables", output_buf, j, k, i,masters_split_string);
-                    }
-                    file = fopen(buf, "r");
-                    if (file != NULL) {
-                        fgetc(file);
-                        if (!feof(file)) {
-                            printf("Tables already exist: %s\n", buf);
-                        } else {
-                            printf("Tables are reserved: %s\n", buf);
-                        }
-                        tables_state[((k - x_start) * D_RANGE + (j - d_start)) * P_INDEX + (i - 1)] = CREATED;
-                        fclose(file);
-                    }
-                }
-            }
-        }
-
         int args[3];
-        //'' = {d_start};
-        enum command_type command = EVAL;
-        MPI_Request *reqs = (MPI_Request *) malloc(NET_SIZE * sizeof(MPI_Request));
-        MPI_Status *status = (MPI_Status *) malloc(NET_SIZE * sizeof(MPI_Status));
-        int *lims = (int *) malloc(NET_SIZE * sizeof(int));
+        command_type command = command_type::EVAL;
+        auto requests = std::vector<MPI_Request>(NET_SIZE);
+        auto task_limits = std::vector<int>(NET_SIZE, lim);
         for (i = 1; i < NET_SIZE; ++i) {
-            lims[i] = lim;
-            get_arg(tables_state, &tables_off, &tables_off_min, X_RANGE * D_RANGE * P_INDEX);
+            update_table_offsets(tables_state, &tables_off, &tables_off_min);
             if (tables_off == -1) break; // nothing more to submit
 
             args[0] = x_start + (tables_off / (P_INDEX * D_RANGE));
             args[1] = d_start + ((tables_off / P_INDEX) % D_RANGE);
             args[2] = 1 + tables_off % P_INDEX;
 
-            char buf[256];
-            if (argc <= 7) // no x-variable
-                sprintf(buf, "touch '%s-%d-%d%s.tables'", output_buf, args[1], args[2],masters_split_string);
-            else
-                sprintf(buf, "touch '%s-%d-%d-%d%s.tables'", output_buf, args[1], args[0], args[2],masters_split_string);
-            if (system(buf)) {
-                printf("Could not reserve tables file");
-                printf("%s\n", buf);
-                abort();
-            }
-
             MPI_Send(&command, 1, MPI_INT, i, COMMAND, MPI_COMM_WORLD);
             MPI_Send(args, 3, MPI_INT, i, DATA, MPI_COMM_WORLD);
-            MPI_Irecv(answers[i], 4, MPI_INT, i, RESULT, MPI_COMM_WORLD, &reqs[i]);
-            tables_state[tables_off] = PROCESSING;
+            MPI_Irecv(answers[i], 4, MPI_INT, i, RESULT, MPI_COMM_WORLD, &requests[i]);
+            tables_state[tables_off] = table_state::PROCESSING;
         }
 
         int new_NET_SIZE = i;
         if (i < NET_SIZE) {
             printf("Too many workers - shutting them down...\n");
-            command = FINISH;
+            command = command_type::FINISH;
             for (; i < NET_SIZE; i++) {
                 MPI_Send(&command, 1, MPI_INT, i, COMMAND, MPI_COMM_WORLD);
             }
         }
         NET_SIZE = new_NET_SIZE;
-        reqs[0] = MPI_REQUEST_NULL;
+        requests[0] = MPI_REQUEST_NULL;
         int res_i;
 
-        MPI_Waitany(NET_SIZE, reqs, &res_i, status);
-
+        MPI_Waitany(NET_SIZE, requests.data(), &res_i, MPI_STATUS_IGNORE);
         while (res_i != MPI_UNDEFINED) {
-            if (!answers[res_i][3]) {
-                tables_state[((answers[res_i][0] - x_start) * D_RANGE + (answers[res_i][1] - d_start)) * P_INDEX +
-                             (answers[res_i][2] - 1)] = CREATED;
+            int received_table_index =
+                    ((answers[res_i][0] - x_start) * D_RANGE + (answers[res_i][1] - d_start)) * P_INDEX +
+                    (answers[res_i][2] - 1);
+            if (answers[res_i][3] == SUCCESS) {
+                tables_state[received_table_index] = table_state::CREATED;
             } else {
-                tables_off_min = ((answers[res_i][0] - x_start) * D_RANGE + (answers[res_i][1] - d_start)) * P_INDEX +
-                                 (answers[res_i][2] - 1);
-                tables_state[((answers[res_i][0] - x_start) * D_RANGE + (answers[res_i][1] - d_start)) * P_INDEX +
-                             (answers[res_i][2] - 1)] = NONEXISTENT;
+                tables_off_min = received_table_index;
+                tables_state[received_table_index] = table_state::NONEXISTENT;
             }
 
-            --lims[res_i];
-
-            if (lims[res_i] == 0) {
+            --task_limits[res_i];
+            if (task_limits[res_i] == 0) {
                 // this worker did all it could;
                 // let's stop it and continue
                 printf("Stopping worker %d\n", res_i);
-                command = FINISH;
+                command = command_type::FINISH;
                 MPI_Send(&command, 1, MPI_INT, res_i, COMMAND, MPI_COMM_WORLD);
-                MPI_Waitany(NET_SIZE, reqs, &res_i, MPI_STATUS_IGNORE);
+                MPI_Waitany(NET_SIZE, requests.data(), &res_i, MPI_STATUS_IGNORE);
                 continue;
             }
 
-new_table:
-            get_arg(tables_state, &tables_off, &tables_off_min, X_RANGE * D_RANGE * P_INDEX);
-            if (tables_off != NO_TABLE) { // our limit of tasks
-                command = EVAL;
+            update_table_offsets(tables_state, &tables_off, &tables_off_min);
+            if (tables_off != -1) { // our limit of tasks
+                command = command_type::EVAL;
                 args[0] = x_start + (tables_off / (P_INDEX * D_RANGE));
                 args[1] = d_start + ((tables_off / P_INDEX) % D_RANGE);
                 args[2] = 1 + tables_off % P_INDEX;
 
-                char buf[256];
-                if (argc <= 7) {// no x-variable
-                    sprintf(buf, "%s-%d-%d%s.tables", output_buf, args[1], args[2],masters_split_string);
-                } else {
-                    sprintf(buf, "%s-%d-%d-%d%s.tables", output_buf, args[1], args[0], args[2],masters_split_string);
-                }
-
-                // checking if the file appeared
-                file = fopen(buf, "r");
-                if (file != NULL) {
-                    fgetc(file);
-                    if (!feof(file)) {
-                        printf("Tables already exist: %s\n", buf);
-                    } else {
-                        printf("Tables are reserved: %s\n", buf);
-                    }
-                    tables_state[tables_off] = CREATED;
-                    fclose(file);
-                    goto new_table; // yes, one should not use goto
-                }
-
-
-                if (argc <= 7) { // no x-variable
-                    sprintf(buf, "touch '%s-%d-%d%s.tables'", output_buf, args[1], args[2],masters_split_string);
-                } else {
-                    sprintf(buf, "touch '%s-%d-%d-%d%s.tables'", output_buf, args[1], args[0], args[2],masters_split_string);
-                }
-                if (system(buf)) {
-                    printf("Could not reserve tables file");
-                    printf("%s\n", buf);
-                    abort();
-                }
-
                 MPI_Send(&command, 1, MPI_INT, res_i, COMMAND, MPI_COMM_WORLD);
                 MPI_Send(args, 3, MPI_INT, res_i, DATA, MPI_COMM_WORLD);
-                MPI_Irecv(answers[res_i], 4, MPI_INT, res_i, RESULT, MPI_COMM_WORLD, &reqs[res_i]);
-                tables_state[tables_off] = PROCESSING;
+                MPI_Irecv(answers[res_i], 4, MPI_INT, res_i, RESULT, MPI_COMM_WORLD, &requests[res_i]);
+                tables_state[tables_off] = table_state::PROCESSING;
             } else {
-                command = FINISH;
+                command = command_type::FINISH;
                 printf("Stopping worker %d (no tasks left)\n", res_i);
                 MPI_Send(&command, 1, MPI_INT, res_i, COMMAND, MPI_COMM_WORLD);
             }
-            MPI_Waitany(NET_SIZE, reqs, &res_i, MPI_STATUS_IGNORE);
+            MPI_Waitany(NET_SIZE, requests.data(), &res_i, MPI_STATUS_IGNORE);
         }
         printf("Finished all jobs\n");
         clock_gettime(CLOCK_MONOTONIC, &end);
         printf("Your calculations took %.6lf seconds to run.\n",
                (end.tv_sec - start.tv_sec) + (end.tv_nsec - start.tv_nsec) / 1E9);
 
-        get_arg(tables_state, &tables_off, &tables_off_min, X_RANGE * D_RANGE * P_INDEX);
-        if (tables_off != NO_TABLE) {
+        update_table_offsets(tables_state, &tables_off, &tables_off_min);
+        if (tables_off != -1) {
             printf("Some tables where not created\n");
         }
-
-
-        /*Worker part below*/
     } else {
+        /* Worker part below */
 #ifdef WITH_DEBUG
         attach_handler();
 #endif
         FILE *file;
-        char filename[512];
-        sprintf(filename, "%s.config", ARG_PATH);
-        file = fopen(filename, "r");
-        if (file == 0) {
-            printf("No %s, exiting!\n", filename);
+        char config_filename[512];
+        sprintf(config_filename, "%s.config", ARG_PATH);
+        file = fopen(config_filename, "r");
+        if (file == nullptr) {
+            printf("No %s, exiting!\n", config_filename);
             return 1;
         }
         char load_string[1000] = "none";
-
+        char masters_split_string[64] = "";
         char output_buf[128];
-        char database[128] = "temp/db/";
         output_buf[0] = '\0';
+        char database[128] = "temp/db/";
         while (fgets(load_string, 1000, file)) {
             if (!strncmp(load_string, "#folder", 7)) {
                 int pos = 7;
@@ -527,31 +488,82 @@ new_table:
                     ++temp;
                 }
             }
+            if (!strncmp(load_string, "#masters", 8)) {
+                unsigned int master_number_min = 0;
+                unsigned int master_number_max = 0;
+
+                size_t pos = 8;
+                while (load_string[pos] == ' ') pos++;
+
+                if (load_string[pos] == '|') {
+                    // that's the split masters mode
+                    const char *poss = load_string + pos;
+                    ++poss;
+                    while ((*poss) && (*poss != '|') && (*poss != '-')) ++poss;
+                    if (!(*poss)) {
+                        printf("Incorrect syntax for master file (no second |)\n");
+                        abort();
+                    }
+                    if (*poss == '-') {
+                        sscanf(load_string + pos, "|%u-%u|", &master_number_min, &master_number_max);
+                    } else {
+                        sscanf(load_string + pos, "|%u|", &master_number_min);
+                        master_number_max = master_number_min;
+                    }
+                    if (!master_number_min) {
+                        printf("Incorrect syntax for master file\n");
+                        abort();
+                    }
+                    if (master_number_max < master_number_min) {
+                        printf("Incorrect range of master integrals\n");
+                        abort();
+                    }
+                    sprintf(masters_split_string, "-(%u-%u)", master_number_min, master_number_max);
+                }
+            }
         }
         fclose(file);
 
         if (!strncmp(output_buf + strlen(output_buf) - 7, ".tables", 7)) {
             output_buf[strlen(output_buf) - 7] = '\0';
         }
-        enum command_type command;
+        command_type command;
         const int MASTER = 0;
         int result[4];
         int args[3];
 
         MPI_Recv(&command, 1, MPI_INT, MASTER, COMMAND, MPI_COMM_WORLD, MPI_STATUS_IGNORE);
-        while (command != FINISH) {
+        while (command != command_type::FINISH) {
             MPI_Recv(args, 3, MPI_INT, MASTER, DATA, MPI_COMM_WORLD, MPI_STATUS_IGNORE);
             result[0] = args[0]; // x value
             result[1] = args[1]; // d value
             result[2] = args[2]; // p_index
 
+            char table_filename[256];
+            if (argc <= 7) {// no x-variable
+                sprintf(table_filename, "%s-%d-%d%s.tables", output_buf, args[1], args[2], masters_split_string);
+            } else {
+                sprintf(table_filename, "%s-%d-%d-%d%s.tables", output_buf, args[1], args[0], args[2],
+                        masters_split_string);
+            }
+            int res = reserve_table(table_filename);
+            if (res == ALREADY_RESERVED) {
+                result[3] = SUCCESS;
+                MPI_Send(result, 4, MPI_INT, MASTER, RESULT, MPI_COMM_WORLD);
+                MPI_Recv(&command, 1, MPI_INT, MASTER, COMMAND, MPI_COMM_WORLD, MPI_STATUS_IGNORE);
+                continue;
+            } else if (res == FAILED_TO_RESERVE) {
+                abort();
+            }
+
+// Prepare to execute child process
             char *run_args[16];
             char par1[16] = "-variables";
             char par2[32];
             if (argc <= 7) {
                 sprintf(par2, "%d-%d", args[1], args[2]);
             } else {
-                sprintf(par2, "%d-%d-%d", args[1], args[0], args[2]);
+                sprintf(par2, "%d-%d-%d", args[1], args[0], args[2]); // d variable goes first!!
             }
             char par3[8] = "-c";
             char par4[16] = "-parallel";
@@ -564,28 +576,27 @@ new_table:
             run_args[4] = ARG_PATH;
             run_args[5] = par4;
             run_args[6] = par5;
-            run_args[7] = (char *) 0;
+            run_args[7] = nullptr;
 
-            for (int i = 0; run_args[i] != (char *) 0; ++i) printf("%s ",run_args[i]);
-            printf("\n");
+            for (int i = 0; run_args[i] != nullptr; ++i) printf("%s ", run_args[i]);
+            printf("\nSTARTING A TASK - %d-TH PROCESS\n", RANK);
 
-            printf("STARTING A TASK - %d-TH PROCESS\n", RANK);
             pid_t pid = fork();
-
             if (pid == -1) {
                 printf("Error on fork\n");
                 abort();
-            } else if (pid > 0) {
+            }
+
+            if (pid > 0) {
                 // that's the parent process
                 int status;
-                //pid_t return_value =
                 waitpid(pid, &status, 0);
                 if (WIFSIGNALED(status)) {
                     printf("TASK %d EXITED AFTER SIGNAL %d: %s\n", RANK, WTERMSIG(status), strsignal(WTERMSIG(status)));
-                    result[3] = 1;
+                    result[3] = FAIL;
                 } else if (!WIFEXITED(status)) {
                     printf("TASK %d EXITED WITH ERROR STATUS %d\n", RANK, status);
-                    result[3] = 1;
+                    result[3] = FAIL;
                 } else {
                     result[3] = WEXITSTATUS(status);
                     if (result[3]) {
@@ -593,45 +604,12 @@ new_table:
                     } else
                         printf("TASK %d ENDED SUCCESSFULLY\n", RANK);
                 }
-
-                char buf[256];
-                // check if tables are empty
-
-                if (argc <= 7) {// no x-variable
-                    sprintf(buf, "%s-%d-%d.tables", output_buf, args[1], args[2]);
-                } else {
-                    sprintf(buf, "%s-%d-%d-%d.tables", output_buf, args[1], args[0], args[2]);
+                if (cleanup_temp_files(table_filename, database, pid) == FAIL) {
+                    abort();
                 }
-
-                // checking if the file appeared
-                FILE *file;
-                file = fopen(buf, "r");
-                if (file != NULL) {
-                    fgetc(file);
-                    if (feof(file)) {
-                        printf("Reserved tables not created, deleting: %s\n", buf);
-                        char buf2[512];
-                        sprintf(buf2, "rm %s", buf);
-                        if (system(buf2)) {
-                            printf("Could not delete temporary tables");
-                            abort();
-                        }
-                    }
-                    fclose(file);
-                }
-
-                // now we need to remove temporary database after the child
-                char hostname[64];
-                gethostname(hostname, 64);
-
-                sprintf(buf, "%s%s-%d", database, hostname, pid);
-                printf("Removing %s\n", buf);
-                removedirectoryrecursively(buf);
-                printf("Removed %s\n", buf);
             } else {
                 // that's the child process
                 execv(EXEC_PATH, run_args);
-                // if exec is succesfull, we do not get here
                 perror("execve");
                 abort();
             }
