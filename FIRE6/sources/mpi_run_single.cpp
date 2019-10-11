@@ -175,9 +175,7 @@ int cleanup_temp_files(const char *table_filename, const char *database_path, pi
         fgetc(file);
         if (feof(file)) {
             printf("Reserved tables not created, deleting: %s\n", table_filename);
-            char buf2[512];
-            sprintf(buf2, "rm %s", table_filename);
-            if (system(buf2)) {
+            if (remove(table_filename) == -1) {
                 printf("Could not delete temporary table data");
                 return FAIL;
             }
