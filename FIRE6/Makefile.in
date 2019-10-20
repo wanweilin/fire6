@@ -45,10 +45,10 @@ pvs:
 	make cleanbin
 	pvs-studio-analyzer trace -- make poly
 	pvs-studio-analyzer analyze -o temp/poly.log -e usr/
-	plog-converter -a GA:1,2 -t tasklist -o temp/poly.tasks temp/poly.log
+	plog-converter -d V1042 -a GA:1,2 -t tasklist -o temp/poly.tasks temp/poly.log
 	pvs-studio-analyzer trace -- make prime
 	pvs-studio-analyzer analyze -o temp/prime.log -e usr/
-	plog-converter -a GA:1,2 -t tasklist -o temp/prime.tasks temp/prime.log
+	plog-converter -d V1042 -a GA:1,2 -t tasklist -o temp/prime.tasks temp/prime.log
 
 .PHONY: cleanall
 cleanall: clean cleanbin cleanbak cleandep cleantemp cleandoc cleanmake
