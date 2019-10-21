@@ -247,7 +247,7 @@ int main(int argc, char *argv[]) {
         int x_start, x_end;
         d_start = strtol(argv[4], nullptr, 10);
         d_end = strtol(argv[5], nullptr, 10);
-        int lim = 0; // maximal number of runs, 0 will lead to infinity
+        int lim = -1; // maximal number of runs, 0 will lead to infinity
 
         if (argc <= 7) {
             x_start = 1;
@@ -262,9 +262,11 @@ int main(int argc, char *argv[]) {
                 lim = strtol(argv[8], nullptr, 10);
             }
         }
-        if (lim != 0) {
-            printf("Limit of child runs: %d\n", lim);
+        if (lim <= 0) {
+            printf("Limit for child runs <= 0 is same as unlimited number of runs!\n");
+            lim = -1;
         }
+        printf("Limit of child runs: %d\n", lim);
 
         if (d_end < d_start) {
             printf("Upper bound d value is lower than lower bound - swapping them...\n");
@@ -377,14 +379,16 @@ int main(int argc, char *argv[]) {
             int received_table_index =
                     ((answers[res_i][0] - x_start) * D_RANGE + (answers[res_i][1] - d_start)) * P_INDEX +
                     (answers[res_i][2] - 1);
-            if (answers[res_i][3] == SUCCESS) {
+            if (answers[res_i][3] == SUCCESS || answers[res_i][3] == ALREADY_RESERVED) {
                 tables_state[received_table_index] = table_state::CREATED;
             } else {
                 tables_off_min = received_table_index;
                 tables_state[received_table_index] = table_state::NONEXISTENT;
             }
 
-            --task_limits[res_i];
+            if (task_limits[res_i] > 0 && answers[res_i][3] != ALREADY_RESERVED) {
+                --task_limits[res_i];
+            }
             if (task_limits[res_i] == 0) {
                 // this worker did all it could;
                 // let's stop it and continue
@@ -546,11 +550,12 @@ int main(int argc, char *argv[]) {
             }
             int res = reserve_table(table_filename);
             if (res == ALREADY_RESERVED) {
-                result[3] = SUCCESS;
+                result[3] = ALREADY_RESERVED;
                 MPI_Send(result, 4, MPI_INT, MASTER, RESULT, MPI_COMM_WORLD);
                 MPI_Recv(&command, 1, MPI_INT, MASTER, COMMAND, MPI_COMM_WORLD, MPI_STATUS_IGNORE);
                 continue;
             } else if (res == FAILED_TO_RESERVE) {
+                // FIXME: Here we should write more graceful shutdown for worker
                 abort();
             }
 
