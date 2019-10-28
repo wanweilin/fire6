@@ -4144,6 +4144,7 @@ RationalReconstructTables[filename_, pp_List, silent_:False, ending_:".tables"] 
 
     If[Position[tables,Null] =!= {},
         Print["Some of the tables are empty for ",filename];
+        Print[Position[tables,Null]];
         Return[];
     ];
 
