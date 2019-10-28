@@ -4303,8 +4303,24 @@ NewtonReconstructTables[filename_, dd_List, factor_:1, silent_:False, ending_:".
     convs = tables[[1]][[2]];  (*second part is equal*)
 
     tables = First /@ tables;
-    tables = {First[##], Transpose /@ Transpose[Last[##]]} & /@ Transpose /@ Transpose[tables];
-    (*in case of same table structure they are combined like standart tables, but on each place there is a list of coefficients; this will fail if something is wrong*)
+
+    (* the following complcated construction is needed since some of the coefficients can turn to zero and we need to fill them*)
+    tables = Transpose /@ Transpose[tables];
+    tables = {First[##],
+        temp = Last[##];
+        max = Max @@ Length /@ temp;
+        min = Min @@ Length /@ temp;
+        If[max != min,
+            pos = Position[Length /@ temp, max][[1, 1]];
+            diff = First /@ temp[[pos]];
+            temp = Reap[
+                Sow["", ##] & /@ diff;
+                Sow[##[[2]], ##[[1]]] & /@ ##;,
+                _, {{##}[[1]], If[Length[{##}[[2]]] === 1, "0", {##}[[2, 2]]]}&
+            ][[2]] & /@ temp;
+        ];
+        Transpose /@ Transpose[temp]
+    } & /@ tables;
 
     If[Max @@ First[##] =!= Min @@ First[##], Print["ERROR"]] & /@ tables;
     tables = {Max @@ First[##], Last[##]} & /@ tables;
@@ -4328,7 +4344,7 @@ NewtonReconstructTables[filename_, dd_List, factor_:1, silent_:False, ending_:".
         tables = {First[##], {First[##], Newton[dvalues, ToExpression[Last[##]], d, factor, False]} & /@ Last[##]} & /@ tables;
     ];
     tables = {First[##], {First[##], ToString[Last[##], InputForm]} & /@ Last[##]} & /@ tables;
-    Put[{tables, convs}, filename];
+    Put[{tables, convs}, StringReplace[filename, ".tables" -> ""] <> ending];
 ]
 
 BalancedNewtonReconstructTables[filename_, dd_List, xvalue_, dvar_:d, xvar_:x, silent_:False, ending_:".tables"] := Module[{temp, temp2, files, tables, min, pos, dvalues, convs, btable},
