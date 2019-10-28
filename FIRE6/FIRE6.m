@@ -4266,7 +4266,7 @@ ThieleReconstructTables[filename_, dd_List, silent_:False, ending_:".tables"] :=
         tables = {First[##], {First[##], Thiele[dvalues, ToExpression[Last[##]], d, False]} & /@ Last[##]} & /@ tables;
     ];
     tables = {First[##], {First[##], ToString[Last[##], InputForm]} & /@ Last[##]} & /@ tables;
-    Put[{tables, convs}, filename];
+    Put[{tables, convs}, StringReplace[filename, ".tables" -> ""] <> ending];
 ]
 
 NewtonReconstructTables[filename_, dd_List, factor_:1, silent_:False, ending_:".tables"] := Module[{temp, temp2, files, tables, min, pos, dvalues, convs},
