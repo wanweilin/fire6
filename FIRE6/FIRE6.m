@@ -4328,12 +4328,12 @@ NewtonReconstructTables[filename_, dd_List, factor_:1, silent_:False, ending_:".
     (If[Max @@ First[##] =!= Min @@ First[##], Print["ERROR2"]] & /@ Last[##]) & /@ tables;
     tables = {First[##], {Max @@ First[##], Last[##]} & /@ Last[##]} & /@ tables;
     If[silent,
-        temp = Reap[
-            tables = {First[##], {First[##],
+        tables = If[TrueQ[ParallelReconstruction],ParallelMap,Map][{First[##], {First[##],
                 temp = Newton[dvalues, ToExpression[Last[##]], d, factor, True];
-                Sow[temp[[2]]];
-                temp[[1]]
-            } & /@ Last[##]} & /@ tables;
+                {temp[[1]],temp[[2]]}
+            } & /@ Last[##]} &,tables];
+        temp = Reap[
+            tables = {First[##], {First[##], Sow[##[[2,2]]]; ##[[2,1]]} &/@ Last[##]} &/@ tables
         ][[2]];
         If[Min@@temp == -1,
             Print["Newton reconstruction of one of the coefficients is unstable"];
@@ -4341,7 +4341,7 @@ NewtonReconstructTables[filename_, dd_List, factor_:1, silent_:False, ending_:".
             Print["Newton reconstruction stable after ",Max@@temp," steps"];
         ];
     ,
-        tables = {First[##], {First[##], Newton[dvalues, ToExpression[Last[##]], d, factor, False]} & /@ Last[##]} & /@ tables;
+        tables = If[TrueQ[ParallelReconstruction],ParallelMap,Map][{First[##], {First[##], Newton[dvalues, ToExpression[Last[##]], d, factor, False]} & /@ Last[##]}&,tables];
     ];
     tables = {First[##], {First[##], ToString[Last[##], InputForm]} & /@ Last[##]} & /@ tables;
     Put[{tables, convs}, StringReplace[filename, ".tables" -> ""] <> ending];
