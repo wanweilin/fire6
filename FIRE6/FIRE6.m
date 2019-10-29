@@ -4407,12 +4407,12 @@ BalancedNewtonReconstructTables[filename_, dd_List, xvalue_, dvar_:d, xvar_:x, s
     tables = {First[##], {Max @@ First[##], Last[##]} & /@ Last[##]} & /@ tables;
 
     If[silent,
-        temp = Reap[
-            tables = {First[##], {First[##],
+        tables = If[TrueQ[ParallelReconstruction],ParallelMap,Map][{First[##], {First[##],
                 temp = BalancedNewton[dvalues, ToExpression[Drop[Last[##],-1]], dvar, xvalue, ToExpression[Last[Last[##]]], xvar, True];
-                Sow[temp[[2]]];
-                temp[[1]]
-            } & /@ Last[##]} & /@ tables;
+                {temp[[1]],temp[[2]]}
+            } & /@ Last[##]} &,tables];
+        temp = Reap[
+            tables = {First[##], {First[##], Sow[##[[2,2]]]; ##[[2,1]]} &/@ Last[##]} &/@ tables
         ][[2]];
         If[Min@@temp == -1,
             Print["Newton reconstruction of one of the coefficients is unstable"];
@@ -4420,7 +4420,7 @@ BalancedNewtonReconstructTables[filename_, dd_List, xvalue_, dvar_:d, xvar_:x, s
             Print["Newton reconstruction stable after ",Max@@temp," steps"];
         ];
     ,
-        tables = {First[##], {First[##], BalancedNewton[dvalues, ToExpression[Drop[Last[##],-1]], dvar, xvalue, ToExpression[Last[Last[##]]], xvar, False]} & /@ Last[##]} & /@ tables;
+        tables = If[TrueQ[ParallelReconstruction],ParallelMap,Map][{First[##], {First[##], BalancedNewton[dvalues, ToExpression[Drop[Last[##],-1]], dvar, xvalue, ToExpression[Last[Last[##]]], xvar, False]} & /@ Last[##]} &, tables];
     ];
     (*Print[tables];
     Abort[];*)
@@ -4464,13 +4464,13 @@ NewtonThieleReconstructTables[filename_, dd_List, xx_List, x_, factor_:1, silent
     tables = {First[##], {First[##], Transpose[Partition[Last[##],Length[xx]]]} & /@ Last[##]} & /@ tables;
     (* partition into a matrix of values *)
     If[silent,
-        temp = Reap[
-            tables = {First[##], {First[##],
+        tables = If[TrueQ[ParallelReconstruction],ParallelMap,Map][{First[##], {First[##],
                 temp = NewtonThiele[xx, dd, ToExpression[Last[##]], {x, d}, factor, True];
-                Sow[temp[[2]]];
-                temp[[1]]
-            } & /@ Last[##]} & /@ tables;
-        ][[2,1]];
+                {temp[[1]],temp[[2]]}
+            } & /@ Last[##]} &,tables];
+        temp = Reap[ 
+            tables = {First[##], {First[##], Sow[##[[2,2]]]; ##[[2,1]]} &/@ Last[##]} &/@ tables
+        ][[2]];
         temp = Transpose[temp];
 
         If[Min@@(temp[[1]])>=0,
@@ -4487,7 +4487,7 @@ NewtonThieleReconstructTables[filename_, dd_List, xx_List, x_, factor_:1, silent
             ];
         ];
     ,
-        tables = {First[##], {First[##], NewtonThiele[xx, dd, ToExpression[Last[##]], {x, d}, factor, False]} & /@ Last[##]} & /@ tables;
+        tables = If[TrueQ[ParallelReconstruction],ParallelMap,Map][{First[##], {First[##], NewtonThiele[xx, dd, ToExpression[Last[##]], {x, d}, factor, False]} & /@ Last[##]} &,tables];
     ];
 
     tables = {First[##], {First[##], ToString[Last[##], InputForm]} & /@ Last[##]} & /@ tables;
@@ -4531,13 +4531,13 @@ NewtonNewtonReconstructTables[filename_, dd_List, xx_List, x_, factor_:1, silent
     tables = {First[##], {First[##], Transpose[Partition[Last[##],Length[xx]]]} & /@ Last[##]} & /@ tables;
     (* partition into a matrix of values *)
     If[silent,
-        temp = Reap[
-            tables = {First[##], {First[##],
+        tables = If[TrueQ[ParallelReconstruction],ParallelMap,Map][{First[##], {First[##],
                 temp = NewtonNewton[xx, dd, ToExpression[Last[##]], {x, d}, factor, True];
-                Sow[temp[[2]]];
-                temp[[1]]
-            } & /@ Last[##]} & /@ tables;
-        ][[2,1]];
+                {temp[[1]],temp[[2]]}
+            } & /@ Last[##]} &,tables];
+        temp = Reap[
+            tables = {First[##], {First[##], Sow[##[[2,2]]]; ##[[2,1]]} &/@ Last[##]} &/@ tables
+        ][[2]];
         temp = Transpose[temp];
 
         If[Min@@(temp[[1]])>=0,
@@ -4554,7 +4554,7 @@ NewtonNewtonReconstructTables[filename_, dd_List, xx_List, x_, factor_:1, silent
             ];
         ];
     ,
-        tables = {First[##], {First[##], NewtonNewton[xx, dd, ToExpression[Last[##]], {x, d}, factor, False]} & /@ Last[##]} & /@ tables;
+        tables = If[TrueQ[ParallelReconstruction],ParallelMap,Map][{First[##], {First[##], NewtonNewton[xx, dd, ToExpression[Last[##]], {x, d}, factor, False]} & /@ Last[##]} &, tables];
     ];
 
     tables = {First[##], {First[##], ToString[Last[##], InputForm]} & /@ Last[##]} & /@ tables;
