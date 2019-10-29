@@ -4425,7 +4425,7 @@ BalancedNewtonReconstructTables[filename_, dd_List, xvalue_, dvar_:d, xvar_:x, s
     (*Print[tables];
     Abort[];*)
     tables = {First[##], {First[##], ToString[Last[##], InputForm]} & /@ Last[##]} & /@ tables;
-    Put[{tables, convs}, filename];
+    Put[{tables, convs}, StringReplace[filename, ".tables" -> ending]];
 ]
 
 
@@ -4492,7 +4492,7 @@ NewtonThieleReconstructTables[filename_, dd_List, xx_List, x_, factor_:1, silent
 
     tables = {First[##], {First[##], ToString[Last[##], InputForm]} & /@ Last[##]} & /@ tables;
 
-    Put[{tables, convs}, filename];
+    Put[{tables, convs}, StringReplace[filename, ".tables" -> ending]];
 ]
 
 
@@ -4559,7 +4559,7 @@ NewtonNewtonReconstructTables[filename_, dd_List, xx_List, x_, factor_:1, silent
 
     tables = {First[##], {First[##], ToString[Last[##], InputForm]} & /@ Last[##]} & /@ tables;
 
-    Put[{tables, convs}, filename];
+    Put[{tables, convs}, StringReplace[filename, ".tables" -> ending]];
 ]
 
 
