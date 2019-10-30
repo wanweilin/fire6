@@ -4142,7 +4142,7 @@ RationalReconstructTables[filename_, pp_List, silent_:False, ending_:".tables"] 
         pos = Position[tables,$Failed];
         pvalues = Complement[pp,Extract[pp, pos]];
         tables = DeleteCases[tables, $Failed];
-        Print["Remaning values length:", Length[dvalues]];
+        Print["Remaning values length:", Length[pvalues]];
     ,
         pvalues = pp;
     ];
