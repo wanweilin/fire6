@@ -4129,7 +4129,7 @@ HardCodedPrimes := {2017, 18446744073709551557, 18446744073709551533, \
 
 RationalReconstructTables[filename_, pnum_Integer, silent_:False, ending_:".tables"] := RationalReconstructTables[filename, HardCodedPrimes[[##]] &/@ Range[2, pnum+1], silent, ending];
 
-RationalReconstructTables[filename_, pp_List, silent_:False, ending_:".tables"] := Module[{temp, temp2, files, tables, min, pos, primes, convs},
+RationalReconstructTables[filename_, pp_List, silent_:False, ending_:".tables"] := Module[{temp, temp2, files, tables, min, pos, primes, convs, pvalues},
     temp = StringReplace[filename, ".tables" -> ""];
     temp = Table[temp, {Length[pp]}];
     temp = Transpose[{temp, Range[1,Length[pp]]}];
@@ -4139,8 +4139,15 @@ RationalReconstructTables[filename_, pp_List, silent_:False, ending_:".tables"] 
 
     If[Position[tables,$Failed] =!= {},
         Print["Some of the tables are missing for ",filename];
-        Return[];
+        pos = Position[tables,$Failed];
+        pvalues = Complement[pp,Extract[pp, pos]];
+        tables = DeleteCases[tables, $Failed];
+        Print["Remaning values length:", Length[dvalues]];
+    ,
+        pvalues = pp;
     ];
+
+    If[Length[pvalues] == 0, Return[]];
 
     If[Position[tables,Null] =!= {},
         Print["Some of the tables are empty for ",filename];
@@ -4152,13 +4159,13 @@ RationalReconstructTables[filename_, pp_List, silent_:False, ending_:".tables"] 
 
     min = Min @@ temp;
     pos = Position[temp, min];
-    temp2 = Transpose[{temp, pp}];
+    temp2 = Transpose[{temp, pvalues}];
     temp2 = Delete[temp2, pos];
     If[Length[temp2] > 0,
         Print["Dropping results for " <> ToString[Last /@ temp2]];
     ];
     tables = Extract[tables, pos];
-    primes = Extract[pp, pos];
+    primes = Extract[pvalues, pos];
     convs = tables[[1]][[2]];  (*second part is equal*)
 
     tables = First /@ tables;
