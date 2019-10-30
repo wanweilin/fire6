@@ -4140,7 +4140,7 @@ RationalReconstructTables[filename_, pp_List, silent_:False, ending_:".tables"] 
     If[Position[tables,$Failed] =!= {},
         Print["Some of the tables are missing for ",filename];
         pos = Position[tables,$Failed];
-        pvalues = Complement[pp,Extract[pp, pos]];
+        pvalues = Sort[Complement[pp,Extract[pp, pos]],Greater];
         tables = DeleteCases[tables, $Failed];
         Print["Remaning values length:", Length[pvalues]];
     ,
