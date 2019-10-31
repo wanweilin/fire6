@@ -75,26 +75,20 @@ char ARG_PATH[STR_SIZE] = "examples/box";
 
 /**
  * Update offsets in matrix for next FIRE6p invocation's arguments.
- * @param table_states matrix of table states
- * @param tables_off resulting offset from the matrix start
- * @param tables_off_min minimal offset to start checking from
+ * @param leftover_jobs vector of tables' indices of failed jobs
+ * @param tables_amount total count of jobs
+ * @returns index of table to be processed, -1 if none left
  */
-void update_table_offsets(const std::vector<table_state> &table_states, int *tables_off, int *tables_off_min) {
-    int tables_am = table_states.size();
-    while (*tables_off_min != tables_am) {
-        if (table_states[*tables_off_min] == table_state::CREATED) {
-            // going through created tables
-            ++*tables_off_min;
-        } else break; // it might be non-existent or processing, need to recheck later in case of processing
+int get_table_to_process(std::vector<int> &leftover_jobs, int tables_amount) {
+    static int index_to_send = 0;
+    int table_index_to_do = -1;
+    if (!leftover_jobs.empty()) {
+        table_index_to_do = leftover_jobs.back();
+        leftover_jobs.pop_back();
+    } else if (index_to_send != tables_amount) {
+        table_index_to_do = index_to_send++;
     }
-
-    for (int i = *tables_off_min; i != tables_am; i++) {
-        if (table_states[i] == table_state::NONEXISTENT) {
-            *tables_off = i;
-            return;
-        }
-    }
-    *tables_off = -1;
+    return table_index_to_do;
 }
 
 /**
@@ -283,7 +277,6 @@ int main(int argc, char *argv[]) {
         printf("Current vals:\n\targument = %s\n\tp_index = %d\n\td_start = %d\n\td_end = %d\n\tx_start = %d\n\tx_end = %d\n",
                ARG_PATH, p_index, d_start, d_end, x_start, x_end);
         int i, tables_off = 0;
-        int tables_off_min = 0; // all the lower tables are done
         const int D_RANGE = d_end - d_start + 1;
         const int X_RANGE = x_end - x_start + 1;
         auto answers = std::vector<int *>(NET_SIZE);
@@ -292,7 +285,7 @@ int main(int argc, char *argv[]) {
         }
 
         //
-        auto tables_state = std::vector<table_state>(X_RANGE * D_RANGE * P_INDEX, table_state::NONEXISTENT);
+        int tables_amount = X_RANGE * D_RANGE * P_INDEX;
         FILE *file;
         char filename[512];
         sprintf(filename, "%s.config", ARG_PATH);
@@ -348,8 +341,9 @@ int main(int argc, char *argv[]) {
         command_type command = command_type::EVAL;
         auto requests = std::vector<MPI_Request>(NET_SIZE);
         auto task_limits = std::vector<int>(NET_SIZE, lim);
+        auto leftover_jobs = std::vector<int>{};
         for (i = 1; i < NET_SIZE; ++i) {
-            update_table_offsets(tables_state, &tables_off, &tables_off_min);
+            tables_off = get_table_to_process(leftover_jobs, tables_amount);
             if (tables_off == -1) break; // nothing more to submit
 
             args[0] = x_start + (tables_off / (P_INDEX * D_RANGE));
@@ -359,7 +353,6 @@ int main(int argc, char *argv[]) {
             MPI_Send(&command, 1, MPI_INT, i, COMMAND, MPI_COMM_WORLD);
             MPI_Send(args, 3, MPI_INT, i, DATA, MPI_COMM_WORLD);
             MPI_Irecv(answers[i], 4, MPI_INT, i, RESULT, MPI_COMM_WORLD, &requests[i]);
-            tables_state[tables_off] = table_state::PROCESSING;
         }
 
         int new_NET_SIZE = i;
@@ -379,11 +372,8 @@ int main(int argc, char *argv[]) {
             int received_table_index =
                     ((answers[res_i][0] - x_start) * D_RANGE + (answers[res_i][1] - d_start)) * P_INDEX +
                     (answers[res_i][2] - 1);
-            if (answers[res_i][3] == SUCCESS || answers[res_i][3] == ALREADY_RESERVED) {
-                tables_state[received_table_index] = table_state::CREATED;
-            } else {
-                tables_off_min = received_table_index;
-                tables_state[received_table_index] = table_state::NONEXISTENT;
+            if (answers[res_i][3] == FAIL) {
+                leftover_jobs.push_back(received_table_index);
             }
 
             if (task_limits[res_i] > 0 && answers[res_i][3] != ALREADY_RESERVED) {
@@ -399,7 +389,8 @@ int main(int argc, char *argv[]) {
                 continue;
             }
 
-            update_table_offsets(tables_state, &tables_off, &tables_off_min);
+            tables_off = get_table_to_process(leftover_jobs, tables_amount);
+
             if (tables_off != -1) { // our limit of tasks
                 command = command_type::EVAL;
                 args[0] = x_start + (tables_off / (P_INDEX * D_RANGE));
@@ -409,7 +400,6 @@ int main(int argc, char *argv[]) {
                 MPI_Send(&command, 1, MPI_INT, res_i, COMMAND, MPI_COMM_WORLD);
                 MPI_Send(args, 3, MPI_INT, res_i, DATA, MPI_COMM_WORLD);
                 MPI_Irecv(answers[res_i], 4, MPI_INT, res_i, RESULT, MPI_COMM_WORLD, &requests[res_i]);
-                tables_state[tables_off] = table_state::PROCESSING;
             } else {
                 command = command_type::FINISH;
                 printf("Stopping worker %d (no tasks left)\n", res_i);
@@ -422,7 +412,7 @@ int main(int argc, char *argv[]) {
         printf("Your calculations took %.6lf seconds to run.\n",
                (end.tv_sec - start.tv_sec) + (end.tv_nsec - start.tv_nsec) / 1E9);
 
-        update_table_offsets(tables_state, &tables_off, &tables_off_min);
+        tables_off = get_table_to_process(leftover_jobs, tables_amount);
         if (tables_off != -1) {
             printf("Some tables where not created\n");
         }
