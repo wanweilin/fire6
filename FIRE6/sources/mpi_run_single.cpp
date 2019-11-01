@@ -131,7 +131,6 @@ int remove_directory_recursively(const char *dirname) {
             if (entry->d_type == DT_DIR) {
                 remove_directory_recursively(path);
             }
-            printf("Deleting: %s\n", path);
             remove(path);
         }
 
