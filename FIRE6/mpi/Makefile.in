@@ -4,7 +4,7 @@ TARGETS=FIRE_MPI
 MCXX=mpicxx
 CXXFLAGS=-O3 -g -I../usr/include -DWITH_DEBUG -DPRIME -Wall
 
-$(TARGETS): mpi_run_single.o
+$(TARGETS): mpi_wrapper.o
 	${MCXX} -rdynamic -o $@ $<
 
 %.o: %.cpp
