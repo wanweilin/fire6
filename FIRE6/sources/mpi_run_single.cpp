@@ -15,6 +15,7 @@
 #include <sys/wait.h>
 #include <vector>
 #include <dirent.h>
+#include <getopt.h>
 
 /**
  * MPI tag for command message.
@@ -45,15 +46,6 @@ enum class command_type : int {
 };
 
 /**
- * State of FIRE6p result table.
- */
-enum class table_state : char {
-    NONEXISTENT = 0,
-    PROCESSING = 1,
-    CREATED = 2
-};
-
-/**
  * Return Values for functions
  */
 enum return_values {
@@ -64,6 +56,14 @@ enum return_values {
 };
 
 /**
+ * Special struct, that describes what range covers given variable
+ */
+struct input_variable_t {
+    int start;
+    int range;
+};
+
+/**
  * Path to FIRE6p executable.
  */
 char EXEC_PATH[128];
@@ -71,7 +71,23 @@ char EXEC_PATH[128];
 /**
  * Default path to problem.
  */
-char ARG_PATH[STR_SIZE] = "examples/box";
+std::string ARG_PATH{};
+
+/**
+ * Global to indicate that --help option was passed. Used for getopt_long
+ */
+static int help_flag;
+
+/**
+ * Option that are used by getopt_long
+ */
+static struct option long_options[] =
+        {
+                {"help",   no_argument,       &help_flag, 1},
+                {"config", required_argument, nullptr,    'c'},
+                {"limit",  required_argument, nullptr,    'l'},
+                {nullptr, 0,                  nullptr,    0}
+        };
 
 /**
  * Update offsets in matrix for next FIRE6p invocation's arguments.
@@ -131,21 +147,21 @@ int remove_directory_recursively(const char *dirname) {
  * @param filename path to the table
  * @return result of attempt
  */
-int reserve_table(const char *filename) {
+int reserve_table(const std::string &filename) {
     FILE *file;
     char buf[256];
-    file = fopen(filename, "r");
+    file = fopen(filename.c_str(), "r");
     if (file != nullptr) {
         fgetc(file);
         if (feof(file)) {
-            printf("Tables are reserved! %s\n", filename);
+            printf("Tables are reserved! %s\n", filename.c_str());
         } else {
-            printf("Tables are already created! %s\n", filename);
+            printf("Tables are already created! %s\n", filename.c_str());
         }
         fclose(file);
         return ALREADY_RESERVED;
     } else {
-        sprintf(buf, "touch '%s'", filename);
+        sprintf(buf, "touch '%s'", filename.c_str());
     }
     if (system(buf)) {
         printf("Could not reserve tables file");
@@ -162,14 +178,14 @@ int reserve_table(const char *filename) {
  * @param pid pid of FIRE executable, to identify temporary files belonged to that process
  * @return result of cleanup
  */
-int cleanup_temp_files(const char *table_filename, const char *database_path, pid_t pid) {
+int cleanup_temp_files(const std::string &table_filename, const char *database_path, pid_t pid) {
     FILE *file;
-    file = fopen(table_filename, "r");
+    file = fopen(table_filename.c_str(), "r");
     if (file != nullptr) {
         fgetc(file);
         if (feof(file)) {
-            printf("Reserved tables not created, deleting: %s\n", table_filename);
-            if (remove(table_filename) == -1) {
+            printf("Reserved tables not created, deleting: %s\n", table_filename.c_str());
+            if (remove(table_filename.c_str()) == -1) {
                 printf("Could not delete temporary table data");
                 return FAIL;
             }
@@ -188,6 +204,67 @@ int cleanup_temp_files(const char *table_filename, const char *database_path, pi
 }
 
 /**
+ * Prints usage to stdout
+ */
+void show_usage() {
+    printf("Usage: ./bin/FIRE6_MPI [options] [variable_string]\n"
+           "Options:\n"
+           "\t-h, --help\t\t\tShow this help\n"
+           "\t-l LIMIT, --limit LIMIT\t\tSet limit of jobs per worker. By default is unlimited.\n"
+           "\t-c PATH, --config PATH\t\tSet config. One should omit extension '.config'\n"
+           "Variable string\n"
+           "\tThe string must be of following template: 'd1-d2,x1-x2,f1-f2.p'\n"
+           "\twhere 'd1-d2' is range for variable and 'p' is prime numbers limit.\n"
+           "\tFor example - '100-110,4-5,1-1.6' is a valid string.\n"
+           "\tIt should be noted, that any number of variables can now be used, yet\n"
+           "\ttheir positioning in this variable string should match that of config file.\n");
+}
+
+/**
+ * @param input_ranges string of variable ranges, stripped of prime index at the end
+ * @return vector of special structs, that are needed for calculation of indices
+ */
+std::vector<input_variable_t> parse_ranges(const std::string &input_ranges) {
+    auto ranges = std::vector<input_variable_t>{};
+    const char delim = ',';
+    std::size_t current, previous = 0;
+    current = input_ranges.find(delim);
+    std::string temp{};
+    int start, end;
+    while (current != std::string::npos) {
+        start = end = 0;
+        temp = input_ranges.substr(previous, current - previous);
+        if (temp.find('-') == std::string::npos) {
+            return std::vector<input_variable_t>{};
+        }
+        sscanf(temp.c_str(), "%d-%d", &start, &end); // would be great to add some error checking here
+        if (start > end) {
+            int swp_tmp = end;
+            end = start;
+            start = swp_tmp;
+        }
+        input_variable_t new_var = {start, end - start + 1};
+        ranges.push_back(new_var);
+        previous = current + 1;
+        current = input_ranges.find(delim, previous);
+    }
+    start = end = 0;
+    temp = input_ranges.substr(previous);
+    if (temp.find('-') == std::string::npos) {
+        return std::vector<input_variable_t>{};
+    }
+    sscanf(temp.c_str(), "%d-%d", &start, &end); // would be great to add some error checking here
+    if (start > end) {
+        int swp_tmp = end;
+        end = start;
+        start = swp_tmp;
+    }
+    input_variable_t new_var = {start, end - start + 1};
+    ranges.emplace_back(new_var);
+    return ranges;
+}
+
+/**
  * Entry point for mpi_run_single.cpp.
  * @param argc number of arguments
  * @param argv array of arguments
@@ -200,95 +277,125 @@ int main(int argc, char *argv[]) {
     MPI_Comm_rank(MPI_COMM_WORLD, &RANK);
     MPI_Comm_size(MPI_COMM_WORLD, &NET_SIZE);
     MPI_Get_processor_name(proc_name, &tmp);
-    if (argc < 5) {
-        printf("Incorrect syntax!\n");
-        MPI_Finalize();
-        return 0;
-    }
-
-    // config, p, dmin, dmax, ?lim
-    // or
-    // config, p, dmin, dmax, xmin, xmax, ?lim
-
     strncpy(EXEC_PATH, argv[0], 127);
     EXEC_PATH[strlen(EXEC_PATH) - 4] = 'p';
     EXEC_PATH[strlen(EXEC_PATH) - 3] = '\0';
 
-    if (strcmp("-c", argv[1]) != 0) {
-        printf("Syntax is -c config options!\n");
+    if (NET_SIZE < 2) {
+        printf("At least 2 processes are needed!\n");
         MPI_Finalize();
         return 0;
     }
-
-    strncpy(ARG_PATH, argv[2], STR_SIZE - 1);
+    struct timespec start{}, end{};
+    clock_gettime(CLOCK_MONOTONIC, &start);
     if (RANK == 0) {
-        if (NET_SIZE < 2) {
-            printf("At least 2 processes are needed!\n");
-            MPI_Finalize();
-            return 0;
-        }
-        struct timespec start{}, end{};
-        clock_gettime(CLOCK_MONOTONIC, &start);
         printf("Total %d worker-processes!\n\n", NET_SIZE - 1);
-
-        int p_index = strtol(argv[3], nullptr, 10);
-        if (p_index < 0 || p_index > MAX_P_INDEX) {
-            printf("Invalid prime number index - resetting it to 1...\n");
-            p_index = 1;
+    }
+    int lim = -1; // maximal number of runs, 0 will lead to infinity
+    int option_index = 0;
+    int c = 0;
+    while ((c = getopt_long(argc, argv, "hl:c:", long_options, &option_index)) != -1) {
+        switch (c) {
+            case 0:
+                break;
+            case 'h':
+                help_flag = 1;
+                break;
+            case 'c':
+                ARG_PATH = optarg;
+                break;
+            case 'l':
+                lim = std::stoi(optarg);
+                break;
+            default:
+                MPI_Finalize();
+                return 0;
         }
-        int P_INDEX = p_index;
-        int d_start, d_end;
-        int x_start, x_end;
-        d_start = strtol(argv[4], nullptr, 10);
-        d_end = strtol(argv[5], nullptr, 10);
-        int lim = -1; // maximal number of runs, 0 will lead to infinity
-
-        if (argc <= 7) {
-            x_start = 1;
-            x_end = 1;
-            if (argc == 7) {
-                lim = strtol(argv[6], nullptr, 10);
-            }
-        } else {
-            x_start = strtol(argv[6], nullptr, 10);
-            x_end = strtol(argv[7], nullptr, 10);
-            if (argc == 9) {
-                lim = strtol(argv[8], nullptr, 10);
-            }
+        //...
+        option_index = 0;
+    }
+    if (help_flag) {
+        if (RANK == 0) {
+            show_usage();
         }
-        if (lim <= 0) {
-            printf("Limit for child runs <= 0 is same as unlimited number of runs!\n");
-            lim = -1;
+        MPI_Finalize();
+        return 0;
+    }
+    std::string input_ranges{};
+    if (optind < argc) {
+        // we take only first non option argument
+        input_ranges = argv[optind];
+    } else {
+        if (RANK == 0) {
+            std::cerr << "No ranges input!" << std::endl;
         }
-        printf("Limit of child runs: %d\n", lim);
-
-        if (d_end < d_start) {
-            printf("Upper bound d value is lower than lower bound - swapping them...\n");
-            tmp = d_end;
-            d_end = d_start;
-            d_start = tmp;
+        MPI_Finalize();
+        return 1;
+    }
+    if (ARG_PATH.empty()) {
+        if (RANK == 0) {
+            std::cerr << "Missing --config/-c option! Exiting..." << std::endl;
         }
-        if (x_end < x_start) {
-            printf("Upper bound x value is lower than lower bound - swapping them...\n");
-            tmp = x_end;
-            x_end = x_start;
-            x_start = tmp;
+        MPI_Finalize();
+        return 0;
+    }
+    auto dot_position = input_ranges.find('.');
+    int p_index;
+    if (dot_position == std::string::npos) {
+        if (RANK == 0) {
+            std::cout << "No prime number index found! - resetting it to 1..." << std::endl;
         }
-        printf("Current vals:\n\targument = %s\n\tp_index = %d\n\td_start = %d\n\td_end = %d\n\tx_start = %d\n\tx_end = %d\n",
-               ARG_PATH, p_index, d_start, d_end, x_start, x_end);
+        p_index = 1;
+        dot_position = input_ranges.length();
+    } else {
+        p_index = std::stoi(input_ranges.substr(dot_position + 1));
+    }
+    if (p_index < 1 || p_index > MAX_P_INDEX) {
+        if (RANK == 0) {
+            std::cout << "Prime index not in range [1, " << MAX_P_INDEX << "]! - resetting it to 1..." << std::endl;
+        }
+        p_index = 1;
+    }
+    input_ranges.resize(dot_position); // we cut off the prime part
+    std::vector<input_variable_t> var_ranges = parse_ranges(input_ranges);
+    if (var_ranges.empty()) {
+        if (RANK == 0) {
+            std::cerr << "Please, check your input values, something is wrong!" << std::endl;
+            std::cerr << "Received: " << input_ranges << std::endl;
+            std::cout
+                    << "The syntax for calling MPI executable has changed, please refer to CHANGELOG.md or type --help"
+                    << std::endl;
+        }
+        MPI_Finalize();
+        return 0;
+    }
+    const int P_INDEX = p_index;
+    //
+    // option parsing is common for every process!
+    //
+    if (RANK == 0) {
+        std::cout << "Current values:" << std::endl <<
+                  "\tconfig path = " << ARG_PATH << std::endl <<
+                  "\tp_index = " << P_INDEX << std::endl <<
+                  "Current ranges:" << std::endl;
         int i, tables_off = 0;
-        const int D_RANGE = d_end - d_start + 1;
-        const int X_RANGE = x_end - x_start + 1;
+        for (size_t var_i = 0; var_i < var_ranges.size(); var_i++) {
+            std::cout << "\tVariable " << var_i + 1 << ": from "
+                      << var_ranges[var_i].start << " to " << var_ranges[var_i].start + var_ranges[var_i].range - 1
+                      << std::endl;
+        }
         auto answers = std::vector<int *>(NET_SIZE);
         for (i = 0; i < NET_SIZE; i++) {
-            answers[i] = (int *) malloc(4 * sizeof(int)); // [0] - d_value, [1] - p_index, [2] - p_index, [3] - status
+            answers[i] = (int *) malloc(2 * sizeof(int)); // [0] - table index, [1] - status
         }
 
-        //
-        int tables_amount = X_RANGE * D_RANGE * P_INDEX;
+        int tables_amount = P_INDEX;
+        for (auto &&var: var_ranges) {
+            tables_amount *= var.range;
+        }
         FILE *file;
         char filename[512];
-        sprintf(filename, "%s.config", ARG_PATH);
+        sprintf(filename, "%s.config", ARG_PATH.c_str());
         file = fopen(filename, "r");
         if (file == nullptr) {
             printf("No %s, exiting!\n", filename);
@@ -337,7 +444,6 @@ int main(int argc, char *argv[]) {
             output_buf[strlen(output_buf) - 7] = '\0';
         }
 
-        int args[3];
         command_type command = command_type::EVAL;
         auto requests = std::vector<MPI_Request>(NET_SIZE);
         auto task_limits = std::vector<int>(NET_SIZE, lim);
@@ -345,14 +451,9 @@ int main(int argc, char *argv[]) {
         for (i = 1; i < NET_SIZE; ++i) {
             tables_off = get_table_to_process(leftover_jobs, tables_amount);
             if (tables_off == -1) break; // nothing more to submit
-
-            args[0] = x_start + (tables_off / (P_INDEX * D_RANGE));
-            args[1] = d_start + ((tables_off / P_INDEX) % D_RANGE);
-            args[2] = 1 + tables_off % P_INDEX;
-
             MPI_Send(&command, 1, MPI_INT, i, COMMAND, MPI_COMM_WORLD);
-            MPI_Send(args, 3, MPI_INT, i, DATA, MPI_COMM_WORLD);
-            MPI_Irecv(answers[i], 4, MPI_INT, i, RESULT, MPI_COMM_WORLD, &requests[i]);
+            MPI_Send(&tables_off, 1, MPI_INT, i, DATA, MPI_COMM_WORLD);
+            MPI_Irecv(answers[i], 2, MPI_INT, i, RESULT, MPI_COMM_WORLD, &requests[i]);
         }
 
         int new_NET_SIZE = i;
@@ -369,14 +470,12 @@ int main(int argc, char *argv[]) {
 
         MPI_Waitany(NET_SIZE, requests.data(), &res_i, MPI_STATUS_IGNORE);
         while (res_i != MPI_UNDEFINED) {
-            int received_table_index =
-                    ((answers[res_i][0] - x_start) * D_RANGE + (answers[res_i][1] - d_start)) * P_INDEX +
-                    (answers[res_i][2] - 1);
-            if (answers[res_i][3] == FAIL) {
+            int received_table_index = answers[res_i][0];
+            if (answers[res_i][1] == FAIL) {
                 leftover_jobs.push_back(received_table_index);
             }
 
-            if (task_limits[res_i] > 0 && answers[res_i][3] != ALREADY_RESERVED) {
+            if (task_limits[res_i] > 0 && answers[res_i][1] != ALREADY_RESERVED) {
                 --task_limits[res_i];
             }
             if (task_limits[res_i] == 0) {
@@ -393,13 +492,9 @@ int main(int argc, char *argv[]) {
 
             if (tables_off != -1) { // our limit of tasks
                 command = command_type::EVAL;
-                args[0] = x_start + (tables_off / (P_INDEX * D_RANGE));
-                args[1] = d_start + ((tables_off / P_INDEX) % D_RANGE);
-                args[2] = 1 + tables_off % P_INDEX;
-
                 MPI_Send(&command, 1, MPI_INT, res_i, COMMAND, MPI_COMM_WORLD);
-                MPI_Send(args, 3, MPI_INT, res_i, DATA, MPI_COMM_WORLD);
-                MPI_Irecv(answers[res_i], 4, MPI_INT, res_i, RESULT, MPI_COMM_WORLD, &requests[res_i]);
+                MPI_Send(&tables_off, 1, MPI_INT, res_i, DATA, MPI_COMM_WORLD);
+                MPI_Irecv(answers[res_i], 2, MPI_INT, res_i, RESULT, MPI_COMM_WORLD, &requests[res_i]);
             } else {
                 command = command_type::FINISH;
                 printf("Stopping worker %d (no tasks left)\n", res_i);
@@ -423,7 +518,7 @@ int main(int argc, char *argv[]) {
 #endif
         FILE *file;
         char config_filename[512];
-        sprintf(config_filename, "%s.config", ARG_PATH);
+        sprintf(config_filename, "%s.config", ARG_PATH.c_str());
         file = fopen(config_filename, "r");
         if (file == nullptr) {
             printf("No %s, exiting!\n", config_filename);
@@ -521,27 +616,27 @@ int main(int argc, char *argv[]) {
         }
         command_type command;
         const int MASTER = 0;
-        int result[4];
-        int args[3];
+        int result[2];
+        int received_table;
 
         MPI_Recv(&command, 1, MPI_INT, MASTER, COMMAND, MPI_COMM_WORLD, MPI_STATUS_IGNORE);
         while (command != command_type::FINISH) {
-            MPI_Recv(args, 3, MPI_INT, MASTER, DATA, MPI_COMM_WORLD, MPI_STATUS_IGNORE);
-            result[0] = args[0]; // x value
-            result[1] = args[1]; // d value
-            result[2] = args[2]; // p_index
-
-            char table_filename[256];
-            if (argc <= 7) {// no x-variable
-                sprintf(table_filename, "%s-%d-%d%s.tables", output_buf, args[1], args[2], masters_split_string);
-            } else {
-                sprintf(table_filename, "%s-%d-%d-%d%s.tables", output_buf, args[1], args[0], args[2],
-                        masters_split_string);
+            MPI_Recv(&received_table, 1, MPI_INT, MASTER, DATA, MPI_COMM_WORLD, MPI_STATUS_IGNORE);
+            result[0] = received_table; // table number
+            std::string table_filename = output_buf;
+            std::string arg_numbers =
+                    "-" + std::to_string((received_table % P_INDEX) + 1); // because this is a special variable
+            received_table /= P_INDEX;
+            for (auto it = var_ranges.rbegin(); it != var_ranges.rend(); it++) { // TODO: Maybe there is more C++11 way
+                arg_numbers.insert(0, "-" + std::to_string((received_table % it->range) + it->start));
+                received_table /= it->range;
             }
+            table_filename += arg_numbers + masters_split_string + ".tables";
+            arg_numbers.erase(0, 1); // remove leading dash
             int res = reserve_table(table_filename);
             if (res == ALREADY_RESERVED) {
-                result[3] = ALREADY_RESERVED;
-                MPI_Send(result, 4, MPI_INT, MASTER, RESULT, MPI_COMM_WORLD);
+                result[1] = ALREADY_RESERVED;
+                MPI_Send(result, 2, MPI_INT, MASTER, RESULT, MPI_COMM_WORLD);
                 MPI_Recv(&command, 1, MPI_INT, MASTER, COMMAND, MPI_COMM_WORLD, MPI_STATUS_IGNORE);
                 continue;
             } else if (res == FAILED_TO_RESERVE) {
@@ -552,21 +647,15 @@ int main(int argc, char *argv[]) {
 // Prepare to execute child process
             char *run_args[16];
             char par1[16] = "-variables";
-            char par2[32];
-            if (argc <= 7) {
-                sprintf(par2, "%d-%d", args[1], args[2]);
-            } else {
-                sprintf(par2, "%d-%d-%d", args[1], args[0], args[2]); // d variable goes first!!
-            }
             char par3[8] = "-c";
             char par4[16] = "-parallel";
             char par5[8] = "-silent";
             if (NET_SIZE == 2) par5[0] = '\0';
             run_args[0] = EXEC_PATH;
             run_args[1] = par1;
-            run_args[2] = par2;
+            run_args[2] = const_cast<char *>(arg_numbers.c_str());
             run_args[3] = par3;
-            run_args[4] = ARG_PATH;
+            run_args[4] = const_cast<char *>(ARG_PATH.c_str()); // this is because of execv legacy arguments type
             run_args[5] = par4;
             run_args[6] = par5;
             run_args[7] = nullptr;
@@ -586,13 +675,13 @@ int main(int argc, char *argv[]) {
                 waitpid(pid, &status, 0);
                 if (WIFSIGNALED(status)) {
                     printf("TASK %d EXITED AFTER SIGNAL %d: %s\n", RANK, WTERMSIG(status), strsignal(WTERMSIG(status)));
-                    result[3] = FAIL;
+                    result[1] = FAIL;
                 } else if (!WIFEXITED(status)) {
                     printf("TASK %d EXITED WITH ERROR STATUS %d\n", RANK, status);
-                    result[3] = FAIL;
+                    result[1] = FAIL;
                 } else {
-                    result[3] = WEXITSTATUS(status);
-                    if (result[3]) {
+                    result[1] = WEXITSTATUS(status);
+                    if (result[1]) {
                         printf("TASK %d ENDED WITH RETURN VALUE %d\n", RANK, WEXITSTATUS(status));
                     } else
                         printf("TASK %d ENDED SUCCESSFULLY\n", RANK);
@@ -606,7 +695,7 @@ int main(int argc, char *argv[]) {
                 perror("execve");
                 abort();
             }
-            MPI_Send(result, 4, MPI_INT, MASTER, RESULT, MPI_COMM_WORLD);
+            MPI_Send(result, 2, MPI_INT, MASTER, RESULT, MPI_COMM_WORLD);
             MPI_Recv(&command, 1, MPI_INT, MASTER, COMMAND, MPI_COMM_WORLD, MPI_STATUS_IGNORE);
         }
     }
