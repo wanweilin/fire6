@@ -1,4 +1,4 @@
-/** @file mpi_run_single.cpp
+/** @file mpi_wrapper.cpp
  * @author Fedor Chukharev
  *
  * This file is a part of the FIRE package.
@@ -59,8 +59,8 @@ enum return_values {
  * Special struct, that describes what range covers given variable
  */
 struct input_variable_t {
-    int start;
-    int range;
+    int start; ///< the starting index 
+    int range; ///< the index range
 };
 
 /**
