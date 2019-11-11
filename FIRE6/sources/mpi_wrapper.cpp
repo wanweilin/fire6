@@ -11,10 +11,11 @@
 #include <string.h>
 #include <iostream>
 #include <ctime>
-#include <sys/wait.h>
+#include <getopt.h>
 #include <vector>
 #include <dirent.h>
-#include <getopt.h>
+#include <chrono>
+#include <sys/wait.h>
 
 /**
  * MPI tag for command message.
@@ -284,8 +285,8 @@ int main(int argc, char *argv[]) {
         MPI_Finalize();
         return 0;
     }
-    struct timespec start{}, end{};
-    clock_gettime(CLOCK_MONOTONIC, &start);
+    std::chrono::time_point<std::chrono::steady_clock> start_time = std::chrono::steady_clock::now();
+
     if (RANK == 0) {
         printf("Total %d worker-processes!\n\n", NET_SIZE - 1);
     }
@@ -501,9 +502,10 @@ int main(int argc, char *argv[]) {
             MPI_Waitany(NET_SIZE, requests.data(), &res_i, MPI_STATUS_IGNORE);
         }
         printf("Finished all jobs\n");
-        clock_gettime(CLOCK_MONOTONIC, &end);
-        printf("Your calculations took %.6lf seconds to run.\n",
-               (end.tv_sec - start.tv_sec) + (end.tv_nsec - start.tv_nsec) / 1E9);
+
+        std::chrono::time_point<std::chrono::steady_clock> stop_time = std::chrono::steady_clock::now();
+
+        printf("Your calculations took %.6lf seconds to run.\n", std::chrono::duration_cast<std::chrono::duration<float>>(stop_time - start_time).count());
 
         tables_off = get_table_to_process(leftover_jobs, tables_amount);
         if (tables_off != -1) {
