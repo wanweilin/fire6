@@ -13,6 +13,7 @@
 #include <ctime>
 #include <getopt.h>
 #include <vector>
+#include <list>
 #include <dirent.h>
 #include <chrono>
 #include <sys/wait.h>
@@ -91,11 +92,11 @@ static struct option long_options[] =
 
 /**
  * Update offsets in matrix for next FIRE6p invocation's arguments.
- * @param leftover_jobs vector of tables' indices of failed jobs
+ * @param leftover_jobs list of tables' indices of failed jobs
  * @param tables_amount total count of jobs
  * @returns index of table to be processed, -1 if none left
  */
-int get_table_to_process(std::vector<int> &leftover_jobs, int tables_amount) {
+int get_table_to_process(std::list<int> &leftover_jobs, int tables_amount) {
     static int index_to_send = 0;
     int table_index_to_do = -1;
     if (!leftover_jobs.empty()) {
@@ -446,7 +447,7 @@ int main(int argc, char *argv[]) {
         command_type command = command_type::EVAL;
         auto requests = std::vector<MPI_Request>(NET_SIZE);
         auto task_limits = std::vector<int>(NET_SIZE, lim);
-        auto leftover_jobs = std::vector<int>{};
+        auto leftover_jobs = std::list<int>{};
         for (i = 1; i < NET_SIZE; ++i) {
             tables_off = get_table_to_process(leftover_jobs, tables_amount);
             if (tables_off == -1) break; // nothing more to submit
