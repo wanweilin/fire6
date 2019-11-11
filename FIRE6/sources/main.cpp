@@ -103,7 +103,11 @@ int main(int argc, char *argv[]) {
         common::FIRE_folder = scurrent + "/" + srun;
     }
 
+    #ifndef SMALL_POINT
     static_assert(sizeof(point) == 24, "Strange size of point class");
+    #else
+    static_assert(sizeof(point) == 16, "Strange size of point class");
+    #endif
 
     parseArgcArgv(argc, argv, true);
 
@@ -215,7 +219,7 @@ int main(int argc, char *argv[]) {
         vector<pair<point, COEFF> > empty_terms;
         for (const auto &item : needed) {
             if (common::wrap_databases) {
-                database_to_file_or_back(item.first, false);
+                database_to_file_or_back(item.first, false, false);
             }
             open_database(item.first);
 
@@ -236,7 +240,7 @@ int main(int argc, char *argv[]) {
             }
             close_database(item.first);
             if (common::wrap_databases) {
-                database_to_file_or_back(item.first, true);
+                remove((common::path + int2string(item.first) + "." + "tmp").c_str());
             }
         }
     } else { // now the only masters way
@@ -245,7 +249,7 @@ int main(int argc, char *argv[]) {
         for (unsigned short test_sector = 2; test_sector <= common::abs_max_sector; ++test_sector) {
             if (!database_exists(test_sector)) continue;
             if (common::wrap_databases) {
-                database_to_file_or_back(test_sector, false);
+                database_to_file_or_back(test_sector, false, false);
             }
             open_database(test_sector);
 
@@ -279,7 +283,7 @@ int main(int argc, char *argv[]) {
 
             close_database(test_sector);
             if (common::wrap_databases) {
-                database_to_file_or_back(test_sector, true);
+                remove((common::path + int2string(test_sector) + "." + "tmp").c_str());
             }
         }
     }
@@ -398,7 +402,7 @@ int main(int argc, char *argv[]) {
     out.close();
 
     if (common::wrap_databases) {
-        database_to_file_or_back(0, true); // finish the wrapper thread
+        database_to_file_or_back(0, true); // close the wrapper database
     }
 
     if (common::parallel_mode) {

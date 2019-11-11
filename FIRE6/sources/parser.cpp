@@ -1638,9 +1638,9 @@ bool add_problem(const unsigned short problem_number, const char *cc, const unsi
                 size_t max_sectors = (1u << n);
                 common::sector_numbers_fast = unique_ptr<unsigned short[]>{new unsigned short[max_sectors]()};
 
-                point::preferred.reserve(max_sectors);
-                point::preferred_fast.reserve(max_sectors);
-                for (unsigned int i = 0; i != max_sectors; ++i) {
+                point::preferred.reserve(max_sectors+1);
+                point::preferred_fast.reserve(max_sectors+1);
+                for (unsigned int i = 0; i != max_sectors+1; ++i) {
                     point::preferred.emplace_back();
                     point::preferred_fast.emplace_back();
                 }
@@ -2539,7 +2539,7 @@ int parse_config(const string &filename, set<point, indirect_more> &points, stri
                     abort();
                 }
                 if (!common::silent) { cout << "Using database wrapping to a single file" << endl; }
-                database_to_file_or_back(0, false);  // start the database wrapper thread, only by FIRE, not FLAME
+                database_to_file_or_back(0, false);  // start the database wrapper thread, only by FIRE, not FLAME 
             }
             started = true;
         } else {

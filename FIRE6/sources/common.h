@@ -34,7 +34,12 @@
 /** Used for storing indices of integrals */
 typedef char t_index;
 
+#ifndef SMALL_POINT
 constexpr size_t MAX_IND = {22};
+#else
+constexpr size_t MAX_IND = {18};
+constexpr size_t BITS_PER_INDEX = {6};
+#endif
 /**< @brief
  * 22 indices should be enough for most problems;
  * 5-loop propagator = 20;
@@ -424,34 +429,18 @@ public:
     /** @name Database wrapper members.*/
     /**@{*/
     /**
-     * Mutex that controls access to DB.
+     * Mutex that controls access to wrapper tar file
      */
     static mutex wrapper_mutex;
     /**
-     * Mutex that stops main routine until we finish sending signal.
+     * Database for storing other databases
      */
-    static mutex wrapper_submitter_mutex;
-    /**
-     *  Wrapper thread variable.
-     */
-    static std::thread wrapper_thread;
-    /**
-     * Condition variable for communication between wrapper and main routine.
-     */
-    static condition_variable wrapper_cond;
-    /**
-     * Request variable for a database to be wrapped or unwrapped.
-     */
-    volatile static int database_request;
+    static kyotocabinet::HashDB wrapper_database;
     /**
      * Flag that corresponds to \#wrap in config.
      * True if \#wrap is used, false otherwise.
      */
     static bool wrap_databases;
-    /**
-     * The result of processing the request, filled by wrapper thread, used my main thread.
-     */
-    static bool wrapper_result;
     /**@}*/
 
     /**
@@ -757,10 +746,11 @@ void copy_database(unsigned short number, bool from_storage);
  * Use number of sector directly to write sector,
  * number|65536 to check existence of sector.
  * @param number sector number
- * @param back direction
+ * @param back direction; true for adding file to storage
+ * @param remove_file whether to remove the file from the storage after getting, important only in case of back=false
  * @return successfullness of the operation
  */
-bool database_to_file_or_back(int number, bool back);
+bool database_to_file_or_back(int number, bool back, bool remove_file=true);
 
 /**
  * Check whether a sector is in the list of sectors without Lee external symmetries (lower).

@@ -95,7 +95,11 @@ public:
     *  virtual number point.
     *  Last two bytes are the so called h1.
      */
-    char ww[MAX_IND + 2];
+    #ifndef SMALL_POINT
+    char ww[24];
+    #else
+    char ww[16];
+    #endif
 
     /**
     * 15 top bits are for the sector number.
@@ -167,10 +171,14 @@ public:
      * @return True if they are equal
      */
     friend bool operator==(const point &p1, const point &p2) {
-        if (reinterpret_cast<const uint64_t *>(p1.ww)[2] ^ reinterpret_cast<const uint64_t *>(p2.ww)[2]) return false;
-        if (reinterpret_cast<const uint64_t *>(p1.ww)[1] ^ reinterpret_cast<const uint64_t *>(p2.ww)[1]) return false;
-        if (reinterpret_cast<const uint64_t *>(p1.ww)[0] ^ reinterpret_cast<const uint64_t *>(p2.ww)[0]) return false;
-        return true;
+        #ifndef SMALL_POINT
+            if (reinterpret_cast<const uint64_t *>(p1.ww)[2] ^ reinterpret_cast<const uint64_t *>(p2.ww)[2]) return false;
+            if (reinterpret_cast<const uint64_t *>(p1.ww)[1] ^ reinterpret_cast<const uint64_t *>(p2.ww)[1]) return false;
+            if (reinterpret_cast<const uint64_t *>(p1.ww)[0] ^ reinterpret_cast<const uint64_t *>(p2.ww)[0]) return false;
+            return true;
+        #else
+            return !(reinterpret_cast<const uint128_t *>(p1.ww)[0] ^ reinterpret_cast<const uint128_t *>(p2.ww)[0]);
+        #endif
     }
 
     /** @fn operator!=(const point &, const point &) const
@@ -180,7 +188,11 @@ public:
      * @return True if they are not equal
      */
     friend bool operator!=(const point &p1, const point &p2) {
-        return (!(p1 == p2));
+        #ifndef SMALL_POINT
+            return (!(p1 == p2));
+        #else
+            return reinterpret_cast<const uint128_t *>(p1.ww)[0] ^ reinterpret_cast<const uint128_t *>(p2.ww)[0];
+        #endif
     }
 
     /** @fn operator<=(const point &, const point &) const
@@ -190,7 +202,11 @@ public:
      * @return True if they are equal or first is less
      */
     friend bool operator<=(const point &p1, const point &p2) {
-        return (p1 == p2 || p1 < p2);
+        #ifndef SMALL_POINT
+            return (p1 == p2 || p1 < p2);
+        #else
+            return reinterpret_cast<const uint128_t *>(p1.ww)[0] <= reinterpret_cast<const uint128_t *>(p2.ww)[0];
+        #endif
     }
 
     /**
@@ -207,6 +223,7 @@ public:
      * @return true if p1 < p2, false otherwise
      */
     friend bool operator<(const point &p1, const point &p2) {
+        #ifndef SMALL_POINT
         if (reinterpret_cast<const uint64_t *>(p1.ww)[2] ^ reinterpret_cast<const uint64_t *>(p2.ww)[2]) {
             return reinterpret_cast<const uint64_t *>(p1.ww)[2] < reinterpret_cast<const uint64_t *>(p2.ww)[2];
         }
@@ -214,6 +231,9 @@ public:
             return reinterpret_cast<const uint64_t *>(p1.ww)[1] < reinterpret_cast<const uint64_t *>(p2.ww)[1];
         }
         return reinterpret_cast<const uint64_t *>(p1.ww)[0] < reinterpret_cast<const uint64_t *>(p2.ww)[0];
+        #else
+            return reinterpret_cast<const uint128_t *>(p1.ww)[0] < reinterpret_cast<const uint128_t *>(p2.ww)[0];
+        #endif
     }
 
 
@@ -252,7 +272,11 @@ public:
      */
     static vector<ibp_type> ibps;
 }
+#ifndef SMALL_POINT
 __attribute__((aligned (8))); // size is 24, so align by 8
+#else
+__attribute__((aligned (16))); // size is 16, let's alighn by 16 too
+#endif
 
 /** @brief Primitive point class.
  *

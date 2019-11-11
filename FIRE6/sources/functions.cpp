@@ -1063,7 +1063,7 @@ void forward_stage(unsigned short thread_number, unsigned short ssector_number) 
             if (ksiz < sizeof(point)) {
                 return NOP;
             }
-            const point test = *reinterpret_cast<const point *>(kbuf);
+            const point& test = *reinterpret_cast<const point *>(kbuf);
             if ((test.virt()) || (test.s_number() != sector)) {
                 return NOP;
             }
@@ -1520,11 +1520,11 @@ void forward_stage(unsigned short thread_number, unsigned short ssector_number) 
             if (common::pos_pref) {
                 for (const auto &current_level : current_levels) {
                     if (common::pos_pref > 0) {
-                        if ((current_level.first <= abs(common::pos_pref)) && (current_level.second == 1)) {
+                        if ((current_level.first <= static_cast<unsigned int>(abs(common::pos_pref))) && (current_level.second == 1)) {
                             symmetries += write_symmetries(Corner, current_level.first, current_level.second, sector_level);
                         }
                     } else {
-                        if ((current_level.first == 1) && (current_level.second <= abs(common::pos_pref))) {
+                        if ((current_level.first == 1) && (current_level.second <= static_cast<unsigned int>(abs(common::pos_pref)))) {
                             symmetries += write_symmetries(Corner, current_level.first, current_level.second, sector_level);
                         }
                     }
@@ -1726,10 +1726,10 @@ void reduce_in_level(point Corner, vector<ibp_type> ibps, unsigned int thread_nu
         fstream in;
         char readbuf[128];
         bool hint_exists = false;
-        char buf[64];
+        char buf[256];
         // we are expecting length 1 in current_levels now, keeping multiple for easy checks
         if (common::hint) {
-            sprintf(buf, "%s-%d-{%u,%u}.m", common::hint_path.c_str(), int(ssector_number),
+            snprintf(buf, 256, "%s-%d-{%u,%u}.m", common::hint_path.c_str(), int(ssector_number),
                     current_levels.begin()->first, current_levels.begin()->second);
             in.open(buf, fstream::in);
             if (in.good()) {
@@ -2076,7 +2076,7 @@ void clear_sector(unsigned short sn, set<point, indirect_more> *ivpl) {
         class VisitorImpl : public kyotocabinet::DB::Visitor {
             // call back function for an existing record
             const char *visit_full(const char *kbuf, size_t ksiz, const char *vbuf, size_t vsiz, size_t *sp) override {
-                if (ksiz < 24) {
+                if (ksiz < sizeof(point)) {
                     return NOP;
                 }
                 const point test = *reinterpret_cast<const point *>(kbuf);
@@ -3000,7 +3000,7 @@ void Evaluate() {
 
                 // first we need the needed list from each higher level database and add it to the map
                 if (common::wrap_databases) {
-                    database_to_file_or_back(test_sector, false);
+                    database_to_file_or_back(test_sector, false, false); // do not remove from storage
                 }
                 open_database(test_sector);
 
@@ -3033,7 +3033,7 @@ void Evaluate() {
 
                 close_database(test_sector);
                 if (common::wrap_databases) {
-                    database_to_file_or_back(test_sector, true);
+                    remove((common::path + int2string(test_sector) + "." + "tmp").c_str());
                 }
             }
 
@@ -3144,7 +3144,7 @@ void Evaluate() {
                     // we are moving entries from lower database to higher
                     for (const auto &sector : needed_lower) {
                         if (common::wrap_databases) {
-                            database_to_file_or_back(sector.first, false);
+                            database_to_file_or_back(sector.first, false, false); // only for reading
                         }
                         open_database(sector.first);
                         total_size += realsize(test_sector);
@@ -3165,7 +3165,7 @@ void Evaluate() {
 
                         close_database(sector.first);
                         if (common::wrap_databases) {
-                            database_to_file_or_back(sector.first, true);
+                            remove((common::path + int2string(sector.first) + "." + "tmp").c_str());
                         }
                     }
                     close_database(test_sector);
@@ -3207,7 +3207,7 @@ void Evaluate() {
                     unsigned short test_sector = (*sector_set_this_level_itr);
 
                     if (common::wrap_databases) {
-                        database_to_file_or_back(test_sector, false);
+                        database_to_file_or_back(test_sector, false, false);
                     }
                     open_database(test_sector);
 
@@ -3219,7 +3219,7 @@ void Evaluate() {
 
                     close_database(test_sector);
                     if (common::wrap_databases) {
-                        database_to_file_or_back(test_sector, true);
+                        remove((common::path + int2string(test_sector) + "." + "tmp").c_str());
                     }
                 }
 

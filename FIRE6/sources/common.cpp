@@ -8,10 +8,13 @@
 
 
 #include "common.h"
-
+#include <sys/stat.h>
+#include <sys/mman.h>
 /* initializations of static variables
 * refer to common.h for details
 */
+
+kyotocabinet::HashDB common::wrapper_database;
 
 thread common::socket_listen;
 
@@ -116,16 +119,7 @@ map<unsigned short, vector<pair<vector<pair<vector<t_index>, pair<short, bool> >
 
 // database wrapper things
 mutex common::wrapper_mutex;
-mutex common::wrapper_submitter_mutex;
-thread common::wrapper_thread;
-condition_variable common::wrapper_cond;
-volatile int common::database_request;
-
-/** \brief bool database_request_exists An indication that there is a request for database to be moved */
-bool database_request_exists = false;
 bool common::wrap_databases;
-bool common::wrapper_result;
-
 
 vector<t_index> sector(const vector<t_index> &v) {
     vector<t_index> result;
@@ -339,7 +333,9 @@ void clear_database(int number) {
 
 bool database_exists(int number) {
     if (common::wrap_databases) {
-        return database_to_file_or_back(number | 65536, false);
+        lock_guard<mutex> guard(common::wrapper_mutex);
+        string key = int2string(number);
+        return (common::wrapper_database.check(key) != -1);
     }
     string name = common::path + int2string(number);
     #ifdef DISK_DB
@@ -534,99 +530,76 @@ void copy_database(unsigned short number, bool from_storage) {
     file_not_needed(common::cpath + name);
 }
 
-/**
-* A thread worker that wraps and unwraps databases into a global database on request (needed to minimize the number of files on disk)
-*/
-void database_wrapper() {
-    kyotocabinet::HashDB db;
-    db.tune_buckets(4096);
-    db.tune_defrag(1);
-    if (common::compressor != t_compressor::C_NONE) {
-        db.tune_options(kyotocabinet::HashDB::TCOMPRESS);
-        db.tune_compressor(common::compressor_class.get());
-    }
-
-
-    // open the wrapper database
-    if (!db.open(common::path + "wrapper" + ".kch",
-                 kyotocabinet::HashDB::OWRITER | kyotocabinet::HashDB::OCREATE | kyotocabinet::HashDB::OTRUNCATE)) {
-        cout << "Wrapper open error: " << db.error().name() << endl;
-        abort();
-    }
-
-    unique_lock<mutex> guard(common::wrapper_mutex); // we will unlock it as signal wait
-    while (true) {
-        common::wrapper_cond.wait(guard, [](){return database_request_exists;});  //  wrapper_mutex is unlocked, sleeping on condition variable
-        // received signal, mutex is locked
-        if (common::database_request == 0) {
-            common::wrapper_result = true;
-            break; // request to stop
-        }
-        if (common::database_request > 0) {
-            if (common::database_request & 65536) {
-                // check database existence
-                string key = int2string(common::database_request & 65535);
-                common::wrapper_result = (db.check(key) != -1);
-            } else {
-                // move snapshot from database to file
-                string key = int2string(common::database_request);
-                string value;
-                if (db.get(key, &value)) {
-                    db.remove(key);
-                    ofstream dst(common::path + int2string(common::database_request) + "." + "tmp", ios::binary);
-                    dst << value;
-                    dst.close();
-                }
-                common::wrapper_result = true;
+bool database_to_file_or_back(int number, bool back, bool remove_file) {
+    lock_guard<mutex> guard(common::wrapper_mutex);
+    if (!number) {
+        if (!back) {
+            common::wrapper_database.tune_alignment(8);
+            common::wrapper_database.tune_buckets(4096);
+            if (!common::wrapper_database.open(common::path + "wrapper" + ".kch",
+                kyotocabinet::HashDB::OWRITER | kyotocabinet::HashDB::OCREATE | kyotocabinet::HashDB::OTRUNCATE)) {
+                cout << "Wrapper open error: " << common::wrapper_database.error().name() << endl;
+                abort();
             }
         } else {
-            // move snapshot from file to database
-            ifstream ifs(common::path + int2string(-common::database_request) + "." + "tmp", ios::binary);
-            string key = int2string(-common::database_request);
-            string value((std::istreambuf_iterator<char>(ifs)), (std::istreambuf_iterator<char>()));
-            ifs.close();
-            db.set(key, value);
-            remove((common::path + int2string(-common::database_request) + "." + "tmp").c_str());
-            common::wrapper_result = true;
+            common::wrapper_database.close();
         }
-        database_request_exists = false; // to prevent spurious wakeup
-        common::wrapper_cond.notify_one(); // inform the calling function on result. And it will go on after we go to pthread_cond_wait
-    }
-
-    database_request_exists = false; // to prevent spurious wakeup
-    common::wrapper_cond.notify_one();  // inform the calling function on cycle end
-    guard.unlock();
-
-    db.close();
-}
-
-
-bool database_to_file_or_back(int number, bool back) {
-    if ((number == 0) && !back) {
-        common::wrapper_thread = thread(database_wrapper); // start database_wrapper thread
         return true;
     }
-
-    common::wrapper_submitter_mutex.lock(); // so only one thread gets here
-    unique_lock<mutex> guard(common::wrapper_mutex); // we locked the mutex that is related to sleeping condition
-
-    common::database_request = !back ? number : -number; // database to file : file to database
-
-    database_request_exists = true;// to prevent spurious wakeups
-    common::wrapper_cond.notify_one(); // we are waking the database_wrapper, but it has to lock the mutex now
-    // next line should wake only if there is no more database_request;
-    common::wrapper_cond.wait(guard, [](){return !database_request_exists;});
-    //  wrapper_mutex is unlocked, sleeping on condition variable waiting for result
-
-    bool result = common::wrapper_result;
-
-    guard.unlock(); // we get the mutex back, time to unlock
-    common::wrapper_submitter_mutex.unlock(); // let other threads request for files
-
-    if (number == 0) {
-        common::wrapper_thread.join(); // finished
+    if (!back) {
+        class VisitorImpl : public kyotocabinet::DB::Visitor {
+            // call back function for an existing record
+            const char* visit_full(const char* kbuf, size_t ksiz, const char* vbuf, size_t vsiz, size_t *sp) {
+                FILE* fp;
+                if ((fp = fopen(write_to.c_str(), "w")) == nullptr) {
+                    printf("Cannot open file.\n");
+                    abort();
+                }
+                fwrite(vbuf, 1, vsiz, fp);
+                fclose(fp);
+                if (remove_file)
+                    return REMOVE;
+                else
+                    return NOP;
+            }
+            // call back function for an empty record space
+            const char* visit_empty(const char* kbuf, size_t ksiz, size_t *sp) {
+                return NOP;
+            }
+            public:
+                bool remove_file;
+                string write_to;
+        } get_visitor;
+        char buf[16];
+        sprintf(buf, "%04d", number);
+        get_visitor.remove_file = remove_file;
+        get_visitor.write_to = common::path + int2string(number) + "." + "tmp";
+        return common::wrapper_database.accept(buf, 4, &get_visitor, remove_file);
+    } else {
+        string read_from = common::path + int2string(number) + "." + "tmp";
+        struct stat stat_buf;
+        int rc = stat(read_from.c_str(), &stat_buf);
+        if (rc) {
+            cout << "Empty file "<< read_from <<endl;
+            abort();
+        }
+        int fd = open(read_from.c_str(), O_RDONLY);
+        if (fd == -1) {
+            printf("Cannot open file\n");
+            abort();
+        }
+        void *addr = mmap(NULL, stat_buf.st_size, PROT_READ, MAP_PRIVATE, fd, 0);
+        if (addr == MAP_FAILED) {
+            cout << "Cannot mmap " <<endl;
+            abort();
+        }
+        string key = int2string(number);
+        common::wrapper_database.set(key.c_str(), 4, static_cast<const char*>(addr), stat_buf.st_size);
+        munmap(addr, stat_buf.st_size);
+        close(fd);
+        remove(read_from.c_str());
+        return true;
     }
-    return result;
 }
 
 

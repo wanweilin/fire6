@@ -433,19 +433,19 @@ class DB {
    * @param max the size of the buffer.
    * @return the size of the value, or -1 on failure.
    */
-  virtual int32_t get(const char* kbuf, size_t ksiz, char* vbuf, size_t max) = 0;
+  virtual int64_t get(const char* kbuf, size_t ksiz, char* vbuf, size_t max) = 0;
   /**
    * Check the existence of a record.
    * @param kbuf the pointer to the key region.
    * @param ksiz the size of the key region.
    * @return the size of the value, or -1 on failure.
    */
-  virtual int32_t check(const char* kbuf, size_t ksiz) = 0;
+  virtual int64_t check(const char* kbuf, size_t ksiz) = 0;
   /**
    * Check the existence of a record.
    * @note Equal to the original DB::check method except that the parameter is std::string.
    */
-  virtual int32_t check(const std::string& key) = 0;
+  virtual int64_t check(const std::string& key) = 0;
   /**
    * Remove all records.
    * @return true on success, or false on failure.
@@ -1983,12 +1983,12 @@ class BasicDB : public DB {
    * @param max the size of the buffer.
    * @return the size of the value, or -1 on failure.
    */
-  int32_t get(const char* kbuf, size_t ksiz, char* vbuf, size_t max) {
+  int64_t get(const char* kbuf, size_t ksiz, char* vbuf, size_t max) {
     _assert_(kbuf && ksiz <= MEMMAXSIZ && vbuf);
     class VisitorImpl : public Visitor {
      public:
       explicit VisitorImpl(char* vbuf, size_t max) : vbuf_(vbuf), max_(max), vsiz_(-1) {}
-      int32_t vsiz() {
+      int64_t vsiz() {
         return vsiz_;
       }
      private:
@@ -2001,11 +2001,11 @@ class BasicDB : public DB {
       }
       char* vbuf_;
       size_t max_;
-      int32_t vsiz_;
+      int64_t vsiz_;
     };
     VisitorImpl visitor(vbuf, max);
     if (!accept(kbuf, ksiz, &visitor, false)) return -1;
-    int32_t vsiz = visitor.vsiz();
+    int64_t vsiz = visitor.vsiz();
     if (vsiz < 0) {
       set_error(_KCCODELINE_, Error::NOREC, "no record");
       return -1;
@@ -2018,11 +2018,11 @@ class BasicDB : public DB {
    * @param ksiz the size of the key region.
    * @return the size of the value, or -1 on failure.
    */
-  int32_t check(const char* kbuf, size_t ksiz) {
+  int64_t check(const char* kbuf, size_t ksiz) {
     class VisitorImpl : public Visitor {
      public:
       explicit VisitorImpl() : vsiz_(-1) {}
-      int32_t vsiz() {
+      int64_t vsiz() {
         return vsiz_;
       }
      private:
@@ -2035,7 +2035,7 @@ class BasicDB : public DB {
     };
     VisitorImpl visitor;
     if (!accept(kbuf, ksiz, &visitor, false)) return -1;
-    int32_t vsiz = visitor.vsiz();
+    int64_t vsiz = visitor.vsiz();
     if (vsiz < 0) {
       set_error(_KCCODELINE_, Error::NOREC, "no record");
       return -1;
@@ -2046,7 +2046,7 @@ class BasicDB : public DB {
    * Check the existence of a record.
    * @note Equal to the original DB::check method except that the parameter is std::string.
    */
-  int32_t check(const std::string& key) {
+  int64_t check(const std::string& key) {
     return check(key.data(), key.size());
   }
   /**
