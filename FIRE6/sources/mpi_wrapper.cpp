@@ -7,11 +7,10 @@
 */
 #include "mpi.h"
 #include "handler.h"
-#include <cstdio>
-#include <cstring>
+#include <string>
+#include <string.h>
+#include <iostream>
 #include <ctime>
-#include <cstdlib>
-#include <unistd.h>
 #include <sys/wait.h>
 #include <vector>
 #include <dirent.h>
