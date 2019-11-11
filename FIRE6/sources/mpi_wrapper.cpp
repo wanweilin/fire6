@@ -213,9 +213,9 @@ void show_usage() {
            "\t-l LIMIT, --limit LIMIT\t\tSet limit of jobs per worker. By default is unlimited.\n"
            "\t-c PATH, --config PATH\t\tSet config. One should omit extension '.config'\n"
            "Variable string\n"
-           "\tThe string must be of following template: 'd1-d2,x1-x2,f1-f2.p'\n"
+           "\tThe string must be of following template: 'd1-d2,x1-x2,f1-f2,p'\n"
            "\twhere 'd1-d2' is range for variable and 'p' is prime numbers limit.\n"
-           "\tFor example - '100-110,4-5,1-1.6' is a valid string.\n"
+           "\tFor example - '100-110,4-5,1-1,6' is a valid string.\n"
            "\tIt should be noted, that any number of variables can now be used, yet\n"
            "\ttheir positioning in this variable string should match that of config file.\n");
 }
@@ -339,7 +339,7 @@ int main(int argc, char *argv[]) {
         MPI_Finalize();
         return 0;
     }
-    auto dot_position = input_ranges.find('.');
+    auto dot_position = input_ranges.find_last_of(',');
     int p_index;
     if (dot_position == std::string::npos) {
         if (RANK == 0) {
