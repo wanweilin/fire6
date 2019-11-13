@@ -125,9 +125,37 @@ int main(int argc, char *argv[]) {
     set<point, indirect_more> points;
 
     string output;
-    if (parse_config(common::config_file + ".config", points, output, 0) != 0) {
+    int res = parse_config(common::config_file + ".config", points, output, 0);
+    if (res > 0) {
         return -1;
+    } else if (res == -1) {
+        // closing it safely
+        if (common::receive_from_child) {
+            closeCalc();
+            equation::f_stop = true;
+
+            for (unsigned int i = 0; i != common::f_queues; ++i) {
+                equation::f_submit_cond[i].notify_all();
+            }
+            for (unsigned int i = 0; i != common::fthreads_number; ++i) {
+                equation::f_threads[i].join();
+            }
+        }
+        if (common::wrap_databases) {
+            database_to_file_or_back(0, true); // close the wrapper database
+        }
+
+        if (common::parallel_mode) {
+            char sys_command[100];
+            sprintf(sys_command, "rm -r %s", common::path.c_str());
+            if (system(sys_command)) {
+               printf("Could not clean up database after MPI");
+            }
+        }
+
+        return 0;
     }
+
 
     if (common::port) {
 

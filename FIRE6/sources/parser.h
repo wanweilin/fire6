@@ -21,7 +21,7 @@
  * @param output path to where tables will be saved.
  * @param sector number of sector, where we are working. 0 means we are calling this function from main.
  * @param force_no_send_to_parent
- * @return 0 if no errors, error code otherwise.
+ * @return 0 if no errors, -1 if tables should not be created, error code otherwise.
  */
 int parse_config(const string& filename, set<point, indirect_more> &points, string &output, int sector,
                  bool force_no_send_to_parent = false);
