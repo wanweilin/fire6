@@ -2653,6 +2653,11 @@ int parse_config(const string &filename, set<point, indirect_more> &points, stri
                 if ((sector == 0) && (!common::remote_worker)) {
                     size_t pos = 7;
                     while (str[pos] == ' ') pos++;
+                    bool norepeat = false;
+                    if (str[pos] == '!') {
+                        ++pos;
+                        norepeat = true;
+                    }
                     str = str.substr(pos);
                     if (str.find('\n') != string::npos) { str.erase(str.find('\n')); }
                     if (str[0] == '/') {
@@ -2668,6 +2673,19 @@ int parse_config(const string &filename, set<point, indirect_more> &points, stri
                         char mnb[32];
                         sprintf(mnb,"(%u-%u)",common::master_number_min,common::master_number_max);
                         output = ReplaceAll(output, ".tables", "-" + string(mnb) + ".tables");
+                    }
+                    if (norepeat) {
+                        FILE* file = fopen(output.c_str(), "r");
+                        if (file != nullptr) {
+                            fgetc(file);
+                            if (feof(file)) {
+                                printf("Tables are reserved! %s\n", output.c_str());
+                            } else {
+                                printf("Tables are already created! %s\n", output.c_str());
+                            }
+                            fclose(file);
+                            return -1;
+                        }
                     }
                     cout << "Tables will be saved to " << output << endl;
                 }
