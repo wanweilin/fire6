@@ -8,9 +8,9 @@
 #include "mpi.h"
 #include "handler.h"
 #include <string>
-#include <string.h>
+#include <unistd.h>
+#include <cstring>
 #include <iostream>
-#include <ctime>
 #include <getopt.h>
 #include <vector>
 #include <list>
@@ -506,7 +506,8 @@ int main(int argc, char *argv[]) {
 
         std::chrono::time_point<std::chrono::steady_clock> stop_time = std::chrono::steady_clock::now();
 
-        printf("Your calculations took %.6lf seconds to run.\n", std::chrono::duration_cast<std::chrono::duration<float>>(stop_time - start_time).count());
+        printf("Your calculations took %.6lf seconds to run.\n",
+               std::chrono::duration_cast<std::chrono::duration<float>>(stop_time - start_time).count());
 
         tables_off = get_table_to_process(leftover_jobs, tables_amount);
         if (tables_off != -1) {
