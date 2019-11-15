@@ -21,6 +21,8 @@ Either download a binary package, or
 * make dep
 * make
 
+**Please, read the `CHANGELOG.md` file when updating this package to be aware of possible changes!**
+
 In case of changes in ./configure options it is recommended to have a clean rebuild
 
 * make cleandep
