@@ -51,5 +51,76 @@ This release includes:
 - Various code cleanups and transitions to C++11 libs.
 
 ## [FIRE6.3.2] - 2019-06-10
-Paper draft can be found [here](http://arxiv.org/abs/1901.07808).  
 Final paper can be found [here](https://doi.org/10.1016/j.cpc.2019.106877), but beware of possible access restrictions.
+### Features
+- Add -variable option in poly mode.
+- Add BalancedNewton reconstruction.
+- Write designated handler for various signals, like SYGTERM and SYGABRT.
+### Changed
+- Switch to eu-addr2line for printing lines on crash.
+### Fixed
+- Fix semaphores in case when sthreads config value is bigger that threads.
+
+## [FIRE6.3.1] - 2019-05-19
+### Maintenance
+- Include equation.inl into documentation.
+### Fixed
+- Fix gateToFermat incorrect behavior in case of numbers longer than 1023 symbols.
+- Fix the case when Fermat produces a long line and fgets picks no new line symbol at the end.
+
+## [FIRE6.3] - 2019-05-06
+This release focuses on optimisations and tweaks related to IBP.
+### Features
+- Add IBP presolving.
+### Improved
+- Optimize solving with IBP.
+### Changed
+- COEEF is now a proper class.
+- Update `box` and `doublebox` examples with LI identities.
+### Maintenance
+- IBPs are kept as vectors of pairs.
+### Fixed
+- Fix crash in case of unspecified masters in master mode.
+- Fix crash on missing preferred file.
+
+## [FIRE6.2] - 2019-03-04
+This release concerns mostly work with master integrals.
+### Features
+- Add Tables2Master, CombineTables functions to `FIRE6.m`.
+### Improved
+- Upgrade work with IBPs and symmetries.
+- Add various checks when working with master integrals.
+### Changed
+- Generated table name now includes master integral number.
+### Fixed
+- Fix crash in case of equal custom IBPs.
+
+## [FIRE6.1.2] - 2019-02-11
+**This release is preferred to other 6.1 releases.**
+### Fixed
+- Fix position preference (pos_pref), also allowing it to be negative.
+
+## [FIRE6.1.1] - 2019-02-11
+### Fixed
+- Fix tables save.
+
+## [FIRE6.1] - 2019-02-10
+### Features
+- Always print tables destination.
+- Add Table2Rules function to convert tables directly to Mathematica rules.
+- Add documentation for all entities in code - see README.md for instructions on generation.
+- Add PVS checks.
+### Improved
+- Fix disparity in output streams for error messages and in messages themselves.
+### Changed
+- Update LiteRed package.
+### Maintenance
+- Various code cleanups and transitions to C++11.
+
+## [FIRE6.0.1] - 2019-01-25
+### Fixed
+- Fix broken (but switched off) joint fermat mode.
+- Fix the \#port mode (again) after the fix of the fermat joint mode.
+
+## [FIRE6.0] - 2019‑01‑24
+Paper draft can be found [here](http://arxiv.org/abs/1901.07808).
