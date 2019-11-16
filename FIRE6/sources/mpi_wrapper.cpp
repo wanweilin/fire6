@@ -280,17 +280,7 @@ int main(int argc, char *argv[]) {
     strncpy(EXEC_PATH, argv[0], 127);
     EXEC_PATH[strlen(EXEC_PATH) - 4] = 'p';
     EXEC_PATH[strlen(EXEC_PATH) - 3] = '\0';
-
-    if (NET_SIZE < 2) {
-        printf("At least 2 processes are needed!\n");
-        MPI_Finalize();
-        return 0;
-    }
     std::chrono::time_point<std::chrono::steady_clock> start_time = std::chrono::steady_clock::now();
-
-    if (RANK == 0) {
-        printf("Total %d worker-processes!\n\n", NET_SIZE - 1);
-    }
     int lim = -1; // maximal number of runs, 0 will lead to infinity
     int option_index = 0;
     int c = 0;
@@ -320,6 +310,14 @@ int main(int argc, char *argv[]) {
         }
         MPI_Finalize();
         return 0;
+    }
+    if (NET_SIZE < 2) {
+        printf("At least 2 processes are needed!\n");
+        MPI_Finalize();
+        return 0;
+    }
+    if (RANK == 0) {
+        printf("Total %d worker-processes!\n\n", NET_SIZE - 1);
     }
     std::string input_ranges{};
     if (optind < argc) {
