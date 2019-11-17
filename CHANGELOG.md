@@ -17,7 +17,7 @@ This release includes:
 ### Features
 - This CHANGELOG.md file.
 - MPI wrapper can accept arbitrary number of variables now. See [Changed](#changed) for details on interface.
-- FIRE6p executable now have option to skip table if it is already calculated.
+- FIRE6p executable now have option to skip table if it is already calculated (add ! before the output table name).
 - Rational reconstruction now have parallel mode, that significantly speeds it up.
 - Rational reconstruction can work on ranges of primes when some tables in-between are missing.
   For example, if tables for primes 1-7 and 10-14 are calculated, now RR still tries to reconstruct instead of exiting immediately.
@@ -43,7 +43,7 @@ This release includes:
   to switch to disk database mode.
 - \#clean option in config is now obsolete as we don't use semaphores anymore.
 ### Fixed
-- Fix kyotocabinet bug that resulted in failure at entries over 2^31.
+- Fix kyotocabinet bug that resulted in failure at entries over 2^31 (mostly related to wrap mode).
 ### Maintenance
 - Remove wrapper thread.
 - Update lz4 and zstd compressors.
@@ -71,14 +71,15 @@ Final paper can be found [here](https://doi.org/10.1016/j.cpc.2019.106877), but 
 ## [FIRE6.3] - 2019-05-06
 This release focuses on optimisations and tweaks related to IBP.
 ### Features
-- Add IBP presolving.
+- Add IBP presolving (optimization). 
+- \#no_presolve option to switch off presolving.
 ### Improved
-- Optimize solving with IBP.
+- Optimize solving IBPs (performance).
 ### Changed
-- COEEF is now a proper class.
 - Update `box` and `doublebox` examples with LI identities.
 ### Maintenance
 - IBPs are kept as vectors of pairs.
+- COEEF is now a proper class, non struct.
 ### Fixed
 - Fix crash in case of unspecified masters in master mode.
 - Fix crash on missing preferred file.
@@ -88,7 +89,7 @@ This release concerns mostly work with master integrals.
 ### Features
 - Add Tables2Master, CombineTables functions to `FIRE6.m`.
 ### Improved
-- Upgrade work with IBPs and symmetries.
+- Upgrade work with IBPs and symmetries (performance).
 - Add various checks when working with master integrals.
 ### Changed
 - Generated table name now includes master integral number.
