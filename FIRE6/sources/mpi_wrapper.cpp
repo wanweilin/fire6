@@ -87,6 +87,7 @@ static struct option long_options[] =
                 {"help",   no_argument,       &help_flag, 1},
                 {"config", required_argument, nullptr,    'c'},
                 {"limit",  required_argument, nullptr,    'l'},
+                {"variables",  required_argument, nullptr,    'v'},
                 {nullptr, 0,                  nullptr,    0}
         };
 
@@ -207,12 +208,12 @@ int cleanup_temp_files(const std::string &table_filename, const char *database_p
  * Prints usage to stdout
  */
 void show_usage() {
-    printf("Usage: ./bin/FIRE6_MPI [options] \"[variable_string]\"\n"
+    printf("Usage: ./bin/FIRE6_MPI [options]\n"
            "Options:\n"
            "\t-h, --help\t\t\tShow this help\n"
            "\t-l LIMIT, --limit LIMIT\t\tSet limit of jobs per worker. By default is unlimited.\n"
            "\t-c PATH, --config PATH\t\tSet config. One should omit extension '.config'\n"
-           "Variable string\n"
+           "\t-v \"variable_string\", --variables \"variables_string\" (be sure to enclose in in quotes)\n"
            "\tThe string must be of following template: 'd1-d2,d11-d12;x1-x2;f1-f2;p'\n"
            "\twhere 'd1-d2' or 'd11-d12' is range for variable or 'd21' is a fixed value and 'p' is prime numbers limit.\n"
            "\tFor example - '100-110;4-5;1-1;6' or '100-110,120-121;4-5;1-1;6' is a valid string.\n"
@@ -298,7 +299,8 @@ int main(int argc, char *argv[]) {
     int lim = -1; // maximal number of runs, 0 will lead to infinity
     int option_index = 0;
     int c = 0;
-    while ((c = getopt_long(argc, argv, "hl:c:", long_options, &option_index)) != -1) {
+    std::string input_ranges{};
+    while ((c = getopt_long(argc, argv, "hl:c:v:", long_options, &option_index)) != -1) {
         switch (c) {
             case 0:
                 break;
@@ -311,11 +313,13 @@ int main(int argc, char *argv[]) {
             case 'l':
                 lim = std::stoi(optarg);
                 break;
+            case 'v':
+                input_ranges = optarg;
+                break;
             default:
                 MPI_Finalize();
                 return 0;
         }
-        //...
         option_index = 0;
     }
     if (help_flag) {
@@ -333,11 +337,7 @@ int main(int argc, char *argv[]) {
     if (RANK == 0) {
         printf("Total %d worker-processes!\n\n", NET_SIZE - 1);
     }
-    std::string input_ranges{};
-    if (optind < argc) {
-        // we take only first non option argument
-        input_ranges = argv[optind];
-    } else {
+    if (input_ranges == "") {
         if (RANK == 0) {
             std::cerr << "No ranges input!" << std::endl;
         }
