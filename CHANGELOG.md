@@ -8,7 +8,7 @@ This changelog uses following notations for sections:
 - Removed – for removed features.
 - Maintenance – for tidying code and internal minor changes.
 - Fixed – for any bug fixes.
-## [FIRE6.4] - 2019-11-1x
+## [FIRE6.4] - 2019-11-20
 This release includes:
 - Reworkings and optimisations for MPI wrapper and **changes command line interface for it**.
 - Changes to configuration files.
@@ -45,6 +45,7 @@ This release includes:
 - \#clean option in config is now obsolete as we don't use semaphores anymore.
 ### Fixed
 - Fix kyotocabinet bug that resulted in failure at entries over 2^31 (mostly related to wrap mode).
+- Fix silent-masters mode combination not stopping on unlisted masters.
 ### Maintenance
 - Remove wrapper thread.
 - Update lz4 and zstd compressors.
