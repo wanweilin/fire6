@@ -31,8 +31,9 @@ This release includes:
 ### Changed
 - Completely rework MPI wrapper's command line interface. Now it takes special _variable string_ as argument, instead of
   old fixed positional args.  
-  The string must be of following template: `d1-d2,x1-x2,f1-f2,p`, where `d1-d2` is range for variable and `p` is prime numbers limit.
-  For example - '`100-110,4-5,1-1,6` is a valid string.  
+  The string must be of following template: `d1-d2;x1-x2;f1-f2;p`, where `d1-d2` is range for variable and `p` is prime numbers limit.
+  For example - '`100-110;4-5;1-1;6` is a valid string.  
+  Each variable setting can contain a number of comma-separated ranges of fixed variable values as well.
   It should be noted, that any number of variables can now be used, yet their positioning in this variable string should match that of config file.  
   For further information refer to `--help` option of FIRE6_MPI.
 - Rename MPI wrapper source file.
