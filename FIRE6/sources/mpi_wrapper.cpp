@@ -60,7 +60,7 @@ enum return_values {
  * Special struct, that describes what range covers given variable
  */
 struct input_variable_t {
-    int start; ///< the starting index 
+    std::vector<int> indices; ///< the starting index 
     int range; ///< the index range
 };
 
@@ -243,7 +243,11 @@ std::vector<input_variable_t> parse_ranges(const std::string &input_ranges) {
             end = start;
             start = swp_tmp;
         }
-        input_variable_t new_var = {start, end - start + 1};
+        input_variable_t new_var = {{}, end - start + 1};
+        new_var.indices.reserve(new_var.range);
+        for (int i = start; i<=end; ++i) {
+            new_var.indices.push_back(i);
+        }
         ranges.push_back(new_var);
         previous = current + 1;
         current = input_ranges.find(delim, previous);
@@ -259,7 +263,11 @@ std::vector<input_variable_t> parse_ranges(const std::string &input_ranges) {
         end = start;
         start = swp_tmp;
     }
-    input_variable_t new_var = {start, end - start + 1};
+    input_variable_t new_var = {{}, end - start + 1};
+    new_var.indices.reserve(new_var.range);
+    for (int i = start; i<=end; ++i) {
+        new_var.indices.push_back(i);
+    }
     ranges.emplace_back(new_var);
     return ranges;
 }
@@ -378,9 +386,11 @@ int main(int argc, char *argv[]) {
                   "Current ranges:" << std::endl;
         int i, tables_off = 0;
         for (size_t var_i = 0; var_i < var_ranges.size(); var_i++) {
-            std::cout << "\tVariable " << var_i + 1 << ": from "
-                      << var_ranges[var_i].start << " to " << var_ranges[var_i].start + var_ranges[var_i].range - 1
-                      << std::endl;
+            std::cout << "\tVariable " << var_i + 1 << " in {";
+            for (int i = 0; i < var_ranges[var_i].range - 1; ++i) {
+                std::cout << var_ranges[var_i].indices[i] << ", ";
+            }
+            std::cout << var_ranges[var_i].indices[var_ranges[var_i].range - 1] << "}" << std::endl;
         }
         auto answers = std::vector<int *>(NET_SIZE);
         for (i = 0; i < NET_SIZE; i++) {
@@ -628,7 +638,7 @@ int main(int argc, char *argv[]) {
                     "-" + std::to_string((received_table % P_INDEX) + 1); // because this is a special variable
             received_table /= P_INDEX;
             for (auto it = var_ranges.rbegin(); it != var_ranges.rend(); it++) { // TODO: Maybe there is more C++11 way
-                arg_numbers.insert(0, "-" + std::to_string((received_table % it->range) + it->start));
+                arg_numbers.insert(0, "-" + std::to_string(it->indices[received_table % it->range]));
                 received_table /= it->range;
             }
             table_filename += arg_numbers + masters_split_string + ".tables";
