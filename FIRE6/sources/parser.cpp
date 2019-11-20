@@ -2995,7 +2995,7 @@ int parse_config(const string &filename, set<point, indirect_more> &points, stri
             if (needed) {
                 //if (!sector) cout<<"Needed sector: "<<i<<endl;
             } else {
-                if (!sector) cout<<"Setting sector to zero: "<<i<<endl;
+                if (!sector && !common::silent) cout<<"Setting sector to zero: "<<i<<endl;
                 vector<vector<t_index> > orbit;
                 vector<t_index> v = common::ssectors[i];
                 Orbit(v, orbit, common::symmetries);
