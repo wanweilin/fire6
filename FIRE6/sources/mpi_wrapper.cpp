@@ -231,9 +231,12 @@ std::vector<input_variable_t> parse_ranges(const std::string &input_ranges) {
     current = input_ranges.find(delim);
     std::string temp{};
     int start, end;
-    while (current != std::string::npos) {
+    while (true) {
         start = end = 0;
-        temp = input_ranges.substr(previous, current - previous);
+        if (current == std::string::npos) 
+            temp = input_ranges.substr(previous);
+        else
+            temp = input_ranges.substr(previous, current - previous);
         if (temp.find('-') == std::string::npos) {
             return std::vector<input_variable_t>{};
         }
@@ -248,27 +251,11 @@ std::vector<input_variable_t> parse_ranges(const std::string &input_ranges) {
         for (int i = start; i<=end; ++i) {
             new_var.indices.push_back(i);
         }
-        ranges.push_back(new_var);
+        ranges.emplace_back(new_var);
+        if (current == std::string::npos) break;
         previous = current + 1;
         current = input_ranges.find(delim, previous);
     }
-    start = end = 0;
-    temp = input_ranges.substr(previous);
-    if (temp.find('-') == std::string::npos) {
-        return std::vector<input_variable_t>{};
-    }
-    sscanf(temp.c_str(), "%d-%d", &start, &end); // would be great to add some error checking here
-    if (start > end) {
-        int swp_tmp = end;
-        end = start;
-        start = swp_tmp;
-    }
-    input_variable_t new_var = {{}, end - start + 1};
-    new_var.indices.reserve(new_var.range);
-    for (int i = start; i<=end; ++i) {
-        new_var.indices.push_back(i);
-    }
-    ranges.emplace_back(new_var);
     return ranges;
 }
 
@@ -345,16 +332,16 @@ int main(int argc, char *argv[]) {
         MPI_Finalize();
         return 0;
     }
-    auto dot_position = input_ranges.find_last_of(',');
+    auto sep_position = input_ranges.find_last_of(',');
     int p_index;
-    if (dot_position == std::string::npos) {
+    if (sep_position == std::string::npos) {
         if (RANK == 0) {
             std::cout << "No prime number index found! - resetting it to 1..." << std::endl;
         }
         p_index = 1;
-        dot_position = input_ranges.length();
+        sep_position = input_ranges.length();
     } else {
-        p_index = std::stoi(input_ranges.substr(dot_position + 1));
+        p_index = std::stoi(input_ranges.substr(sep_position + 1));
     }
     if (p_index < 1 || p_index > MAX_P_INDEX) {
         if (RANK == 0) {
@@ -362,7 +349,7 @@ int main(int argc, char *argv[]) {
         }
         p_index = 1;
     }
-    input_ranges.resize(dot_position); // we cut off the prime part
+    input_ranges.resize(sep_position); // we cut off the prime part
     std::vector<input_variable_t> var_ranges = parse_ranges(input_ranges);
     if (var_ranges.empty()) {
         if (RANK == 0) {
