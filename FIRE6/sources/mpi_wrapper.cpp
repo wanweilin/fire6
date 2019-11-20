@@ -60,7 +60,7 @@ enum return_values {
  * Special struct, that describes what range covers given variable
  */
 struct input_variable_t {
-    int start; ///< the starting index 
+    std::vector<int> indices; ///< the starting index 
     int range; ///< the index range
 };
 
@@ -87,6 +87,7 @@ static struct option long_options[] =
                 {"help",   no_argument,       &help_flag, 1},
                 {"config", required_argument, nullptr,    'c'},
                 {"limit",  required_argument, nullptr,    'l'},
+                {"variables",  required_argument, nullptr,    'v'},
                 {nullptr, 0,                  nullptr,    0}
         };
 
@@ -207,15 +208,15 @@ int cleanup_temp_files(const std::string &table_filename, const char *database_p
  * Prints usage to stdout
  */
 void show_usage() {
-    printf("Usage: ./bin/FIRE6_MPI [options] [variable_string]\n"
+    printf("Usage: ./bin/FIRE6_MPI [options]\n"
            "Options:\n"
            "\t-h, --help\t\t\tShow this help\n"
            "\t-l LIMIT, --limit LIMIT\t\tSet limit of jobs per worker. By default is unlimited.\n"
            "\t-c PATH, --config PATH\t\tSet config. One should omit extension '.config'\n"
-           "Variable string\n"
-           "\tThe string must be of following template: 'd1-d2,x1-x2,f1-f2,p'\n"
-           "\twhere 'd1-d2' is range for variable and 'p' is prime numbers limit.\n"
-           "\tFor example - '100-110,4-5,1-1,6' is a valid string.\n"
+           "\t-v \"variable_string\", --variables \"variables_string\" (be sure to enclose in in quotes)\n"
+           "\tThe string must be of following template: 'd1-d2,d11-d12;x1-x2;f1-f2;p'\n"
+           "\twhere 'd1-d2' or 'd11-d12' is range for variable or 'd21' is a fixed value and 'p' is prime numbers limit.\n"
+           "\tFor example - '100-110;4-5;1-1;6' or '100-110,120-121;4-5;1-1;6' is a valid string.\n"
            "\tIt should be noted, that any number of variables can now be used, yet\n"
            "\ttheir positioning in this variable string should match that of config file.\n");
 }
@@ -226,41 +227,55 @@ void show_usage() {
  */
 std::vector<input_variable_t> parse_ranges(const std::string &input_ranges) {
     auto ranges = std::vector<input_variable_t>{};
-    const char delim = ',';
+    const char delim = ';';
     std::size_t current, previous = 0;
     current = input_ranges.find(delim);
     std::string temp{};
     int start, end;
-    while (current != std::string::npos) {
+    while (true) {
         start = end = 0;
-        temp = input_ranges.substr(previous, current - previous);
-        if (temp.find('-') == std::string::npos) {
-            return std::vector<input_variable_t>{};
+        if (current == std::string::npos) 
+            temp = input_ranges.substr(previous);
+        else
+            temp = input_ranges.substr(previous, current - previous);
+        input_variable_t new_var = {{}, {}};
+        // now working with temp string which can contain a number of comma separated ranges
+        std::size_t current2, previous2 = 0;
+        const char delim2 = ',';
+        current2 = temp.find(delim2);
+        while (true) {
+            std::string temp2{};
+            if (current2 == std::string::npos)
+                temp2 = temp.substr(previous2);
+            else
+                temp2 = temp.substr(previous2, current2 - previous2);
+            start = 0;
+            end = 0;
+            if (temp2.find('-') == std::string::npos) {
+                if (sscanf(temp2.c_str(), "%d", &start) != 1) return std::vector<input_variable_t>{};
+                end = start;
+            } else {
+                if (sscanf(temp2.c_str(), "%d-%d", &start, &end) !=2) return std::vector<input_variable_t>{};
+                if (start > end) {
+                    int swp_tmp = end;
+                    end = start;
+                    start = swp_tmp;
+                }
+            }
+            new_var.range += end-start+1;
+            new_var.indices.reserve(new_var.range);
+            for (int i = start; i<=end; ++i) {
+                new_var.indices.push_back(i);
+            }
+            if (current2 == std::string::npos) break;
+            previous2 = current2 + 1;
+            current2 = temp.find(delim2, previous2);
         }
-        sscanf(temp.c_str(), "%d-%d", &start, &end); // would be great to add some error checking here
-        if (start > end) {
-            int swp_tmp = end;
-            end = start;
-            start = swp_tmp;
-        }
-        input_variable_t new_var = {start, end - start + 1};
-        ranges.push_back(new_var);
+        ranges.emplace_back(new_var);
+        if (current == std::string::npos) break;
         previous = current + 1;
         current = input_ranges.find(delim, previous);
     }
-    start = end = 0;
-    temp = input_ranges.substr(previous);
-    if (temp.find('-') == std::string::npos) {
-        return std::vector<input_variable_t>{};
-    }
-    sscanf(temp.c_str(), "%d-%d", &start, &end); // would be great to add some error checking here
-    if (start > end) {
-        int swp_tmp = end;
-        end = start;
-        start = swp_tmp;
-    }
-    input_variable_t new_var = {start, end - start + 1};
-    ranges.emplace_back(new_var);
     return ranges;
 }
 
@@ -284,7 +299,8 @@ int main(int argc, char *argv[]) {
     int lim = -1; // maximal number of runs, 0 will lead to infinity
     int option_index = 0;
     int c = 0;
-    while ((c = getopt_long(argc, argv, "hl:c:", long_options, &option_index)) != -1) {
+    std::string input_ranges{};
+    while ((c = getopt_long(argc, argv, "hl:c:v:", long_options, &option_index)) != -1) {
         switch (c) {
             case 0:
                 break;
@@ -297,11 +313,13 @@ int main(int argc, char *argv[]) {
             case 'l':
                 lim = std::stoi(optarg);
                 break;
+            case 'v':
+                input_ranges = optarg;
+                break;
             default:
                 MPI_Finalize();
                 return 0;
         }
-        //...
         option_index = 0;
     }
     if (help_flag) {
@@ -319,11 +337,7 @@ int main(int argc, char *argv[]) {
     if (RANK == 0) {
         printf("Total %d worker-processes!\n\n", NET_SIZE - 1);
     }
-    std::string input_ranges{};
-    if (optind < argc) {
-        // we take only first non option argument
-        input_ranges = argv[optind];
-    } else {
+    if (input_ranges == "") {
         if (RANK == 0) {
             std::cerr << "No ranges input!" << std::endl;
         }
@@ -337,16 +351,16 @@ int main(int argc, char *argv[]) {
         MPI_Finalize();
         return 0;
     }
-    auto dot_position = input_ranges.find_last_of(',');
+    auto sep_position = input_ranges.find_last_of(';');
     int p_index;
-    if (dot_position == std::string::npos) {
+    if (sep_position == std::string::npos) {
         if (RANK == 0) {
             std::cout << "No prime number index found! - resetting it to 1..." << std::endl;
         }
         p_index = 1;
-        dot_position = input_ranges.length();
+        sep_position = input_ranges.length();
     } else {
-        p_index = std::stoi(input_ranges.substr(dot_position + 1));
+        p_index = std::stoi(input_ranges.substr(sep_position + 1));
     }
     if (p_index < 1 || p_index > MAX_P_INDEX) {
         if (RANK == 0) {
@@ -354,7 +368,7 @@ int main(int argc, char *argv[]) {
         }
         p_index = 1;
     }
-    input_ranges.resize(dot_position); // we cut off the prime part
+    input_ranges.resize(sep_position); // we cut off the prime part
     std::vector<input_variable_t> var_ranges = parse_ranges(input_ranges);
     if (var_ranges.empty()) {
         if (RANK == 0) {
@@ -378,9 +392,11 @@ int main(int argc, char *argv[]) {
                   "Current ranges:" << std::endl;
         int i, tables_off = 0;
         for (size_t var_i = 0; var_i < var_ranges.size(); var_i++) {
-            std::cout << "\tVariable " << var_i + 1 << ": from "
-                      << var_ranges[var_i].start << " to " << var_ranges[var_i].start + var_ranges[var_i].range - 1
-                      << std::endl;
+            std::cout << "\tVariable " << var_i + 1 << " in {";
+            for (int i = 0; i < var_ranges[var_i].range - 1; ++i) {
+                std::cout << var_ranges[var_i].indices[i] << ", ";
+            }
+            std::cout << var_ranges[var_i].indices[var_ranges[var_i].range - 1] << "}" << std::endl;
         }
         auto answers = std::vector<int *>(NET_SIZE);
         for (i = 0; i < NET_SIZE; i++) {
@@ -628,7 +644,7 @@ int main(int argc, char *argv[]) {
                     "-" + std::to_string((received_table % P_INDEX) + 1); // because this is a special variable
             received_table /= P_INDEX;
             for (auto it = var_ranges.rbegin(); it != var_ranges.rend(); it++) { // TODO: Maybe there is more C++11 way
-                arg_numbers.insert(0, "-" + std::to_string((received_table % it->range) + it->start));
+                arg_numbers.insert(0, "-" + std::to_string(it->indices[received_table % it->range]));
                 received_table /= it->range;
             }
             table_filename += arg_numbers + masters_split_string + ".tables";
