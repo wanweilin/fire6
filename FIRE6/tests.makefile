@@ -63,11 +63,10 @@ endif
 storage: clean_temp
 	rm -rf ${TESTSDIR}/db/*
 	rm -rf ${TESTSDIR}/storage/*
-	@echo "*** Testing #bucket, #storage, #wrap, #nolock options"
-	- timeout 30 ${EXEC} -c ${TESTSDIR}/db_storage > /dev/null > /dev/null
+	@echo "*** Testing #bucket, #storage options"
+	- timeout -s 9 30 ${EXEC} -c ${TESTSDIR}/db_storage >/dev/null
 	rm -rf ${TESTSDIR}/db/*
 	@echo "*** Dropping FIRE, starting anew on existing storage"
-	@echo "*** Testing #clean option"
 	${EXEC} -c ${TESTSDIR}/db_storage > /dev/null
 	diff ${TESTSDIR}/etalon/db_storage.tables ${TESTSDIR}/outputs/db_storage.tables
 	@echo ""
@@ -107,7 +106,7 @@ special: clean_temp
 	@echo ""
 
 lbases: clean_temp
-	@echo "*** Testing #lbases option"
+	@echo "*** Testing #lbases, #wrap option"
 	${EXEC} -c ${TESTSDIR}/lbases > /dev/null
 	diff ${TESTSDIR}/etalon/lbases.tables ${TESTSDIR}/outputs/lbases.tables
 	@echo ""

@@ -14,6 +14,8 @@ echo "--enable_zstd: tries to build the ZStandard compressor";
 echo "--enable_debug: add -g to compile options for debugging symbols";
 echo "--enable_tcmalloc: use tcmalloc from google perf tools instead of the libc malloc"
 echo "--enable_lthreads: enable multiple threads inside a sector (separated by levels): the #lthreads option in config"
+echo "--disk_database: switch to the disk database mode instead of RAM database"
+echo "--small_point: make point size 16 bytes instead of 24"
 echo "-----------------------------------------------------------------------------------------------------------";
 echo ""
 echo "Now creating Makefile";
@@ -24,6 +26,8 @@ enable_debug=0
 enable_tcmalloc=0
 enable_lthreads=0
 enable_zstd=0
+disk_database=0
+small_point=0
 for var in "$@"
 do
     if [ $var = "--enable-zlib" ]; then enable_zlib=1; fi
@@ -38,6 +42,10 @@ do
     if [ $var = "--enable_tcmalloc" ]; then enable_tcmalloc=1; fi
     if [ $var = "--enable_lthreads" ]; then enable_lthreads=1; fi
     if [ $var = "--enable_zstd" ]; then enable_zstd=1; fi
+    if [ $var = "--disk_database" ]; then disk_database=1; fi
+    if [ $var = "--disk-database" ]; then disk_database=1; fi
+    if [ $var = "--small_point" ]; then small_point=1; fi
+    if [ $var = "--small-point" ]; then small_point=1; fi
 done
 text=`cat Makefile.in`
 stext=`cat poly/Makefile.in`
@@ -49,6 +57,14 @@ if [ $enable_zlib = 1 ]; then echo "Enabling zlib compressor";
     ptext=${ptext/"-DWITH_ZLIB "/""};
     stext=${stext/"-lz "/""};     stext=${stext/"-lz "/""};
     ptext=${ptext/"-lz "/""};    ptext=${ptext/"-lz "/""};
+fi
+if [ $small_point = 1 ]; then echo "Using small point size"; else
+    stext=${stext/"-DDSMALL_POINT"/""};
+    ptext=${ptext/"-DDSMALL_POINT"/""};
+fi 
+if [ $disk_database = 1 ]; then echo "Switching to disk database mode"; else
+    stext=${stext/"-DDISK_DB"/""};
+    ptext=${ptext/"-DDISK_DB"/""};
 fi
 if [ $enable_debug = 1 ]; then echo "Enabling debug symbols"; else
     stext=${stext/"-g "/""};
@@ -78,8 +94,9 @@ if [ $enable_zstd = 1 ]; then echo "Enabling ZStandard compressor"; else
     stext=${stext//"-lzstd "/""};
     ptext=${ptext/"-DWITH_ZSTD "/""};
     ptext=${ptext//"-lzstd "/""};
-    text=${text/"\$(MAKE) -C ./extra/zstd-1.3.8 install"/""};
-    text=${text/"\$(MAKE) -C ./extra/zstd-1.3.8"/""};
+    text=${text/"\$(MAKE) -C ./extra/zstd-1.4.3 PREFIX=\`pwd\`/usr/ uninstall"/""};
+    text=${text/"\$(MAKE) -C ./extra/zstd-1.4.3 PREFIX=\`pwd\`/usr/ install"/""};
+    text=${text/"\$(MAKE) -C ./extra/zstd-1.4.3"/""};
 fi
 if [ $enable_tcmalloc = 1 ]; then echo "Enabling tcmalloc"; else
     stext=${stext/"-fno-builtin-malloc -fno-builtin-calloc -fno-builtin-realloc -fno-builtin-free"/""};
@@ -92,9 +109,9 @@ if [ $enable_tcmalloc = 1 ]; then echo "Enabling tcmalloc"; else
 fi
 if [ $enable_lthreads = 1 ]; then
     echo "Enabling level threads";
-    cp extra/kyotocabinet-1.2.76/kccachedb.h.threadsafe.in extra/kyotocabinet-1.2.76/kccachedb.h
+    cp extra/kyotocabinet-1.2.77/kccachedb.h.threadsafe.in extra/kyotocabinet-1.2.77/kccachedb.h
     else
-    cp extra/kyotocabinet-1.2.76/kccachedb.h.in extra/kyotocabinet-1.2.76/kccachedb.h
+    cp extra/kyotocabinet-1.2.77/kccachedb.h.in extra/kyotocabinet-1.2.77/kccachedb.h
     stext=${stext/"-DFSBALLOCATOR_USE_THREAD_SAFE_LOCKING_PTHREAD "/""};
     ptext=${ptext/"-DFSBALLOCATOR_USE_THREAD_SAFE_LOCKING_PTHREAD "/""};
 fi

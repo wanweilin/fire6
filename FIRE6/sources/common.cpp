@@ -8,16 +8,21 @@
 
 
 #include "common.h"
-
+#include <sys/stat.h>
+#include <sys/mman.h>
 /* initializations of static variables
 * refer to common.h for details
 */
 
-pthread_t common::socket_listen = 0;
+kyotocabinet::HashDB common::wrapper_database;
+
+thread common::socket_listen;
 
 unsigned short common::dimension;
-unsigned short *common::sector_numbers_fast;
-t_index **common::orderings_fast;
+unique_ptr<unsigned short[]> common::sector_numbers_fast;
+unique_ptr<unique_ptr<t_index[]>[]> common::orderings_fast;
+
+string common::dep_file{};
 
 int common::pos_pref = 1;
 
@@ -25,13 +30,17 @@ bool common::silent = false;
 
 bool common::ftool = false;
 
+bool common::disable_presolve = false;
+
 bool common::hint;
 string common::hint_path;
 
-t_compressor common::compressor = C_LZ4;
+t_compressor common::compressor = t_compressor::C_LZ4;
+int common::compressor_level{};
+unique_ptr<kyotocabinet::Compressor> common::compressor_class;
 
 uint64_t common::prime = 0; // the prime number for fast evaluations
-unsigned short common::prime_number = (unsigned short)-1; //by default no prime is selected
+unsigned short common::prime_number(-1); //by default no prime is selected
 
 
 map<string, string> common::variable_replacements; // while parsing
@@ -46,8 +55,6 @@ unsigned int common::master_number_min = 0;
 unsigned int common::master_number_max = 0;
 
 bool common::variables_set_from_command_line = false;
-
-char common::username[128];
 
 int common::virtual_sector = 0;
 
@@ -76,22 +83,20 @@ bool common::send_to_parent = false;
 unsigned short common::port = 0;
 
 bool common::remote_worker = false;
-bool common::small = false;
 
 int common::abs_max_sector = 3;
-
-bool common::memory_db = false;
 
 int common::abs_max_level = 0;
 
 int common::abs_min_level = 100;
-KCDB *common::points[MAX_SECTORS + 1];
+#ifdef DISK_DB
+    kyotocabinet::HashDB *common::points[MAX_SECTORS + 1];
+#else
+    kyotocabinet::CacheDB *common::points[MAX_SECTORS + 1];
+#endif
 
-uint64_t common::c_time;
-uint64_t common::thread_time;
-
-unsigned long common::eqs_total = 0;
-unsigned long common::eqs_max = 0;
+atomic<long long> common::fermat_time{};
+atomic<long long> common::thread_time{};
 
 int common::msiz = 26;
 
@@ -102,8 +107,8 @@ unsigned int common::sthreads_number = 0;
 unsigned int common::fthreads_number = 0;
 unsigned int common::f_queues = 1;
 
-map<unsigned short, vector<vector<t_index> > > common::iorderings;
 
+vector<vector<vector<t_index> > > common::iorderings;
 vector<vector<vector<t_index> > > common::symmetries;
 
 vector<vector<t_index> > common::ssectors;
@@ -113,14 +118,8 @@ map<unsigned short, vector<pair<vector<pair<vector<t_index>, pair<short, bool> >
 //      sector    condition+result        coefficients  free term   eq                 coeff     indices:   coefficients and free term
 
 // database wrapper things
-pthread_mutex_t common::wrapper_mutex;
-pthread_mutex_t common::wrapper_submitter_mutex;
-pthread_t common::wrapper_thread;
-pthread_cond_t common::wrapper_cond;
-volatile int common::database_request;
+mutex common::wrapper_mutex;
 bool common::wrap_databases;
-bool common::wrapper_result;
-
 
 vector<t_index> sector(const vector<t_index> &v) {
     vector<t_index> result;
@@ -185,9 +184,9 @@ pair<unsigned int, unsigned int> level(const vector<t_index> &v) {
 void print_vector(const vector<t_index> &v) {
     if (common::silent) return;
     auto it = v.begin();
-    cout << "{" << (int) (*it);
+    cout << "{" << int(*it);
     for (it++; it != v.end(); it++) {
-        cout << "," << (int) (*it);
+        cout << "," << int(*it);
     }
     cout << "}";
 }
@@ -275,7 +274,7 @@ void make_ordering(t_index *mat, const vector<t_index> &sector) {
     } else {
         if (l_pos == static_cast<unsigned int>(-1) || l_neg == static_cast<unsigned int>(-1)) {
             cout << "Something wrong with make_ordering!" << endl;
-            throw 1;
+            abort();
         }
         result.push_back(one_vector);
         result.push_back(neg);
@@ -334,124 +333,70 @@ void clear_database(int number) {
 
 bool database_exists(int number) {
     if (common::wrap_databases) {
-        return database_to_file_or_back(number | 65536, false);
+        lock_guard<mutex> guard(common::wrapper_mutex);
+        string key = int2string(number);
+        return (common::wrapper_database.check(key) != -1);
     }
     string name = common::path + int2string(number);
-    name += common::memory_db ? ".tmp" : ".kch";
+    #ifdef DISK_DB
+        name += ".kch";
+    #else
+        name += ".tmp";
+    #endif
     bool result = (access(name.c_str(), F_OK) != -1);
     return result;
 }
 
-void open_database(KCDB **db, int msiz, int number, bool reorganize) {
+void open_database(int number) {
     common::buckets_full[number] = (1ll << common::buckets[number]);
-    if (common::memory_db) {
-        common::buckets_full[number] *= 2;  //we need less buckets for memory_db
+
+    #ifdef DISK_DB
+        common::points[number] = new kyotocabinet::HashDB;
+    #else
+        common::points[number] = new kyotocabinet::CacheDB;
+    #endif
+
+    auto pdb = common::points[number];
+    pdb->tune_buckets(common::buckets_full[number]);
+
+    #ifdef DISK_DB
+        pdb->tune_buckets(common::buckets_full[number]);
+        pdb->tune_defrag(1);
+        pdb->tune_fbp(10);
+        pdb->tune_alignment(8);
+        pdb->tune_map(1ll << common::msiz);
+    #else
+        common::buckets_full[number] <<= 1; //we need less buckets for memory_db
+    #endif
+
+    if (common::compressor != t_compressor::C_NONE) {
+        pdb->tune_options(kyotocabinet::CacheDB::TLINEAR | kyotocabinet::CacheDB::TCOMPRESS);
+        pdb->tune_compressor(common::compressor_class.get());
     }
 
-    *db = kcdbnew();
-    auto *pdb = reinterpret_cast<kyotocabinet::PolyDB *> (*db);
-
-    uint32_t flags = KCOWRITER | KCOCREATE;
-    if (reorganize) flags |= KCOREORGANIZE;
-    if (common::nolock) flags |= KCONOLOCK;
-
-    if (number == 0) {
-        cout << "We should not be opening database 0 here!" << endl;
-        throw 1;
-    }
-
-    // no preprocessor instructions for zlib since it will be compiled properly anyway
-    // we do not allow the options at parser level
-    if (common::memory_db) {
-        auto *ldb = new kyotocabinet::CacheDB();
-        ldb->tune_buckets((long long int) pow(2.0, common::buckets[number]));
-        if (common::compressor != C_NONE) {
-            ldb->tune_options(kyotocabinet::HashDB::TLINEAR | kyotocabinet::HashDB::TCOMPRESS);
-        }
-        switch (common::compressor) {
-            case C_SNAPPY:
-#ifdef WITH_SNAPPY
-                ldb->tune_compressor(new SnappyCompressor());
-#endif
-                break;
-            case C_ZLIB:
-                ldb->tune_compressor(new kyotocabinet::ZLIBCompressor<kyotocabinet::ZLIB::RAW>);
-                break;
-            case C_LZ4:
-                ldb->tune_compressor(new LZ4Compressor);
-                break;
-            case C_LZ4FAST:
-                ldb->tune_compressor(new LZ4FastCompressor);
-                break;
-            case C_LZ4HC:
-                ldb->tune_compressor(new LZ4HCCompressor);
-                break;
-            case C_ZSTD:
-#ifdef WITH_ZSTD
-                ldb->tune_compressor(new ZstdCompressor);
-#endif
-                break;
-            case C_NONE:;
-        }
-
-        if (!ldb->open("*", KCOWRITER | KCOCREATE)) {
+    #ifndef DISK_DB
+        if (!pdb->open("*")) {
             cout << "Error opening database, exiting" << endl;
-            delete(ldb);
-            throw 1;
+            abort();
         }
-        pdb->type_ = kyotocabinet::BasicDB::TYPECACHE;
-        pdb->db_ = (kyotocabinet::BasicDB *) ldb;
-        kcdbloadsnap(*db, (common::path + int2string(number) + ".tmp").c_str());
-    } else {
-        auto *ldb = new kyotocabinet::HashDB();
-        ldb->tune_buckets((long long int) pow(2.0, common::buckets[number]));
-        ldb->tune_defrag(1);
-        ldb->tune_fbp(10);
-        ldb->tune_alignment(8);
-        ldb->tune_map((long long int) pow(2.0, msiz));
-        if (common::compressor != C_NONE) {
-            ldb->tune_options(kyotocabinet::HashDB::TLINEAR | kyotocabinet::HashDB::TCOMPRESS);
+        pdb->load_snapshot(common::path + int2string(number) + ".tmp");
+    #else
+        uint32_t flags = kyotocabinet::HashDB::OWRITER | kyotocabinet::HashDB::OCREATE;
+        if (common::nolock) flags |= kyotocabinet::HashDB::ONOLOCK;
+
+        if (!pdb->open(common::path + int2string(number) + ".kch", flags)) {
+            cout << "Error opening database (" << pdb->error().message() << "), exiting" << endl;
+            abort();
         }
-        switch (common::compressor) {
-            case C_SNAPPY:
-#ifdef WITH_SNAPPY
-                ldb->tune_compressor(new SnappyCompressor());
-#endif
-                break;
-            case C_ZLIB:
-                ldb->tune_compressor(new kyotocabinet::ZLIBCompressor<kyotocabinet::ZLIB::RAW>);
-                break;
-            case C_LZ4:
-                ldb->tune_compressor(new LZ4Compressor);
-                break;
-            case C_LZ4FAST:
-                ldb->tune_compressor(new LZ4FastCompressor);
-                break;
-            case C_LZ4HC:
-                ldb->tune_compressor(new LZ4HCCompressor);
-                break;
-                case C_ZSTD:
-#ifdef WITH_ZSTD
-                ldb->tune_compressor(new ZstdCompressor);
-#endif
-                break;
-            case C_NONE:;
-        }
-        if (!ldb->open(common::path + int2string(number) + ".kch", flags)) {
-            cout << "Error opening database (" << ldb->error().message() << "), exiting" << endl;
-            delete(ldb);
-            throw 1;
-        }
-        pdb->type_ = kyotocabinet::BasicDB::TYPEHASH;
-        pdb->db_ = (kyotocabinet::BasicDB *) ldb;
-    }
-    int64_t entries = kcdbcount(*db);
+    #endif
+
+    int64_t entries = pdb->count();
     if (2 * entries > common::buckets_full[number]) {
         while (2 * entries > common::buckets_full[number]) {
             common::buckets[number]++;
             common::buckets_full[number] *= 2;
         }
-        reopen_database(db, msiz, number);
+        reopen_database(number);
     }
 }
 
@@ -461,7 +406,7 @@ void file_not_needed(string path) {
     fd = open(path.c_str(), O_RDONLY);
     if (fd == -1) {
         cout << "File open error: "<< path;
-        throw 1;
+        abort();
     }
 #ifdef F_FULLFSYNC
     // OS X
@@ -480,34 +425,35 @@ void file_not_needed(string path) {
 }
 
 
-void reopen_database(KCDB **db, int msiz, int number) {
+void reopen_database(int number) {
     if (!common::silent) {
         cout << "Reopening database " << number << " with bucket=" << common::buckets[number] << endl;
     }
     string path = common::path + int2string(number) + ".tmp";
-    if (!common::memory_db) kcdbdumpsnap(*db, path.c_str());
-    close_database(db, number);
-    if (!common::memory_db) clear_database(number);
-    open_database(db, msiz, number);
-    if (!common::memory_db) kcdbloadsnap(*db, path.c_str());
+
+    #ifdef DISK_DB
+        common::points[number]->dump_snapshot(path);
+        close_database(number);
+        clear_database(number);
+        open_database(number);
+        common::points[number]->load_snapshot(path);
+    #else
+        close_database(number);
+        open_database(number);
+    #endif
     file_not_needed(path);
 }
 
-void close_database(KCDB **db, int number) {
-    if (common::memory_db) {
-        kcdbdumpsnap(*db, (common::path + int2string(number) + ".tmp").c_str());
+void close_database(int number) {
+    #ifndef DISK_DB
+        common::points[number]->dump_snapshot(common::path + int2string(number) + ".tmp");
         file_not_needed(common::path + int2string(number) + ".tmp");
-    }
-    kcdbclose(*db);
-    kcdbdel(*db);
-
-    string path = common::path + int2string(number);
-    if (number == 0) {
-        path = path + ".kct";
-    } else {
-        path = path + ".kch";
-    }
-    if (!common::memory_db) file_not_needed(path);
+    #endif
+    common::points[number]->close();
+    delete common::points[number];
+    #ifdef DISK_DB
+        file_not_needed(common::path + int2string(number) + ".kch");
+    #endif
 }
 
 
@@ -546,7 +492,7 @@ void read_from_stream(char **buf, int *buf_size, FILE *stream_from_child) {
         if (feof(stream_from_child)) return;
         if (!temp || ferror(stream_from_child)) {
             cout << "Error reading from stream" << endl;
-            throw 1;
+            abort();
         }
         if (pos[rem_size - 2] == '\r')
             return; // we did not overwrite the prelast symbol, so we are done with reading the new line
@@ -555,7 +501,11 @@ void read_from_stream(char **buf, int *buf_size, FILE *stream_from_child) {
         if (pos[rem_size - 2] == '\n') return; // '\n' is the last symbol of what we've been sending
         if (pos[rem_size - 2] == '\0') return; // prelast overwritten with end
         *buf_size = (*buf_size) * 2;
-        *buf = (char *) realloc((void *) *buf, static_cast<size_t>(*buf_size));
+        auto nbuf = static_cast<char *>(realloc(*buf, static_cast<size_t>(*buf_size)));
+        if (nbuf == nullptr) {
+            cout << "Cannot realloc in read_from_stream"<<endl;
+            abort();
+        } else *buf = nbuf;
         read += (rem_size - 1);
         rem_size = (*buf_size) - read;
         pos = (*buf) + read;
@@ -564,10 +514,15 @@ void read_from_stream(char **buf, int *buf_size, FILE *stream_from_child) {
 
 
 void copy_database(unsigned short number, bool from_storage) {
-    string name = int2string(number) + "." + (common::memory_db ? "tmp" : "kch");
+    string name = int2string(number);
+    #ifdef DISK_DB
+        name += ".kch";
+    #else
+        name += ".tmp";
+    #endif
     if (!common::silent) cout << "Copying file " << name << " " << (from_storage ? "from" : "to") << " storage" << endl;
-    ifstream src(((from_storage ? common::cpath : common::path) + name).c_str(), ios::binary);
-    ofstream dst(((from_storage ? common::path : common::cpath) + name).c_str(), ios::binary);
+    ifstream src((from_storage ? common::cpath : common::path) + name, ios::binary);
+    ofstream dst((from_storage ? common::path : common::cpath) + name, ios::binary);
     dst << src.rdbuf();
     src.close();
     dst.close();
@@ -575,131 +530,76 @@ void copy_database(unsigned short number, bool from_storage) {
     file_not_needed(common::cpath + name);
 }
 
-/**
-* a thread worker that wraps and unwraps databases into a global database on request (needed to minimize the number of files on disk)
-*/
-void *database_wrapper(void *) {
-    kyotocabinet::HashDB db;
-    db.tune_buckets(4096);
-    db.tune_defrag(1);
-    if (common::compressor != C_NONE) {
-        db.tune_options(kyotocabinet::HashDB::TCOMPRESS);
-    }
-    switch (common::compressor) {
-        case C_SNAPPY:
-#ifdef WITH_SNAPPY
-            db.tune_compressor(new SnappyCompressor());
-#endif
-            break;
-        case C_ZLIB:
-            db.tune_compressor(new kyotocabinet::ZLIBCompressor<kyotocabinet::ZLIB::RAW>);
-            break;
-        case C_LZ4:
-            db.tune_compressor(new LZ4Compressor);
-            break;
-        case C_LZ4FAST:
-            db.tune_compressor(new LZ4FastCompressor);
-            break;
-        case C_LZ4HC:
-            db.tune_compressor(new LZ4HCCompressor);
-            break;
-        case C_ZSTD:
-#ifdef WITH_ZSTD
-            db.tune_compressor(new ZstdCompressor);
-#endif
-            break;
-        case C_NONE:;
-    }
-
-    // open the wrapper database
-    if (!db.open(common::path + "wrapper" + ".kch",
-                 kyotocabinet::HashDB::OWRITER | kyotocabinet::HashDB::OCREATE | kyotocabinet::HashDB::OTRUNCATE)) {
-        cout << "Wrapper open error: " << db.error().name() << endl;
-        throw 1;
-    }
-
-    pthread_mutex_lock(&common::wrapper_submitter_mutex); // to send signal
-    pthread_cond_signal(&common::wrapper_cond);  // that the database is ready
-    pthread_mutex_lock(&common::wrapper_mutex); // we will unlock it as signal wait
-    pthread_mutex_unlock(&common::wrapper_submitter_mutex); // main thread can continue with parsing
-    while (true) {
-        pthread_cond_wait(&common::wrapper_cond,
-                          &common::wrapper_mutex);  //  wrapper_mutex is unlocked, sleeping on condition variable
-        // received signal, mutex is locked
-        if (common::database_request == 0) {
-            common::wrapper_result = true;
-            break; // request to stop
-        }
-        if (common::database_request > 0) {
-            if (common::database_request & 65536) {
-                // check database existence
-                string key = int2string(common::database_request & 65535);
-                common::wrapper_result = (db.check(key) != -1);
-            } else {
-                // move snapshot from database to file
-                string key = int2string(common::database_request);
-                string value;
-                if (db.get(key, &value)) {
-                    db.remove(key);
-                    ofstream dst((common::path + int2string(common::database_request) + "." + "tmp").c_str(), ios::binary);
-                    dst << value;
-                    dst.close();
-                }
-                common::wrapper_result = true;
+bool database_to_file_or_back(int number, bool back, bool remove_file) {
+    lock_guard<mutex> guard(common::wrapper_mutex);
+    if (!number) {
+        if (!back) {
+            common::wrapper_database.tune_alignment(8);
+            common::wrapper_database.tune_buckets(4096);
+            if (!common::wrapper_database.open(common::path + "wrapper" + ".kch",
+                kyotocabinet::HashDB::OWRITER | kyotocabinet::HashDB::OCREATE | kyotocabinet::HashDB::OTRUNCATE)) {
+                cout << "Wrapper open error: " << common::wrapper_database.error().name() << endl;
+                abort();
             }
         } else {
-            // move snapshot from file to database
-            ifstream ifs((common::path + int2string(-common::database_request) + "." + "tmp").c_str(), ios::binary);
-            string key = int2string(-common::database_request);
-            string value((std::istreambuf_iterator<char>(ifs)), (std::istreambuf_iterator<char>()));
-            ifs.close();
-            db.set(key, value);
-            remove((common::path + int2string(-common::database_request) + "." + "tmp").c_str());
-            common::wrapper_result = true;
+            common::wrapper_database.close();
         }
-        pthread_cond_signal(&common::wrapper_cond); // inform the calling function on result. And it will go on after we go to pthread_cond_wait
-    }
-
-    pthread_cond_signal(&common::wrapper_cond);  // inform the calling function on cycle end
-    pthread_mutex_unlock(&common::wrapper_mutex);
-
-    db.close();
-    pthread_exit(nullptr);
-}
-
-
-// 0 is used to start or stop the wrapper thread
-// number directly to move
-// number|65536 to check
-bool database_to_file_or_back(int number, bool back) {
-    if ((number == 0) && !back) {
-        pthread_mutex_lock(&common::wrapper_submitter_mutex);
-        pthread_create(&common::wrapper_thread, nullptr, database_wrapper, nullptr); // start database_wrapper thread
-        pthread_cond_wait(&common::wrapper_cond,
-                          &common::wrapper_submitter_mutex);  // waiting for the indication that the database is ready
-        pthread_mutex_unlock(&common::wrapper_submitter_mutex);
         return true;
     }
-
-    pthread_mutex_lock(&common::wrapper_submitter_mutex); // so only one thread gets here
-    pthread_mutex_lock(&common::wrapper_mutex); // we locked the muter that is related to sleeping condition
-
-    common::database_request = !back ? number : -number; // database to file : file to database
-
-    pthread_cond_signal(&common::wrapper_cond); // we are waking the database_wrapper, but it has to lock the mutex now
-
-    pthread_cond_wait(&common::wrapper_cond,
-                      &common::wrapper_mutex);  //  wrapper_mutex is unlocked, sleeping on condition variable waiting for result
-
-    bool result = common::wrapper_result;
-
-    pthread_mutex_unlock(&common::wrapper_mutex); // we get the mutex back, time to unlock
-    pthread_mutex_unlock(&common::wrapper_submitter_mutex); // let other threads request for files
-
-    if (number == 0) {
-        pthread_join(common::wrapper_thread, nullptr); // finished
+    if (!back) {
+        class VisitorImpl : public kyotocabinet::DB::Visitor {
+            // call back function for an existing record
+            const char* visit_full(const char* kbuf, size_t ksiz, const char* vbuf, size_t vsiz, size_t *sp) {
+                FILE* fp;
+                if ((fp = fopen(write_to.c_str(), "w")) == nullptr) {
+                    printf("Cannot open file.\n");
+                    abort();
+                }
+                fwrite(vbuf, 1, vsiz, fp);
+                fclose(fp);
+                if (remove_file)
+                    return REMOVE;
+                else
+                    return NOP;
+            }
+            // call back function for an empty record space
+            const char* visit_empty(const char* kbuf, size_t ksiz, size_t *sp) {
+                return NOP;
+            }
+            public:
+                bool remove_file;
+                string write_to;
+        } get_visitor;
+        char buf[16];
+        sprintf(buf, "%04d", number);
+        get_visitor.remove_file = remove_file;
+        get_visitor.write_to = common::path + int2string(number) + "." + "tmp";
+        return common::wrapper_database.accept(buf, 4, &get_visitor, remove_file);
+    } else {
+        string read_from = common::path + int2string(number) + "." + "tmp";
+        struct stat stat_buf;
+        int rc = stat(read_from.c_str(), &stat_buf);
+        if (rc) {
+            cout << "Empty file "<< read_from <<endl;
+            abort();
+        }
+        int fd = open(read_from.c_str(), O_RDONLY);
+        if (fd == -1) {
+            printf("Cannot open file\n");
+            abort();
+        }
+        void *addr = mmap(NULL, stat_buf.st_size, PROT_READ, MAP_PRIVATE, fd, 0);
+        if (addr == MAP_FAILED) {
+            cout << "Cannot mmap " <<endl;
+            abort();
+        }
+        string key = int2string(number);
+        common::wrapper_database.set(key.c_str(), 4, static_cast<const char*>(addr), stat_buf.st_size);
+        munmap(addr, stat_buf.st_size);
+        close(fd);
+        remove(read_from.c_str());
+        return true;
     }
-    return result;
 }
 
 
@@ -729,9 +629,9 @@ unsigned long long mod(string &s, bool positive_number_in_range) {
     } else {
         sscanf(s.c_str(), "%lld", &temp); // there should be no overflow here, just reading
         temp128 = temp;
-        temp128 = temp128 % ((int128_t) common::prime);
+        temp128 = temp128 % (int128_t(common::prime));
         if (temp128 < 0) {
-            temp128 += ((int128_t) common::prime);
+            temp128 += (int128_t(common::prime));
         }
         num = temp128;
     }
@@ -745,11 +645,11 @@ unsigned long long mod(string &s, bool positive_number_in_range) {
             sscanf(s.c_str() + pos + 1, "%lld", &temp);
             if (temp < 0) {
                 cout << "Bad denominator: " << s << endl;
-                throw 1;
+                abort();
                 // this cannot happen. we are reading a small number and the denominator cannot be big or negative
             }
             temp128 = temp;
-            temp128 = temp128 % ((int128_t) common::prime);
+            temp128 = temp128 % int128_t(common::prime);
             denum = temp128;
         }
 
@@ -774,14 +674,4 @@ string ReplaceAllVariables(string str) {
         str = ReplaceAll(str, variable_replacement.first, "(" + variable_replacement.second + ")");
     }
     return str;
-}
-
-void getUserName(char *buf) {
-    uid_t uid = geteuid();
-    struct passwd *pw = getpwuid(uid);
-    if (pw) {
-        strcpy(buf, pw->pw_name);
-    } else {
-        strcpy(buf, "NONAME");
-    }
 }

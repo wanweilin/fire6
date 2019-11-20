@@ -18,36 +18,40 @@
 #include <set>
 #include <vector>
 #include <unistd.h>
-#include <sys/time.h>
 #include <algorithm>
-#include <kclangc.h>
-#include <kcpolydb.h>
 #include <kcdb.h>
 #include <kchashdb.h>
+#include <kccachedb.h>
 #include <cstdint>
 #include <lz4.h>
 #include <lz4hc.h>
-#include <kcutil.h>
-#include <pwd.h>
 #include <fcntl.h>
+#include <thread>
+#include <mutex>
+#include <condition_variable>
+#include <atomic>
 
 /** Used for storing indices of integrals */
 typedef char t_index;
 
-#define MAX_IND 22
+#ifndef SMALL_POINT
+constexpr size_t MAX_IND = {22};
+#else
+constexpr size_t MAX_IND = {18};
+constexpr size_t BITS_PER_INDEX = {6};
+#endif
 /**< @brief
  * 22 indices should be enough for most problems;
  * 5-loop propagator = 20;
  * 6-loop bubble = 21;
  */
 
-#define MAX_THREADS 64
+constexpr size_t MAX_THREADS = {64};
 ///<Maximal number of threads, 64 is just a number
-#define MAX_SOCKET_THREADS 64
+constexpr size_t MAX_SOCKET_THREADS = {64};
 ///<Maximal number of socket threads (child communication), 64 is just a number
-#define MAX_SECTORS 128*256
+constexpr unsigned short MAX_SECTORS  = {128*256};
 ///<Number of sectors should fit into 2^15
-
 
 /**
  * 128-but signed int with a standard name
@@ -71,7 +75,7 @@ using namespace std;
 /**
  * Type of compressor used in database.
  */
-enum t_compressor {
+enum class t_compressor {
     C_NONE = 0,
     C_SNAPPY = 1,
     C_ZLIB = 2,
@@ -81,50 +85,11 @@ enum t_compressor {
     C_ZSTD = 6
 };
 
-
 /**
  * Sectors that use the given sector in tables.
  */
 static set<unsigned short> needed_for[MAX_SECTORS + 1];
 
-#ifdef WITH_ZSTD
-
-#include <zstd.h>
-/**
- * @brief ZStandard Compressor extension for the kyotocabinet.
- */
-class ZstdCompressor : public kyotocabinet::Compressor {
-private:
-    char *compress(const void *buf, size_t size, size_t *sp) {
-        _assert_(buf && size <= MEMMAXSIZ && sp);
-        *sp = ZSTD_compressBound(size);
-        char *out = new char[*sp + 1];
-        *sp = ZSTD_compress(out, *sp, buf, size, 3);
-        out[*sp] = '\0';
-        return out;
-    }
-
-    char *decompress(const void *buf, size_t size, size_t *sp) {
-        _assert_(buf && size <= MEMMAXSIZ && sp);
-        if (!sp) {
-            cout<<"Nullptr passed to decompress"<<endl;
-            throw 1;
-        }
-        *sp = ZSTD_getDecompressedSize(buf, size);
-        if (!*sp) {
-            return nullptr;
-        }
-        char *out = new char[*sp + 1];
-        if (!ZSTD_decompress(out, *sp, buf, size)) {
-            delete[] out;
-            return nullptr;
-        }
-        out[*sp] = '\0';
-        return out;
-    }
-};
-
-#endif
 
 #ifdef WITH_SNAPPY
 
@@ -139,18 +104,18 @@ private:
         _assert_(buf && size <= MEMMAXSIZ && sp);
         *sp = snappy::MaxCompressedLength(size);
         char *out = new char[*sp + 1];
-        snappy::RawCompress((const char *) buf, size, out, sp);
+        snappy::RawCompress(static_cast<const char *>(buf), size, out, sp);
         out[*sp] = '\0';
         return out;
     }
 
     char *decompress(const void *buf, size_t size, size_t *sp) {
         _assert_(buf && size <= MEMMAXSIZ && sp);
-        if (!snappy::GetUncompressedLength((const char *) buf, size, sp)) {
+        if (!snappy::GetUncompressedLength(static_cast<const char *>(buf), size, sp)) {
             return nullptr;
         }
         char *out = new char[*sp + 1];
-        if (!snappy::RawUncompress((const char *) buf, size, out)) {
+        if (!snappy::RawUncompress(static_cast<const char *>(buf), size, out)) {
             delete[] out;
             return nullptr;
         }
@@ -169,26 +134,26 @@ private:
         _assert_(buf && size <= MEMMAXSIZ && sp);
         *sp = LZ4_COMPRESSBOUND(size);
         char *out = new char[*sp + 2];
-        int written_bytes = LZ4_compress_fast(((const char *) buf), out + 1, size, *sp, 5);
+        int written_bytes = LZ4_compress_fast(static_cast<const char *>(buf), out + 1, size, *sp, 5);
         if (written_bytes == 0) {
             delete[] out;
             fprintf(stderr, "Can't compress\n");
             return nullptr;
         }
         *sp = static_cast<size_t>(written_bytes);
-        auto ratio = static_cast<unsigned char>(((unsigned int) size) / ((unsigned int) *sp));
+        auto ratio = static_cast<unsigned char>(static_cast<unsigned int>(size) / static_cast<unsigned int>(*sp));
         ++ratio;
         ++(*sp);
-        ((unsigned char *) out)[0] = ratio;
+        out[0] = ratio;
         out[*sp + 1] = '\0';
         return out;
     }
 
     char *decompress(const void *buf, size_t size, size_t *sp) override {
         _assert_(buf && size <= MEMMAXSIZ && sp);
-        auto lim = static_cast<unsigned int>(size * (((unsigned char *) buf)[0]));
+        auto lim = static_cast<unsigned int>(size * static_cast<const unsigned char *>(buf)[0]);
         char *out = new char[lim];
-        int decompressed_bytes = LZ4_decompress_safe(((char *) buf) + 1, out, size - 1, lim);
+        int decompressed_bytes = LZ4_decompress_safe(static_cast<const char *>(buf) + 1, out, size - 1, lim);
         if (decompressed_bytes < 0) {
             delete[] out;
             fprintf(stderr, "Can't decompress\n");
@@ -209,26 +174,26 @@ private:
         _assert_(buf && size <= MEMMAXSIZ && sp);
         *sp = LZ4_COMPRESSBOUND(size);
         char *out = new char[*sp + 2];
-        int written_bytes = LZ4_compress_default(((const char *) buf), out + 1, size, *sp);
+        int written_bytes = LZ4_compress_default(static_cast<const char *>(buf), out + 1, size, *sp);
         if (written_bytes == 0) {
             delete[] out;
             fprintf(stderr, "Can't compress\n");
             return nullptr;
         }
         *sp = static_cast<size_t>(written_bytes);
-        auto ratio = static_cast<unsigned char>(((unsigned int) size) / ((unsigned int) *sp));
+        auto ratio = static_cast<unsigned char>(static_cast<unsigned int>(size)/static_cast<unsigned int>(*sp));
         ++ratio;
         ++(*sp);
-        ((unsigned char *) out)[0] = ratio;
+        out[0] = ratio;
         out[*sp + 1] = '\0';
         return out;
     }
 
     char *decompress(const void *buf, size_t size, size_t *sp) override {
         _assert_(buf && size <= MEMMAXSIZ && sp);
-        auto lim = static_cast<unsigned int>(size * (((unsigned char *) buf)[0]));
+        auto lim = static_cast<unsigned int>(size * static_cast<const unsigned char *>(buf)[0]);
         char *out = new char[lim];
-        int decompressed_bytes = LZ4_decompress_safe(((char *) buf) + 1, out, size - 1, lim);
+        int decompressed_bytes = LZ4_decompress_safe(static_cast<const char *>(buf) + 1, out, size - 1, lim);
         if (decompressed_bytes < 0) {
             delete[] out;
             fprintf(stderr, "Can't decompress\n");
@@ -249,26 +214,26 @@ private:
         _assert_(buf && size <= MEMMAXSIZ && sp);
         *sp = LZ4_COMPRESSBOUND(size);
         char *out = new char[*sp + 2];
-        int written_bytes = LZ4_compress_HC(((const char *) buf), out + 1, size, *sp, 9);
+        int written_bytes = LZ4_compress_HC(static_cast<const char *>(buf), out + 1, size, *sp, 9);
         if (written_bytes == 0) {
             delete[] out;
             fprintf(stderr, "Can't compress\n");
             return nullptr;
         }
         *sp = static_cast<size_t>(written_bytes);
-        auto ratio = static_cast<unsigned char>(((unsigned int) size) / ((unsigned int) *sp));
+        auto ratio = static_cast<unsigned char>(static_cast<unsigned int>(size) / static_cast<unsigned int>(*sp));
         ++ratio;
         ++(*sp);
-        ((unsigned char *) out)[0] = ratio;
+        out[0] = ratio;
         out[*sp + 1] = '\0';
         return out;
     }
 
     char *decompress(const void *buf, size_t size, size_t *sp) override {
         _assert_(buf && size <= MEMMAXSIZ && sp);
-        auto lim = static_cast<unsigned int>(size * (((unsigned char *) buf)[0]));
+        auto lim = static_cast<unsigned int>(size * static_cast<const unsigned char *>(buf)[0]);
         char *out = new char[lim];
-        int decompressed_bytes = LZ4_decompress_safe(((char *) buf) + 1, out, size - 1, lim);
+        int decompressed_bytes = LZ4_decompress_safe(static_cast<const char *>(buf) + 1, out, size - 1, lim);
         if (decompressed_bytes < 0) {
             delete[] out;
             fprintf(stderr, "Can't decompress\n");
@@ -371,17 +336,21 @@ SECTOR sector_fast(const vector<t_index> &v);
 class common {
 public:
     /**
+     * Path to the file to save sector depenencies
+     */
+    static string dep_file;
+    /**
      * Setting that allows to tweak the choice of master integrals. See #pos_pref in configuration file.
      */
     static int pos_pref;
     /**
      * Array of sector numbers, takes SECTOR as index.
      */
-    static unsigned short *sector_numbers_fast;
+    static unique_ptr<unsigned short[]> sector_numbers_fast;
     /**
      * Array of pointers to ordering matrices, NULL initially.
      */
-    static t_index **orderings_fast;
+    static unique_ptr<unique_ptr<t_index[]>[]> orderings_fast;
     /**
      * Number of indices.
      */
@@ -391,6 +360,11 @@ public:
      * True if this is Ftool executable.
      */
     static bool ftool;
+
+    /**
+     * True to disable IBP presolving without index substitution
+     */
+    static bool disable_presolve;
 
     /**
      * Self-describing. To pass them to FLAME.
@@ -406,10 +380,17 @@ public:
     static vector<unsigned short> var_values_from_arv;
 
     /**
-     * Compressor for database entries.
+     * Compressor choice for database entries.
      */
     static t_compressor compressor;
-
+    /**
+     * Compressor level for database entries.
+     */
+    static int compressor_level;
+    /**
+     * Compressor for database entries.
+     */
+    static unique_ptr<kyotocabinet::Compressor> compressor_class;
     /**
      * The number of a non-sector - the highest one that is used for all global symmetry mappings.
      */
@@ -448,34 +429,18 @@ public:
     /** @name Database wrapper members.*/
     /**@{*/
     /**
-     * Mutex that controls access to DB.
+     * Mutex that controls access to wrapper tar file
      */
-    static pthread_mutex_t wrapper_mutex;
+    static mutex wrapper_mutex;
     /**
-     * Mutex that stops main routine until we finish sending signal.
+     * Database for storing other databases
      */
-    static pthread_mutex_t wrapper_submitter_mutex;
-    /**
-     *  Wrapper thread variable.
-     */
-    static pthread_t wrapper_thread;
-    /**
-     * Condition variable for communication between wrapper and main routine.
-     */
-    static pthread_cond_t wrapper_cond;
-    /**
-     * Request variable for a database to be wrapped or unwrapped.
-     */
-    volatile static int database_request;
+    static kyotocabinet::HashDB wrapper_database;
     /**
      * Flag that corresponds to \#wrap in config.
      * True if \#wrap is used, false otherwise.
      */
     static bool wrap_databases;
-    /**
-     * The result of processing the request, filled by wrapper thread, used my main thread.
-     */
-    static bool wrapper_result;
     /**@}*/
 
     /**
@@ -496,14 +461,13 @@ public:
     static bool silent;
 
     /**
-     * Username of user that launched binary.
-     */
-    static char username[128];
-
-    /**
      * Database handlers.
      */
-    static KCDB *points[MAX_SECTORS + 1];
+#ifdef DISK_DB
+    static kyotocabinet::HashDB *points[MAX_SECTORS + 1];
+#else
+    static kyotocabinet::CacheDB *points[MAX_SECTORS + 1];
+#endif
 
     /** @name Database bucket settings and sizes.*/
     /**@{*/
@@ -599,21 +563,13 @@ public:
     /** @name Variables for statistics.*/
     /**@{*/
     /**
-     * Total calculation time.
+     * Time spend for expression simplification
      */
-    static uint64_t c_time;
+    static atomic<long long> fermat_time;
     /**
      * Total time spent in thread.
      */
-    static uint64_t thread_time;
-    /**
-     * Total equations, read from database.
-     */
-    static unsigned long eqs_total;
-    /**
-     * Maximum equations used, read from database.
-     */
-    static unsigned long eqs_max;
+    static atomic<long long> thread_time;
     /**@}*/
 
     /**
@@ -629,7 +585,7 @@ public:
     /**
      * Inverse orderings in sectors (matrices)
      */
-    static map<unsigned short, vector<vector<t_index> > > iorderings;
+    static vector<vector<vector<t_index> > > iorderings;
 
     /**
      * Maps numbers to sectors (as vectors).
@@ -688,11 +644,11 @@ public:
      */
     static unsigned int lthreads_number;
 
-    // substitution threads; should be decreased in case of
-    // terminate called after throwing an instance of 'std::runtime_error'
-    // what():  pthread_key_create
     /**
      * Number of threads working during substitution stage.
+     * should be decreased in case of
+     * terminate called after throwing an instance of 'std::runtime_error'
+     * what():  pthread_key_create
      */
     static unsigned int sthreads_number;
 
@@ -737,7 +693,7 @@ public:
     /**
      * Thread which we use to listen for incoming connections.
      */
-    static pthread_t socket_listen;
+    static std::thread socket_listen;
 };
 
 
@@ -757,27 +713,21 @@ void clear_database(int number);
 
 /**
  * Open a database (either on disk, or in RAM).
- * @param db poinder to database array
- * @param msiz databae tuning option
- * @param number sector number
- * @param reorganize request to refresh database structure
+  * @param number sector number
  */
-void open_database(KCDB **db, int msiz, int number, bool reorganize = false);
+void open_database(int number);
 
 /**
  * Reopen database by number.
- * @param db poinder to database array
- * @param msiz databae tuning option
  * @param number sector number
  */
-void reopen_database(KCDB **db, int msiz, int number);
+void reopen_database(int number);
 
 /**
  * Close database by number.
- * @param db poinder to database array
  * @param number sector number
  */
-void close_database(KCDB **db, int number);
+void close_database(int number);
 
 /**
  * Copy database by number to or from storage.
@@ -796,10 +746,11 @@ void copy_database(unsigned short number, bool from_storage);
  * Use number of sector directly to write sector,
  * number|65536 to check existence of sector.
  * @param number sector number
- * @param back direction
+ * @param back direction; true for adding file to storage
+ * @param remove_file whether to remove the file from the storage after getting, important only in case of back=false
  * @return successfullness of the operation
  */
-bool database_to_file_or_back(int number, bool back);
+bool database_to_file_or_back(int number, bool back, bool remove_file=true);
 
 /**
  * Check whether a sector is in the list of sectors without Lee external symmetries (lower).
@@ -860,12 +811,6 @@ string ReplaceAll(string str, const string &from, const string &to);
 string ReplaceAllVariables(string str);
 
 /**
- * Get username and store it in buf.
- * @param buf buffer with preallocated space for username
- */
-void getUserName(char *buf);
-
-/**
  * @brief Wrapper for coefficient in monoms.
  *
  * Is a number, if used in prime version of FIRE, string in normal version.
@@ -899,14 +844,14 @@ class COEFF {
         else if (number == -1)
             n = common::prime - 1;
         else
-            throw 1;
+            abort();
 #else
         if (number == 1)
             s = "1";
         else if (number == -1)
             s = "-1";
         else
-            throw 1;
+            abort();
 #endif
     }
 
@@ -948,9 +893,9 @@ class COEFF {
 #ifdef PRIME
         uint128_t n1 = c1.n;
         uint128_t n2 = c2.n;
-        uint128_t n = n1 + n2;
-        n = n % common::prime;
-        result.n = n;
+        uint128_t n_new = n1 + n2;
+        n_new = n_new % common::prime;
+        result.n = n_new;
 #else
         if (c1.s == "")
             result.s = c2.s;
@@ -975,9 +920,9 @@ class COEFF {
         uint128_t n2 = c2.n;
         uint128_t p = common::prime;
         n2 = p - n2;
-        uint128_t n = n1 + n2;
-        n = n % common::prime;
-        result.n = n;
+        uint128_t n_new = n1 + n2;
+        n_new = n_new % common::prime;
+        result.n = n_new;
 #else
         if ((c1.s == "") && (c2.s == ""))
             result.s = "";
@@ -1002,9 +947,9 @@ class COEFF {
 #ifdef PRIME
         uint128_t n1 = c1.n;
         uint128_t n2 = c2.n;
-        uint128_t n = n1 * n2;
-        n = n % common::prime;
-        result.n = n;
+        uint128_t n_new = n1 * n2;
+        n_new = n_new % common::prime;
+        result.n = n_new;
 #else
         if (c1.s == "")
             result.s = "";
@@ -1016,6 +961,72 @@ class COEFF {
         return result;
     }
 };
+
+#ifdef WITH_ZSTD
+
+#include <zstd.h>
+/**
+ * @brief ZStandard Compressor extension for the kyotocabinet.
+ */
+class ZstdCompressor : public kyotocabinet::Compressor {
+private:
+    char *compress(const void *buf, size_t size, size_t *sp) {
+        _assert_(buf && size <= MEMMAXSIZ && sp);
+        *sp = ZSTD_compressBound(size);
+        char *out = new char[*sp + 1];
+        if (common::lthreads_number == 1) {
+            *sp = ZSTD_compressCCtx(ccontext, out, *sp, buf, size, common::compressor_level);
+        } else {
+            *sp = ZSTD_compress(out, *sp, buf, size, common::compressor_level);
+        }
+        out[*sp] = '\0';
+        return out;
+    }
+
+    ZstdCompressor(const ZstdCompressor&) = delete;
+    void operator=(ZstdCompressor const &x) = delete;
+
+    char *decompress(const void *buf, size_t size, size_t *sp) {
+        _assert_(buf && size <= MEMMAXSIZ && sp);
+        if (!sp) {
+            cout<<"Nullptr passed to decompress"<<endl;
+            abort();
+        }
+        *sp = ZSTD_getDecompressedSize(buf, size);
+        if (!*sp) {
+            return nullptr;
+        }
+        char *out = new char[*sp + 1];
+        if (common::lthreads_number == 1) {
+            if (!ZSTD_decompressDCtx(dcontext, out, *sp, buf, size)) {
+                delete[] out;
+                return nullptr;
+            }
+        } else {
+            if (!ZSTD_decompress(out, *sp, buf, size)) {
+                delete[] out;
+                return nullptr;
+            }
+        }
+        out[*sp] = '\0';
+        return out;
+    }
+    public:
+    ZstdCompressor() {
+        ccontext = ZSTD_createCCtx();
+        dcontext = ZSTD_createDCtx();
+    }
+    ~ZstdCompressor() {
+        ZSTD_freeCCtx(ccontext);
+        ZSTD_freeDCtx(dcontext);
+    }
+
+    private:
+        ZSTD_CCtx* ccontext;
+        ZSTD_DCtx* dcontext;
+};
+
+#endif
 
 
 #endif // COMMON_H_INCLUDED

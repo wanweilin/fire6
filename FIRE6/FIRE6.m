@@ -136,7 +136,7 @@ Cleanup[] := (
 );
 
 CodeInfo[]:=Module[{temp}, (*just some usefull output*)
-    Print["FIRE, version 6.3.2"];
+    Print["FIRE, version 6.4"];
 ]
 
 CodeInfo[] (*and we run it when loading the code*)
@@ -4127,23 +4127,31 @@ HardCodedPrimes := {2017, 18446744073709551557, 18446744073709551533, \
 18446744073709546363, 18446744073709546337, 18446744073709546333, \
 18446744073709546289, 18446744073709546271}
 
-RationalReconstructTables[filename_, pnum_Integer, silent_:False] := RationalReconstructTables[filename, HardCodedPrimes[[##]] &/@ Range[2, pnum+1], silent];
+RationalReconstructTables[filename_, pnum_Integer, silent_:False, ending_:".tables"] := RationalReconstructTables[filename, HardCodedPrimes[[##]] &/@ Range[2, pnum+1], silent, ending];
 
-RationalReconstructTables[filename_, pp_List, silent_:False] := Module[{temp, temp2, files, tables, min, pos, primes, convs},
+RationalReconstructTables[filename_, pp_List, silent_:False, ending_:".tables"] := Module[{temp, temp2, files, tables, min, pos, primes, convs, pvalues},
     temp = StringReplace[filename, ".tables" -> ""];
     temp = Table[temp, {Length[pp]}];
     temp = Transpose[{temp, Range[1,Length[pp]]}];
-    files = (##[[1]] <> "-" <> ToString[##[[2]]] <> ".tables") & /@ temp;
+    files = (##[[1]] <> "-" <> ToString[##[[2]]] <> ending) & /@ temp;
 
     tables = Quiet[Get /@ files];
 
     If[Position[tables,$Failed] =!= {},
         Print["Some of the tables are missing for ",filename];
-        Return[];
+        pos = Position[tables,$Failed];
+        pvalues = Sort[Complement[pp,Extract[pp, pos]],Greater];
+        tables = DeleteCases[tables, $Failed];
+        Print["Remaning values length:", Length[pvalues]];
+    ,
+        pvalues = pp;
     ];
+
+    If[Length[pvalues] == 0, Return[]];
 
     If[Position[tables,Null] =!= {},
         Print["Some of the tables are empty for ",filename];
+        Print[Position[tables,Null]];
         Return[];
     ];
 
@@ -4151,13 +4159,13 @@ RationalReconstructTables[filename_, pp_List, silent_:False] := Module[{temp, te
 
     min = Min @@ temp;
     pos = Position[temp, min];
-    temp2 = Transpose[{temp, pp}];
+    temp2 = Transpose[{temp, pvalues}];
     temp2 = Delete[temp2, pos];
     If[Length[temp2] > 0,
         Print["Dropping results for " <> ToString[Last /@ temp2]];
     ];
     tables = Extract[tables, pos];
-    primes = Extract[pp, pos];
+    primes = Extract[pvalues, pos];
     convs = tables[[1]][[2]];  (*second part is equal*)
 
     tables = First /@ tables;
@@ -4170,12 +4178,12 @@ RationalReconstructTables[filename_, pp_List, silent_:False] := Module[{temp, te
     (If[Max @@ First[##] =!= Min @@ First[##], Print["ERROR2"]] & /@ Last[##]) & /@ tables;
     tables = {First[##], {Max @@ First[##], Last[##]} & /@ Last[##]} & /@ tables;
     If[silent,
-        temp = Reap[
-            tables = {First[##], {First[##],
+        tables = If[TrueQ[ParallelReconstruction],ParallelMap,Map][{First[##], {First[##],
                 temp = RationalReconstruct[ToExpression[Last[##]], primes, True];
-                Sow[temp[[2]]];
-                temp[[1]]
-            } & /@ Last[##]} & /@ tables;
+                {temp[[1]],temp[[2]]}
+            } & /@ Last[##]} &,tables];
+        temp = Reap[
+            tables = {First[##], {First[##], Sow[##[[2,2]]]; ##[[2,1]]} &/@ Last[##]} &/@ tables
         ][[2]];
         If[Min@@temp == -1,
             Print["Rational reconstruction of one of the coefficients is unstable"];
@@ -4184,13 +4192,13 @@ RationalReconstructTables[filename_, pp_List, silent_:False] := Module[{temp, te
             Print["Rational reconstruction stable after ",Max@@temp," steps"];
         ];
     ,
-        tables = {First[##], {First[##], RationalReconstruct[ToExpression[Last[##]], primes, False]} & /@ Last[##]} & /@ tables;
+        tables = If[TrueQ[ParallelReconstruction],ParallelMap,Map][{First[##], {First[##], RationalReconstruct[ToExpression[Last[##]], primes, False]} & /@ Last[##]}&, tables];
     ];
     tables = {First[##], {First[##], ToString[Last[##], InputForm]} & /@ Last[##]} & /@ tables;
-    Put[{tables, convs}, filename];
+    Put[{tables, convs}, StringReplace[filename, ".tables" -> ending]];
 ]
 
-ThieleReconstructTables[filename_, dd_List, silent_:False, ending_:".tables"] := Module[{temp, temp2, files, tables, min, pos, dvalues, convs},
+ThieleReconstructTables[filename_, dd_List, silent_:False, ending_:".tables"] := Module[{temp, temp2, files, tables, min, pos, dvalues, convs, max, diff},
 
     (* ending can help reconstruct purely by d when table name has x value also*)
 
@@ -4225,8 +4233,24 @@ ThieleReconstructTables[filename_, dd_List, silent_:False, ending_:".tables"] :=
     convs = tables[[1]][[2]];  (*second part is equal*)
 
     tables = First /@ tables;
-    tables = {First[##], Transpose /@ Transpose[Last[##]]} & /@ Transpose /@ Transpose[tables];
-    (*in case of same table structure they are combined like standart tables, but on each place there is a list of coefficients; this will fail if something is wrong*)
+
+    (* the following complcated construction is needed since some of the coefficients can turn to zero and we need to fill them*)
+    tables = Transpose /@ Transpose[tables];
+    tables = {First[##],
+        temp = Last[##];
+        max = Max @@ Length /@ temp;
+        min = Min @@ Length /@ temp;
+        If[max != min,
+            pos = Position[Length /@ temp, max][[1, 1]];
+            diff = First /@ temp[[pos]];
+            temp = Reap[
+                Sow["", ##] & /@ diff;
+                Sow[##[[2]], ##[[1]]] & /@ ##;,
+                _, {{##}[[1]], If[Length[{##}[[2]]] === 1, "0", {##}[[2, 2]]]}&
+            ][[2]] & /@ temp;
+        ];
+        Transpose /@ Transpose[temp]
+    } & /@ tables;
 
     If[Max @@ First[##] =!= Min @@ First[##], Print["ERROR"]] & /@ tables;
     tables = {Max @@ First[##], Last[##]} & /@ tables;
@@ -4234,23 +4258,24 @@ ThieleReconstructTables[filename_, dd_List, silent_:False, ending_:".tables"] :=
     (If[Max @@ First[##] =!= Min @@ First[##], Print["ERROR2"]] & /@ Last[##]) & /@ tables;
     tables = {First[##], {Max @@ First[##], Last[##]} & /@ Last[##]} & /@ tables;
     If[silent,
-        temp = Reap[
-            tables = {First[##], {First[##],
+        tables = If[TrueQ[ParallelReconstruction],ParallelMap,Map][{First[##], {First[##],
                 temp = Thiele[dvalues, ToExpression[Last[##]], d, True];
-                Sow[temp[[2]]];
-                temp[[1]]
-            } & /@ Last[##]} & /@ tables;
+                {temp[[1]],temp[[2]]}
+            } & /@ Last[##]} &,tables];
+        temp = Reap[
+            tables = {First[##], {First[##], Sow[##[[2,2]]]; ##[[2,1]]} &/@ Last[##]} &/@ tables
         ][[2]];
+        
         If[Min@@temp == -1,
             Print["Thiele reconstruction of one of the coefficients is unstable"];
         ,
             Print["Thiele reconstruction stable after ",Max@@temp," steps"];
         ];
     ,
-        tables = {First[##], {First[##], Thiele[dvalues, ToExpression[Last[##]], d, False]} & /@ Last[##]} & /@ tables;
+        tables = If[TrueQ[ParallelReconstruction],ParallelMap,Map][{First[##], {First[##], Thiele[dvalues, ToExpression[Last[##]], d, False]} & /@ Last[##]} &, tables];
     ];
     tables = {First[##], {First[##], ToString[Last[##], InputForm]} & /@ Last[##]} & /@ tables;
-    Put[{tables, convs}, filename];
+    Put[{tables, convs}, StringReplace[filename, ".tables" -> ""] <> ending];
 ]
 
 NewtonReconstructTables[filename_, dd_List, factor_:1, silent_:False, ending_:".tables"] := Module[{temp, temp2, files, tables, min, pos, dvalues, convs},
@@ -4286,8 +4311,24 @@ NewtonReconstructTables[filename_, dd_List, factor_:1, silent_:False, ending_:".
     convs = tables[[1]][[2]];  (*second part is equal*)
 
     tables = First /@ tables;
-    tables = {First[##], Transpose /@ Transpose[Last[##]]} & /@ Transpose /@ Transpose[tables];
-    (*in case of same table structure they are combined like standart tables, but on each place there is a list of coefficients; this will fail if something is wrong*)
+
+    (* the following complcated construction is needed since some of the coefficients can turn to zero and we need to fill them*)
+    tables = Transpose /@ Transpose[tables];
+    tables = {First[##],
+        temp = Last[##];
+        max = Max @@ Length /@ temp;
+        min = Min @@ Length /@ temp;
+        If[max != min,
+            pos = Position[Length /@ temp, max][[1, 1]];
+            diff = First /@ temp[[pos]];
+            temp = Reap[
+                Sow["", ##] & /@ diff;
+                Sow[##[[2]], ##[[1]]] & /@ ##;,
+                _, {{##}[[1]], If[Length[{##}[[2]]] === 1, "0", {##}[[2, 2]]]}&
+            ][[2]] & /@ temp;
+        ];
+        Transpose /@ Transpose[temp]
+    } & /@ tables;
 
     If[Max @@ First[##] =!= Min @@ First[##], Print["ERROR"]] & /@ tables;
     tables = {Max @@ First[##], Last[##]} & /@ tables;
@@ -4295,12 +4336,12 @@ NewtonReconstructTables[filename_, dd_List, factor_:1, silent_:False, ending_:".
     (If[Max @@ First[##] =!= Min @@ First[##], Print["ERROR2"]] & /@ Last[##]) & /@ tables;
     tables = {First[##], {Max @@ First[##], Last[##]} & /@ Last[##]} & /@ tables;
     If[silent,
-        temp = Reap[
-            tables = {First[##], {First[##],
+        tables = If[TrueQ[ParallelReconstruction],ParallelMap,Map][{First[##], {First[##],
                 temp = Newton[dvalues, ToExpression[Last[##]], d, factor, True];
-                Sow[temp[[2]]];
-                temp[[1]]
-            } & /@ Last[##]} & /@ tables;
+                {temp[[1]],temp[[2]]}
+            } & /@ Last[##]} &,tables];
+        temp = Reap[
+            tables = {First[##], {First[##], Sow[##[[2,2]]]; ##[[2,1]]} &/@ Last[##]} &/@ tables
         ][[2]];
         If[Min@@temp == -1,
             Print["Newton reconstruction of one of the coefficients is unstable"];
@@ -4308,10 +4349,10 @@ NewtonReconstructTables[filename_, dd_List, factor_:1, silent_:False, ending_:".
             Print["Newton reconstruction stable after ",Max@@temp," steps"];
         ];
     ,
-        tables = {First[##], {First[##], Newton[dvalues, ToExpression[Last[##]], d, factor, False]} & /@ Last[##]} & /@ tables;
+        tables = If[TrueQ[ParallelReconstruction],ParallelMap,Map][{First[##], {First[##], Newton[dvalues, ToExpression[Last[##]], d, factor, False]} & /@ Last[##]}&,tables];
     ];
     tables = {First[##], {First[##], ToString[Last[##], InputForm]} & /@ Last[##]} & /@ tables;
-    Put[{tables, convs}, filename];
+    Put[{tables, convs}, StringReplace[filename, ".tables" -> ""] <> ending];
 ]
 
 BalancedNewtonReconstructTables[filename_, dd_List, xvalue_, dvar_:d, xvar_:x, silent_:False, ending_:".tables"] := Module[{temp, temp2, files, tables, min, pos, dvalues, convs, btable},
@@ -4373,12 +4414,12 @@ BalancedNewtonReconstructTables[filename_, dd_List, xvalue_, dvar_:d, xvar_:x, s
     tables = {First[##], {Max @@ First[##], Last[##]} & /@ Last[##]} & /@ tables;
 
     If[silent,
-        temp = Reap[
-            tables = {First[##], {First[##],
+        tables = If[TrueQ[ParallelReconstruction],ParallelMap,Map][{First[##], {First[##],
                 temp = BalancedNewton[dvalues, ToExpression[Drop[Last[##],-1]], dvar, xvalue, ToExpression[Last[Last[##]]], xvar, True];
-                Sow[temp[[2]]];
-                temp[[1]]
-            } & /@ Last[##]} & /@ tables;
+                {temp[[1]],temp[[2]]}
+            } & /@ Last[##]} &,tables];
+        temp = Reap[
+            tables = {First[##], {First[##], Sow[##[[2,2]]]; ##[[2,1]]} &/@ Last[##]} &/@ tables
         ][[2]];
         If[Min@@temp == -1,
             Print["Newton reconstruction of one of the coefficients is unstable"];
@@ -4386,12 +4427,12 @@ BalancedNewtonReconstructTables[filename_, dd_List, xvalue_, dvar_:d, xvar_:x, s
             Print["Newton reconstruction stable after ",Max@@temp," steps"];
         ];
     ,
-        tables = {First[##], {First[##], BalancedNewton[dvalues, ToExpression[Drop[Last[##],-1]], dvar, xvalue, ToExpression[Last[Last[##]]], xvar, False]} & /@ Last[##]} & /@ tables;
+        tables = If[TrueQ[ParallelReconstruction],ParallelMap,Map][{First[##], {First[##], BalancedNewton[dvalues, ToExpression[Drop[Last[##],-1]], dvar, xvalue, ToExpression[Last[Last[##]]], xvar, False]} & /@ Last[##]} &, tables];
     ];
     (*Print[tables];
     Abort[];*)
     tables = {First[##], {First[##], ToString[Last[##], InputForm]} & /@ Last[##]} & /@ tables;
-    Put[{tables, convs}, filename];
+    Put[{tables, convs}, StringReplace[filename, ".tables" -> ending]];
 ]
 
 
@@ -4430,13 +4471,13 @@ NewtonThieleReconstructTables[filename_, dd_List, xx_List, x_, factor_:1, silent
     tables = {First[##], {First[##], Transpose[Partition[Last[##],Length[xx]]]} & /@ Last[##]} & /@ tables;
     (* partition into a matrix of values *)
     If[silent,
-        temp = Reap[
-            tables = {First[##], {First[##],
+        tables = If[TrueQ[ParallelReconstruction],ParallelMap,Map][{First[##], {First[##],
                 temp = NewtonThiele[xx, dd, ToExpression[Last[##]], {x, d}, factor, True];
-                Sow[temp[[2]]];
-                temp[[1]]
-            } & /@ Last[##]} & /@ tables;
-        ][[2,1]];
+                {temp[[1]],temp[[2]]}
+            } & /@ Last[##]} &,tables];
+        temp = Reap[ 
+            tables = {First[##], {First[##], Sow[##[[2,2]]]; ##[[2,1]]} &/@ Last[##]} &/@ tables
+        ][[2]];
         temp = Transpose[temp];
 
         If[Min@@(temp[[1]])>=0,
@@ -4453,12 +4494,12 @@ NewtonThieleReconstructTables[filename_, dd_List, xx_List, x_, factor_:1, silent
             ];
         ];
     ,
-        tables = {First[##], {First[##], NewtonThiele[xx, dd, ToExpression[Last[##]], {x, d}, factor, False]} & /@ Last[##]} & /@ tables;
+        tables = If[TrueQ[ParallelReconstruction],ParallelMap,Map][{First[##], {First[##], NewtonThiele[xx, dd, ToExpression[Last[##]], {x, d}, factor, False]} & /@ Last[##]} &,tables];
     ];
 
     tables = {First[##], {First[##], ToString[Last[##], InputForm]} & /@ Last[##]} & /@ tables;
 
-    Put[{tables, convs}, filename];
+    Put[{tables, convs}, StringReplace[filename, ".tables" -> ending]];
 ]
 
 
@@ -4497,13 +4538,13 @@ NewtonNewtonReconstructTables[filename_, dd_List, xx_List, x_, factor_:1, silent
     tables = {First[##], {First[##], Transpose[Partition[Last[##],Length[xx]]]} & /@ Last[##]} & /@ tables;
     (* partition into a matrix of values *)
     If[silent,
-        temp = Reap[
-            tables = {First[##], {First[##],
+        tables = If[TrueQ[ParallelReconstruction],ParallelMap,Map][{First[##], {First[##],
                 temp = NewtonNewton[xx, dd, ToExpression[Last[##]], {x, d}, factor, True];
-                Sow[temp[[2]]];
-                temp[[1]]
-            } & /@ Last[##]} & /@ tables;
-        ][[2,1]];
+                {temp[[1]],temp[[2]]}
+            } & /@ Last[##]} &,tables];
+        temp = Reap[
+            tables = {First[##], {First[##], Sow[##[[2,2]]]; ##[[2,1]]} &/@ Last[##]} &/@ tables
+        ][[2]];
         temp = Transpose[temp];
 
         If[Min@@(temp[[1]])>=0,
@@ -4520,12 +4561,12 @@ NewtonNewtonReconstructTables[filename_, dd_List, xx_List, x_, factor_:1, silent
             ];
         ];
     ,
-        tables = {First[##], {First[##], NewtonNewton[xx, dd, ToExpression[Last[##]], {x, d}, factor, False]} & /@ Last[##]} & /@ tables;
+        tables = If[TrueQ[ParallelReconstruction],ParallelMap,Map][{First[##], {First[##], NewtonNewton[xx, dd, ToExpression[Last[##]], {x, d}, factor, False]} & /@ Last[##]} &, tables];
     ];
 
     tables = {First[##], {First[##], ToString[Last[##], InputForm]} & /@ Last[##]} & /@ tables;
 
-    Put[{tables, convs}, filename];
+    Put[{tables, convs}, StringReplace[filename, ".tables" -> ending]];
 ]
 
 

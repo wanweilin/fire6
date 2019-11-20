@@ -11,7 +11,6 @@
 
 #include <cstdio>
 #include <stdlib.h>
-#include <sys/types.h>
 #include <unistd.h>
 #include <execinfo.h>
 #include <csignal>
@@ -45,6 +44,8 @@ void handler(int sig) {
         if (system(syscom)) printf("eu-addr2line provided no information for this frame \n");
     }
     signal(sig, SIG_DFL);
+    raise(sig);
+    abort();
     exit(2);
 }
 

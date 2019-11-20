@@ -10,16 +10,13 @@
 #include "handler.h"
 #include "functions.h"
 #include <cstdio>
-#include <sys/types.h>
 #include <ifaddrs.h>
-#include <netinet/in.h>
 #include <cstring>
 #include <arpa/inet.h>
 #include <sys/stat.h>
 #include <sys/wait.h>
 #include <sys/socket.h>
-#include <netinet/in.h>
-#include <netdb.h>
+
 
 
 // routines to save and load temporary tables
@@ -55,6 +52,24 @@ string common::FIRE_folder;
 string common::config_file;
 
 /**
+ * Run a system command and get output
+ * @param cmd the command
+ * @return joined resulting output
+ */
+std::string exec_command(const char* cmd) {
+    std::array<char, 128> buffer;
+    std::string result;
+    std::unique_ptr<FILE, decltype(&pclose)> pipe(popen(cmd, "r"), pclose);
+    if (!pipe) {
+        throw std::runtime_error("popen() failed!");
+    }
+    while (fgets(buffer.data(), buffer.size(), pipe.get()) != nullptr) {
+        result += buffer.data();
+    }
+    return result;
+}
+
+/**
  * Launches reduction. For the list of options see the paper.
  * @param argc number of arguments
  * @param argv array of arguments
@@ -64,7 +79,7 @@ int main(int argc, char *argv[]) {
 #ifdef WITH_DEBUG
     attach_handler();
 #endif
-    cout << "FIRE 6.3.2" << endl;
+    cout << "FIRE 6.4" << endl;
     if ((argc == 2) && !strcmp(argv[1], "-test")) {
         printf("Ok\n");
         return 0;
@@ -74,40 +89,73 @@ int main(int argc, char *argv[]) {
         cout << "Can't get current dir name" << endl;
         return 1;
     }
-    string scurrent = (string) current;
-    string srun = (string) argv[0];
+    string scurrent = string(current);
+    string srun = string(argv[0]);
 #ifdef PRIME
     srun = srun.substr(0, srun.length() - 6);
 #else
     srun = srun.substr(0, srun.length() - 5);
 #endif
-    getUserName(common::username);
+
     if (srun[0] == '/') {  // running with full path
         common::FIRE_folder = srun;
     } else { //relative path, using current dir
         common::FIRE_folder = scurrent + "/" + srun;
     }
 
-#ifndef SMALL_POINT
-    if (sizeof(point) != 24) {
-        cout << "Strange size of point: " << sizeof(point) << endl;
-        throw 1;
-    }
-#else
-    if (sizeof(point) != 16) {
-        cout << "Strange size of point: " << sizeof(point) << endl;
-        throw 1;
-    }
-#endif
+    #ifndef SMALL_POINT
+    static_assert(sizeof(point) == 24, "Strange size of point class");
+    #else
+    static_assert(sizeof(point) == 16, "Strange size of point class");
+    #endif
 
     parseArgcArgv(argc, argv, true);
+
+    if (!common::silent) {
+        cout << "Path: " << common::FIRE_folder << endl;
+        char sys_command[128];
+        sprintf(sys_command, "cd %s && git log --oneline -1 2>/dev/null", common::FIRE_folder.c_str());
+        string version = exec_command(sys_command);
+        if (version == "")
+            cout << "Cannot get version, git not available." << endl;
+        else
+            cout << "Version: " << version;
+    }
 
     set<point, indirect_more> points;
 
     string output;
-    if (parse_config((common::config_file + ".config").c_str(), points, output, 0) != 0) {
+    int res = parse_config(common::config_file + ".config", points, output, 0);
+    if (res > 0) {
         return -1;
+    } else if (res == -1) {
+        // closing it safely
+        if (common::receive_from_child) {
+            closeCalc();
+            equation::f_stop = true;
+
+            for (unsigned int i = 0; i != common::f_queues; ++i) {
+                equation::f_submit_cond[i].notify_all();
+            }
+            for (unsigned int i = 0; i != common::fthreads_number; ++i) {
+                equation::f_threads[i].join();
+            }
+        }
+        if (common::wrap_databases) {
+            database_to_file_or_back(0, true); // close the wrapper database
+        }
+
+        if (common::parallel_mode) {
+            char sys_command[100];
+            sprintf(sys_command, "rm -r %s", common::path.c_str());
+            if (system(sys_command)) {
+               printf("Could not clean up database after MPI");
+            }
+        }
+
+        return 0;
     }
+
 
     if (common::port) {
 
@@ -123,7 +171,7 @@ int main(int argc, char *argv[]) {
             }
             if (ifa->ifa_addr->sa_family == AF_INET) { // check it is IP4
                 // is a valid IP4 Address
-                tmpAddrPtr = &((struct sockaddr_in *) ifa->ifa_addr)->sin_addr;
+                tmpAddrPtr = &(reinterpret_cast<struct sockaddr_in *>(ifa->ifa_addr))->sin_addr;
                 char addressBuffer[INET_ADDRSTRLEN];
                 inet_ntop(AF_INET, tmpAddrPtr, addressBuffer, INET_ADDRSTRLEN);
                 if (strcmp(addressBuffer, "127.0.0.1") != 0) {
@@ -161,14 +209,14 @@ int main(int argc, char *argv[]) {
         if (common::wrap_databases) {
             database_to_file_or_back(item.first, false);
         }
-        open_database(common::points + item.first, common::msiz, item.first);
+        open_database(item.first);
 
         vector<pair<point, COEFF> > t;
         for (const auto &pnt : item.second) {
-            p_set(pnt, t, 254);
+            p_set(pnt, t, 126);
         }
 
-        close_database(common::points + item.first, item.first);
+        close_database(item.first);
         if (common::wrap_databases) {
             database_to_file_or_back(item.first, true);
         }
@@ -184,28 +232,11 @@ int main(int argc, char *argv[]) {
         closeCalc();
         equation::f_stop = true;
 
-        for (unsigned int i = 0; i != common::fthreads_number; ++i) {
-            sem_post(equation::f_submit_sem[i % common::f_queues]);
-        }
-        for (unsigned int i = 0; i != common::fthreads_number; ++i) {
-            pthread_join(equation::f_threads[i], nullptr);
-        }
-
-        // clean up semaphores
-        char sname[256];
-        char rname[256];
-        int pid = (int) getpid();
         for (unsigned int i = 0; i != common::f_queues; ++i) {
-            sprintf(sname, "%s:FIRE_fs%d:%d", common::username, i, pid);
-            sem_unlink(sname);
+            equation::f_submit_cond[i].notify_all();
         }
-        unsigned int rs = common::threads_number;
-        if (common::sthreads_number > rs ) {
-            rs = common::sthreads_number;
-        }
-        for (unsigned int i = 0; i != rs; ++i) {
-            sprintf(rname, "%s:FIRE_fr%d:%d", common::username, i, pid);
-            sem_unlink(rname);
+        for (unsigned int i = 0; i != common::fthreads_number; ++i) {
+            equation::f_threads[i].join();
         }
     }
 
@@ -216,9 +247,9 @@ int main(int argc, char *argv[]) {
         vector<pair<point, COEFF> > empty_terms;
         for (const auto &item : needed) {
             if (common::wrap_databases) {
-                database_to_file_or_back(item.first, false);
+                database_to_file_or_back(item.first, false, false);
             }
-            open_database(common::points + item.first, common::msiz, item.first);
+            open_database(item.first);
 
             for (const auto &pnt : item.second) {
                 vector<pair<point, COEFF> > terms;
@@ -235,9 +266,9 @@ int main(int argc, char *argv[]) {
                     }
                 }
             }
-            close_database(common::points + item.first, item.first);
+            close_database(item.first);
             if (common::wrap_databases) {
-                database_to_file_or_back(item.first, true);
+                remove((common::path + int2string(item.first) + "." + "tmp").c_str());
             }
         }
     } else { // now the only masters way
@@ -246,11 +277,10 @@ int main(int argc, char *argv[]) {
         for (unsigned short test_sector = 2; test_sector <= common::abs_max_sector; ++test_sector) {
             if (!database_exists(test_sector)) continue;
             if (common::wrap_databases) {
-                database_to_file_or_back(test_sector, false);
+                database_to_file_or_back(test_sector, false, false);
             }
-            open_database(common::points + test_sector, common::msiz, test_sector);
+            open_database(test_sector);
 
-            auto *pdb = (kyotocabinet::PolyDB *) common::points[test_sector];
             class VisitorImpl : public kyotocabinet::DB::Visitor {
                 // call back function for an existing record
                 const char *visit_full(const char *kbuf, size_t ksiz, const char *vbuf, size_t vsiz, size_t *sp) override {
@@ -258,7 +288,7 @@ int main(int argc, char *argv[]) {
                         return NOP;
                     }
                     const point test = *(reinterpret_cast<const point *>(kbuf));
-                    if (((unsigned char *) vbuf)[2] == 255) { // marked as master
+                    if (vbuf[2] == 127) { // marked as master
                         masters->insert(test);
                     }
                     return NOP;
@@ -274,14 +304,14 @@ int main(int argc, char *argv[]) {
 
             visitor.masters = &masters;
 
-            if (!pdb->iterate(&visitor, false)) {
+            if (!common::points[test_sector]->iterate(&visitor, false)) {
                 cout << "Iterate error on master collection: " << test_sector << endl;
-                throw 1;
+                abort();
             }
 
-            close_database(common::points + test_sector, test_sector);
+            close_database(test_sector);
             if (common::wrap_databases) {
-                database_to_file_or_back(test_sector, true);
+                remove((common::path + int2string(test_sector) + "." + "tmp").c_str());
             }
         }
     }
@@ -343,7 +373,7 @@ int main(int argc, char *argv[]) {
     cout << "Saving tables" << endl;
 
     fstream out;
-    out.open(output.c_str(), fstream::out);
+    out.open(output, fstream::out);
 
     out << "{" << endl << "    {" << endl;
     for (auto itr = points.begin(); itr != points.end(); ++itr) {
@@ -364,7 +394,7 @@ int main(int argc, char *argv[]) {
                 denum = mul_inv(denum, common::prime);
                 num *= denum;
                 num %= common::prime;
-                out << (uint64_t) num;
+                out << static_cast<uint64_t>(num);
 #else
                 out << "-(" << terms[i].second.s << ")/(" << terms.back().second.s << ")";
 #endif
@@ -400,16 +430,9 @@ int main(int argc, char *argv[]) {
     out.close();
 
     if (common::wrap_databases) {
-        database_to_file_or_back(0, true); // finish the wrapper thread
+        database_to_file_or_back(0, true); // close the wrapper database
     }
 
-    free(common::sector_numbers_fast);
-    for (unsigned int i = 0; i != (1u << (common::dimension)); ++i) {
-        if (common::orderings_fast != nullptr) {
-            free(common::orderings_fast[i]);
-        }
-    }
-    free(common::orderings_fast);
     if (common::parallel_mode) {
         char sys_command[100];
         sprintf(sys_command, "rm -r %s", common::path.c_str());
@@ -420,35 +443,24 @@ int main(int argc, char *argv[]) {
 
     if (common::port != 0) {
         // we connect to ourself to make the socket_listen_thread stop
-        int sockfd;
-        struct sockaddr_in serv_addr{};
-        struct hostent *server;
-
-        sockfd = socket(AF_INET, SOCK_STREAM, 0);
+        int sockfd = socket(AF_INET, SOCK_STREAM, 0);
         if (sockfd < 0) {
             cout << "ERROR opening socket" << endl;
-            throw 1;
+            abort();
         }
 
-        server = gethostbyname("localhost");
-        if (server == nullptr) {
-            fprintf(stderr, "ERROR, no such host\n");
-            throw 1;
-        }
-        bzero((char *) &serv_addr, sizeof(serv_addr));
-        serv_addr.sin_family = AF_INET;
-        bcopy(server->h_addr, (char *) &serv_addr.sin_addr.s_addr, server->h_length);
-        serv_addr.sin_port = htons(common::port);
-        if (connect(sockfd, (struct sockaddr *) &serv_addr, sizeof(serv_addr)) < 0) {
+        struct sockaddr_in serv_addr = {AF_INET,  htons(common::port), {.s_addr = inet_addr("127.0.0.1")}, {}};
+
+        if (connect(sockfd, reinterpret_cast<struct sockaddr *>(&serv_addr), sizeof(serv_addr)) < 0) {
             cout << "Error connecting" << endl;
-            throw 1;
+            abort();
         }
         char buffer[] = "Stop";
         ssize_t n = write(sockfd, buffer, 5);
         if (n!=5) {
             cout << "CANNOT STOP CHILD"<<endl;
         }
-        pthread_join(common::socket_listen, nullptr);
+        common::socket_listen.join();
     }
 
 

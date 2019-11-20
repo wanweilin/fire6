@@ -40,10 +40,10 @@ string GBsize(int64_t size);
 
 /**
  * Get real database size on disk.
- * @param db database handler
+ * @param number sector number
  * @return size on disk in bytes
  */
-int64_t realsize(KCDB *db);
+int64_t realsize(int number);
 
 /**
  * UNIX way to read memory usage to the global vsize and rss variables.
@@ -189,11 +189,10 @@ void add(const vector<pair<point, COEFF> > &terms1, const vector<pair<point, COE
  * @param ibp the ibp to be applied
  * @param v point to apply in
  * @param ssector_fast sector where ibp is applied
- * @param eq location where to write result
  * @param thread_number number of thread for fermat usage
+ * @return resulting equation, nullptr if trivial
  */
-void apply(const vector<pair<vector<COEFF>, point_fast > >& ibp, point_fast v, const SECTOR ssector_fast,
-           equation **eq, unsigned int thread_number);
+equation* apply(const vector<pair<vector<COEFF>, point_fast > >& ibp, point_fast v, const SECTOR ssector_fast, unsigned int thread_number);
 
 /**
  * Fast way to find lowest in sector under the assumption that it is the lowest sector in orbit.
@@ -259,15 +258,6 @@ unsigned int sort_ibps(const point &p, const set<pair<unsigned int, unsigned int
 void make_master(const point &);
 
 /**
- * Parameters for calling level threads inside a sector.
- */
-struct reduce_in_level_params {
-    point Corner; /**< the corner point of the sector */
-    vector<ibp_type> ibps; /**< the relations, alredy sorted and improved; COEFFs are split by indices */
-    unsigned int thread_number; /**< thread number to separate fermat requests */
-};
-
-/**
  * Take a linear combination of two ibps
  * @param first_mul the first coefficient
  * @param second_mul the second coefficient
@@ -296,10 +286,12 @@ void improve_ibps(vector<ibp_type>& ibps,SECTOR sector_fast);
 /**
  * Thread routine, works in a particular level (here in means the number of dots and the number of numerators)
  * Performs actual Laporta reduction with ibps generated in this level.
- * Mostyl independent from other level workers, but they share the database and the virtual number.
- * @param par struct of thread worker parameters, see reduce_in_level_params
+ * Mostly independent from other level workers, but they share the database and the virtual number.
+ * @param Corner the corner point of the sector
+ * @param ibps the relations, alredy sorted and improved; COEFFs are split by indices
+ * @param thread_number thread number to separate fermat requests
  */
-void *reduce_in_level(void *par);
+void reduce_in_level(point Corner, vector<ibp_type> ibps, unsigned int thread_number);
 
 /**
  * Run through points of corresponding levels and call make_master for those that do not have tables.

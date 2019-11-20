@@ -5,18 +5,21 @@
  */
 
 #include "equation.h"
+#include <mutex>
+#include <condition_variable>
+#include <chrono>
 
 //initialization of static class members
 map<vector<t_index>, point> equation::initial;
 
-pthread_mutex_t equation::f_submit_mutex[MAX_THREADS];
-pthread_mutex_t equation::f_receive_mutex[MAX_THREADS];
-sem_t *equation::f_submit_sem[MAX_THREADS];
-sem_t *equation::f_receive_sem[MAX_THREADS];
+mutex equation::f_submit_mutex[MAX_THREADS];
+mutex equation::f_receive_mutex[MAX_THREADS];
+condition_variable equation::f_submit_cond[MAX_THREADS];
+condition_variable equation::f_receive_cond[MAX_THREADS];
 list<pair<int, pair<point, string> > > equation::f_jobs[MAX_THREADS];
 bool equation::f_stop = false;
 list<pair<point, string> > equation::f_result[MAX_THREADS];
-pthread_t equation::f_threads[MAX_THREADS];
+thread equation::f_threads[MAX_THREADS];
 
 
 // get monoms from a point (Feynman integral). database access used
@@ -25,83 +28,22 @@ vector<point> p_get_monoms(const point &p, unsigned short fixed_database_sector)
     unsigned short dsector = (fixed_database_sector == 0) ? p.s_number() : fixed_database_sector;
 
     size_t size;
-    char *res = kcdbget(common::points[dsector], (const char *) &p, sizeof(point), &size);
+    char *res = common::points[dsector]->get(p.ww, sizeof(point), &size);
     if (res == nullptr) {
-        if (kcdbecode(common::points[dsector]) != KCENOREC) {
-            cout << p.s_number() << p << ((string) kcdbemsg(common::points[dsector])) << endl;
-            throw 1;
+        if (common::points[dsector]->error().code() != kyotocabinet::BasicDB::Error::Code::NOREC) {
+            cout << p.s_number() << p << string(common::points[dsector]->error().message()) << endl;
+            abort();
         }
         return result;
     }
 
-    unsigned short len = ((unsigned short *) res)[0];
+    unsigned short len = reinterpret_cast<unsigned short *>(res)[0];
     result.reserve(len);
-    if (common::small) {
-        unsigned char *poss = (unsigned char *) res + 3 - 1;
-        unsigned char *posp = (unsigned char *) res + 3 + (len >> 2) + ((len & 3) ? 1 : 0); // the number of bytes needed to have 2 bit per point
-        unsigned short i = 8; // cycles through the internal 4-loop
-        for (unsigned int j = 0; j != len; ++j) {
-            if (i == 8) {
-                ++poss;
-                i = 0;
-            }
-            unsigned char type = ((*poss) >> i) & 3;
-#ifdef SMALL_POINT
-            alignas(16) unsigned char pbuf[sizeof(point)];
-            reinterpret_cast<uint64_t *>(pbuf)[0] = 0;
-            reinterpret_cast<uint64_t *>(pbuf)[1] = 0;
-#else
-            alignas(8) unsigned char pbuf[sizeof(point)];
-            reinterpret_cast<uint64_t *>(pbuf)[0] = 0;
-            reinterpret_cast<uint64_t *>(pbuf)[1] = 0;
-            reinterpret_cast<uint64_t *>(pbuf)[2] = 0;
-#endif
-
-            if (type == 3) {
-                // point in a lower sector
-#ifdef SMALL_POINT
-                unsigned short size = (2 + ((common::dimension + 1) >> 1) + ((common::dimension + 1) & 1));
-                memcpy(pbuf + sizeof(point) - size,posp, size);
-                posp += size;
-#else
-                *(unsigned short *) (pbuf + 22) = *(unsigned short *) (posp + (common::dimension >> 1) + (common::dimension & 1));
-                for (unsigned short k = 0; k != (common::dimension >> 1) + (common::dimension & 1); ++k) {
-                    pbuf[MAX_IND - (k << 1) - 1] = posp[k] & 15;  // decrypting one out of two
-                    pbuf[MAX_IND - (k << 1) - 2] = posp[k] >> 4;
-                }
-                posp += (2 + (common::dimension >> 1) + (common::dimension & 1));
-#endif
-            } else if (type == 2) {
-                // virtual
-                *(unsigned short *) (pbuf + sizeof(point) - 2) = ((p.s_number() << 1)); // virtual points have 0 at the preffered bit
-                *(uint32_t *) (pbuf + sizeof(point) - 7) = *(uint32_t *) posp; // virtual number
-                *(unsigned char *) (pbuf + sizeof(point) - 3) = 0; // virtual indication
-                posp += 4;
-            } else { // 0 or 1
-                // points in this sector
-#ifdef SMALL_POINT
-                unsigned short size = ((common::dimension + 1) >> 1) + ((common::dimension + 1) & 1);
-                memcpy(pbuf + sizeof(point) - size - 2,posp, size);
-                posp += size;
-#else
-                for (unsigned short k = 0; k != (common::dimension >> 1) + (common::dimension & 1); ++k) {
-                    pbuf[MAX_IND - (k << 1) - 1] = posp[k] & 15;  // decrypting one out of two
-                    pbuf[MAX_IND - (k << 1) - 2] = posp[k] >> 4;
-                }
-                posp += ((common::dimension >> 1) + (common::dimension & 1));
-#endif
-                *(unsigned short *) (pbuf + sizeof(point) - 2) = ((p.s_number() << 1) ^ type); // that's the preffered bit
-            }
-            i += 2;
-            result.emplace_back(*reinterpret_cast<point *>(pbuf));
-        }
-    } else {
-        for (unsigned int i = 0; i != len; ++i) {
-            result.emplace_back((reinterpret_cast<point *>(res + 3))[i]);
-        }
+    for (unsigned int i = 0; i != len; ++i) {
+        result.emplace_back((reinterpret_cast<point *>(res + 3))[i]);
     }
 
-    kcfree(res);
+    delete[] res;
     if ((len != 0) && (p != result.back())) {
         cout << "get_monoms error" << endl;
         cout << p << endl;
@@ -109,7 +51,7 @@ vector<point> p_get_monoms(const point &p, unsigned short fixed_database_sector)
         for (const auto & pnt : result) {
             cout << pnt << endl;
         }
-        throw 1;
+        abort();
     }
     return result;
 }
@@ -117,36 +59,36 @@ vector<point> p_get_monoms(const point &p, unsigned short fixed_database_sector)
 bool p_is_empty(const point &p, unsigned short fixed_database_sector) {
     unsigned short dsector = (fixed_database_sector == 0) ? p.s_number() : fixed_database_sector;
     size_t size;
-    char *res = kcdbget(common::points[dsector], (const char *) &p, sizeof(point), &size);
+    char *res = common::points[dsector]->get(p.ww, sizeof(point), &size);
     if (res == nullptr) {
-        if (kcdbecode(common::points[dsector]) != KCENOREC) {
-            cout << p.s_number() << p << ((string) kcdbemsg(common::points[dsector])) << endl;
-            throw 1;
+        if (common::points[dsector]->error().code() != kyotocabinet::BasicDB::Error::Code::NOREC) {
+            cout << p.s_number() << p << string(common::points[dsector]->error().message()) << endl;
+            abort();
         }
         return true;
     }
-    unsigned short len = ((unsigned short *) res)[0];
-    kcfree(res);
+    unsigned short len = reinterpret_cast<unsigned short *>(res)[0];
+    delete[] res;
     return len == 0;
 }
 
 void p_get(const point &p, vector<pair<point, COEFF> > &terms, unsigned short fixed_database_sector) {
     unsigned short dsector = (fixed_database_sector == 0) ? p.s_number() : fixed_database_sector;
     size_t size;
-    char *res = kcdbget(common::points[dsector], (const char *) &p, sizeof(point), &size);
+    char *res = common::points[dsector]->get(p.ww, sizeof(point), &size);
     if (res == nullptr) {
-        if (kcdbecode(common::points[dsector]) != KCENOREC) {
-            cout << p.s_number() << p << ((string) kcdbemsg(common::points[dsector])) << endl;
-            throw 1;
+        if (common::points[dsector]->error().code() != kyotocabinet::BasicDB::Error::Code::NOREC) {
+            cout << p.s_number() << p << string(common::points[dsector]->error().message()) << endl;
+            abort();
         }
         terms.clear();
         return;
     }
 
-    unsigned short len = ((unsigned short *) res)[0];
+    unsigned short len = reinterpret_cast<unsigned short *>(res)[0];
     if (len == 0) {
         terms.clear();
-        kcfree(res);
+        delete[] res;
         return;
     } // empty point
 
@@ -158,20 +100,20 @@ void p_get(const point &p, vector<pair<point, COEFF> > &terms, unsigned short fi
 void p_get(const point &p, list<pair<point, COEFF>, ALLOCATOR2> &terms, unsigned short fixed_database_sector) {
     unsigned short dsector = (fixed_database_sector == 0) ? p.s_number() : fixed_database_sector;
     size_t size;
-    char *res = kcdbget(common::points[dsector], (const char *) &p, sizeof(point), &size);
+    char *res = common::points[dsector]->get(p.ww, sizeof(point), &size);
     if (res == nullptr) {
-        if (kcdbecode(common::points[dsector]) != KCENOREC) {
-            cout << p.s_number() << p << ((string) kcdbemsg(common::points[dsector])) << endl;
-            throw 1;
+        if (common::points[dsector]->error().code() != kyotocabinet::BasicDB::Error::Code::NOREC) {
+            cout << p.s_number() << p << string(common::points[dsector]->error().message()) << endl;
+            abort();
         }
         terms.clear();
         return;
     }
 
-    unsigned short len = ((unsigned short *) res)[0];
+    unsigned short len = reinterpret_cast<unsigned short *>(res)[0];
     if (len == 0) {
         terms.clear();
-        kcfree(res);
+        delete[] res;
         return;
     } // empty point
 
@@ -182,120 +124,25 @@ void p_get(const point &p, list<pair<point, COEFF>, ALLOCATOR2> &terms, unsigned
 template<class I>
 void p_get_internal(const point &p, I &terms, unsigned short dsector, unsigned short len, char* res) {
 
-    char *pos;
-    if (common::small) {
-        // we have to calculate the coefficient shift
-        unsigned char *poss = (unsigned char *) res + 3 - 1;
-        unsigned char *posp = (unsigned char *) res + 3 + (len >> 2) + ((len & 3) ? 1 : 0); // the number of bytes needed to have 2 bit per point
-        unsigned short i = 8; // cycles through the internal 4-loop
-        for (unsigned int j = 0; j != len; ++j) {
-            if (i == 8) {
-                ++poss;
-                i = 0;
-            }
-            unsigned char type = ((*poss) >> i) & 3;
-            if (type == 3) {
-#ifdef SMALL_POINT
-                posp += (2 + ((common::dimension + 1) >> 1) + ((common::dimension + 1) & 1));
-#else
-                posp += (2 + (common::dimension >> 1) + (common::dimension & 1));
-#endif
-            } else if (type == 2) {
-                posp += 4;
-            } else { // 0 or 1
-#ifdef SMALL_POINT
-                posp += (((common::dimension + 1) >> 1) + ((common::dimension + 1) & 1));
-#else
-                posp += ((common::dimension >> 1) + (common::dimension & 1));
-#endif
-            }
-            i += 2;
-        }
-        pos = (char *) posp;
-    } else {
-        pos = res + 3 + len * sizeof(point);
-    }
-
-    unsigned char *poss = (unsigned char *) res + 3 - 1; // needed only in small
-    unsigned char *posp = (unsigned char *) res + 3 + (len >> 2) + ((len & 3) ? 1 : 0); // the number of bytes needed to have 2 bit per point
-    unsigned short i = 8; // cycles through the internal 4-loop
+    char *pos = res + 3 + len * sizeof(point);
 
     for (unsigned int j = 0; j != len; ++j) {
         COEFF c;
 #ifdef PRIME
-        c.n = *(unsigned long long *) pos;
+        c.n = *reinterpret_cast<unsigned long long *>(pos);
         pos += sizeof(unsigned long long);
 #else
         char *end = pos;
         while (*end != '|') ++end;
         *end = '\0';
-        c.s = (string) pos;
+        c.s = string(pos);
         pos = end;
         ++pos;
 #endif
-        if (common::small) {
-            if (i == 8) {
-                ++poss;
-                i = 0;
-            }
-            unsigned char type = ((*poss) >> i) & 3;
-#ifdef SMALL_POINT
-            alignas(16) unsigned char pbuf[sizeof(point)];
-            reinterpret_cast<uint64_t *>(pbuf)[0] = 0;
-            reinterpret_cast<uint64_t *>(pbuf)[1] = 0;
-#else
-            alignas(8) unsigned char pbuf[sizeof(point)];
-            reinterpret_cast<uint64_t *>(pbuf)[0] = 0;
-            reinterpret_cast<uint64_t *>(pbuf)[1] = 0;
-            reinterpret_cast<uint64_t *>(pbuf)[2] = 0;
-#endif
-
-            if (type == 3) {
-                // point in a lower sector
-#ifdef SMALL_POINT
-                unsigned short size = (2 + ((common::dimension + 1) >> 1) + ((common::dimension + 1) & 1));
-                memcpy(pbuf + sizeof(point) - size,posp, size);
-                posp += size;
-#else
-                *(unsigned short *) (pbuf + 22) = *(unsigned short *) (posp + (common::dimension >> 1) + (common::dimension & 1));
-                for (unsigned short k = 0; k != (common::dimension >> 1) + (common::dimension & 1); ++k) {
-                    pbuf[MAX_IND - (k << 1) - 1] = posp[k] & 15;  // decrypting one out of two
-                    pbuf[MAX_IND - (k << 1) - 2] = posp[k] >> 4;
-                }
-                posp += (2 + (common::dimension >> 1) + (common::dimension & 1));
-#endif
-            } else if (type == 2) {
-                // virtual
-                *(unsigned short *) (pbuf + sizeof(point) - 2) = ((p.s_number() << 1)); // virtual points have 0 at the preffered bit
-                *(uint32_t *) (pbuf + sizeof(point) - 7) = *(uint32_t *) posp; // virtual number
-                *(unsigned char *) (pbuf + sizeof(point) - 3) = 0; // virtual indication
-                posp += 4;
-            } else { // 0 or 1
-                // points in this sector
-#ifdef SMALL_POINT
-                unsigned short size = ((common::dimension + 1) >> 1) + ((common::dimension + 1) & 1);
-                memcpy(pbuf + sizeof(point) - size - 2,posp, size);
-                posp += size;
-#else
-                unsigned char* posfrom = posp;
-                unsigned char* posto = pbuf + MAX_IND - 1;
-                posp += ((common::dimension >> 1) + (common::dimension & 1));
-                while (posfrom != posp) {
-                    *(posto--) = *posfrom & 15;  // decrypting one out of two
-                    *(posto--) = *posfrom >> 4;
-                    ++posfrom;
-                }
-#endif
-                *(unsigned short *) (pbuf + sizeof(point) - 2) = ((p.s_number() << 1) ^ type); // that's the preffered bit
-            }
-            i += 2;
-            terms.emplace_back(*reinterpret_cast<point *>(pbuf), c);
-        } else {
-            terms.emplace_back(reinterpret_cast<point *>(res + 3)[j], c);
-        }
+        terms.emplace_back(reinterpret_cast<point *>(res + 3)[j], c);
     }
 
-    kcfree(res);
+    delete[] res;
     if ((len != 0) && (p != terms.back().first)) {
         cout << "p_get error" << endl;
         cout << p << endl;
@@ -303,61 +150,8 @@ void p_get_internal(const point &p, I &terms, unsigned short dsector, unsigned s
         for (const auto & term : terms) {
             cout << term.first << endl;
         }
-        throw 1;
+        abort();
     }
-}
-
-
-/** @brief call back function for an existing record, that is to be modified
- * @param kbuf the buffer of the record key
- * @param ksiz key size
- * @param vbuf the buffer of the visited record value
- * @param vsiz value size
- * @param sp size of new entry written
- * @param opq buffer passed with the new entry and extra data
- * @return the start of the buffer to write into the database
- */
-const char *visitfullset(const char *kbuf, size_t ksiz, const char *vbuf, size_t vsiz, size_t *sp, void *opq) {
-    const point p = *reinterpret_cast<const point *>(kbuf);
-    char *buf = (char *) opq;
-    *sp = ((uint32_t *) buf)[0];
-    unsigned short n = ((unsigned short *) buf)[2];
-    unsigned char level = ((unsigned char *) buf)[6];
-    unsigned short len = 0;
-    unsigned char old_level = 0;
-    const char *res = vbuf;
-
-    len = ((unsigned short *) res)[0];
-    old_level = ((unsigned char *) res)[2];  // third byte
-
-    if ((len != 0) && (n == 0)) {
-        //this means that we have a rule in a lower sector and now it is being marked as needed
-        //we should not change the table in this case... but only check the level it is needed up to
-        return KCVISNOP;
-    }
-
-    if ((old_level == 255) && (n) && (level != 255)) {
-        // the point was marked as a master, but now we have a table
-        cout << "SOMEHOW " << p << " IS NO LONGER A MASTER!!!" << endl;
-        old_level = 254;
-    }
-    unsigned char new_level = old_level;
-    if (level > new_level) new_level = level;
-    ((unsigned char *) buf)[6] = new_level;
-    return buf + 4;
-}
-
-
-/** @brief call back function for an empty record space, writing anew
- * @param kbuf the buffer of the record key
- * @param ksiz key size
- * @param sp size of new entry written
- * @param opq buffer passed with the new entry and extra data
- * @return the start of the buffer to write into the database
- */
-const char *visitemptyset(const char *kbuf, size_t ksiz, size_t *sp, void *opq) {
-    *sp = ((uint32_t *) opq)[0];
-    return (char *) opq + 4;
 }
 
 void p_set(const point &p, const vector<pair<point, COEFF> > &terms, unsigned char level, unsigned short fixed_database_sector) {
@@ -379,7 +173,7 @@ bool is_lower_in_orbit(const vector<t_index> &lhs, const vector<t_index> &rhs) {
         if (sn1 > sn2) return (false);
     }
 
-    t_index *ordering_now = common::orderings_fast[sector_fast(lhs)];
+    t_index *ordering_now = common::orderings_fast[sector_fast(lhs)].get();
     vector<t_index> d1 = degree(lhs);
     vector<t_index> d2 = degree(rhs);
     unsigned int n = lhs.size();
@@ -405,7 +199,7 @@ bool pair_point_COEFF_smaller(const pair<point, COEFF> &lhs, const pair<point, C
 
 bool point_fast_smaller_in_sector(const point_fast & pf1, const point_fast & pf2, SECTOR s) {
     if (pf1 == pf2) return false;
-    t_index *ordering_now = common::orderings_fast[s];
+    t_index *ordering_now = common::orderings_fast[s].get();
     point_fast d1 = pf1.degree();
     point_fast d2 = pf2.degree();
 
@@ -418,12 +212,12 @@ bool point_fast_smaller_in_sector(const point_fast & pf1, const point_fast & pf2
         if (pr > 0) return false;
     }
     cout << "impossible point compare" << endl;
-    for (unsigned int i = 0; i != common::dimension; ++i) cout << (int) pf1.buf[i] << ";";
+    for (unsigned int i = 0; i != common::dimension; ++i) cout << int(pf1.buf[i]) << ";";
     cout << endl;
-    for (unsigned int i = 0; i != common::dimension; ++i) cout << (int) pf2.buf[i] << ";";
+    for (unsigned int i = 0; i != common::dimension; ++i) cout << int(pf2.buf[i]) << ";";
     cout << endl;
     cout << "impossible point compare" << endl;
-    throw 1;// this should not happen
+    abort();// this should not happen
 }
 
 
@@ -522,11 +316,10 @@ void normalize(vector<pair<point, COEFF> > &terms, unsigned short thread_number)
     mon.reserve(terms.size());
 
     if (common::send_to_parent) {
-        timeval start_time{}, stop_time{};
-        gettimeofday(&start_time, nullptr);
+        auto start_time = chrono::steady_clock::now();
 
         char lbuf[10];
-        sprintf(lbuf, "%d\n", (int) terms.size());
+        sprintf(lbuf, "%d\n", int(terms.size()));
         fputs(lbuf, common::child_stream_from_child);
         fflush(common::child_stream_from_child);
         char buf[sizeof(point) * 2 + 1];
@@ -549,10 +342,10 @@ void normalize(vector<pair<point, COEFF> > &terms, unsigned short thread_number)
 
         while (submitted != 0) {
             int buf_size = 3;
-            char *bbuf = (char *) malloc(static_cast<size_t>(buf_size));
+            char *bbuf = static_cast<char *>(malloc(static_cast<size_t>(buf_size)));
             if (!bbuf) {
                 cout<<"Cannot malloc in normalize"<<endl;
-                throw 1;
+                abort();
             }
 
             read_from_stream(&bbuf, &buf_size, common::child_stream_to_child);
@@ -567,9 +360,9 @@ void normalize(vector<pair<point, COEFF> > &terms, unsigned short thread_number)
             submitted--;
             free(bbuf);
         }
-        gettimeofday(&stop_time, nullptr);
-        __sync_fetch_and_add_8(&common::c_time, 1000000 * (stop_time.tv_sec - start_time.tv_sec) +
-                                                (stop_time.tv_usec - start_time.tv_usec));
+        auto stop_time = chrono::steady_clock::now();
+
+        common::fermat_time += chrono::duration_cast<chrono::microseconds>(stop_time - start_time).count();
 
     } else {
         list<pair<int, pair<point, string> > > to_submit;
@@ -581,28 +374,27 @@ void normalize(vector<pair<point, COEFF> > &terms, unsigned short thread_number)
             submitted++;
         }
 
-        pthread_mutex_lock(equation::f_submit_mutex + (thread_number % common::f_queues));
-        for (auto &f_job : to_submit) {
-            equation::f_jobs[(thread_number % common::f_queues)].push_back(f_job);
+        {
+            lock_guard<mutex> guard(equation::f_submit_mutex[thread_number % common::f_queues]);
+            for (auto &f_job : to_submit) {
+                equation::f_jobs[(thread_number % common::f_queues)].push_back(f_job);
+            }
         }
-        pthread_mutex_unlock(equation::f_submit_mutex + (thread_number % common::f_queues));
 
-        for (int i = 0; i != submitted; ++i){
-            sem_post(equation::f_submit_sem[(thread_number % common::f_queues)]);
-        }
+        equation::f_submit_cond[(thread_number % common::f_queues)].notify_all();
+
         to_submit.clear();
 
         while (submitted != 0) {
-            timeval start_timeA{}, stop_timeA{};
-            gettimeofday(&start_timeA, nullptr);
-            sem_wait(equation::f_receive_sem[thread_number]);
-            pthread_mutex_lock(equation::f_receive_mutex + thread_number);
-            pair<point, string> res = *(equation::f_result[thread_number].begin());
-            equation::f_result[thread_number].pop_front();
-            pthread_mutex_unlock(equation::f_receive_mutex + thread_number);
-            gettimeofday(&stop_timeA, nullptr);
-            __sync_fetch_and_add_8(&common::thread_time, -1000000 * (stop_timeA.tv_sec - start_timeA.tv_sec) -
-                                                         (stop_timeA.tv_usec - start_timeA.tv_usec));
+            auto start_timeA = chrono::steady_clock::now();
+            unique_lock<mutex> guard(equation::f_receive_mutex[thread_number]); // mutex is locked
+            equation::f_receive_cond[thread_number].wait(guard,[thread_number](){return !equation::f_result[thread_number].empty();});
+            // mutex is unlocked while waiting, then locked again
+            pair<point, string> res = *(equation::f_result[thread_number].begin()); // take the result
+            equation::f_result[thread_number].pop_front(); // remove result from queue
+            guard.unlock(); // unlock guard, proceed to work;
+            auto stop_timeA = chrono::steady_clock::now();
+            common::thread_time -= chrono::duration_cast<chrono::microseconds>(stop_timeA - start_timeA).count();
 
             if (res.second != "0") {
                 COEFF c;
@@ -619,10 +411,9 @@ void normalize(vector<pair<point, COEFF> > &terms, unsigned short thread_number)
 
 void normalize_eq(equation *eq, unsigned short thread_number) {
     if (common::send_to_parent) {
-        timeval start_time{}, stop_time{};
-        gettimeofday(&start_time, nullptr);
+        auto start_time = chrono::steady_clock::now();
         char lbuf[10];
-        sprintf(lbuf, "%d\n", (int) eq->length);
+        sprintf(lbuf, "%d\n", int(eq->length));
         fputs(lbuf, common::child_stream_from_child);
         fflush(common::child_stream_from_child);
         char buf[sizeof(point) * 2 + 1];
@@ -645,10 +436,10 @@ void normalize_eq(equation *eq, unsigned short thread_number) {
         int new_length = 0;
         while (submitted != 0) {
             int buf_size = 3;
-            char *bbuf = (char *) malloc(static_cast<size_t>(buf_size));
+            char *bbuf = static_cast<char *>(malloc(static_cast<size_t>(buf_size)));
             if (!bbuf) {
                 cout<<"Cannot malloc in normalize_eq"<<endl;
-                throw 1;
+                abort();
             }
 
             read_from_stream(&bbuf, &buf_size, common::child_stream_to_child);
@@ -663,9 +454,8 @@ void normalize_eq(equation *eq, unsigned short thread_number) {
             free(bbuf);
         }
         eq->length = new_length;
-        gettimeofday(&stop_time, nullptr);
-        __sync_fetch_and_add_8(&common::c_time, 1000000 * (stop_time.tv_sec - start_time.tv_sec) +
-                                                (stop_time.tv_usec - start_time.tv_usec));
+        auto stop_time = chrono::steady_clock::now();
+        common::fermat_time += chrono::duration_cast<chrono::microseconds>(stop_time - start_time).count();
 
     } else {
         list<pair<int, pair<point, string> > > to_submit;
@@ -677,29 +467,28 @@ void normalize_eq(equation *eq, unsigned short thread_number) {
             submitted++;
         }
 
-        pthread_mutex_lock(equation::f_submit_mutex + (thread_number % common::f_queues));
-        for (const auto &f_job : to_submit) {
-            equation::f_jobs[(thread_number % common::f_queues)].push_back(f_job);
+        {
+            lock_guard<mutex> guard(equation::f_submit_mutex[thread_number % common::f_queues]);
+            for (const auto &f_job : to_submit) {
+                equation::f_jobs[(thread_number % common::f_queues)].push_back(f_job);
+            }
         }
-        pthread_mutex_unlock(equation::f_submit_mutex + (thread_number % common::f_queues));
 
-        for (int i = 0; i != submitted; ++i) {
-            sem_post(equation::f_submit_sem[(thread_number % common::f_queues)]);
-        }
+        equation::f_submit_cond[(thread_number % common::f_queues)].notify_all();
+
         to_submit.clear();
 
         int new_length = 0;
         while (submitted != 0) {
-            timeval start_timeA{}, stop_timeA{};
-            gettimeofday(&start_timeA, nullptr);
-            sem_wait(equation::f_receive_sem[thread_number]);
-            pthread_mutex_lock(equation::f_receive_mutex + thread_number);
+
+            auto start_timeA = chrono::steady_clock::now();
+            unique_lock<mutex> guard(equation::f_receive_mutex[thread_number]); // mutex is locked
+            equation::f_receive_cond[thread_number].wait(guard,[thread_number](){return !equation::f_result[thread_number].empty();});
             pair<point, string> res = *(equation::f_result[thread_number].begin());
             equation::f_result[thread_number].pop_front();
-            pthread_mutex_unlock(equation::f_receive_mutex + thread_number);
-            gettimeofday(&stop_timeA, nullptr);
-            __sync_fetch_and_add_8(&common::thread_time, -1000000 * (stop_timeA.tv_sec - start_timeA.tv_sec) -
-                                                         (stop_timeA.tv_usec - start_timeA.tv_usec));
+            guard.unlock();
+            auto stop_timeA = chrono::steady_clock::now();
+            common::thread_time -= chrono::duration_cast<chrono::microseconds>(stop_timeA - start_timeA).count();
 
             if (res.second != "0") {
                 eq->terms[new_length][0].p = res.first;
@@ -731,10 +520,10 @@ void calc_wrapper(string &s, unsigned short thread_number) {
         fflush(common::child_stream_from_child);
 
         int buf_size = 3;
-        char *bbuf = (char *) malloc(static_cast<size_t>(buf_size));
+        char *bbuf = static_cast<char *>(malloc(static_cast<size_t>(buf_size)));
         if (!bbuf) {
             cout<<"Cannot malloc in calc_wrapper"<<endl;
-            throw 1;
+            abort();
         }
 
         read_from_stream(&bbuf, &buf_size, common::child_stream_to_child);
@@ -742,56 +531,54 @@ void calc_wrapper(string &s, unsigned short thread_number) {
         s = (bbuf + sizeof(point) * 2);
         free(bbuf);
     } else {
-        pthread_mutex_lock(equation::f_submit_mutex + (thread_number % common::f_queues));
-        equation::f_jobs[(thread_number % common::f_queues)].emplace_back(thread_number, pair<point, string>(point(), s));
-        pthread_mutex_unlock(equation::f_submit_mutex + (thread_number % common::f_queues));
+        {
+            lock_guard<mutex> guard(equation::f_submit_mutex[thread_number % common::f_queues]);
+            equation::f_jobs[(thread_number % common::f_queues)].emplace_back(thread_number, pair<point, string>(point(), s));
+        }
 
-        sem_post(equation::f_submit_sem[(thread_number % common::f_queues)]);
-        sem_wait(equation::f_receive_sem[thread_number]);
+        equation::f_submit_cond[(thread_number % common::f_queues)].notify_one(); // one because there is only one evaluation task
 
-        pthread_mutex_lock(equation::f_receive_mutex + thread_number);
+
+
+        unique_lock<mutex> guard(equation::f_receive_mutex[thread_number]);
+        equation::f_receive_cond[thread_number].wait(guard,[thread_number](){return !equation::f_result[thread_number].empty();});
         pair<point, string> res = *(equation::f_result[thread_number].begin());
         equation::f_result[thread_number].pop_front();
-        pthread_mutex_unlock(equation::f_receive_mutex + thread_number);
+        guard.unlock();
         s = res.second;
     }
 }
 
 
-void *f_worker(void *par) {
-    unsigned short fnum = static_cast<fermat_worker_params *>(par)->fermat_number;
-    unsigned short qnum = static_cast<fermat_worker_params *>(par)->queue_number;
+void f_worker(unsigned short fnum, unsigned short qnum) {
 
     while (true) {
-        sem_wait(equation::f_submit_sem[qnum]);
+        unique_lock<mutex> guard(equation::f_submit_mutex[qnum]); // it's locked
+        equation::f_submit_cond[qnum].wait(guard,[qnum](){return (equation::f_stop || !equation::f_jobs[qnum].empty());});
+        // predicate is checked on locked mutex. if we are out, is is still locked, but while we are waiting, it's not
         if (equation::f_stop) {
-            break;
+            break; // time to stop, and the mutex get's unlocked on contex end
         }
-
-        pthread_mutex_lock(equation::f_submit_mutex + qnum);
         int t_number = equation::f_jobs[qnum].begin()->first;
         pair<point, string> f_submit = equation::f_jobs[qnum].begin()->second;
-        equation::f_jobs[qnum].pop_front();
-        pthread_mutex_unlock(equation::f_submit_mutex + qnum);
+        equation::f_jobs[qnum].pop_front(); // we take the data out of the queue
+        guard.unlock(); // mutex is unlocked for other threads, and we start working
 
-        timeval start_time{}, stop_time{};
-        gettimeofday(&start_time, nullptr);
+        auto start_time = chrono::steady_clock::now();
         f_submit.second.erase(std::remove(f_submit.second.begin(), f_submit.second.end(), ' '), f_submit.second.end());
-        f_submit.second = calc(f_submit.second.c_str(), fnum);
+        f_submit.second = calc(f_submit.second, fnum);
 
-        if ((f_submit.second.c_str()[0] == '0') && (f_submit.second.c_str()[1] == '/')) {
+        if ((f_submit.second[0] == '0') && (f_submit.second[1] == '/')) {
             f_submit.second = "0";
         }
 
-        gettimeofday(&stop_time, nullptr);
-        __sync_fetch_and_add_8(&common::c_time, 1000000 * (stop_time.tv_sec - start_time.tv_sec) +
-                                                (stop_time.tv_usec - start_time.tv_usec));
+        auto stop_time = chrono::steady_clock::now();
+        common::fermat_time += chrono::duration_cast<chrono::microseconds>(stop_time - start_time).count();
 
-        pthread_mutex_lock(equation::f_receive_mutex + t_number);
-        equation::f_result[t_number].push_back(f_submit);
-        pthread_mutex_unlock(equation::f_receive_mutex + t_number);
-
-        sem_post(equation::f_receive_sem[t_number]);
+        {
+            lock_guard<mutex> receive_guard(equation::f_receive_mutex[t_number]);
+            equation::f_result[t_number].push_back(f_submit);
+        }
+        equation::f_receive_cond[t_number].notify_one(); // only one should be waiting
     }
-    pthread_exit(nullptr);
 }

@@ -10,6 +10,10 @@
 #include "point.h"
 #include "gateToFermat.h"
 #include <semaphore.h>
+#include <thread>
+#include <mutex>
+#include <condition_variable>
+#include <chrono>
 
 #include "FSBAllocator.hh"
 
@@ -46,23 +50,23 @@ public:
     /**
     *  Array of mutexes for each fermat thread that control submission of job to queue.
     */
-    static pthread_mutex_t f_submit_mutex[MAX_THREADS];
+    static mutex f_submit_mutex[MAX_THREADS];
     /**
   *  Array of mutexes for each fermat thread that control receiving of job to queue.
   */
-    static pthread_mutex_t f_receive_mutex[MAX_THREADS];
+    static mutex f_receive_mutex[MAX_THREADS];
     /**
-    *  Array of semaphores for each fermat thread that control submission of job to queue. Used to wait for availability.
+    *  Array of conditional variables for each fermat queue that control submission of job to queue. Used to wait for availability of tasks.
     */
-    static sem_t *f_submit_sem[MAX_THREADS];
+    static condition_variable f_submit_cond[MAX_THREADS];
     /**
-    *  Array of semaphores for each fermat thread that control submission of job to queue. Used to wait for availability.
+    *  Array of condition variables for each fermat queue that control submission of job to queue. Used to wait for availability of results
     */
-    static sem_t *f_receive_sem[MAX_THREADS];
+    static condition_variable f_receive_cond[MAX_THREADS];
     /**
     *  Array of threads that will have f_worker() routine.
     */
-    static pthread_t f_threads[MAX_THREADS];
+    static thread f_threads[MAX_THREADS];
     /**@}*/
 
     /**
@@ -83,7 +87,7 @@ public:
 
     equation() {
         cout << "no default construction for equation" << endl;
-        throw 1;
+        abort();
     }
 
     /**
@@ -94,10 +98,10 @@ public:
      */
     explicit equation(unsigned int n) {
         this->length = 0; // not setting length
-        this->terms = (MONOM **) malloc(sizeof(MONOM *) * n);
+        this->terms = static_cast<MONOM **>(malloc(sizeof(MONOM *) * n));
         if (!this->terms) {
             cout<<"Cannot malloc in equation constructor"<<endl;
-            throw 1;
+            abort();
         }
         this->data = new MONOM[n];
         for (unsigned int i = 0; i != n; ++i) terms[i] = data + i;
@@ -130,10 +134,6 @@ public:
     unsigned int length{};
 };
 
-const char *visitfullset(const char *, size_t, const char *, size_t, size_t *, void *);
-const char *visitemptyset(const char *, size_t, size_t *, void *opq);
-
-// for function implementations see equation.cpp
 /**
  * Compare pairs of points and coefficients by points only.
  * @param lhs first point.
@@ -184,7 +184,7 @@ void p_get(const point &p, list<pair<point, COEFF>, ALLOCATOR2> &terms, unsigned
  * Wrapper for template p_set(), for vectors.
  * @param p point, for which we set monoms and coefficients.
  * @param terms vector of terms to be set
- * @param level level needed up to, where 255 is master, 254 is absolutely needed, for other cases it is level*2, but for lsymmetries level*2+1
+ * @param level level needed up to, where 127 is master, 126 is absolutely needed, for other cases it is level*2, but for lsymmetries level*2+1
  * @param fixed_database_sector sector where we are looking, 0 if we need point's default.
  */
 void p_set(const point &p, const vector<pair<point, COEFF> > &terms, unsigned char level,
@@ -194,7 +194,7 @@ void p_set(const point &p, const vector<pair<point, COEFF> > &terms, unsigned ch
  * Wrapper for template p_set(), for lists.
  * @param p point, for which we set monoms and coefficients.
  * @param terms list of terms to be set
- * @param level level needed up to, where 255 is master, 254 is absolutely needed, for other cases it is level*2, but for lsymmetries level*2+1
+ * @param level level needed up to, where 157 is master, 126 is absolutely needed, for other cases it is level*2, but for lsymmetries level*2+1
  * @param fixed_database_sector sector where we are looking, 0 if we need point's default.
  */
 void p_set(const point &p, const list<pair<point, COEFF>, ALLOCATOR2 > &terms, unsigned char level,
@@ -208,7 +208,7 @@ void p_set(const point &p, const list<pair<point, COEFF>, ALLOCATOR2 > &terms, u
  * @param n size of equation.
  * @param termsB beginning of container of monoms which we will write to database.
  * @param termsE end of container of monoms which we will write to database.
- * @param level level needed up to, where 255 is master, 254 is absolutely needed, for other cases it is level*2, but for lsymmetries level*2+1
+ * @param level level needed up to, where 127 is master, 126 is absolutely needed, for other cases it is level*2, but for lsymmetries level*2+1
  * @param fixed_database_sector sector where we are looking, 0 if we need point's default.
  */
 template<class I>
@@ -302,25 +302,12 @@ struct indirect_more {
     }
 };
 
-/**
- * @brief Parameters for the fermat workers. Used when creating pthreads.
- */
-struct fermat_worker_params {
-    /**
-     * Number of queue of jobs used by this worker.
-     */
-    unsigned short queue_number;
-    /**
-     * Number of fermat thread that this fermat worker will use.
-     */
-    unsigned short fermat_number;
-};
 
 /**
- * Fermat worker thread.
- * @param par parameters for worker, is pointer to fermat_worker_params.
- * @return unused, needed due pthread specifications.
+ * Fermat worker thread. Receives tasks from queue, used fermat to calculate, puts results back
+ * @param fnum number of fermat process to be used
+ * @param qnum number of the queue to receive tasks from
  */
-void *f_worker(void *par);
+void f_worker(unsigned short fnum, unsigned short qnum);
 
 #endif // EQUATION_H_INCLUDED

@@ -29,10 +29,8 @@
 #include <cstdio>
 #include <unistd.h>
 #include <cstring>
-#include <sys/types.h>
 #include <sys/wait.h>
 #include <sys/stat.h>
-#include <fcntl.h>
 #include <cerrno>
 #include <csignal>
 
@@ -41,11 +39,11 @@
 /**
  * Minimum memory allocation step for buffers.
  */
-#define DELTA_OUT 128
+constexpr size_t DELTA_OUT = {128};
 /**
  * Default read buffer size.
  */
-#define FROMFERMATBUFSIZE 1024
+constexpr int FROMFERMATBUFSIZE = {1024};
 
 static const char *g_thepath = nullptr;
 static int g_fermatExecNum = 0;
@@ -67,7 +65,7 @@ expansion of the buffer:*/
 static void addtoout(char ch, int thread_number) {
     if (g_fullout[thread_number] >= g_stopout[thread_number]) {
         size_t l = g_stopout[thread_number] - g_baseout[thread_number] + DELTA_OUT;
-        char *ptr = (char *) realloc(g_baseout[thread_number], l);
+        char *ptr = static_cast<char *>(realloc(g_baseout[thread_number], l));
         if (ptr == nullptr) {
             exit(2);
         }
@@ -167,7 +165,7 @@ static pid_t initFermat(FILE **to, FILE **from, const char *pvars, int thread_nu
     char *temp = fgets(g_fbuf[thread_number], FROMFERMATBUFSIZE, *from);
     if (!temp) {
         printf("Fermat init error\n");
-        throw 1;
+        abort();
     }
 
     /*Switch off timing:*/
@@ -177,7 +175,7 @@ static pid_t initFermat(FILE **to, FILE **from, const char *pvars, int thread_nu
     temp = fgets(g_fbuf[thread_number], FROMFERMATBUFSIZE, *from);
     if (!temp) {
         printf("Fermat init error\n");
-        throw 1;
+        abort();
     }
 
     /*Switch on "ugly" printing: no spaces in int integers;
@@ -188,7 +186,7 @@ static pid_t initFermat(FILE **to, FILE **from, const char *pvars, int thread_nu
     temp = fgets(g_fbuf[thread_number], FROMFERMATBUFSIZE, *from);
     if (!temp) {
         printf("Fermat init error\n");
-        throw 1;
+        abort();
     }
 
     /*NEW*/
@@ -199,7 +197,7 @@ static pid_t initFermat(FILE **to, FILE **from, const char *pvars, int thread_nu
     temp = fgets(g_fbuf[thread_number], FROMFERMATBUFSIZE, *from);
     if (!temp) {
         printf("Fermat init error\n");
-        throw 1;
+        abort();
     }
 
     /*Set polymomial variables:*/
@@ -221,7 +219,7 @@ static pid_t initFermat(FILE **to, FILE **from, const char *pvars, int thread_nu
         temp = fgets(g_fbuf[thread_number], FROMFERMATBUFSIZE, *from);
         if (!temp) {
             printf("Fermat init error\n");
-            throw 1;
+            abort();
         }
     }
 
@@ -241,7 +239,7 @@ static pid_t initFermat(FILE **to, FILE **from, const char *pvars, int thread_nu
     temp = fgets(g_fbuf[thread_number], FROMFERMATBUFSIZE, *from);
     if (!temp) {
         printf("Fermat init error\n");
-        throw 1;
+        abort();
     }
     return childpid;
 }
@@ -259,7 +257,7 @@ int iniCalc(const char *path, const char *pvars, int threads) {
     }
     if (g_thepath == nullptr) {
         perror("g_thepath is not set in iniCalc!");
-        throw 1;
+        abort();
     }
     g_fermatExecNum = threads;
     for (int thread_number = 0; thread_number != g_fermatExecNum; ++thread_number) {
@@ -269,13 +267,13 @@ int iniCalc(const char *path, const char *pvars, int threads) {
         g_to[thread_number] = nullptr;
         g_from[thread_number] = nullptr;
         g_childpid[thread_number] = 0;
-        g_fbuf[thread_number] = (char *) malloc(FROMFERMATBUFSIZE);
+        g_fbuf[thread_number] = static_cast<char *>(malloc(FROMFERMATBUFSIZE));
 
         if ((g_childpid[thread_number] = initFermat(&g_to[thread_number], &g_from[thread_number], pvars, thread_number)) < 0) {/*Error?*/
-            return (int) g_childpid[thread_number];
+            return int(g_childpid[thread_number]);
         }
         /*Allocate output buffer:*/
-        if ((g_baseout[thread_number] = (char *) malloc(DELTA_OUT)) != nullptr) {
+        if ((g_baseout[thread_number] = static_cast<char *>(malloc(DELTA_OUT))) != nullptr) {
             g_fullout[thread_number] = g_baseout[thread_number];
             g_stopout[thread_number] = g_baseout[thread_number] + DELTA_OUT;
         } else {/*Memory allocation error, kill started program and exit:*/
@@ -287,20 +285,18 @@ int iniCalc(const char *path, const char *pvars, int threads) {
     return 0;
 }
 
-char *calc(const char *buf, int thread_number) {
+char *calc(const string &buf, int thread_number) {
     const char *c;
     /*Feed the buffer to Fermat:*/
-    for (c = buf; *c != '\0'; c++) {
+    for (c = buf.c_str(); *c != '\0'; c++) {
         if (putc(*c, g_to[thread_number]) != *c) {
-            fprintf(stderr, "\n!\n%s\nFermat crash on fputc!\n", buf);
-            printf("\n!\n%s\nFermat crash on fputc!\n", buf);
-            throw 1;
+            cout << endl << endl << "Fermat crash on fputc!" << endl << buf <<endl;
+            abort();
         }
     }
     if (putc('\n', g_to[thread_number]) != '\n') {
-        fprintf(stderr, "\n!\n%s\nFermat crash on fputc 2!\n", buf);
-        printf("\n!\n%s\nFermat crash on fputc 2!\n", buf);
-        throw 1;
+        cout << endl << endl << "Fermat crash on fputc2!" << endl << buf <<endl;
+        abort();
     };/*stroke the line*/
     fflush(g_to[thread_number]);/*Now Fermat starts to work*/
 
@@ -309,9 +305,8 @@ char *calc(const char *buf, int thread_number) {
     do {
         c = fgets(g_fbuf[thread_number], FROMFERMATBUFSIZE, g_from[thread_number]);
         if (c == nullptr) {
-            fprintf(stderr, "\n!\n%s\nFermat crash on fgets!\n", buf);
-            printf("\n!\n%s\nFermat crash on fgets!\n", buf);
-            throw 1;
+            cout << endl << endl << "Fermat crash on fgets!" << endl << buf <<endl;
+            abort();
         };
         while (*c <= ' ') {
             if (*c == '\0') break;
@@ -339,18 +334,16 @@ char *calc(const char *buf, int thread_number) {
 
         c = fgets(g_fbuf[thread_number], FROMFERMATBUFSIZE, g_from[thread_number]);
         if (c == nullptr) {
-            fprintf(stderr, "\n!\n%s\nFermat crash on fgets 2!\n", buf);
-            printf("\n!\n%s\nFermat crash on fgets 2!\n", buf);
-            throw 1;
+            cout << endl << endl << "Fermat crash on fgets2!" << endl << buf <<endl;
+            abort();
         };
 
         if ((*c == '\n') && previous_line_had_no_new_line_symbol) {
             // that is the first \n, not second
             c = fgets(g_fbuf[thread_number], FROMFERMATBUFSIZE, g_from[thread_number]);
             if (c == nullptr) {
-                fprintf(stderr, "\n!\n%s\nFermat crash on fgets 3!\n", buf);
-                printf("\n!\n%s\nFermat crash on fgets 3!\n", buf);
-                throw 1;
+                cout << endl << endl << "Fermat crash on fgets3!" << endl << buf <<endl;
+                abort();
             };
         }
     } while (*c != '\n');
@@ -373,5 +366,6 @@ void closeCalc() {
         g_baseout[thread_number] = nullptr;
         g_fullout[thread_number] = nullptr;
         g_stopout[thread_number] = nullptr;
+        free(g_fbuf[thread_number]);
     }
 }

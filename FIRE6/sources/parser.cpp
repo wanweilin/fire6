@@ -7,15 +7,9 @@
 
 #include "parser.h"
 
-#define _NaN() (double&)*"Implementation dependent"; ///< NaN macros
-#define LOAD_STR_SIZE 1000 ///<size of the string loaded from files
-#define MAX_COMMAND_SIZE 1035 ///<size of system command buffer
-#define COEFF_BUF_SIZE 1024 ///<size of buffer for parsing coefficients
+constexpr size_t LOAD_STR_SIZE = {1024}; ///<size of the string loaded from files
+constexpr size_t COEFF_BUF_SIZE = {1024}; ///<size of buffer for parsing coefficients
 
-/**
- * Parameters for each Fermat worker thread.
- */
-fermat_worker_params paramsF[MAX_THREADS];
 
 /**
  * List of primes from primes.cpp.
@@ -79,21 +73,14 @@ inline static void invers(double m[M][M], const int N) {
         }
 
         if (gaus_minved > vved) { gaus_minved = vved; }
-        gaus_deter *= (long int) m[jved][kved];
+        gaus_deter *= static_cast<long int>(m[jved][kved]);
         if (abs(gaus_deter) != 1) {
             cout << "error in invers: " << abs(gaus_deter) << endl;
-            throw 1;
+            abort();
         }
         if (vved < 1e-99) {
-            for (j = N; j--;) {
-                if (~rn[j])
-                    for (k = N; k--;)
-                        m[j][k] = _NaN();
-                if (~cn[j])
-                    for (k = N; k--;)
-                        m[k][j] = _NaN();
-            }
-            return;
+            cout << "too small leading term" <<endl;
+            abort();
         }
 
         int jt = rn[jved], kt = cn[kved];
@@ -187,7 +174,7 @@ int s2u(const char *digit, unsigned int &result) {
         if (*(digit + move) == '-') {
             if (!move) {
                 cout << "Unexpected -"<<endl;
-                throw 1;
+                abort();
             } else {
                 break;
             }
@@ -205,9 +192,9 @@ int s2v(const char *digit, vector<t_index> &result) {
     int move = 0;
     while (*(digit + move) == ' ') { move++; }
     if (*(digit + move) != '{') {
-        cout << "!error in s2v" << (string) (digit) << "!" << endl;
+        cout << "!error in s2v" << string(digit) << "!" << endl;
         cout << endl;
-        throw 1;
+        abort();
     }
     move++;
     while (*(digit + move) == ' ') { move++; }
@@ -223,9 +210,9 @@ int s2v(const char *digit, vector<t_index> &result) {
             break;
         }
         if (*(digit + move) != ',') {
-            cout << "!error in s2v" << (string) (digit) << "!" << endl;
+            cout << "!error in s2v" << string(digit) << "!" << endl;
             cout << endl;
-            throw 1;
+            abort();
         }
         move++;
         while (*(digit + move) == ' ') { move++; }
@@ -238,9 +225,9 @@ int s2sf(const char *digit, SECTOR &result) {
     int move = 0;
     while (*(digit + move) == ' ') { move++; }
     if (*(digit + move) != '{') {
-        cout << "!error in s2v" << (string) (digit) << "!" << endl;
+        cout << "!error in s2v" << string(digit) << "!" << endl;
         cout << endl;
-        throw 1;
+        abort();
     }
     move++;
     while (*(digit + move) == ' ') { move++; }
@@ -260,9 +247,9 @@ int s2sf(const char *digit, SECTOR &result) {
             break;
         }
         if (*(digit + move) != ',') {
-            cout << "!error in s2sf" << (string) (digit) << "!" << endl;
+            cout << "!error in s2sf" << string(digit) << "!" << endl;
             cout << endl;
-            throw 1;
+            abort();
         }
         move++;
         while (*(digit + move) == ' ') { move++; }
@@ -276,7 +263,7 @@ int s2vv(const char *digit, vector<vector<t_index> > &result) {
     while (*(digit + move) == ' ') { move++; }
     if (*(digit + move) != '{') {
         cout << "error in s2vv";
-        throw 1;
+        abort();
     }
     move++;
     if (*(digit + move) == '}') {
@@ -295,7 +282,7 @@ int s2vv(const char *digit, vector<vector<t_index> > &result) {
         }
         if (*(digit + move) != ',') {
             cout << "error in s2vv" << *(digit + move) << endl;
-            throw 1;
+            abort();
         }
         { move++; }
         while (*(digit + move) == ' ') { move++; }
@@ -309,7 +296,7 @@ int s2vvv(const char *digit, vector<vector<vector<t_index> > > &result) {
     while (*(digit + move) == ' ') { move++; }
     if (*digit != '{') {
         cout << "error in s2vvv" <<endl;
-        throw 1;
+        abort();
     }
     move++;
     while (*digit != '}') {
@@ -325,7 +312,7 @@ int s2vvv(const char *digit, vector<vector<vector<t_index> > > &result) {
         }
         if (*(digit + move) != ',') {
             cout << "error in s2vvv" << *(digit + move) << endl;
-            throw 1;
+            abort();
         }
         { move++; }
         while (*(digit + move) == ' ') { move++; }
@@ -346,7 +333,7 @@ COEFF generate_free_coeff_from_string(string cc, const unsigned short ssector) {
     for (const char &symb : cc) {
         if (symb == '[' || symb == ']') {
             cout << "strange symbol in internal symmetries coefficient\n";
-            throw 1;
+            abort();
         }
     }
     cc.erase(remove(cc.begin(), cc.end(), ' '), cc.end());
@@ -356,7 +343,7 @@ COEFF generate_free_coeff_from_string(string cc, const unsigned short ssector) {
 #ifdef PRIME
     // the coefficient is a number but it can be a fraction
     if ((ssector == 0) && (!common::receive_from_child)) {
-        cc = calc(cc.c_str(), 0);
+        cc = calc(cc, 0);
     } else {
         calc_wrapper(cc, 0);
     }
@@ -437,7 +424,7 @@ bool add_lbases(const char *c, const unsigned short ssector) {
 
     file = fopen(c, "r");
     if (file == nullptr) {
-        cerr << (string) c << endl << "Invalid lbases filename, exiting" << endl;
+        cerr << string(c) << endl << "Invalid lbases filename, exiting" << endl;
         return false;
     }
 
@@ -451,32 +438,32 @@ bool add_lbases(const char *c, const unsigned short ssector) {
         }
     }
 
-    const char *it = str.data();
+    const char *it = str.c_str();
     if (*it != '{') {
         cout << "wrong start (should be a pair)" << endl;
-        throw 1;
+        abort();
     }
     it++;
     if (*it != '{') {
         cout << "wrong start of normal rules (should be a list)" << endl;
-        throw 1;
+        abort();
     }
     it++;
     while (*it != '}') {
         if (*it != '{') {
             cout << "wrong start of rule (should be a triple)" << endl;
-            throw 1;
+            abort();
         }
         it++;
         if (*it != '{') {
             cout << "wrong start of point (should be a pair)" << endl;
-            throw 1;
+            abort();
         }
         it++;
         move = s2i(it, n);
         if (n != common::global_pn) {
             cout << "wrong problem number" << endl;
-            throw 1;
+            abort();
         }
         it += move;
         if (*it != ',') {
@@ -487,13 +474,13 @@ bool add_lbases(const char *c, const unsigned short ssector) {
                 it++;
             }
             cout << endl;
-            throw 1;
+            abort();
         }
         it++;
         while (*it == ' ') it++;
         if (*it != '{') {
             cout << "wrong start of sector" << endl;
-            throw 1;
+            abort();
         }
         SECTOR sf;
         move = s2sf(it, sf);
@@ -506,18 +493,18 @@ bool add_lbases(const char *c, const unsigned short ssector) {
         }
         if (*it != '}') {
             cout << "closing bracket after sector missing" << endl;
-            throw 1;
+            abort();
         }
         it++;
         if (*it != ',') {
             cout << "no comma after sector" << endl;
-            throw 1;
+            abort();
         }
         it++;
         while (*it == ' ') it++;
         if (*it != '{') {
             cout << "wrong start of conditions" << endl;
-            throw 1;
+            abort();
         }
         it++;
         vector<pair<vector<t_index>, pair<short, bool> > > conditions;
@@ -526,19 +513,19 @@ bool add_lbases(const char *c, const unsigned short ssector) {
             pair<vector<t_index>, pair<short, bool> > p1; //complete condition
             if (*it != '{') {
                 cout << "wrong start of condition (should be a triple)" << endl;
-                throw 1;
+                abort();
             }
             it++;
             if (*it != '{') {
                 cout << "wrong start of indices coefficients list" << endl;
-                throw 1;
+                abort();
             }
             move = s2v(it, v);
             p1.first = v;
             it += move;
             if (*it != ',') {
                 cout << "no comma after indices coefficients" << endl;
-                throw 1;
+                abort();
             }
             it++;
             while (*it == ' ') it++;
@@ -547,7 +534,7 @@ bool add_lbases(const char *c, const unsigned short ssector) {
             it += move;
             if (*it != ',') {
                 cout << "no comma after free term" << endl;
-                throw 1;
+                abort();
             }
             it++;
             while (*it == ' ') it++;
@@ -558,14 +545,14 @@ bool add_lbases(const char *c, const unsigned short ssector) {
                 p2.second = false;
             } else {
                 cout << "incorrect condition" << endl;
-                throw 1;
+                abort();
             }
             p1.second = p2;
             conditions.push_back(p1);
             it += move;
             if (*it != '}') {
                 cout << "no closing bracket after bool check" << endl;
-                throw 1;
+                abort();
             }
             it++;
             if (*it == ',') it++;
@@ -574,13 +561,13 @@ bool add_lbases(const char *c, const unsigned short ssector) {
         it++;
         if (*it != ',') {
             cout << "comma missing after conditions" << *it << endl;
-            throw 1;
+            abort();
         }
         it++;
         while (*it == ' ') it++;
         if (*it != '{') {
             cout << "wrong start of right side" << endl;
-            throw 1;
+            abort();
         }
         it++;
         vector<pair<string, vector<pair<vector<t_index>, short> > > > right;
@@ -589,20 +576,18 @@ bool add_lbases(const char *c, const unsigned short ssector) {
             while (*it == ' ') { it++; }
             if (*it != '{') {
                 cout << "wrong start of a term (should be a pair)" << endl;
-                throw 1;
+                abort();
             }
             it++;
             while (*it == ' ') it++;
             if (*it != '"') {
                 cout << "starting quote missing for a coefficient" << endl;
-                throw 1;
+                abort();
             }
             it++;
             move = 0;
             while (*(it + move) != '"') move++;
-            char *itw = (char *)it + move;
-            *itw = '\0';
-            term.first = (string) it;
+            term.first = string(it, move);
             for (char &sit : term.first) {
                 if (sit == '[') sit = '(';
                 if (sit == ']') sit = ')';
@@ -618,13 +603,13 @@ bool add_lbases(const char *c, const unsigned short ssector) {
             while (*it == ' ') { it++; }
             if (*it != ',') {
                 cout << "no comma after coefficient" << endl;
-                throw 1;
+                abort();
             }
             it++;
             while (*it == ' ') { it++; }
             if (*it != '{') {
                 cout << "wrong start of target indices (should be a list)" << endl;
-                throw 1;
+                abort();
             }
             it++;
             vector<pair<vector<t_index>, short> > indices;
@@ -633,19 +618,19 @@ bool add_lbases(const char *c, const unsigned short ssector) {
                 pair<vector<t_index>, short> index;
                 if (*it != '{') {
                     cout << "wrong start of index definition (should be a pair)" << endl;
-                    throw 1;
+                    abort();
                 }
                 it++;
                 if (*it != '{') {
                     cout << "wrong start of index row" << endl;
-                    throw 1;
+                    abort();
                 }
                 move = s2v(it, v);
                 index.first = v;
                 it += move;
                 if (*it != ',') {
                     cout << "no comma after index row" << endl;
-                    throw 1;
+                    abort();
                 }
                 it++;
                 while (*it == ' ') { it++; }
@@ -655,7 +640,7 @@ bool add_lbases(const char *c, const unsigned short ssector) {
                 while (*it == ' ') it++;
                 if (*it != '}') {
                     cout << "missing closing bracket after index definition" << endl;
-                    throw 1;
+                    abort();
                 }
                 it++;
                 if (*it == ',') it++;
@@ -666,7 +651,7 @@ bool add_lbases(const char *c, const unsigned short ssector) {
             it++;
             if (*it != '}') {
                 cout << "missing closing bracket after a term" << endl;
-                throw 1;
+                abort();
             }
             it++;
             if (*it == ',') it++;
@@ -676,7 +661,7 @@ bool add_lbases(const char *c, const unsigned short ssector) {
         it++;
         if (*it != '}') {
             cout << "missing closing bracket after a rule" << endl;
-            throw 1;
+            abort();
         }
         it++;
         if (*it == ',') it++;
@@ -700,7 +685,7 @@ bool add_lbases(const char *c, const unsigned short ssector) {
     while (*it == ' ') { it++; }
     if (*it != ',') {
         cout << "missing comma after normal rules" << endl;
-        throw 1;
+        abort();
     }
     it++;
 
@@ -708,14 +693,14 @@ bool add_lbases(const char *c, const unsigned short ssector) {
     while (*it == ' ') { it++; }
     if (*it != '{') {
         cout << "wrong start of delayed rules (should be a list)" << endl;
-        throw 1;
+        abort();
     }
     it++;
     while (*it != '}') {
         while (*it == ' ') { it++; }
         if (*it != '{') {
             cout << "wrong start of a delayed term (should be a triple)" << endl;
-            throw 1;
+            abort();
         }
         it++;
         while (*it == ' ') { it++; }
@@ -723,25 +708,25 @@ bool add_lbases(const char *c, const unsigned short ssector) {
         int here_pn;
         if (*it != '{') {
             cout << "wrong start of a point in delayed rule" << *it << endl;
-            throw 1;
+            abort();
         }
         it++;
         move = s2i(it, here_pn);
         if (here_pn != common::global_pn) {
             cout << "wrong problem number" << endl;
-            throw 1;
+            abort();
         }
         it += move;
         while (*it == ' ') it++;
         if (*it != ',') {
             cout << "missing comma after a problem number in delayed rule" << endl;
-            throw 1;
+            abort();
         }
         it++;
         while (*it == ' ') it++;
         if (*it != '{') {
             cout << "wrong start of a sector" << *it << endl;
-            throw 1;
+            abort();
         }
         SECTOR sf;
         move = s2sf(it, sf);
@@ -749,13 +734,13 @@ bool add_lbases(const char *c, const unsigned short ssector) {
         while (*it == ' ') it++;
         if (*it != '}') {
             cout << "missing closing bracket after a sector" << endl;
-            throw 1;
+            abort();
         }
         it++;
         while (*it == ' ') it++;
         if (*it != ',') {
             cout << "missing comma after a point" << endl;
-            throw 1;
+            abort();
         }
         it++;
         unsigned short sn = common::sector_numbers_fast[sf];
@@ -773,20 +758,20 @@ bool add_lbases(const char *c, const unsigned short ssector) {
         vector<t_index> permutation;
         if (*it != '{') {
             cout << "wrong start of a permutation" << *it << endl;
-            throw 1;
+            abort();
         }
         move = s2v(it, permutation);
         it += move;
         while (*it == ' ') it++;
         if (*it != ',') {
             cout << "missing comma after a permutation" << endl;
-            throw 1;
+            abort();
         }
         it++;
         while (*it == ' ') it++;
         if (*it != '{') {
             cout << "wrong start of product (should be a list)" << *it << endl;
-            throw 1;
+            abort();
         }
         it++;
         pair<vector<t_index>, vector<pair<vector<pair<COEFF, point_fast> >, t_index> > > right;
@@ -796,13 +781,13 @@ bool add_lbases(const char *c, const unsigned short ssector) {
             while (*it == ' ') it++;
             if (*it != '{') {
                 cout << "wrong start of a product term (should be a pair)" << endl;
-                throw 1;
+                abort();
             }
             it++;
             while (*it == ' ') it++;
             if (*it != '{') {
                 cout << "wrong start of a sum (should be a list)" << endl;
-                throw 1;
+                abort();
             }
             it++;
             while (*it != '}') {  //sum
@@ -810,21 +795,19 @@ bool add_lbases(const char *c, const unsigned short ssector) {
                 while (*it == ' ') it++;
                 if (*it != '{') {
                     cout << "wrong start of a sum term (should be a pair)" << endl;
-                    throw 1;
+                    abort();
                 }
                 it++;
                 while (*it == ' ') it++;
                 if (*it != '"') {
                     cout << "starting quote missing for a coefficient" << *it << endl;
-                    throw 1;
+                    abort();
                 }
                 it++;
                 move = 0;
                 while (*(it + move) != '"') move++;
-                char *itw = (char *)it + move;
-                *itw = '\0';
 
-                string cc = (string) it;
+                string cc = string(it, move);
                 if (sn == ssector) term.first = generate_free_coeff_from_string(cc, ssector);
 
                 it += move;
@@ -832,13 +815,13 @@ bool add_lbases(const char *c, const unsigned short ssector) {
                 while (*it == ' ') it++;
                 if (*it != ',') {
                     cout << "no comma after coefficient" << endl;
-                    throw 1;
+                    abort();
                 }
                 it++;
                 while (*it == ' ') it++;
                 if (*it != '{') {
                     cout << "wrong start of a sum term indices (should be a list)" << endl;
-                    throw 1;
+                    abort();
                 }
                 vector<t_index> tempv;
                 move = s2v(it, tempv);
@@ -848,7 +831,7 @@ bool add_lbases(const char *c, const unsigned short ssector) {
                 while (*it == ' ') it++;
                 if (*it != '}') {
                     cout << "wrong end of a sum term (should be a pair)" << endl;
-                    throw 1;
+                    abort();
                 }
                 it++;
                 while (*it == ' ') it++;
@@ -860,7 +843,7 @@ bool add_lbases(const char *c, const unsigned short ssector) {
             while (*it == ' ') it++;
             if (*it != ',') {
                 cout << "comma missing after sum" << endl;
-                throw 1;
+                abort();
             }
             it++;
             while (*it == ' ') it++;
@@ -870,7 +853,7 @@ bool add_lbases(const char *c, const unsigned short ssector) {
             while (*it == ' ') it++;
             if (*it != '}') {
                 cout << "missing closing bracket after product term" << endl;
-                throw 1;
+                abort();
             }
             it++;
             while (*it == ' ') it++;
@@ -882,7 +865,7 @@ bool add_lbases(const char *c, const unsigned short ssector) {
             auto it0 = point::dbases.find(sn);
             if (it0 != point::dbases.end()) {
                 cout << "Repeated delayed rule!!!";
-                throw 1;
+                abort();
             }
             point::dbases.emplace(sn, right);
         }
@@ -895,7 +878,7 @@ bool add_lbases(const char *c, const unsigned short ssector) {
         while (*it == ' ') it++;
         if (*it != '}') {
             cout << "missing closing bracket after delayed rule" << endl;
-            throw 1;
+            abort();
         }
         it++;
         while (*it == ' ') it++;
@@ -908,45 +891,45 @@ bool add_lbases(const char *c, const unsigned short ssector) {
         int internal_count = 0;
         if (*it != ',') {
             cout << "wrong end" << endl;
-            throw 1;
+            abort();
         }
         it++;
         while (*it == ' ') it++;
         if (*it != '{') {
             cout << "wrong start of symmetry rules (should be a list)" << endl;
-            throw 1;
+            abort();
         }
         it++;
         while (*it != '}') {
             while (*it == ' ') it++;
             if (*it != '{') {
                 cout << "wrong start of a symmetry term (should be a triple)" << endl;
-                throw 1;
+                abort();
             }
             it++;
             while (*it == ' ') it++;
             int here_pn;
             if (*it != '{') {
                 cout << "wrong start of a point in symmetry rule" << *it << endl;
-                throw 1;
+                abort();
             }
             it++;
             move = s2i(it, here_pn);
             if (here_pn != common::global_pn) {
                 cout << "wrong problem number" << endl;
-                throw 1;
+                abort();
             }
             it += move;
             while (*it == ' ') it++;
             if (*it != ',') {
                 cout << "missing comma after a problem number in symmetry rule" << endl;
-                throw 1;
+                abort();
             }
             it++;
             while (*it == ' ') it++;
             if (*it != '{') {
                 cout << "wrong start of a sector" << *it << endl;
-                throw 1;
+                abort();
             }
             SECTOR sf;
             move = s2sf(it, sf);
@@ -954,13 +937,13 @@ bool add_lbases(const char *c, const unsigned short ssector) {
             while (*it == ' ') it++;
             if (*it != '}') {
                 cout << "missing closing bracket after a sector" << endl;
-                throw 1;
+                abort();
             }
             it++;
             while (*it == ' ') it++;
             if (*it != ',') {
                 cout << "missing comma after a point" << endl;
-                throw 1;
+                abort();
             }
             it++;
             unsigned short sn = common::sector_numbers_fast[sf];
@@ -978,20 +961,20 @@ bool add_lbases(const char *c, const unsigned short ssector) {
             vector<t_index> permutation;
             if (*it != '{') {
                 cout << "wrong start of a permutation" << *it << endl;
-                throw 1;
+                abort();
             }
             move = s2v(it, permutation);
             it += move;
             while (*it == ' ') it++;
             if (*it != ',') {
                 cout << "missing comma after a permutation" << endl;
-                throw 1;
+                abort();
             }
             it++;
             while (*it == ' ') it++;
             if (*it != '{') {
                 cout << "wrong start of product (should be a list)" << *it << endl;
-                throw 1;
+                abort();
             }
             it++;
             pair<vector<t_index>, vector<pair<vector<pair<COEFF, point_fast> >, t_index> > > right;
@@ -1001,13 +984,13 @@ bool add_lbases(const char *c, const unsigned short ssector) {
                 while (*it == ' ') it++;
                 if (*it != '{') {
                     cout << "wrong start of a product term (should be a pair)" << endl;
-                    throw 1;
+                    abort();
                 }
                 it++;
                 while (*it == ' ') it++;
                 if (*it != '{') {
                     cout << "wrong start of a sum (should be a list)" << endl;
-                    throw 1;
+                    abort();
                 }
                 it++;
                 while (*it != '}') {  //sum
@@ -1015,21 +998,19 @@ bool add_lbases(const char *c, const unsigned short ssector) {
                     while (*it == ' ') it++;
                     if (*it != '{') {
                         cout << "wrong start of a sum term (should be a pair)" << endl;
-                        throw 1;
+                        abort();
                     }
                     it++;
                     while (*it == ' ') it++;
                     if (*it != '"') {
                         cout << "starting quote missing for a coefficient" << *it << endl;
-                        throw 1;
+                        abort();
                     }
                     it++;
                     move = 0;
                     while (*(it + move) != '"') move++;
-                    char *itw = (char *)it + move;
-                    *itw = '\0';
 
-                    string cc = (string) it;
+                    string cc = string(it, move);
                     if (sn == ssector) term.first = generate_free_coeff_from_string(cc, ssector);
 
                     it += move;
@@ -1037,13 +1018,13 @@ bool add_lbases(const char *c, const unsigned short ssector) {
                     while (*it == ' ') it++;
                     if (*it != ',') {
                         cout << "no comma after coefficient" << endl;
-                        throw 1;
+                        abort();
                     }
                     it++;
                     while (*it == ' ') it++;
                     if (*it != '{') {
                         cout << "wrong start of a sum term indices (should be a list)" << endl;
-                        throw 1;
+                        abort();
                     }
                     vector<t_index> tempv;
                     move = s2v(it, tempv);
@@ -1052,7 +1033,7 @@ bool add_lbases(const char *c, const unsigned short ssector) {
                     while (*it == ' ') it++;
                     if (*it != '}') {
                         cout << "wrong end of a sum term (should be a pair)" << endl;
-                        throw 1;
+                        abort();
                     }
                     it++;
                     while (*it == ' ') it++;
@@ -1064,7 +1045,7 @@ bool add_lbases(const char *c, const unsigned short ssector) {
                 while (*it == ' ') it++;
                 if (*it != ',') {
                     cout << "comma missing after sum" << endl;
-                    throw 1;
+                    abort();
                 }
                 it++;
                 while (*it == ' ') it++;
@@ -1074,7 +1055,7 @@ bool add_lbases(const char *c, const unsigned short ssector) {
                 while (*it == ' ') it++;
                 if (*it != '}') {
                     cout << "missing closing bracket after product term" << endl;
-                    throw 1;
+                    abort();
                 }
                 it++;
                 while (*it == ' ') it++;
@@ -1109,7 +1090,7 @@ bool add_lbases(const char *c, const unsigned short ssector) {
             while (*it == ' ') it++;
             if (*it != '}') {
                 cout << "missing closing bracket after delayed rule" << endl;
-                throw 1;
+                abort();
             }
             it++;
             while (*it == ' ') it++;
@@ -1124,7 +1105,7 @@ bool add_lbases(const char *c, const unsigned short ssector) {
 
     if (*it != '}') {
         cout << "missing final closing bracket" << endl;
-        throw 1;
+        abort();
     }
 
     fclose(file);
@@ -1175,7 +1156,7 @@ int load_preferred(const char* c) {
         while (all[move] == ' ') move++;
         if (all[move] != '{') {
             cout << "Error in pref:" << all[move] << endl;
-            throw 1;
+            abort();
         }
         move++;
         while (all[move] == ' ') move++;
@@ -1183,12 +1164,13 @@ int load_preferred(const char* c) {
         move += s2i(all + move, i);
         if (i != common::global_pn) {
             cerr << "Unknown problem number " << i << endl;
+            fclose(preferred_int_file);
             return -1;
         }
         while (all[move] == ' ') move++;
         if (all[move] != ',') {
             cout << "Error in pref:";
-            throw 1;
+            abort();
         }
         move++;
         while (all[move] == ' ') move++;
@@ -1207,17 +1189,18 @@ int load_preferred(const char* c) {
         while (all[move] == ' ') move++;
         if (all[move] != '}') {
             cout << "Error in pref:";
-            throw 1;
+            abort();
         }
         move++;
         while (all[move] == ' ') move++;
         if (all[move] == '}') break;
         if (all[move] != ',') {
             cout << "Error in pref:";
-            throw 1;
+            abort();
         }
         move++;
     }
+    fclose(preferred_int_file);
     return pref_count;
 }
 
@@ -1236,8 +1219,8 @@ void set_masters_to_zero(const char *c, bool zero_sector =false) {
 
     file = fopen(c, "r");
     if (file == nullptr) {
-        cout << (string) c << endl << "Invalid masters filename, exiting" << endl;
-        throw 1;
+        cout << string(c) << endl << "Invalid masters filename, exiting" << endl;
+        abort();
     }
 
     string contents{};
@@ -1257,7 +1240,7 @@ void set_masters_to_zero(const char *c, bool zero_sector =false) {
         while (all[move] == ' ') move++;
         if (all[move] != '{') {
             cout << "Error in masters: " << all[move] << endl;
-            throw 1;
+            abort();
         }
         move++;
         while (all[move] == ' ') move++;
@@ -1265,13 +1248,13 @@ void set_masters_to_zero(const char *c, bool zero_sector =false) {
         move += s2i(all + move, i);
         if (i != common::global_pn) {
             cout << "Unknown problem number in master" << i << endl;
-            throw 1;
+            abort();
         }
 
         while (all[move] == ' ') move++;
         if (all[move] != ',') {
             cout << "Error in integrals, missing comma";
-            throw 1;
+            abort();
         }
         move++;
         while (all[move] == ' ') move++;
@@ -1311,10 +1294,10 @@ void set_masters_to_zero(const char *c, bool zero_sector =false) {
                 if (common::wrap_databases) {
                     database_to_file_or_back(p.s_number(), false);
                 }
-                open_database(common::points + p.s_number(), common::msiz, p.s_number(), false);
+                open_database(p.s_number());
                 //cout<<p.h1()<<endl;
-                p_set(p, terms, 255);
-                close_database(common::points + p.s_number(), p.s_number());
+                p_set(p, terms, 127);
+                close_database(p.s_number());
                 if (common::wrap_databases) {
                     database_to_file_or_back(p.s_number(), true);
                 }
@@ -1325,21 +1308,22 @@ void set_masters_to_zero(const char *c, bool zero_sector =false) {
         while (all[move] == ' ') move++;
         if (all[move] != '}') {
             cout << "Error in masters, missing closing bracket ";
-            throw 1;
+            abort();
         }
         move++;
         while (all[move] == ' ') move++;
         if (all[move] == '}') break;
         if (all[move] != ',') {
             cout << "Error in masters, missing comma between integrals";
-            throw 1;
+            abort();
         }
         move++;
     }
     if (master_counter <= common::master_number_max) {
         cout << "Specified maximal master number ("<<common::master_number_max<<") is bigger than the number of masters in file ("<<master_counter-1<<")"<<endl;
-        throw 1;
+        abort();
     }
+    fclose(file);
 }
 
 
@@ -1358,7 +1342,7 @@ bool add_rules(const char *c, const unsigned short sector) {
 
     file = fopen(c, "r");
     if (file == nullptr) {
-        cerr << (string) c << endl << "Invalid rules filename, exiting" << endl;
+        cerr << string(c) << endl << "Invalid rules filename, exiting" << endl;
         return false;
     }
 
@@ -1377,11 +1361,11 @@ bool add_rules(const char *c, const unsigned short sector) {
             rule_counter++;
             found = str.find('G');
             str = str.substr(found + 2);
-            int move = s2i(str.data(), n);
+            int move = s2i(str.c_str(), n);
 
             str = str.substr(move + 2);
             vector<t_index> v;
-            s2v(str.data(), v);
+            s2v(str.c_str(), v);
             found = str.find("->");
             str = str.substr(found + 2);
 
@@ -1421,14 +1405,14 @@ bool add_rules(const char *c, const unsigned short sector) {
                 current_coeff = ReplaceAllVariables(current_coeff);
                 if ((sector == 0) && (!common::receive_from_child)) {
                     current_coeff.erase(std::remove(current_coeff.begin(), current_coeff.end(), ' '), current_coeff.end());
-                    current_coeff = calc(current_coeff.c_str(), 0);
+                    current_coeff = calc(current_coeff, 0);
                 } else {
                     calc_wrapper(current_coeff, 0);
                 }
                 COEFF current_COEFF;
 #ifdef PRIME
                 char buf[COEFF_BUF_SIZE];
-                sprintf(buf, "%s|%llu", current_coeff.c_str(), (unsigned long long) common::prime); // or it can become big!
+                sprintf(buf, "%s|%lu", current_coeff.c_str(), static_cast<unsigned long int>(common::prime)); // or it can become big!
                 if ((sector == 0) && (!common::receive_from_child)) {
                     current_coeff = calc(buf, 0);
                 } else {
@@ -1440,10 +1424,10 @@ bool add_rules(const char *c, const unsigned short sector) {
                 current_COEFF.s = current_coeff;
 #endif
                 str = str.substr(found + 2);
-                move = s2i(str.data(), n2);
+                move = s2i(str.c_str(), n2);
                 str = str.substr(move + 2);
                 vector<t_index> v2;
-                move = s2v(str.data(), v2);
+                move = s2v(str.c_str(), v2);
                 str = str.substr(move + 2);
 
                 // right-hand side
@@ -1479,20 +1463,20 @@ bool add_rules(const char *c, const unsigned short sector) {
                         if (common::wrap_databases) {
                             database_to_file_or_back(p2.s_number(), false);
                         }
-                        open_database(common::points + p2.s_number(), common::msiz, p2.s_number(), false);
+                        open_database(p2.s_number());
 
                         if (common::split_masters) {
                             if (p_get_monoms(p2,p2.s_number()).size() != 1) {
                                 cout << "Master integral in right-hand side of rules not listed in masters file"<<endl;
-                                throw 1;
+                                abort();
                             }
                         } else {
-                            p_set(p2, t, 255);  // the rule right-hand sides are masters
+                            p_set(p2, t, 127);  // the rule right-hand sides are masters
                             masters.insert(p2);
                             mon.emplace_back(p3, current_COEFF);
                             if (!common::silent) cout << "New master integral: " << (p2) << endl;
                         }
-                        close_database(common::points + p2.s_number(), p2.s_number());
+                        close_database(p2.s_number());
                         if (common::wrap_databases) {
                             database_to_file_or_back(p2.s_number(), true);
                         }
@@ -1534,7 +1518,7 @@ bool add_rules(const char *c, const unsigned short sector) {
 #else
                     if (!common::receive_from_child) {
                         coeff2.s.erase(std::remove(coeff2.s.begin(), coeff2.s.end(), ' '), coeff2.s.end());
-                        coeff2.s = calc(coeff2.s.c_str(), 0);
+                        coeff2.s = calc(coeff2.s, 0);
                     } else {
                         calc_wrapper(coeff2.s, 0);
                     }
@@ -1556,9 +1540,9 @@ bool add_rules(const char *c, const unsigned short sector) {
                 if (common::wrap_databases) {
                     database_to_file_or_back(p.s_number(), false);
                 }
-                open_database(common::points + p.s_number(), common::msiz, p.s_number(), false);
-                p_set(p, terms, 254);  // the left rule side is not really needed... but should not hurt
-                close_database(common::points + p.s_number(), p.s_number());
+                open_database(p.s_number());
+                p_set(p, terms, 126);  // the left rule side is not really needed... but should not hurt
+                close_database(p.s_number());
                 if (common::wrap_databases) {
                     database_to_file_or_back(p.s_number(), true);
                 }
@@ -1600,7 +1584,7 @@ bool add_problem(const unsigned short problem_number, const char *cc, const unsi
             move++;
         } else {
             cerr << "Incorrect problem syntax" << endl;
-            throw 1;
+            abort();
         }
     }
     const char *c;
@@ -1608,7 +1592,7 @@ bool add_problem(const unsigned short problem_number, const char *cc, const unsi
     if (*cc == '/') {
         c = cc;
     } else {
-        tmp = folder + (string) (cc + move);
+        tmp = folder + string(cc + move);
         c = tmp.c_str();
     }
 
@@ -1621,7 +1605,7 @@ bool add_problem(const unsigned short problem_number, const char *cc, const unsi
     int n, m;
     file = fopen(c, "r");
     if (file == nullptr) {
-        cerr << (string) c << endl << "Invalid problem filename, exiting" << endl;
+        cerr << string(c) << endl << "Invalid problem filename, exiting" << endl;
         return false;
     }
 
@@ -1639,33 +1623,24 @@ bool add_problem(const unsigned short problem_number, const char *cc, const unsi
                 }
             }
             string substr = ("ExampleDimension");
-            if (strncmp(str.c_str(), substr.c_str(), substr.size()) == 0) {
-
+            if (str.substr(0,substr.size()) == substr) {
                 found = str.find('=');
                 str = str.substr(found + 2);
-                s2i(str.data(), n);
+                s2i(str.c_str(), n);
                 dimension = n;
                 if (positive == 0) { positive = dimension; }
 
                 vector<vector<t_index> > all = all_sectors(n, positive, positive_start);
 
                 common::dimension = n;
-                common::orderings_fast = (t_index **)malloc(sizeof(t_index *) * (1 << (n)));
-                if (!common::orderings_fast) {
-                    cout<< "Cannot malloc in add_problem"<<endl;
-                    throw 1;
-                }
-                memset(common::orderings_fast, 0, 8 * (1u << n));
+                common::orderings_fast = unique_ptr<unique_ptr<t_index[]>[]>{new unique_ptr<t_index[]>[1 << (n)]{}};
 
                 size_t max_sectors = (1u << n);
-                common::sector_numbers_fast = (unsigned short *)malloc(sizeof(unsigned short) * max_sectors);
-                if (!common::sector_numbers_fast) {
-                    cout<< "Cannot malloc in add_problem"<<endl;
-                    throw 1;
-                }
-                point::preferred.reserve(max_sectors);
-                point::preferred_fast.reserve(max_sectors);
-                for (unsigned int i = 0; i != max_sectors; ++i) {
+                common::sector_numbers_fast = unique_ptr<unsigned short[]>{new unsigned short[max_sectors]()};
+
+                point::preferred.reserve(max_sectors+1);
+                point::preferred_fast.reserve(max_sectors+1);
+                for (unsigned int i = 0; i != max_sectors+1; ++i) {
                     point::preferred.emplace_back();
                     point::preferred_fast.emplace_back();
                 }
@@ -1686,11 +1661,11 @@ bool add_problem(const unsigned short problem_number, const char *cc, const unsi
                 continue;
             }
             substr = ("SBasis0L");
-            if (strncmp(str.c_str(), substr.c_str(), substr.size()) == 0) {
+            if (str.substr(0,substr.size()) == substr) {
                 if (sector > 0) {
                     found = str.find('=');
                     str = str.substr(found + 2);
-                    s2i(str.data(), n);
+                    s2i(str.c_str(), n);
                     for (int i = 0; i < n; ++i) {
                         point::ibps.emplace_back();
                     }
@@ -1699,13 +1674,13 @@ bool add_problem(const unsigned short problem_number, const char *cc, const unsi
                 continue;
             }
             substr = ("SBasisR");
-            if (strncmp(str.c_str(), substr.c_str(), substr.size()) == 0) {
+            if (str.substr(0,substr.size()) == substr) {
                 found = str.find("True");
                 if (found != string::npos) {
                     found = str.find(',');
                     str_p = str.substr(found + 2);
                     SECTOR sf;
-                    s2sf(str_p.data(), sf);
+                    s2sf(str_p.c_str(), sf);
 
                     common::sector_numbers_fast[sf] = 0; // needed, unnumbered are -1
                 }
@@ -1713,11 +1688,11 @@ bool add_problem(const unsigned short problem_number, const char *cc, const unsi
                 continue;
             }
             substr = ("SBasis0C");
-            if (strncmp(str.c_str(), substr.c_str(), substr.size()) == 0) {
+            if (str.substr(0,substr.size()) == substr) {
                 if (sector > 0) {
                     found = str.find(',');
                     str = str.substr(found + 2);
-                    s2i(str.data(), m);
+                    s2i(str.c_str(), m);
 
                     found = str.find(',');
                     str = str.substr(found + 3);
@@ -1726,7 +1701,7 @@ bool add_problem(const unsigned short problem_number, const char *cc, const unsi
                     str = str.substr(found + 4);
                     vector<t_index> v;
                     while (found != string::npos) {
-                        s2i(str_p.data(), n);
+                        s2i(str_p.c_str(), n);
                         v.push_back(n);
                         found = str_p.find(',');
                         str_p = str_p.substr(found + 2);
@@ -1776,16 +1751,16 @@ bool add_problem(const unsigned short problem_number, const char *cc, const unsi
                 continue;
             }
             substr = ("SBasisS");
-            if (strncmp(str.c_str(), substr.c_str(), substr.size()) == 0) {
+            if (str.substr(0,substr.size()) == substr) {
                 found = str.find('{'); //"}"
                 str = str.substr(found);
-                s2vvv(str.data(), local_symmetries);
+                s2vvv(str.c_str(), local_symmetries);
                 str = "";
                 continue;
             }
 
             substr = ("SBasisN");
-            if (strncmp(str.c_str(), substr.c_str(), substr.size()) == 0) {
+            if (str.substr(0,substr.size()) == substr) {
                 found = str.find(',');
                 str = str.substr(found + 1);
                 const char *pos = str.c_str();
@@ -1800,26 +1775,22 @@ bool add_problem(const unsigned short problem_number, const char *cc, const unsi
 
 
             substr = ("SBasisO");
-            if (strncmp(str.c_str(), substr.c_str(), substr.size()) == 0) {
+            if (str.substr(0,substr.size()) == substr) {
                 found = str.find(',');
                 str = str.substr(found + 2);
                 vector<t_index> sec;
 
-                int new_move = s2v(str.data(), sec);
+                int new_move = s2v(str.c_str(), sec);
 
                 found = str.find('{', new_move); //"}"
                 str = str.substr(found);
 
                 vector<vector<t_index> > ord;
-                s2vv(str.data(), ord);
+                s2vv(str.c_str(), ord);
 
 
-                common::orderings_fast[sector_fast(sec)] = (t_index *)malloc(common::dimension * common::dimension);
-                if (!common::orderings_fast[sector_fast(sec)]) {
-                    cout<< "Cannot malloc in add_problem"<<endl;
-                    throw 1;
-                }
-                t_index *mat = common::orderings_fast[sector_fast(sec)];
+                common::orderings_fast[sector_fast(sec)] = unique_ptr<t_index[]>(new t_index[common::dimension * common::dimension]);
+                auto mat = common::orderings_fast[sector_fast(sec)].get();
                 int row = 0;
                 for (auto itr_row = ord.begin(); itr_row != ord.end(); ++itr_row, ++row) {
                     // now we stopped using vectors, moving to arrays, it's much faster
@@ -1849,7 +1820,7 @@ bool add_problem(const unsigned short problem_number, const char *cc, const unsi
     common::symmetries = local_symmetries;
     if (dimension == 0) {
         cout << "Something weird in add_problem - dimension wasn't set!" << endl;
-        throw 1;
+        abort();
     }
     vector<vector<t_index> > all0 = all_sectors(dimension, positive, positive_start);
     vector<vector<t_index> > all;
@@ -1890,6 +1861,7 @@ bool add_problem(const unsigned short problem_number, const char *cc, const unsi
                 ++current_sector;
                 if (current_sector == MAX_SECTORS - 2) {
                     cerr << "Too many non-zero sectors!";
+                    fclose(file);
                     return false;
                 }
             }
@@ -1919,25 +1891,24 @@ bool add_problem(const unsigned short problem_number, const char *cc, const unsi
     common::abs_max_sector = current_sector - 1;
     if (common::abs_min_level == 0) {
         cout << "Non-zero zero sector (no restrictions at all)" << endl;
-        throw 1;
+        abort();
     }
 
 
     // invert orderings
     int sn = 0;
+    common::iorderings.resize(common::abs_max_sector + 2);
+
     for (const auto &ssector : common::ssectors) {
         if (sn > 1) {
             if (common::orderings_fast[sector_fast(ssector)] == nullptr) {
-                common::orderings_fast[sector_fast(ssector)] = (t_index*) malloc(common::dimension * common::dimension);
-                if (!common::orderings_fast[sector_fast(ssector)]) {
-                    cout<< "Cannot malloc in add_problem"<<endl;
-                    throw 1;
-                }
-                make_ordering(common::orderings_fast[sector_fast(ssector)], ssector);
+                common::orderings_fast[sector_fast(ssector)] = unique_ptr<t_index[]>(new t_index[common::dimension * common::dimension]);
+
+                make_ordering(common::orderings_fast[sector_fast(ssector)].get(), ssector);
             }
             if (dimension == -1) {
                 cout << "Something weird in add_problem - dimension wasn't set!" << endl;
-                throw 1;
+                abort();
             }
             double matrix[MAX_IND][MAX_IND];
             for (int i = 0; i != dimension; ++i) {
@@ -1947,19 +1918,18 @@ bool add_problem(const unsigned short problem_number, const char *cc, const unsi
             }
 
             invers(matrix, dimension);
-            vector<vector<t_index> > iord;
+            vector<vector<t_index> >& iord = common::iorderings[sn];
             for (int i = 0; i != dimension; ++i) {
                 vector<t_index> temp;
                 for (int j = 0; j != dimension; ++j) {
-                    if ((double) (t_index) matrix[i][j] != matrix[i][j]) {
+                    if (double(t_index(matrix[i][j])) != matrix[i][j]) {
                         cout << "Bad inverse!" << endl;
-                        throw 1;
+                        abort();
                     }
-                    temp.push_back((t_index) matrix[i][j]);
+                    temp.push_back(t_index(matrix[i][j]));
                 }
                 iord.push_back(temp);
             }
-            common::iorderings.emplace(sn, iord);
         }
         ++sn;
     }
@@ -2038,30 +2008,7 @@ int mkpath(std::string s, mode_t mode) {
     return 0;
 }
 
-/**
- * List created semaphores for specific sector number.
- * @param sector sector number for which we list semaphores.
- * @return error code, 0 on success.
- */
-int sem_list(const int sector) {
-    FILE *fp;
-    char str[MAX_COMMAND_SIZE];
-    sprintf(str, "/bin/ls /dev/shm/sem.%s:FIRE_*", common::username);
-    /* Open the command for reading. */
-    fp = popen(str, "r");
-    if (fp == nullptr) {
-        printf("Failed to run command\n");
-        exit(1);
-    }
-    /* Read the output a line at a time - output it. */
-    while (fgets(str, sizeof(str), fp) != nullptr) {
-        printf("Sector %d listing opened semaphores: %s", sector, str);
-    }
-    pclose(fp);
-    return 0;
-}
-
-int parse_config(const char *filename, set<point, indirect_more> &points, string &output, const int sector, const bool force_no_send_to_parent) {
+int parse_config(const string &filename, set<point, indirect_more> &points, string &output, const int sector, const bool force_no_send_to_parent) {
     if (sector == 0) {
         common::receive_from_child = true;
         common::send_to_parent = false;
@@ -2072,7 +2019,7 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
 
     if (force_no_send_to_parent) common::send_to_parent = false;
 
-    FILE *config_file = fopen(filename, "r");
+    FILE *config_file = fopen(filename.c_str(), "r");
     if (config_file == nullptr) {
         cerr << "No " << filename << ", exiting!" << endl;
         return 1;
@@ -2088,9 +2035,9 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
     gethostname(hostname, 64);
 
     if (sector == 0) {
-        pid_folder = "/" + (string) hostname + "-" + to_string(getpid()); // master job in mpi_mode appends pid to database folder
+        pid_folder = "/" + string(hostname) + "-" + to_string(getpid()); // master job in mpi_mode appends pid to database folder
     } else {
-        pid_folder = "/" + (string) hostname + "-" + to_string(getppid()); // end the sector job appends parent pid folder
+        pid_folder = "/" + string(hostname) + "-" + to_string(getppid()); // end the sector job appends parent pid folder
     }
     string cdatabase;
     common::threads_number = 0;
@@ -2122,30 +2069,37 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
             string compressor = str.substr(pos);
             compressor[compressor.find('\n')] = '\0';
 
-            if (!strcmp(compressor.c_str(), "lz4")) common::compressor = C_LZ4;
-            else if (!strcmp(compressor.c_str(), "lz4fast")) common::compressor = C_LZ4FAST;
+            if (!compressor.compare(0,5,"lz4hc")) common::compressor = t_compressor::C_LZ4HC;
+            else if (!compressor.compare(0,7,"lz4fast")) common::compressor = t_compressor::C_LZ4FAST;
+            else if (!compressor.compare(0,3,"lz4")) common::compressor = t_compressor::C_LZ4;
 #ifdef WITH_ZLIB
-            else if (!strcmp(compressor.c_str(),"zlib")) common::compressor = C_ZLIB;
+            else if (!compressor.compare(0,4,"zlib")) common::compressor = t_compressor::C_ZLIB;
 #endif
-            else if (!strcmp(compressor.c_str(), "none")) common::compressor = C_NONE;
+            else if (!compressor.compare(0,4,"none")) common::compressor = t_compressor::C_NONE;
 #ifdef WITH_SNAPPY
-            else if (!strcmp(compressor.c_str(),"snappy")) common::compressor = C_SNAPPY;
+            else if (!compressor.compare(0,6,"snappy")) common::compressor = t_compressor::C_SNAPPY;
 #endif
 #ifdef WITH_ZSTD
-            else if (!strcmp(compressor.c_str(),"zstd")) common::compressor = C_ZSTD;
+            else if (!compressor.compare(0,4,"zstd")) {
+                common::compressor = t_compressor::C_ZSTD;
+                if (compressor[4]==':') {
+                    sscanf(compressor.c_str(),"zstd:%d",&common::compressor_level);
+                } else {
+                    common::compressor_level = 3;
+                }
+            }
 #endif
-            else if (!strcmp(compressor.c_str(), "lz4hc")) common::compressor = C_LZ4HC;
             else {
-                cerr << "Incorrect compressor: " << compressor << endl
+                cerr << "Incorrect compressor: " << compressor << "|" << endl
                 << "Options that are are always valid are lz4 (default), lz4fast, lz4hc, none." << endl
                 << "Depending on the ./configure options one can also have zlib, snappy, zstd." << endl;
-                throw 1;
+                abort();
             }
         } else if (str.substr(0, 8) == "#threads") {
             size_t pos = 8;
             while (str[pos] == ' ') pos++;
             str = str.substr(pos);
-            s2u(str.data(), common::threads_number);
+            s2u(str.c_str(), common::threads_number);
             if (common::sthreads_number == 0) common::sthreads_number = common::threads_number;
             if (common::fthreads_number == 0) common::fthreads_number = common::threads_number;
             if (sector == 0 && !common::silent) cout << "Threads: " << common::threads_number << endl;
@@ -2153,14 +2107,14 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
             size_t pos = 9;
             while (str[pos] == ' ') pos++;
             str = str.substr(pos);
-            s2u(str.data(), common::sthreads_number);
+            s2u(str.c_str(), common::sthreads_number);
         } else
         if (str.substr(0, 9) == "#lthreads") {
             #ifdef FSBALLOCATOR_USE_THREAD_SAFE_LOCKING_PTHREAD
                 size_t pos = 9;
                 while (str[pos] == ' ') pos++;
                 str = str.substr(pos);
-                s2u(str.data(), common::lthreads_number);
+                s2u(str.c_str(), common::lthreads_number);
                 if (sector == 0 && !common::silent) cout << "Level threads: " << common::lthreads_number << endl;
             #else
                 cerr << "FIRE6 compiled without lthreads support, ignoring #lthreads parameter." << endl;
@@ -2173,7 +2127,7 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
                 while (str[pos] == ' ') pos++;
                 str = str.substr(pos);
                 int port;
-                s2i(str.data(), port);
+                s2i(str.c_str(), port);
                 common::port = port;
                 if (common::parallel_mode && common::port) {
                     if (!common::silent) { cout << "Running MPI, can't use ports!" << endl; }
@@ -2185,7 +2139,7 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
             while (str[pos] == ' ') pos++;
             str = str.substr(pos);
             int pos_pref;
-            s2i(str.data(), pos_pref);
+            s2i(str.c_str(), pos_pref);
             common::pos_pref = pos_pref;
         } else if (str.substr(0, 9) == "#fthreads") {
             size_t pos = 9;
@@ -2202,7 +2156,7 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
                 pos++;
             }
             str = str.substr(pos);
-            s2u(str.data(), common::fthreads_number);
+            s2u(str.c_str(), common::fthreads_number);
             if ((sector == 0) && (!common::silent)) { cout << "Fermat: " << common::fthreads_number; }
 #ifndef PRIME
             if (fermat_separate) {
@@ -2239,13 +2193,13 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
                             // then these parts get concatenated
                             char buf[16];
                             sprintf(buf, "%hu%s", common::var_values_from_arv[count_replaced_vars], begin);
-                            common::variable_replacements.emplace(left, (string) buf);
+                            common::variable_replacements.emplace(left, string(buf));
                             if (sector == 0) cout << "Using joined value " << buf << " for " << left << endl;
                             ++count_replaced_vars;
                         } else {
                             char buf[16];
                             sprintf(buf, "%hu", common::var_values_from_arv[count_replaced_vars]);
-                            common::variable_replacements.emplace(left, (string) buf);
+                            common::variable_replacements.emplace(left, string(buf));
                             if (sector == 0) cout << "Using arg value (overwrite) " << buf << " for " << left << endl;
                             ++count_replaced_vars;
                         }
@@ -2257,7 +2211,7 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
                         } else {
                             char buf[16];
                             sprintf(buf, "%hu", common::var_values_from_arv[count_replaced_vars]);
-                            common::variable_replacements.emplace(begin, (string) buf);
+                            common::variable_replacements.emplace(begin, string(buf));
                             if (sector == 0) cout << "Using arg value " << buf << " for " << begin << endl;
                             ++count_replaced_vars;
                         }
@@ -2278,7 +2232,7 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
             }
             if (count_replaced_vars < common::var_values_from_arv.size()) {
                 cout << "Too many variables in command line"<<endl;
-                throw 1;
+                abort();
             }
         } else if (str.substr(0, 9) == "#database") {
             if (common::path == "") {
@@ -2302,7 +2256,7 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
             size_t pos = 7;
             while (str[pos] == ' ') pos++;
             str = str.substr(pos);
-            s2i(str.data(), bucket_value);
+            s2i(str.c_str(), bucket_value);
             if ((sector == 0) && (!common::silent)) {
                 cout << "Bucket: " << bucket_value - 4 << " for sector databases" << endl;
             }
@@ -2310,7 +2264,7 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
             size_t pos = 7;
             while (str[pos] == ' ') pos++;
             str = str.substr(pos);
-            s2i(str.data(), common::print_step);
+            s2i(str.c_str(), common::print_step);
         } else if (str.substr(0, 5) == "#wrap") {
             common::wrap_databases = true;
         } else
@@ -2323,7 +2277,7 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
                     int pos = 7;
                     while (str[pos] == ' ') pos++;
                     str = str.substr(pos);
-                    sscanf(str.data(), "%hu", &common::prime_number);
+                    sscanf(str.c_str(), "%hu", &common::prime_number);
                     if (common::prime_number > 127) {
                         cout << "Option #prime ignored: index for a prime should be in range from 0 to 127, refer to primes.cpp" << endl;
                     } else {
@@ -2338,18 +2292,10 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
             #endif
         } else
         if (str.substr(0, 7) == "#memory") {
-            common::memory_db = true;
-            if ((sector == 0) && (!common::silent)) { cout << "Active databases will be stored in RAM" << endl; }
+            if ((sector == 0) && (!common::silent)) { cout << "OPTION MEMORY HAS NO LONGER ANY MEANING AND IS DEFAULT. RECONFIGURE TO ENABLE DISK DATABASES!" << endl; }
         } else if (str.substr(0, 6) == "#clean") {
             if (sector == 0) {
-                sem_list(0);
-                if (!common::silent) { cout << "Trying to clean all FIRE semaphores" << endl; }
-                char command[MAX_COMMAND_SIZE];
-                sprintf(command, "/bin/rm -rf /dev/shm/sem.%s:FIRE_*", common::username);
-                if (system(command) == -1) {
-                    cout << "FAILED!" << endl;
-                    throw 1;
-                }
+                if (!common::silent) { cout << "#clean OPTION HAS NO LONGER ANY EFFECT SINCE WE ARE NOT USING SEMAPHORES!!!!" << endl; }
             }
         } else if (str.substr(0, 9) == "#external") {
             if ((sector == 0) && (!common::silent)) { cout << "Saving external relations (Deprecated, has no effect)" << endl; }
@@ -2357,8 +2303,7 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
             common::keep_all = true;
             if ((sector == 0) && (!common::silent)) { cout << "Keeping all entries" << endl; }
         } else if (str.substr(0, 6) == "#small") {
-            common::small = true;
-            if ((sector == 0) && (!common::silent)) { cout << "Using small point size in database" << endl; }
+            if ((sector == 0) && (!common::silent)) { cout << "#small OPTION REMOVED AS UNSAFE FOR REAL CALCULATIONS!!!!" << endl; }
         } else if (str.substr(0, 5) == "#ksub") {
             //common::ksub = true; // we ignore this option for this release
             //if ((sector == 0) && (!common::silent)) { cout << "Using KIRA-inspired backward substitution technique" << endl; }
@@ -2368,24 +2313,31 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
         } else if (str.substr(0, 7) == "#nolock") {
             common::nolock = true;
             if ((sector == 0) && (!common::silent)) { cout << "The database will not be locked" << endl; }
+        } else if (str.substr(0, 12) == "#no_presolve") {
+            common::disable_presolve = true;
+            if ((sector == 0) && (!common::silent)) { cout << "IBP presolving will be switched off" << endl; }
         } else if (str.substr(0, 6) == "#start") {
             if (started) {
                 cerr << "extra #start directive, exiting" << endl;
+                fclose(config_file);
                 return 1;
             }
 #ifdef PRIME
             if (!common::prime) {
                 cerr << "no proper #prime setting, exiting" << endl;
+                fclose(config_file);
                 return 1;
             }
             if (variables!="") {
                 cerr << "not all variables have values, exiting" << endl;
                 cout<<variables<<endl;
+                fclose(config_file);
                 return 1;
             }
 #endif
             if (fermat == "") {
                 cerr << "No proper #fermat setting, exiting" << endl;
+                fclose(config_file);
                 return 1;
             }
             if (common::path == "") {
@@ -2393,16 +2345,19 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
             }
             if (bucket_value <= 0) {
                 cerr << "No proper #bucket setting, exiting" << endl;
+                fclose(config_file);
                 return 1;
             }
             if (common::threads_number <= 0) {
                 cerr << "No proper #threads setting, exiting" << endl;
+                fclose(config_file);
                 return 1;
             }
 #ifndef PRIME
             if (common::send_to_parent && common::lthreads_number > 1) {
                 cerr << "Level threads in poly version require separate fermat workers";
-                throw 1;
+                fclose(config_file);
+                return 1;
             }
 #endif
 
@@ -2415,89 +2370,52 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
             if (((sector != 0) && (!common::send_to_parent)) || ((sector == 0) && (common::receive_from_child))) {
                 if (iniCalc(fermat.c_str(), variables.c_str(), common::fthreads_number) != 0) {
                     cerr << "Error starting fermat, exiting" << endl;
+                    fclose(config_file);
                     return 1;
                 }
-                char sname[256];
-                char rname[256];
-                int pid = (int) getpid();
-
-                for (unsigned int i = 0; i != common::f_queues; ++i) {
-                    pthread_mutex_init(equation::f_submit_mutex + i, nullptr);
-                    sprintf(sname, "%s:FIRE_fs%d:%d", common::username, i, pid);
-
-                    equation::f_submit_sem[i] = sem_open(sname, O_CREAT | O_EXCL, 0666, 0);
-                    if (equation::f_submit_sem[i] == SEM_FAILED) {
-                        cerr << "Cannot open semaphore with error " << errno << " for pid " << pid << endl;
-                        if (errno == EACCES) cerr << "EACCES" << endl;
-                        if (errno == EEXIST) cerr << "EEXIST" << endl;
-                        if (errno == EINVAL) cerr << "EINVAL" << endl;
-                        if (errno == EMFILE) cerr << "EMFILE" << endl;
-                        if (errno == ENAMETOOLONG) cerr << "ENAMETOOLONG" << endl;
-                        if (errno == ENFILE) cerr << "ENFILE" << endl;
-                        if (errno == ENOENT) cerr << "ENOENT" << endl;
-                        if (errno == ENOMEM) cerr << "ENOMEM" << endl;
-                    }
-                }
-
-                unsigned int rs;
-                if (sector == 0) { // parent receiving
-                    rs = common::threads_number; // receive mutex for each of the child threads
-                    if (common::sthreads_number > rs ) {
-                        rs = common::sthreads_number;
-                    }
-                } else { //child calculating itself
-                    rs = common::lthreads_number; // each level thread needs separate results;
-                }
-                for (unsigned int i = 0; i != rs; ++i) {
-                    pthread_mutex_init(equation::f_receive_mutex + i, nullptr);
-                    sprintf(rname, "%s:FIRE_fr%d:%d", common::username, i, pid);
-                    equation::f_receive_sem[i] = sem_open(rname, O_CREAT | O_EXCL, 0666, 0);
-                    if (equation::f_receive_sem[i] == SEM_FAILED) {
-                        cerr << "Cannot open semaphore with error " << errno << " for pid " << pid << endl;
-                        if (errno == EACCES) cerr << "EACCES" << endl;
-                        if (errno == EEXIST) cerr << "EEXIST" << endl;
-                        if (errno == EINVAL) cerr << "EINVAL" << endl;
-                        if (errno == EMFILE) cerr << "EMFILE" << endl;
-                        if (errno == ENAMETOOLONG) cerr << "ENAMETOOLONG" << endl;
-                        if (errno == ENFILE) cerr << "ENFILE" << endl;
-                        if (errno == ENOENT) cerr << "ENOENT" << endl;
-                        if (errno == ENOMEM) cerr << "ENOMEM" << endl;
-                    }
-                }
-
                 for (unsigned int i = 0; i != common::fthreads_number; ++i) {
-                    paramsF[i].fermat_number = i;
-                    paramsF[i].queue_number = i % common::f_queues;
-                    pthread_create(&(equation::f_threads[i]), nullptr, f_worker, (void *)(&(paramsF[i])));
+                    equation::f_threads[i] = thread(f_worker, i, i % common::f_queues);
                 }
 
             }
 
             switch (common::compressor) {
-                case C_SNAPPY:
+#ifdef WITH_SNAPPY
+                case t_compressor::C_SNAPPY:
                     if (sector == 0 && !common::silent) cout << "Compressor: snappy" << endl;
+                    common::compressor_class = unique_ptr<kyotocabinet::Compressor>(new SnappyCompressor());
                     break;
-                case C_ZLIB:
+#endif
+#ifdef WITH_ZLIB
+                case t_compressor::C_ZLIB:
                     if (sector == 0 && !common::silent) cout << "Compressor: zlib" << endl;
+                    common::compressor_class = unique_ptr<kyotocabinet::Compressor>(new kyotocabinet::ZLIBCompressor<kyotocabinet::ZLIB::RAW>);
                     break;
-                case C_NONE:
+#endif
+                case t_compressor::C_NONE:
                     if (sector == 0 && !common::silent) cout << "Compressor: none" << endl;
                     break;
-                case C_LZ4:
+                case t_compressor::C_LZ4:
                     if (sector == 0 && !common::silent) cout << "Compressor: lz4" << endl;
+                    common::compressor_class = unique_ptr<kyotocabinet::Compressor>(new LZ4Compressor);
                     break;
-                case C_LZ4FAST:
+                case t_compressor::C_LZ4FAST:
                     if (sector == 0 && !common::silent) cout << "Compressor: lz4fast" << endl;
+                    common::compressor_class = unique_ptr<kyotocabinet::Compressor>(new LZ4FastCompressor);
                     break;
-                case C_LZ4HC:
+                case t_compressor::C_LZ4HC:
                     if (sector == 0 && !common::silent) cout << "Compressor: lz4hc" << endl;
+                    common::compressor_class = unique_ptr<kyotocabinet::Compressor>(new LZ4HCCompressor);
                     break;
-                case C_ZSTD:
-                    if (sector == 0 && !common::silent) cout << "Compressor: zstd" << endl;
+#ifdef WITH_ZSTD
+                case t_compressor::C_ZSTD:
+                    if (sector == 0 && !common::silent) cout << "Compressor: zstd, level " << common::compressor_level << endl;
+                    common::compressor_class = unique_ptr<kyotocabinet::Compressor>(new ZstdCompressor);
                     break;
+#endif
                 default:
                     cerr << "Incorrect compressor" << endl;
-                    throw 1;
+                    abort();
             }
 
             if (common::path[common::path.size() - 1] == '/') { common::path = common::path.substr(0, common::path.size() - 1); }
@@ -2523,12 +2441,12 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
                         if (!common::silent) { cout << "The specified path is a file, trying to remove." << endl; }
                         if (remove(common::path.c_str()) != 0) {
                             cerr << "Error removing" << endl;
-                            throw 1;
+                            abort();
                         }
                         if (!common::silent) { cout << "Removed, creating a directory" << endl; }
                         if (mkpath(common::path, 0777) != 0) {
                             cerr << "Error creating directory" << endl;
-                            throw 1;
+                            abort();
                         }
                         if (!common::silent) { cout << "Created" << endl; }
                     }
@@ -2537,7 +2455,7 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
                     int res = mkpath(common::path, 0777);
                     if (res != 0) {
                         cerr << "Error creating directory " << common::path << " with code " << res << endl;
-                        throw 1;
+                        abort();
                     }
                     if (!common::silent) { cout << "Created" << endl; }
                 }
@@ -2545,12 +2463,12 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
                     FILE *f = fopen((common::path + "/test").c_str(), "w");
                     if (f == nullptr) {
                         cerr << "Error creating temporary file" << endl;
-                        throw 1;
+                        abort();
                     }
                     fclose(f);
                     if (remove((common::path + "/test").c_str()) != 0) {
                         cerr << "Error removing temporary file" << endl;
-                        throw 1;
+                        abort();
                     }
                 }
 
@@ -2571,7 +2489,7 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
                         closedir(dp);
                     } else {
                         cerr << "Couldn't open the directory." << endl;
-                        throw 1;
+                        abort();
                     }
                 }
 
@@ -2584,13 +2502,13 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
                             if (!common::silent) { cout << "Storage directory located" << endl; }
                         } else {
                             if (!common::silent) { cout << "The specified storage path is a file, exiting." << endl; }
-                            throw 1;
+                            abort();
                         }
                     } else {
                         if (!common::silent) { cout << "Creating storage directory" << endl; }
                         if (mkpath(cdatabase, 0777) != 0) {
                             cerr << "Error creating directory" << endl;
-                            throw 1;
+                            abort();
                         }
                         if (!common::silent) { cout << "Created" << endl; }
                     }
@@ -2601,28 +2519,33 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
                             stat((common::cpath + ep->d_name).c_str(), &st);
                             if (S_ISDIR(st.st_mode) == 0) {
                                 if (!common::silent) { cout << "Copying file \"" << ep->d_name << "\"" << endl; }
-                                ifstream src((common::cpath + ep->d_name).c_str(), ios::binary);
-                                ofstream dst((common::path + "/" + ep->d_name).c_str(), ios::binary);
+                                ifstream src(common::cpath + ep->d_name, ios::binary);
+                                ofstream dst(common::path + "/" + ep->d_name, ios::binary);
                                 dst << src.rdbuf();
                             }
                         }
                         closedir(dp);
                     } else {
                         cerr << "Couldn't open storage folder." << endl;
-                        throw 1;
+                        abort();
                     }
                 }
             }
             common::path = common::path + "/";
 
             if ((sector == 0) && common::wrap_databases) {
+                if (common::cpath != "") {
+                    cout << "Storage and wrap options are incompatible" << endl;
+                    abort();
+                }
                 if (!common::silent) { cout << "Using database wrapping to a single file" << endl; }
-                database_to_file_or_back(0, false);  // start the database wrapper thread, only by FIRE, not FLAME
+                database_to_file_or_back(0, false);  // start the database wrapper thread, only by FIRE, not FLAME 
             }
             started = true;
         } else {
             if (!started) {
                 cerr << "#start directive missing, exiting" << endl;
+                fclose(config_file);
                 return 1;
             }
 
@@ -2640,16 +2563,18 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
                 str = str.substr(pos);
 
                 str.erase(str.find('\n'));
-                const char *r = str.data();
+                const char *r = str.c_str();
 
                 int move = s2i(r, pn);
-                if (((int) (unsigned short) pn) != pn) {
+                if (int(static_cast<unsigned short>(pn)) != pn) {
                     cerr << "Incorrect problem number, exiting" << endl;
+                    fclose(config_file);
                     return 1;
                 }
                 while (*(r + move) == ' ') move++;
 
-                if (!add_problem(pn, (((string) (r + move))).c_str(), sector)) {
+                if (!add_problem(pn, (string(r + move)).c_str(), sector)) {
+                    fclose(config_file);
                     return 1;
                 }
 
@@ -2676,18 +2601,20 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
                     const char *r;
                     string tmp;
                     if (str[0] == '/') {
-                        r = str.data();
+                        r = str.c_str();
                     } else {
                         tmp = folder + str;
-                        r = tmp.data();
+                        r = tmp.c_str();
                     }
                     if ((sector == 0) && (!common::receive_from_child)) { // only if the fermat is distributed among children but parent has to use it once
                         if (iniCalc(fermat.c_str(), variables.c_str(), 1) != 0) {
                             cerr << "Error starting fermat, exiting" << endl;
+                            fclose(config_file);
                             return 1;
                         }
                     }
                     if (!add_rules(r, sector)) {
+                        fclose(config_file);
                         return 1;
                     }
                     if ((sector == 0) && (!common::receive_from_child)) {
@@ -2704,10 +2631,10 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
                     const char *r;
                     string tmp;
                     if (str[0] == '/') {
-                        r = str.data();
+                        r = str.c_str();
                     } else {
                         tmp = folder + str;
-                        r = tmp.data();
+                        r = tmp.c_str();
                     }
                     if ((sector == 0) && (!common::receive_from_child)) { // only if the fermat is distributed among children but parent has to use it once
                         if (iniCalc(fermat.c_str(), variables.c_str(), 1) != 0) {
@@ -2726,6 +2653,11 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
                 if ((sector == 0) && (!common::remote_worker)) {
                     size_t pos = 7;
                     while (str[pos] == ' ') pos++;
+                    bool norepeat = false;
+                    if (str[pos] == '!') {
+                        ++pos;
+                        norepeat = true;
+                    }
                     str = str.substr(pos);
                     if (str.find('\n') != string::npos) { str.erase(str.find('\n')); }
                     if (str[0] == '/') {
@@ -2742,7 +2674,31 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
                         sprintf(mnb,"(%u-%u)",common::master_number_min,common::master_number_max);
                         output = ReplaceAll(output, ".tables", "-" + string(mnb) + ".tables");
                     }
+                    if (norepeat) {
+                        FILE* file = fopen(output.c_str(), "r");
+                        if (file != nullptr) {
+                            fgetc(file);
+                            if (feof(file)) {
+                                printf("Tables are reserved! %s\n", output.c_str());
+                            } else {
+                                printf("Tables are already created! %s\n", output.c_str());
+                            }
+                            fclose(file);
+                            return -1;
+                        }
+                    }
                     cout << "Tables will be saved to " << output << endl;
+                }
+            } else if (str.substr(0, 9) == "#dep_file") {
+                if (sector == 0) {
+                    size_t pos = 9;
+                    while (str[pos] == ' ') pos++;
+                    common::dep_file = str.substr(pos);
+                    common::dep_file.erase(common::dep_file.find('\n'));
+                    if (common::dep_file[0] != '/') {
+                        common::dep_file = folder + common::dep_file;
+                    }
+                    if (!common::silent) { cout << "Dependency file will be saved to " << common::dep_file << endl; }
                 }
             } else if (str.substr(0, 8) == "#masters") {
                 size_t pos = 8;
@@ -2753,13 +2709,13 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
                     // that's the split masters mode
                     if (lbases_loaded) {
                         cout<<"Lbases should be loaded after masters in split master mode"<<endl;
-                        throw 1;
+                        abort();
                     }
 
                     common::split_masters = true;
                     if (loaded_rules) {
                         cout << "Masters file for split master mode should be specified before rules!"<<endl;
-                        throw 1;
+                        abort();
                     }
                     char buf[256];
                     if (common::master_number_min) {
@@ -2771,39 +2727,39 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
                             while ((*poss) && (*poss!='|')) ++poss;
                             if (!(*poss)) {
                                 cout << "Incorrect syntax for master file with master numbers passed (no second |)"<<endl;
-                                throw 1;
+                                abort();
                             }
                             str = str.substr(poss+1-str.c_str());
                         }
-                        sscanf(str.data(),"%255s",buf);
+                        sscanf(str.c_str(),"%255s",buf);
                     } else {
                         const char* poss = str.c_str();
                         ++poss;
                         while ((*poss) && (*poss!='|') && (*poss!='-')) ++poss;
                         if (!(*poss)) {
                             cout << "Incorrect syntax for master file (no second |)"<<endl;
-                            throw 1;
+                            abort();
                         }
                         if (*poss == '-') {
-                            sscanf(str.data(),"|%u-%u|%255s",&common::master_number_min,&common::master_number_max,buf);
+                            sscanf(str.c_str(),"|%u-%u|%255s",&common::master_number_min,&common::master_number_max,buf);
                         } else {
-                            sscanf(str.data(),"|%u|%255s",&common::master_number_min,buf);
+                            sscanf(str.c_str(),"|%u|%255s",&common::master_number_min,buf);
                             common::master_number_max = common::master_number_min;
                         }
                         if (!common::master_number_min) {
                             cout << "Incorrect syntax for master file"<<endl;
-                            throw 1;
+                            abort();
                         }
                         if (common::master_number_max < common::master_number_min) {
                             cout << "Incorrect range of master integrals"<<endl;
-                            throw 1;
+                            abort();
                         }
                     }
                     string masters_list_file(buf);
                     if (masters_list_file[0] != '/') {
                         masters_list_file = folder + masters_list_file;
                     }
-                    const char* r = masters_list_file.data();
+                    const char* r = masters_list_file.c_str();
 
                     initialize_dependencies();
 
@@ -2840,10 +2796,10 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
                     str = str.substr(pos);
                     if (str.find('\n') != string::npos) str.erase(str.find('\n'));
                     if (str[0]!='/') str = folder + str;
-                    const char* r = str.data();
+                    const char* r = str.c_str();
                     int pref_count = load_preferred(r);
                     if (pref_count == -1) {
-                        throw 1;
+                        abort();
                     }
                     if (!sector && !common::silent) cout<< "Loaded "<<pref_count<< " preferred points"<<endl;
                 }
@@ -2911,7 +2867,7 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
                         while (all[move] == ' ') move++;
                         if (all[move] != '{') {
                             cout << "error in integrals: " << all[move] << endl;
-                            throw 1;
+                            abort();
                         }
                         move++;
                         while (all[move] == ' ') move++;
@@ -2919,13 +2875,14 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
                         move += s2i(all + move, i);
                         if (i != common::global_pn) {
                             cerr << "Unknown problem number " << i << endl;
+                            fclose(integral_file);
                             return -1;
                         }
 
                         while (all[move] == ' ') move++;
                         if (all[move] != ',') {
                             cout << "error in integrals: ";
-                            throw 1;
+                            abort();
                         }
                         move++;
                         while (all[move] == ' ') move++;
@@ -2940,7 +2897,7 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
                             if (level > common::abs_max_level) { common::abs_max_level = level; }
                             if (s_number > common::abs_max_sector) {
                                 cout << "Integral in a sector that does not exist!"<<endl;
-                                throw 1;
+                                abort();
                             }
                         }
                         equation::initial.emplace(v, p); //mapping from requested vectors to our points
@@ -2948,17 +2905,18 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
                         while (all[move] == ' ') move++;
                         if (all[move] != '}') {
                             cout << "error in integrals: ";
-                            throw 1;
+                            abort();
                         }
                         move++;
                         while (all[move] == ' ') move++;
                         if (all[move] == '}') break;
                         if (all[move] != ',') {
                             cout << "error in integrals: ";
-                            throw 1;
+                            abort();
                         }
                         move++;
                     }
+                    fclose(integral_file);
                 }
             } else if (str.length() > 1 && str[0] != '\n' && str[1] != '\n'){
                 cout << "Met strange option, ignoring it. Line:" << endl << str << endl;
@@ -2967,7 +2925,7 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
     }
     if (!common::split_masters && common::master_number_min) {
         cout << "Master numbers set from command line, but #master option missing"<<endl;
-        throw 1;
+        abort();
     }
 
 
@@ -2990,6 +2948,37 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
             }
             if (!changed) break;
         }
+
+        if (common::dep_file != "") {
+            std::ofstream out;
+            out.open(common::dep_file);
+            out<<"{{";
+            for (int i = 2; i!=common::abs_max_sector + 1; ++i) {
+                out<<"{"<<i<<",";
+                vector<t_index>& v = common::ssectors[i];
+                auto it = v.begin();
+                out << "{" << int(*it);
+                for (it++; it != v.end(); it++) {
+                    out << "," << int(*it);
+                }
+                out << "}}";
+                if (i!=common::abs_max_sector) out<<", "<<endl;
+            }
+            out<<"},"<<endl<<"{";
+            for (int i = 2; i!=common::abs_max_sector + 1; ++i) {
+                out<<"{";
+                for (int j = 2; j!=common::abs_max_sector + 1; ++j) {
+                    if (i==j) out<<1; else out<<dependencies[i][j];
+                    if (j!=common::abs_max_sector) out<<",";
+                }
+                out<<"}";
+                if (i!=common::abs_max_sector) out<<","<<endl;
+            }
+            out<<"}}"<<endl;
+            out.close();
+            cout<<"Dependency file saved!"<<endl;
+        }
+
         // create the list of sectors where reduction is needed, set others to zero
         for (int i = 2; i!=common::abs_max_sector + 1; ++i) {
             bool needed = false;
@@ -3006,7 +2995,7 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
             if (needed) {
                 //if (!sector) cout<<"Needed sector: "<<i<<endl;
             } else {
-                if (!sector) cout<<"Setting sector to zero: "<<i<<endl;
+                if (!sector && !common::silent) cout<<"Setting sector to zero: "<<i<<endl;
                 vector<vector<t_index> > orbit;
                 vector<t_index> v = common::ssectors[i];
                 Orbit(v, orbit, common::symmetries);
@@ -3025,7 +3014,7 @@ int parse_config(const char *filename, set<point, indirect_more> &points, string
         }
     }
 
-
+    fclose(config_file);
     return 0;
 }
 
@@ -3041,11 +3030,11 @@ vector<COEFF> split_coeff(const string &s) {
 #endif
     cc.push_back(c0);
     for (unsigned int i = 0; i != MAX_IND; ++i) cc.push_back(c0);
-    const char *pos = s.data();
+    const char *pos = s.c_str();
     while ((*pos != '\0') && (*pos != '{')) ++pos; //}
     if (*pos != '{') {
         cout << "No opening bracket at coefficient start, perhaps old form of start file" << endl;
-        throw 1;
+        abort();
     }
     ++pos;
     while (true) { // a cycle to find all pairs in coeff - coefficient and number of a
@@ -3053,7 +3042,7 @@ vector<COEFF> split_coeff(const string &s) {
         if (*pos == '}') break; // closing bracket of all the list
         if (*pos != '{') {
             cout << "No opening bracket inside coefficient";
-            throw 1;
+            abort();
         } // for internal pair
         ++pos;
         string coeff;
@@ -3094,7 +3083,7 @@ pair<int,int> parseArgcArgv(int argc, char *argv[], bool main) {
     int sector = 0;
     for (int i = 1; i < argc; ++i) {
         if ((i + 1 != argc) && (!strcmp(argv[i],"-c"))) {
-            common::config_file = (string) argv[i + 1];
+            common::config_file = string(argv[i + 1]);
         }
         if ((i + 1 != argc) && (!strcmp(argv[i],"-out"))) {
             int fd;
@@ -3109,7 +3098,7 @@ pair<int,int> parseArgcArgv(int argc, char *argv[], bool main) {
             common::send_to_parent = true;
         }
         if ((i + 1 != argc) && (!strcmp(argv[i],"-database"))) {
-            common::path = (string) argv[i+1];
+            common::path = string(argv[i+1]);
         }
         if ((i + 1 != argc) && (!strcmp(argv[i],"-masters"))) {
             int pos = s2u(argv[i+1], common::master_number_min);
@@ -3137,13 +3126,13 @@ pair<int,int> parseArgcArgv(int argc, char *argv[], bool main) {
         }
         if ((i + 1 != argc) && (!strcmp(argv[i],"-variables"))) {
             const char *argvpos = argv[i + 1];
-            common::tables_prefix = (string) argvpos;
+            common::tables_prefix = string(argvpos);
             common::variables_set_from_command_line = true;
             const char *curpos = argvpos;
             while (true) {
                 if (*curpos == '-') {
                     cout<< "Leading or double -"<<endl;
-                    throw 1;
+                    abort();
                 }
                 const char *pos = curpos;
 
@@ -3164,7 +3153,7 @@ pair<int,int> parseArgcArgv(int argc, char *argv[], bool main) {
             }
             if (*curpos == '\0') {
                 cout<< "-variables option should not end with a trailing -"<<endl;
-                throw 1;
+                abort();
             }
             #ifdef PRIME
                 sscanf(curpos, "%hu", &common::prime_number);
@@ -3179,7 +3168,7 @@ pair<int,int> parseArgcArgv(int argc, char *argv[], bool main) {
     }
     if (common::config_file == "") {
         cout << "Config file not specified"<<endl;
-        throw 1;
+        abort();
     }
 
     if (common::parallel_mode) {

@@ -35,8 +35,8 @@ int main(int argc, char *argv[]) {
         cout << "Can't get current dir name" << endl;
         return 1;
     }
-    string scurrent = (string) current;
-    string srun = (string) argv[0];
+    string scurrent = string(current);
+    string srun = string(argv[0]);
 
 #ifdef PRIME
     srun = srun.substr(0, srun.length() - 7);
@@ -58,18 +58,18 @@ int main(int argc, char *argv[]) {
         return -1;
     }
     common::ftool = true;
-    if (parse_config((common::config_file + ".config").c_str(), points, output, sector, true)) {
+    if (parse_config(common::config_file + ".config", points, output, sector, true)) {
         return -1;
     }
     if (common::cpath != "") {   // we need the file here locally
         copy_database(abs(sector), true);
     }
-    open_database(common::points + sector, common::msiz, sector);
+    open_database(sector);
     point::print_g = true;
 
     cout << "{" << endl;
 
-    kyotocabinet::PolyDB *pdb = (kyotocabinet::PolyDB *) common::points[sector];
+    auto *pdb = common::points[sector];
     class VisitorImpl : public kyotocabinet::DB::Visitor {
         // call back function for an existing record
         const char *visit_full(const char *kbuf, size_t ksiz, const char *vbuf, size_t vsiz, size_t *sp) override {
@@ -80,7 +80,7 @@ int main(int argc, char *argv[]) {
             cout << test << " -> ";
 
             list<point> monoms;
-            unsigned short len = ((unsigned short *) vbuf)[0];
+            unsigned short len = reinterpret_cast<const unsigned short *>(vbuf)[0];
             for (unsigned int i = 0; i != len; ++i) {
                 monoms.push_back((reinterpret_cast<const point *>(vbuf + 3))[i]);
             }
@@ -91,8 +91,8 @@ int main(int argc, char *argv[]) {
             for (unsigned int i = 0; i != len; ++i) {
 #ifdef PRIME
                 char buff[16];
-                sprintf(buff, "%llu", *(unsigned long long *) (buf + pos));
-                coeffs.push_back((string) buff);
+                sprintf(buff, "%llu", *reinterpret_cast<const unsigned long long *>(buf + pos));
+                coeffs.push_back(string(buff));
                 pos += 8;
 #else
                 size_t next = s.find('|', pos);
@@ -103,7 +103,7 @@ int main(int argc, char *argv[]) {
             if (len > 0) {
                 if (test != monoms.back()) {
                     cout << "error in database rules " << endl;
-                    throw 1;
+                    abort();
                 }
                 monoms.pop_back();
                 string c = coeffs.back();
@@ -139,12 +139,12 @@ int main(int argc, char *argv[]) {
 
     if (!pdb->iterate(&visitor, false)) {
         cout << "Iterate error" << sector << endl;
-        throw 1;
+        abort();
     }
 
     cout << "{}}" << endl;
 
-    close_database(common::points + sector, sector);
+    close_database(sector);
     if (common::cpath != "") {
         clear_database(sector);
     }

@@ -26,9 +26,7 @@ string common::config_file;
 */
 int main(int argc, char *argv[]) {
 
-    timeval start_time{};
-    gettimeofday(&start_time, nullptr);
-
+    auto start_time = chrono::steady_clock::now();
 
 #ifdef WITH_DEBUG
     attach_handler();
@@ -49,8 +47,8 @@ int main(int argc, char *argv[]) {
         cerr << "Can't get current dir name" << endl;
         return 1;
     }
-    string scurrent = (string) current;
-    string srun = (string) argv[0];
+    string scurrent = string(current);
+    string srun = string(argv[0]);
 
     // this is important, there's the length of program name here!
 #ifdef PRIME
@@ -59,7 +57,6 @@ int main(int argc, char *argv[]) {
     srun = srun.substr(0, srun.length() - 6);
 #endif
 
-    getUserName(common::username);
     if (srun[0] == '/') {  // running with full path
         common::FIRE_folder = srun;
     } else { //relative path, using current dir
@@ -77,7 +74,7 @@ int main(int argc, char *argv[]) {
         thread_number = 0;
     }
 
-    if (parse_config((common::config_file + ".config").c_str(), points, output, sector, !with_fire)) {
+    if (parse_config(common::config_file + ".config", points, output, sector, !with_fire)) {
         return -1;
     }
 
@@ -111,42 +108,20 @@ int main(int argc, char *argv[]) {
         closeCalc();
         equation::f_stop = true;
 
-        for (unsigned int i = 0; i != common::fthreads_number; ++i) {
-            sem_post(equation::f_submit_sem[i % common::f_queues]);
-        }
-        for (unsigned int i = 0; i != common::fthreads_number; ++i) {
-            pthread_join(equation::f_threads[i], nullptr);
-        }
-
-        // clean up semaphores
-        char sname[256];
-        char rname[256];
-        int pid = (int) getpid();
         for (unsigned int i = 0; i != common::f_queues; ++i) {
-            sprintf(sname, "%s:FIRE_fs%d:%d", common::username, i, pid);
-            sem_unlink(sname);
+            equation::f_submit_cond[i].notify_all();
         }
-        for (unsigned int i = 0; i != common::lthreads_number; ++i) {
-            sprintf(rname, "%s:FIRE_fr%d:%d", common::username, i, pid);
-            sem_unlink(rname);
+        for (unsigned int i = 0; i != common::fthreads_number; ++i) {
+            equation::f_threads[i].join();
         }
     }
-    free(common::sector_numbers_fast);
-    for (unsigned int i = 0; i != (1u << (common::dimension)); ++i) {
-        if (common::orderings_fast != nullptr) {
-            free(common::orderings_fast[i]);
-        }
-    }
-    free(common::orderings_fast);
+        
     if (!sector) cout<<"Done"<<endl;
 
 
-    timeval stop_time{};
-    gettimeofday(&stop_time, nullptr);
-    timeval diff_time{};
-    timeval_subtract(&diff_time, &stop_time, &start_time);
+    auto stop_time = chrono::steady_clock::now();
     if (!common::silent) {
-        cout << "FLAME time ("<<sector<<"): " << (double) diff_time.tv_sec + ((double) diff_time.tv_usec / 1000000.0) << endl;
+        cout << "FLAME time ("<<sector<<"): " << chrono::duration_cast<chrono::duration<float>>(stop_time - start_time).count() << endl;
     }
 
     return 0;
