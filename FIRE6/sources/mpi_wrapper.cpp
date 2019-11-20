@@ -213,9 +213,9 @@ void show_usage() {
            "\t-l LIMIT, --limit LIMIT\t\tSet limit of jobs per worker. By default is unlimited.\n"
            "\t-c PATH, --config PATH\t\tSet config. One should omit extension '.config'\n"
            "Variable string\n"
-           "\tThe string must be of following template: 'd1-d2;x1-x2;f1-f2;p'\n"
-           "\twhere 'd1-d2' is range for variable and 'p' is prime numbers limit.\n"
-           "\tFor example - '100-110;4-5;1-1;6' is a valid string.\n"
+           "\tThe string must be of following template: 'd1-d2,d11-d12;x1-x2;f1-f2;p'\n"
+           "\twhere 'd1-d2' or 'd11-d12' is range for variable or 'd21' is a fixed value and 'p' is prime numbers limit.\n"
+           "\tFor example - '100-110;4-5;1-1;6' or '100-110,120-121;4-5;1-1;6' is a valid string.\n"
            "\tIt should be noted, that any number of variables can now be used, yet\n"
            "\ttheir positioning in this variable string should match that of config file.\n");
 }
@@ -248,16 +248,18 @@ std::vector<input_variable_t> parse_ranges(const std::string &input_ranges) {
                 temp2 = temp.substr(previous2);
             else
                 temp2 = temp.substr(previous2, current2 - previous2);
-            if (temp2.find('-') == std::string::npos) {
-                return std::vector<input_variable_t>{};
-            }
             start = 0;
             end = 0;
-            sscanf(temp2.c_str(), "%d-%d", &start, &end); // would be great to add some error checking here
-            if (start > end) {
-                int swp_tmp = end;
+            if (temp2.find('-') == std::string::npos) {
+                if (sscanf(temp2.c_str(), "%d", &start) != 1) return std::vector<input_variable_t>{};
                 end = start;
-                start = swp_tmp;
+            } else {
+                if (sscanf(temp2.c_str(), "%d-%d", &start, &end) !=2) return std::vector<input_variable_t>{};
+                if (start > end) {
+                    int swp_tmp = end;
+                    end = start;
+                    start = swp_tmp;
+                }
             }
             new_var.range += end-start+1;
             new_var.indices.reserve(new_var.range);
