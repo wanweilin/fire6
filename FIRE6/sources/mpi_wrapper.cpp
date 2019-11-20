@@ -237,19 +237,36 @@ std::vector<input_variable_t> parse_ranges(const std::string &input_ranges) {
             temp = input_ranges.substr(previous);
         else
             temp = input_ranges.substr(previous, current - previous);
-        if (temp.find('-') == std::string::npos) {
-            return std::vector<input_variable_t>{};
-        }
-        sscanf(temp.c_str(), "%d-%d", &start, &end); // would be great to add some error checking here
-        if (start > end) {
-            int swp_tmp = end;
-            end = start;
-            start = swp_tmp;
-        }
-        input_variable_t new_var = {{}, end - start + 1};
-        new_var.indices.reserve(new_var.range);
-        for (int i = start; i<=end; ++i) {
-            new_var.indices.push_back(i);
+        input_variable_t new_var = {{}, {}};
+        // now working with temp string which can contain a number of comma separated ranges
+        std::size_t current2, previous2 = 0;
+        const char delim2 = ',';
+        current2 = temp.find(delim2);
+        while (true) {
+            std::string temp2{};
+            if (current2 == std::string::npos)
+                temp2 = temp.substr(previous2);
+            else
+                temp2 = temp.substr(previous2, current2 - previous2);
+            if (temp2.find('-') == std::string::npos) {
+                return std::vector<input_variable_t>{};
+            }
+            start = 0;
+            end = 0;
+            sscanf(temp2.c_str(), "%d-%d", &start, &end); // would be great to add some error checking here
+            if (start > end) {
+                int swp_tmp = end;
+                end = start;
+                start = swp_tmp;
+            }
+            new_var.range += end-start+1;
+            new_var.indices.reserve(new_var.range);
+            for (int i = start; i<=end; ++i) {
+                new_var.indices.push_back(i);
+            }
+            if (current2 == std::string::npos) break;
+            previous2 = current2 + 1;
+            current2 = temp.find(delim2, previous2);
         }
         ranges.emplace_back(new_var);
         if (current == std::string::npos) break;
