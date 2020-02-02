@@ -48,7 +48,17 @@ ReplaceIntegralInRules[rules_, replacement_] := Module[{temp, pos, rule, pos2, c
 
 (*  the input format should be a list of rules, right-hand sides consisting of lists of pairs - coefficient and integral
     the format for an integral is G[pn, {indices}] *)
-ImproveMasters[rules_, level_] := Module[{temp, masters, integrals, levelIntegrals, levelRules, badRules, badDenominators, badDenominatori, badLevelMastersi, badSector, alternativeMasters, alternativeMaster, i, ruleToBad, ji, sectorRules},
+ImproveMasters[rules_, level_] := Module[{expr = rules, newPreferred, allPreferred = {}},
+    While[True,
+        {expr, newPreferred} = ImproveMastersStep[expr, level];
+        If[newPreferred == {}, Break[]];
+        Print["Step finished"];
+        allPreferred = Join[allPreferred, newPreferred];
+    ];
+    {expr, allPreferred}
+]
+
+ImproveMastersStep[rules_, level_] := Module[{temp, masters, integrals, levelIntegrals, levelRules, badRules, badDenominators, badDenominatori, badLevelMastersi, badSector, alternativeMasters, alternativeMaster, i, ruleToBad, ji, sectorRules, newPreferred},
     masters = Union @@ Map[First, Last /@ rules, {2}]; (* integrals appearing on the right-hand side *)
     integrals = First /@ rules; (* integrals appearing on the left-hand side *)
     levelIntegrals = SelectNPos[integrals, level]; (* integrals of this level *)
@@ -57,7 +67,7 @@ ImproveMasters[rules_, level_] := Module[{temp, masters, integrals, levelIntegra
     badDenominators = Union[Flatten[Map[Last, badRules, {2}]]]; (* just a list of denominators *)
     If[badDenominators == {},
         Print["No bad denominators at level ", level];
-        Return[rules];
+        Return[{rules,{}}];
     ];
     Print["Bad denominators at level ", level, ": ", badDenominators];
     badDenominator = Last[badDenominators];
@@ -70,7 +80,7 @@ ImproveMasters[rules_, level_] := Module[{temp, masters, integrals, levelIntegra
     temp = Union[(If[## >= 1, 1, 0] & /@ ##[[2]]) & /@ badLevelMasters]; (* their sectors *)
     If[Length[temp] > 1, 
         Print["They are in different sectors, no way yet"];
-        Return[];
+        Return[{rules,{}}];
     ];
     badSector = temp[[1]];
     Print["Working in sector ", badSector];
@@ -81,7 +91,7 @@ ImproveMasters[rules_, level_] := Module[{temp, masters, integrals, levelIntegra
 
     If[alternativeMasters == {},
         Print["All reduced integrals are masters!"];
-        Return[];
+        Return[{rules,{}}];
     ];
     For[i = 1, i <= Length[alternativeMasters], ++i,
         alternativeMaster = alternativeMasters[[i]];
@@ -106,18 +116,21 @@ ImproveMasters[rules_, level_] := Module[{temp, masters, integrals, levelIntegra
             Print["Either does not help, or introduces another bad denominator"];
             Continue[];
         ];
-        Print["Trying replacement: ", Rule[ruleToBad[[j,1]], alternativeMaster]];
+        Print["Trying master replacement: ", Rule[ruleToBad[[j,1]], alternativeMaster]];
         sectorRules = Select[levelRules, ((If[## >= 1, 1, 0] & /@ ##[[1, 2]]) == badSector) &];
         temp = ReplaceIntegralInRules[sectorRules, Rule[ruleToBad[[j,1]], alternativeMaster]];
         (* try to make this replacement *)
-        temp = Union[Flatten[ParallelMap[FindBadFactorsInCoefficient[Denominator[Together[Last[##]]]] &, Last /@ temp, {2}]]];
+        temp = Union[Flatten[Map[FindBadFactorsInCoefficient[Denominator[Together[Last[##]]]] &, Last /@ temp, {2}]]];
         (* search for bad denominators again *)
         If[temp =!= {},
             Print["Bad denominators remaining in sector: ", temp];
             Continue[];
         ];
+        Print["Master integrals in this sector (add to preferred):"];
+        newPreferred = badLevelMasters /. Rule[ruleToBad[[j,1]], alternativeMaster];
+        Print[newPreferred];
         Print["Success, replacing everywhere"];
-        Return[ReplaceIntegralInRules[rules, Rule[ruleToBad[[j,1]], alternativeMaster]]];
+        Return[{ReplaceIntegralInRules[rules, Rule[ruleToBad[[j,1]], alternativeMaster]],newPreferred}];
     ];
     Print["Non of the alternatives can help!"];
 ]
