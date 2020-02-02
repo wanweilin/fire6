@@ -10,7 +10,7 @@ SelectNPos[list_, n_] :=
 (* finds factors either depending on more than variable, or quadratic *)
 FindBadFactorsInCoefficient[expr_] := Module[{temp}, 
     temp = First/@FactorList[expr];
-    Select[temp, Or[Length[Variables[##]] > 1, And[Length[Variables[##]] == 1, Exponent[##, Variables[##][[1]]]>1]]&]
+    Select[temp, And[MemberQ[Variables[##], d], Or[Length[Variables[##]] > 1, And[Length[Variables[##]] == 1, Exponent[##, Variables[##][[1]]]>1]]]&]
 ];
 
 (*  perform a replacement in the set of rules 
@@ -108,6 +108,7 @@ ImproveMastersStep[rules_, level_] := Module[{temp, masters, integrals, levelInt
         For[j = 1, j <= Length[ruleToBad], ++j,
             If[FindBadFactorsInCoefficient[Numerator[Together[Last[ruleToBad[[j]]]]]] =!= {},
                 (* there is another bad coefficient in numerator *)
+                (*Print[FindBadFactorsInCoefficient[Numerator[Together[Last[ruleToBad[[j]]]]]]];*)
                 Continue[];
             ];
             If[Not[MemberQ[FindBadFactorsInCoefficient[Denominator[Together[Last[ruleToBad[[j]]]]]], badDenominator]],
