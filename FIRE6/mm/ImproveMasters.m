@@ -63,6 +63,7 @@ ImproveMastersStep[rules_, level_] := Module[{temp, masters, integrals, levelInt
     integrals = First /@ rules; (* integrals appearing on the left-hand side *)
     levelIntegrals = SelectNPos[integrals, level]; (* integrals of this level *)
     levelRules = Select[rules, (Plus @@ (If[## > 0, 1, 0] & /@ (##[[1, 2]])) == level) &]; (* rules for integrals for this level *)
+    levelRules = {##[[1]], Select[##[[2]], (Plus @@ (If[## > 0, 1, 0] & /@ (##[[1, 2]])) == level)&]}&/@levelRules; (* and keep them to current level *)
     badRules = ParallelMap[{First[##],FindBadFactorsInCoefficient[Denominator[Together[Last[##]]]]}&, Last/@levelRules, {2}]; (* replacing coeffs to lists of bad denominators *)
     badDenominators = Union[Flatten[Map[Last, badRules, {2}]]]; (* just a list of denominators *)
     If[badDenominators == {},
