@@ -8,9 +8,11 @@ IntegralLevel[G[_,indices_List]] := (Plus @@ (If[## > 0, 1, 0] & /@ indices))
 SelectNPos[list_, n_] :=  Select[list, (Plus @@ (If[## > 0, 1, 0] & /@ (##[[2]])) == n) &];
 
 (* finds factors either depending on more than variable, or quadratic *)
-FindBadFactorsInCoefficient[expr_] := Module[{temp}, 
+FindBadFactorsInCoefficient[expr_] := Module[{temp, vars}, 
     temp = First/@FactorList[expr];
-    Select[temp, And[MemberQ[Variables[##], d], Or[Length[Variables[##]] > 1, And[Length[Variables[##]] == 1, Exponent[##, Variables[##][[1]]]>1]]]&]
+    temp = Select[temp, And[MemberQ[Variables[##], d], Or[Length[Variables[##]] > 1, And[Length[Variables[##]] == 1, Exponent[##, Variables[##][[1]]]>1]]]&];
+    temp = If[(First[##] /. (Rule[##, 1] & /@ Variables[First[##]])) < 0, -##, ##] & /@temp; (*make free term positive *)
+    temp
 ];
 
 (*  perform a replacement in the set of rules 
