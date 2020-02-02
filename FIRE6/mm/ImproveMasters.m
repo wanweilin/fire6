@@ -2,10 +2,10 @@ If[Length[ReadList["!git log --oneline -1 2>/dev/null", String]] == 1,
     Print["Current commit: ", ReadList["!git log --oneline -1 2>/dev/null", String][[1]]];
 ]
 
+IntegralLevel[G[_,indices_List]] := (Plus @@ (If[## > 0, 1, 0] & /@ indices))
 
 (*  select integrals of level n *)
-SelectNPos[list_, n_] := 
-    Select[list, (Plus @@ (If[## > 0, 1, 0] & /@ (##[[2]])) == n) &];
+SelectNPos[list_, n_] :=  Select[list, (Plus @@ (If[## > 0, 1, 0] & /@ (##[[2]])) == n) &];
 
 (* finds factors either depending on more than variable, or quadratic *)
 FindBadFactorsInCoefficient[expr_] := Module[{temp}, 
@@ -67,8 +67,8 @@ ImproveMastersStep[rules_, level_] := Module[{temp, masters, integrals, levelInt
     masters = Union @@ Map[First, Last /@ rules, {2}]; (* integrals appearing on the right-hand side *)
     integrals = First /@ rules; (* integrals appearing on the left-hand side *)
     levelIntegrals = SelectNPos[integrals, level]; (* integrals of this level *)
-    levelRules = Select[rules, (Plus @@ (If[## > 0, 1, 0] & /@ (##[[1, 2]])) == level) &]; (* rules for integrals for this level *)
-    levelRules = {##[[1]], Select[##[[2]], (Plus @@ (If[## > 0, 1, 0] & /@ (##[[1, 2]])) == level)&]}&/@levelRules; (* and keep them to current level *)
+    levelRules = Select[rules, (IntegralLevel[##[[1]]] == level) &]; (* rules for integrals for this level *)
+    levelRules = {##[[1]], Select[##[[2]], (IntegralLevel[##[[1]]] == level)&]}&/@levelRules; (* and keep them to current level *)
     badRules = ParallelMap[{First[##],FindBadFactorsInCoefficient[Denominator[Together[Last[##]]]]}&, Last/@levelRules, {2}]; (* replacing coeffs to lists of bad denominators *)
     badDenominators = Union[Flatten[Map[Last, badRules, {2}]]]; (* just a list of denominators *)
     If[badDenominators == {},
@@ -92,7 +92,7 @@ ImproveMastersStep[rules_, level_] := Module[{temp, masters, integrals, levelInt
     Print["Working in sector ", badSector];
 
     alternativeMasters = SortBy[Complement[Select[levelIntegrals, ((If[## >= 1, 1, 0] & /@ ##[[2]]) == badSector) &], badLevelMasters], 
-           {(Plus @@ (If[## >= 1, ## - 1, -##] & /@ ##[[2]])) &, Reverse[Last[##]]&}];
+           {IntegralLevel, Reverse[Last[##]]&}];
     (* take reduces integrals in this sector, sort them by complexity and then by bigger first indices *)
 
     If[alternativeMasters == {},
