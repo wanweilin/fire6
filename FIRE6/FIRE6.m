@@ -4666,3 +4666,6 @@ CombineTables[filename_, numbers_List] := Module[{temp,tables,GGG},
     temp = {temp,Union[Flatten[Last/@tables,1]]}; (* add list of different integrals *)
     Put[temp,filename];
 ]
+
+
+Get["mm/ImproveMasters.m"];
