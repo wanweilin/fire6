@@ -63,7 +63,7 @@ ImproveMastersStep[rules_, level_] := Module[{temp, masters, integrals, levelInt
     integrals = First /@ rules; (* integrals appearing on the left-hand side *)
     levelIntegrals = SelectNPos[integrals, level]; (* integrals of this level *)
     levelRules = Select[rules, (Plus @@ (If[## > 0, 1, 0] & /@ (##[[1, 2]])) == level) &]; (* rules for integrals for this level *)
-    badRules = Map[{First[##],FindBadFactorsInCoefficient[Denominator[Together[Last[##]]]]}&, Last/@levelRules, {2}]; (* replacing coeffs to lists of bad denominators *)
+    badRules = ParallelMap[{First[##],FindBadFactorsInCoefficient[Denominator[Together[Last[##]]]]}&, Last/@levelRules, {2}]; (* replacing coeffs to lists of bad denominators *)
     badDenominators = Union[Flatten[Map[Last, badRules, {2}]]]; (* just a list of denominators *)
     If[badDenominators == {},
         Print["No bad denominators at level ", level];
@@ -120,7 +120,7 @@ ImproveMastersStep[rules_, level_] := Module[{temp, masters, integrals, levelInt
         sectorRules = Select[levelRules, ((If[## >= 1, 1, 0] & /@ ##[[1, 2]]) == badSector) &];
         temp = ReplaceIntegralInRules[sectorRules, Rule[ruleToBad[[j,1]], alternativeMaster]];
         (* try to make this replacement *)
-        temp = Union[Flatten[Map[FindBadFactorsInCoefficient[Denominator[Together[Last[##]]]] &, Last /@ temp, {2}]]];
+        temp = Union[Flatten[ParallelMap[FindBadFactorsInCoefficient[Denominator[Together[Last[##]]]] &, Last /@ temp, {2}]]];
         (* search for bad denominators again *)
         If[temp =!= {},
             Print["Bad denominators remaining in sector: ", temp];
