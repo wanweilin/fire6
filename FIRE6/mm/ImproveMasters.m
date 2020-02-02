@@ -132,6 +132,7 @@ ImproveMastersStep[rules_, level_] := Module[{temp, masters, integrals, levelInt
         Print["Success, replacing everywhere"];
         Return[{ReplaceIntegralInRules[rules, Rule[ruleToBad[[j,1]], alternativeMaster]],newPreferred}];
     ];
-    Print["Non of the alternatives can help!"];
+    Print["None of the alternatives can help!"];
+    {rules, {}}
 ]
 
