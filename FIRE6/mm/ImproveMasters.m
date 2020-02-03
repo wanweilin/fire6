@@ -96,7 +96,7 @@ RelationSum2List[relation_Rule] := Module[{temp, GGG},
     Rule[First[relation],temp]
 ]
 
-ImproveMastersStep[rules_, level_] := Module[{temp, masters, integrals, levelIntegrals, allRules = rules, levelRules, badRules, badDenominators, badDenominatori, badLevelMastersi, badSector, alternativeMasters, alternativeMaster, i, ruleToBad, ji, sectorRules, newPreferred, smallestAlternative, restartSearch},
+ImproveMastersStep[rules_, level_] := Module[{temp, masters, integrals, levelIntegrals, allRules = rules, levelRules, badRules, badDenominators, badDenominatori, badLevelMastersi, badSector, alternativeMasters, alternativeMaster, i, ruleToBad, ji, sectorRules, newPreferred, smallestAlternative, restartSearch, badSectorMasters},
     masters = Union @@ Map[First, Last /@ rules, {2}]; (* integrals appearing on the right-hand side *)
     integrals = First /@ rules; (* integrals appearing on the left-hand side *)
     levelIntegrals = SelectNPos[integrals, level]; (* integrals of this level *)
@@ -118,13 +118,19 @@ ImproveMastersStep[rules_, level_] := Module[{temp, masters, integrals, levelInt
     (* take the integrals of this level that got that bad coefficient *)
     temp = Union[(If[## >= 1, 1, 0] & /@ ##[[2]]) & /@ badLevelMasters]; (* their sectors *)
     If[Length[temp] > 1, 
-        Print["They are in different sectors, no way yet"];
-        Return[{rules,{}}];
+        Print["They are in different sectors: "];
+        Print[temp];
+        badSector = temp[[1]];
+        badSectorMasters = Select[badLevelMasters, ((If[## >= 1, 1, 0] & /@ ##[[2]]) == badSector) &];
+        Print["Working in sector ", badSector];
+        Print["Remaining masters: ", badSectorMasters];
+    ,
+        badSector = temp[[1]];
+        badSectorMasters = badLevelMasters;
+        Print["Working in sector ", badSector];
     ];
-    badSector = temp[[1]];
-    Print["Working in sector ", badSector];
     Label[restartSearch];
-    alternativeMasters = SortBy[Complement[Select[levelIntegrals, ((If[## >= 1, 1, 0] & /@ ##[[2]]) == badSector) &], badLevelMasters], 
+    alternativeMasters = SortBy[Complement[Select[levelIntegrals, ((If[## >= 1, 1, 0] & /@ ##[[2]]) == badSector) &], badSectorMasters], 
            {IntegralLevel, Reverse[Last[##]]&}];
     (* take reduces integrals in this sector, sort them by complexity and then by bigger first indices *)
 
@@ -136,7 +142,7 @@ ImproveMastersStep[rules_, level_] := Module[{temp, masters, integrals, levelInt
     For[i = 1, i <= Length[alternativeMasters], ++i,
         alternativeMaster = alternativeMasters[[i]];
         Print["Trying alternative master ", alternativeMaster];
-        ruleToBad = Select[levelRules[[Position[First /@ levelRules, alternativeMaster][[1, 1]]]][[2]], MemberQ[badLevelMasters, ##[[1]]] &];
+        ruleToBad = Select[levelRules[[Position[First /@ levelRules, alternativeMaster][[1, 1]]]][[2]], MemberQ[badSectorMasters, ##[[1]]] &];
         (* rule expressing the alternative master, and we take only the coefficients by bad masters *)
         (* Print[rulesToBad];*)
         For[j = 1, j <= Length[ruleToBad], ++j,
@@ -173,7 +179,7 @@ ImproveMastersStep[rules_, level_] := Module[{temp, masters, integrals, levelInt
             Continue[];
         ];
         Print["Master integrals in this sector (add to preferred):"];
-        newPreferred = badLevelMasters /. Rule[ruleToBad[[j,1]], alternativeMaster];
+        newPreferred = badSectorMasters /. Rule[ruleToBad[[j,1]], alternativeMaster];
         Print[newPreferred];
         Print["Success, replacing everywhere"];
         Return[{ReplaceIntegralInRules[allRules, Rule[ruleToBad[[j,1]], alternativeMaster]],newPreferred}];
@@ -184,7 +190,7 @@ ImproveMastersStep[rules_, level_] := Module[{temp, masters, integrals, levelInt
         i = smallestAlternative[[2]];
         j = smallestAlternative[[3]];
         alternativeMaster = alternativeMasters[[i]];
-        ruleToBad = Select[levelRules[[Position[First /@ levelRules, alternativeMaster][[1, 1]]]][[2]], MemberQ[badLevelMasters, ##[[1]]] &];
+        ruleToBad = Select[levelRules[[Position[First /@ levelRules, alternativeMaster][[1, 1]]]][[2]], MemberQ[badSectorMasters, ##[[1]]] &];
         Print["Trying master replacement: ", Rule[ruleToBad[[j,1]], alternativeMaster]];
         sectorRules = Select[levelRules, ((If[## >= 1, 1, 0] & /@ ##[[1, 2]]) == badSector) &];
         temp = ReplaceIntegralInRules[sectorRules, Rule[ruleToBad[[j,1]], alternativeMaster]];
@@ -192,7 +198,7 @@ ImproveMastersStep[rules_, level_] := Module[{temp, masters, integrals, levelInt
         If[And[Length[temp] === 1, Length[Expand[temp[[1]]]] === smallestAlternative[[1]]],
             Print["New factor is: ", temp[[1]]];
             badDenominator = temp[[1]];
-            badLevelMasters = badLevelMasters /. Rule[ruleToBad[[j,1]], alternativeMaster];
+            badSectorMasters = badLevelMasters /. Rule[ruleToBad[[j,1]], alternativeMaster];
             Print["Bad masters list is: ", badLevelMasters];
             Print["Replacing everywhere and trying to continue"];
             allRules = ReplaceIntegralInRules[allRules, Rule[ruleToBad[[j,1]], alternativeMaster]];
