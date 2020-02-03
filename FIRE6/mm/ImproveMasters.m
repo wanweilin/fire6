@@ -15,6 +15,8 @@ FindBadFactorsInCoefficient[expr_] := Module[{temp, vars},
     temp
 ];
 
+FindBadFactorsInRules[expr_] := Union[Flatten[ParallelMap[FindBadFactorsInCoefficient[Denominator[Together[Last[##]]]]&, Flatten[Last /@ expr, 1]]]]
+
 (*  perform a replacement in the set of rules 
     replacement is a direct Mathematica rule without lists or coefficients *)
 ReplaceIntegralInRules[rules_, replacement_] := Module[{temp, pos, rule, pos2, coeff},
