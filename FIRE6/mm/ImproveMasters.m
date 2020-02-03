@@ -15,7 +15,15 @@ FindBadFactorsInCoefficient[expr_] := Module[{temp, vars},
     temp
 ];
 
-FindBadFactorsInRules[expr_] := Union[Flatten[ParallelMap[FindBadFactorsInCoefficient[Denominator[Together[Last[##]]]]&, Flatten[Last /@ expr, 1]]]]
+FindBadFactorsInRules[expr_, level_:0, onlyCurrent_:False] := Module[{temp = expr},
+    If[level > 0,
+        temp = Select[temp, (IntegralLevel[##[[1]]] == level) &]; 
+        If[onlyCurrent,
+            temp = Rule[First[##], Select[Last[##], (IntegralLevel[##[[1]]] == level)&]]&/@temp;        
+        ];
+    ];
+    Union[Flatten[ParallelMap[FindBadFactorsInCoefficient[Denominator[Together[Last[##]]]]&, Flatten[Last /@ temp, 1]]]]
+]
 
 SubstituteRuleIntoRules[rules_, rule_] := Module[{temp, pos2},
     Return[Join[Map[CompoundExpression[
