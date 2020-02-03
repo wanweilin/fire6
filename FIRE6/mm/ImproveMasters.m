@@ -78,6 +78,16 @@ BadRelationParts[rules_, level_, onlyCurrent_:False] := Module[{temp, levelRules
     badRules
 ]
 
+(* transform a relation from a sum format to a list format *)
+(* the relation should have already collected coeffs *)
+RelationSum2List[relation_Rule] := Module[{temp, GGG},
+    temp = Collect[Last[relation], G[__], GGG];
+    temp = If[Head[temp] === Plus, List@@temp, {temp}];
+    temp = List @@@ temp;
+    GGG = Identity;
+    Rule[First[relation],temp]
+]
+
 ImproveMastersStep[rules_, level_] := Module[{temp, masters, integrals, levelIntegrals, levelRules, badRules, badDenominators, badDenominatori, badLevelMastersi, badSector, alternativeMasters, alternativeMaster, i, ruleToBad, ji, sectorRules, newPreferred},
     masters = Union @@ Map[First, Last /@ rules, {2}]; (* integrals appearing on the right-hand side *)
     integrals = First /@ rules; (* integrals appearing on the left-hand side *)
