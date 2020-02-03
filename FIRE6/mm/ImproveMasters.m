@@ -65,6 +65,19 @@ ImproveMasters[rules_, level_] := Module[{expr = rules, newPreferred, allPreferr
     {expr, allPreferred}
 ]
 
+(* keeps only parts of relations if integrals of this level containing bad coefficients *)
+(* if last parameter is True, leaves only mappings from this level to this level *)
+BadRelationParts[rules_, level_, onlyCurrent_:False] := Module[{temp, levelRules, badRules},
+    levelRules = Select[rules, (IntegralLevel[##[[1]]] == level) &]; (* rules for integrals for this level *)
+    If[onlyCurrent,
+        levelRules = Rule[First[##], Select[Last[##], (IntegralLevel[##[[1]]] == level)&]]&/@levelRules; (* and keep them to current level *)
+    ];
+    badRules = ParallelMap[Rule[First[##], {First[##],FindBadFactorsInCoefficient[Denominator[Together[Last[##]]]]}&/@Last[##]]&, levelRules, {1}];
+    badRules = Rule[First[##], DeleteCases[Last[##], {_, {}}]] &/@ badRules;
+    badRules = DeleteCases[badRules, Rule[_,{}]];
+    badRules
+]
+
 ImproveMastersStep[rules_, level_] := Module[{temp, masters, integrals, levelIntegrals, levelRules, badRules, badDenominators, badDenominatori, badLevelMastersi, badSector, alternativeMasters, alternativeMaster, i, ruleToBad, ji, sectorRules, newPreferred},
     masters = Union @@ Map[First, Last /@ rules, {2}]; (* integrals appearing on the right-hand side *)
     integrals = First /@ rules; (* integrals appearing on the left-hand side *)
