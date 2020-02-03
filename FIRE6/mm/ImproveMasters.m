@@ -22,7 +22,7 @@ SubstituteRuleIntoRules[rules_, rule_] := Module[{temp, pos2},
                     pos2 = Position[##, rule[[1]]], 
                     If[pos2 === {},                     
                         ##, (* right hand of this rule needs no replacement *)
-                        {##[[1]],
+                        Rule[##[[1]],
                             (* Print[pos2[[1,2]]]; *)
                             coeff = ##[[2, pos2[[1, 2]], 2]];
                             (* Print[coeff]; *)
@@ -33,7 +33,7 @@ SubstituteRuleIntoRules[rules_, rule_] := Module[{temp, pos2},
                             temp = DeleteCases[temp, {_, 0}];
                             (* the coefficient could have cancelled out *)
                             temp
-                        }
+                        ]
                     ]
           ]&, Select[rules, (##[[1]] =!= rule[[1]])&] ,{1}],
         {rule}]];
