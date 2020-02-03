@@ -17,23 +17,9 @@ FindBadFactorsInCoefficient[expr_] := Module[{temp, vars},
 
 FindBadFactorsInRules[expr_] := Union[Flatten[ParallelMap[FindBadFactorsInCoefficient[Denominator[Together[Last[##]]]]&, Flatten[Last /@ expr, 1]]]]
 
-(*  perform a replacement in the set of rules 
-    replacement is a direct Mathematica rule without lists or coefficients *)
-ReplaceIntegralInRules[rules_, replacement_] := Module[{temp, pos, rule, pos2, coeff},
-    pos = Position[First/@rules, replacement[[2]]];
-    If[pos === {},
-        Print["Error in ReplaceIntegralInRules"];
-        Print[replacement];
-        Abort[];
-    ];
-    rule = rules[[pos[[1,1]]]];
-    pos2 = Position[rule, replacement[[1]]][[1,2]];
-    coeff = rule[[2, pos2, 2]];
-    rule = Rule[replacement[[1]], Append[{##[[1]],-##[[2]]/coeff}&/@Delete[rule[[2]], pos2], {replacement[[2]], 1/coeff}]];
-    (*Print[rule];*)
-    (* inverting the rule according to replacement *)
+SubstituteRuleIntoRules[rules_, rule_] := Module[{temp, pos2},
     Return[Join[Map[CompoundExpression[
-                    pos2 = Position[##, replacement[[1]]], 
+                    pos2 = Position[##, rule[[1]]], 
                     If[pos2 === {},                     
                         ##, (* right hand of this rule needs no replacement *)
                         {##[[1]],
@@ -49,9 +35,29 @@ ReplaceIntegralInRules[rules_, replacement_] := Module[{temp, pos, rule, pos2, c
                             temp
                         }
                     ]
-          ]&,Select[Delete[rules, pos], (##[[1]] =!= replacement[[1]])&],{1}], {rule, Rule[replacement[[2]], {{replacement[[2]], 1}}]}]]
-    (*  substituting into other rules 
-        we remove the rule and the trivial master-rule, perform the substitution, add inverted rule and new trivial master rule*)
+          ]&, Select[rules, (##[[1]] =!= rule[[1]])&] ,{1}],
+        {rule}]];
+]
+
+(*  perform a replacement in the set of rules 
+    replacement is a direct Mathematica rule without lists or coefficients *)
+ReplaceIntegralInRules[rules_, replacement_] := Module[{temp, pos, rule, pos2, coeff},
+    pos = Position[First/@rules, replacement[[2]]];
+    If[pos === {},
+        Print["Error in ReplaceIntegralInRules"];
+        Print[replacement];
+        Abort[];
+    ];
+    rule = rules[[pos[[1,1]]]];
+    pos2 = Position[rule, replacement[[1]]][[1,2]];
+    coeff = rule[[2, pos2, 2]];
+    rule = Rule[replacement[[1]], Append[{##[[1]],-##[[2]]/coeff}&/@Delete[rule[[2]], pos2], {replacement[[2]], 1/coeff}]];
+    (*Print[rule];*)
+    (* inverting the rule according to replacement *)
+    Return[Join[SubstituteRuleIntoRules[Delete[rules,pos],rule],{Rule[replacement[[2]], {{replacement[[2]], 1}}]}]];
+    (*  we remove the rule for replacement[[2]], which is not a master initially 
+        then we substtute the new rule for replacement[[1]] everywhere
+        then we add a trivial rule for replacement[[2]], which becomes a master *)
 ]
 
 
@@ -90,7 +96,7 @@ RelationSum2List[relation_Rule] := Module[{temp, GGG},
     Rule[First[relation],temp]
 ]
 
-ImproveMastersStep[rules_, level_] := Module[{temp, masters, integrals, levelIntegrals, levelRules, badRules, badDenominators, badDenominatori, badLevelMastersi, badSector, alternativeMasters, alternativeMaster, i, ruleToBad, ji, sectorRules, newPreferred},
+ImproveMastersStep[rules_, level_] := Module[{temp, masters, integrals, levelIntegrals, allRules = rules, levelRules, badRules, badDenominators, badDenominatori, badLevelMastersi, badSector, alternativeMasters, alternativeMaster, i, ruleToBad, ji, sectorRules, newPreferred, smallestAlternative, restartSearch},
     masters = Union @@ Map[First, Last /@ rules, {2}]; (* integrals appearing on the right-hand side *)
     integrals = First /@ rules; (* integrals appearing on the left-hand side *)
     levelIntegrals = SelectNPos[integrals, level]; (* integrals of this level *)
@@ -117,7 +123,7 @@ ImproveMastersStep[rules_, level_] := Module[{temp, masters, integrals, levelInt
     ];
     badSector = temp[[1]];
     Print["Working in sector ", badSector];
-
+    Label[restartSearch];
     alternativeMasters = SortBy[Complement[Select[levelIntegrals, ((If[## >= 1, 1, 0] & /@ ##[[2]]) == badSector) &], badLevelMasters], 
            {IntegralLevel, Reverse[Last[##]]&}];
     (* take reduces integrals in this sector, sort them by complexity and then by bigger first indices *)
@@ -126,6 +132,7 @@ ImproveMastersStep[rules_, level_] := Module[{temp, masters, integrals, levelInt
         Print["All reduced integrals are masters!"];
         Return[{rules,{}}];
     ];
+    smallestAlternative = {Infinity, 0, 0};
     For[i = 1, i <= Length[alternativeMasters], ++i,
         alternativeMaster = alternativeMasters[[i]];
         Print["Trying alternative master ", alternativeMaster];
@@ -133,9 +140,14 @@ ImproveMastersStep[rules_, level_] := Module[{temp, masters, integrals, levelInt
         (* rule expressing the alternative master, and we take only the coefficients by bad masters *)
         (* Print[rulesToBad];*)
         For[j = 1, j <= Length[ruleToBad], ++j,
-            If[FindBadFactorsInCoefficient[Numerator[Together[Last[ruleToBad[[j]]]]]] =!= {},
+            temp = FindBadFactorsInCoefficient[Numerator[Together[Last[ruleToBad[[j]]]]]];
+            If[temp =!= {},
                 (* there is another bad coefficient in numerator *)
-                (*Print[FindBadFactorsInCoefficient[Numerator[Together[Last[ruleToBad[[j]]]]]]];*)
+                If[Length[temp] == 1,
+                    If[Length[Expand[temp[[1]]]] < smallestAlternative[[1]],
+                        smallestAlternative = {Length[Expand[temp[[1]]]], i, j};
+                    ];
+                ];
                 Continue[];
             ];
             If[Not[MemberQ[FindBadFactorsInCoefficient[Denominator[Together[Last[ruleToBad[[j]]]]]], badDenominator]],
@@ -164,9 +176,34 @@ ImproveMastersStep[rules_, level_] := Module[{temp, masters, integrals, levelInt
         newPreferred = badLevelMasters /. Rule[ruleToBad[[j,1]], alternativeMaster];
         Print[newPreferred];
         Print["Success, replacing everywhere"];
-        Return[{ReplaceIntegralInRules[rules, Rule[ruleToBad[[j,1]], alternativeMaster]],newPreferred}];
+        Return[{ReplaceIntegralInRules[allRules, Rule[ruleToBad[[j,1]], alternativeMaster]],newPreferred}];
     ];
-    Print["None of the alternatives can help!"];
+    Print["None of the alternatives can directly help!"];
+    If[smallestAlternative[[1]] < Length[Expand[badDenominator]],
+        Print["Trying to decrease denominator size from ", Length[Expand[temp[[1]]]], " to ", smallestAlternative[[1]]];
+        i = smallestAlternative[[2]];
+        j = smallestAlternative[[3]];
+        alternativeMaster = alternativeMasters[[i]];
+        ruleToBad = Select[levelRules[[Position[First /@ levelRules, alternativeMaster][[1, 1]]]][[2]], MemberQ[badLevelMasters, ##[[1]]] &];
+        Print["Trying master replacement: ", Rule[ruleToBad[[j,1]], alternativeMaster]];
+        sectorRules = Select[levelRules, ((If[## >= 1, 1, 0] & /@ ##[[1, 2]]) == badSector) &];
+        temp = ReplaceIntegralInRules[sectorRules, Rule[ruleToBad[[j,1]], alternativeMaster]];
+        temp = Union[Flatten[ParallelMap[FindBadFactorsInCoefficient[Denominator[Together[Last[##]]]] &, Last /@ temp, {2}]]];
+        If[And[Length[temp] === 1, Length[Expand[temp[[1]]]] === smallestAlternative[[1]]],
+            Print["New factor is: ", temp[[1]]];
+            badDenominator = temp[[1]];
+            badLevelMasters = badLevelMasters /. Rule[ruleToBad[[j,1]], alternativeMaster];
+            Print["Bad masters list is: ", badLevelMasters];
+            Print["Replacing everywhere and trying to continue"];
+            allRules = ReplaceIntegralInRules[allRules, Rule[ruleToBad[[j,1]], alternativeMaster]];
+            levelRules = Select[allRules, (IntegralLevel[##[[1]]] == level) &]; (* rules for integrals for this level *)
+            levelRules = {##[[1]], Select[##[[2]], (IntegralLevel[##[[1]]] == level)&]}&/@levelRules; (* and keep them to current level *)
+            Goto[restartSearch];
+        ,
+            Print["Something went wrong, another bad factor appeared"];
+            Print[temp];
+        ];
+    ];
     {rules, {}}
 ]
 
