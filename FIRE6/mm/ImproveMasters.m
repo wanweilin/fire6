@@ -109,7 +109,7 @@ RelationSum2List[relation_Rule] := Module[{temp, GGG},
     Rule[First[relation],temp]
 ]
 
-ImproveMastersStep[rules_, level_] := Module[{temp, masters, integrals, levelIntegrals, allRules = rules, levelRules, badRules, badDenominators, badDenominatori, badLevelMastersi, badSector, alternativeMasters, alternativeMaster, i, ruleToBad, ji, sectorRules, newPreferred, smallestAlternative, restartSearch, badSectorMasters},
+ImproveMastersStep[rules_, level_] := Module[{temp, masters, integrals, levelIntegrals, allRules = rules, levelRules, badRules, badDenominators, badDenominatori, badLevelMastersi, badSector, alternativeMasters, alternativeMaster, i, ruleToBad, ji, sectorRules, newPreferred, smallestAlternative, restartSearch, badSectorMasters, sectorMasters},
     masters = Union @@ Map[First, Last /@ rules, {2}]; (* integrals appearing on the right-hand side *)
     integrals = First /@ rules; (* integrals appearing on the left-hand side *)
     levelIntegrals = SelectNPos[integrals, level]; (* integrals of this level *)
@@ -143,6 +143,8 @@ ImproveMastersStep[rules_, level_] := Module[{temp, masters, integrals, levelInt
         Print["Working in sector ", badSector];
     ];
     Label[restartSearch];
+    sectorMasters = Select[Union[First/@Flatten[Last/@levelRules,1]], (IntegralSector[##]==badSector)&];
+    (* selecting all masters in this sector, not only those with a bad denominator *)
     alternativeMasters = SortBy[Complement[Select[levelIntegrals, ((If[## >= 1, 1, 0] & /@ ##[[2]]) == badSector) &], badSectorMasters], 
            {IntegralLevel, Reverse[Last[##]]&}];
     (* take reduces integrals in this sector, sort them by complexity and then by bigger first indices *)
@@ -192,7 +194,7 @@ ImproveMastersStep[rules_, level_] := Module[{temp, masters, integrals, levelInt
             Continue[];
         ];
         Print["Master integrals in this sector (add to preferred):"];
-        newPreferred = badSectorMasters /. Rule[ruleToBad[[j,1]], alternativeMaster];
+        newPreferred = sectorMasters /. Rule[ruleToBad[[j,1]], alternativeMaster];
         Print[newPreferred];
         Print["Success, replacing everywhere"];
         Return[{ReplaceIntegralInRules[allRules, Rule[ruleToBad[[j,1]], alternativeMaster]],newPreferred}];
