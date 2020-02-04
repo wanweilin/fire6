@@ -2,7 +2,8 @@ If[Length[ReadList["!git log --oneline -1 2>/dev/null", String]] == 1,
     Print["Current commit: ", ReadList["!git log --oneline -1 2>/dev/null", String][[1]]];
 ]
 
-IntegralLevel[G[_,indices_List]] := (Plus @@ (If[## > 0, 1, 0] & /@ indices))
+IntegralLevel[G[_,indices_List]] := (Plus @@ (If[## > 0, 1, 0] & /@ indices));
+IntegralSector[G[_,indices_List]] := (If[## > 0, 1, 0] & /@ indices);
 
 (*  select integrals of level n *)
 SelectNPos[list_, n_] :=  Select[list, (Plus @@ (If[## > 0, 1, 0] & /@ (##[[2]])) == n) &];
