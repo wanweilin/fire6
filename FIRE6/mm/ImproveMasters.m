@@ -109,6 +109,8 @@ RelationSum2List[relation_Rule] := Module[{temp, GGG},
     Rule[First[relation],temp]
 ]
 
+RelationList2Sum[relation_Rule] := Rule[relation[[1]], Plus @@ Times @@@ relation[[2]]]
+
 ImproveMastersStep[rules_, level_] := Module[{temp, masters, integrals, levelIntegrals, allRules = rules, levelRules, badRules, badDenominators, badDenominatori, badLevelMastersi, badSector, alternativeMasters, alternativeMaster, i, ruleToBad, ji, sectorRules, newPreferred, smallestAlternative, restartSearch, badSectorMasters, sectorMasters},
     masters = Union @@ Map[First, Last /@ rules, {2}]; (* integrals appearing on the right-hand side *)
     integrals = First /@ rules; (* integrals appearing on the left-hand side *)
