@@ -4,6 +4,7 @@ If[Length[ReadList["!git log --oneline -1 2>/dev/null", String]] == 1,
 
 IntegralLevel[G[_,indices_List]] := (Plus @@ (If[## > 0, 1, 0] & /@ indices));
 IntegralSector[G[_,indices_List]] := (If[## > 0, 1, 0] & /@ indices);
+IntegralComplexity[G[_,indices_List]] := Plus @@ (If[## > 0, ## - 1, -##] & /@ indices);
 
 (*  select integrals of level n *)
 SelectNPos[list_, n_] :=  Select[list, (Plus @@ (If[## > 0, 1, 0] & /@ (##[[2]])) == n) &];
@@ -137,11 +138,13 @@ ImproveMastersStep[rules_, level_] := Module[{temp, masters, integrals, levelInt
         Print[temp];
         badSector = temp[[1]];
         badSectorMasters = Select[badLevelMasters, ((If[## >= 1, 1, 0] & /@ ##[[2]]) == badSector) &];
+        badSectorMasters = Reverse[SortBy[badSectorMasters, IntegralComplexity]];
         Print["Working in sector ", badSector];
         Print["Remaining masters: ", badSectorMasters];
     ,
         badSector = temp[[1]];
         badSectorMasters = badLevelMasters;
+        badSectorMasters = Reverse[SortBy[badSectorMasters, IntegralComplexity]];
         Print["Working in sector ", badSector];
     ];
     Label[restartSearch];
@@ -160,6 +163,7 @@ ImproveMastersStep[rules_, level_] := Module[{temp, masters, integrals, levelInt
         alternativeMaster = alternativeMasters[[i]];
         Print["Trying alternative master ", alternativeMaster];
         ruleToBad = Select[levelRules[[Position[First /@ levelRules, alternativeMaster][[1, 1]]]][[2]], MemberQ[badSectorMasters, ##[[1]]] &];
+        ruleToBad = Reverse[SortBy[ruleToBad, IntegralComplexity[First[##]]&]];
         (* rule expressing the alternative master, and we take only the coefficients by bad masters *)
         (* Print[rulesToBad];*)
         For[j = 1, j <= Length[ruleToBad], ++j,
