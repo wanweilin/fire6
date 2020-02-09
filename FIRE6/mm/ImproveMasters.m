@@ -17,6 +17,12 @@ FindBadFactorsInCoefficient[expr_] := Module[{temp, vars},
     temp
 ];
 
+(*  This function takes only parts of rules that belong to a certain level.
+    this is equivalent to setting all masters above and below to zero.
+    The new relations are generally incorrect, but search for a good basis can be performed with them*)
+
+LevelPart[rules_, level_] := Rule[First[##], Select[Last[##], (IntegralLevel[First[##]] == level) &]] & /@ Select[rules, (IntegralLevel[First[##]] == level) &];
+
 FindBadFactorsInRules[expr_, level_:0, onlyCurrent_:False] := Module[{temp = expr},
     If[level > 0,
         temp = Select[temp, (IntegralLevel[##[[1]]] == level) &]; 
