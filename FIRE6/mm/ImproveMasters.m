@@ -10,9 +10,14 @@ IntegralComplexity[G[_,indices_List]] := Plus @@ (If[## > 0, ## - 1, -##] & /@ i
 SelectNPos[list_, n_] :=  Select[list, (Plus @@ (If[## > 0, 1, 0] & /@ (##[[2]])) == n) &];
 
 (* finds factors either depending on more than variable, or quadratic *)
-FindBadFactorsInCoefficient[expr_] := Module[{temp, vars}, 
+FindBadFactorsInCoefficient[expr_, badLength_:Infinity] := Module[{temp, vars}, 
     temp = First/@FactorList[expr];
-    temp = Select[temp, And[MemberQ[Variables[##], d], Or[Length[Variables[##]] > 1, And[Length[Variables[##]] == 1, Exponent[##, Variables[##][[1]]]>1]]]&];
+    temp = Select[temp, Or[
+                            And[MemberQ[Variables[##], d], 
+                                Or[Length[Variables[##]] > 1, And[Length[Variables[##]] == 1, Exponent[##, Variables[##][[1]]]>1]]
+                            ],
+                            Length[Expand[##]] > badLength
+                        ]&];
     temp = If[(First[##] /. (Rule[##, 1] & /@ Variables[First[##]])) < 0, -##, ##] & /@temp; (*make free term positive *)
     temp
 ];
@@ -23,14 +28,14 @@ FindBadFactorsInCoefficient[expr_] := Module[{temp, vars},
 
 LevelPart[rules_, level_] := Rule[First[##], Select[Last[##], (IntegralLevel[First[##]] == level) &]] & /@ Select[rules, (IntegralLevel[First[##]] == level) &];
 
-FindBadFactorsInRules[expr_, level_:0, onlyCurrent_:False] := Module[{temp = expr},
+FindBadFactorsInRules[expr_, level_:0, onlyCurrent_:False, badLength_:Infinity] := Module[{temp = expr},
     If[level > 0,
         temp = Select[temp, (IntegralLevel[##[[1]]] == level) &]; 
         If[onlyCurrent,
             temp = Rule[First[##], Select[Last[##], (IntegralLevel[##[[1]]] == level)&]]&/@temp;        
         ];
     ];
-    Union[Flatten[ParallelMap[FindBadFactorsInCoefficient[Denominator[Together[Last[##]]]]&, Flatten[Last /@ temp, 1]]]]
+    Union[Flatten[ParallelMap[FindBadFactorsInCoefficient[Denominator[Together[Last[##]]], badLength]&, Flatten[Last /@ temp, 1]]]]
 ]
 
 SubstituteRuleIntoRules[rules_, rule_] := Module[{temp, pos2},
@@ -79,9 +84,9 @@ ReplaceIntegralInRules[rules_, replacement_] := Module[{temp, pos, rule, pos2, c
 
 (*  the input format should be a list of rules, right-hand sides consisting of lists of pairs - coefficient and integral
     the format for an integral is G[pn, {indices}] *)
-ImproveMasters[rules_, level_] := Module[{expr = rules, newPreferred, allPreferred = {}},
+ImproveMasters[rules_, level_, badLength_:Infinity] := Module[{expr = rules, newPreferred, allPreferred = {}},
     While[True,
-        {expr, newPreferred} = ImproveMastersStep[expr, level];
+        {expr, newPreferred} = ImproveMastersStep[expr, level, badLength];
         If[newPreferred == {}, Break[]];
         Print["Step finished"];
         allPreferred = Join[allPreferred, newPreferred];
@@ -91,7 +96,7 @@ ImproveMasters[rules_, level_] := Module[{expr = rules, newPreferred, allPreferr
 
 (* keeps only parts of relations if integrals of this level containing bad coefficients *)
 (* if last parameter is True, leaves only mappings from this level to this level *)
-BadRelationParts[rules_, level_:0, onlyCurrent_:False] := Module[{temp, levelRules, badRules},
+BadRelationParts[rules_, level_:0, onlyCurrent_:False, badLength_:Infinity] := Module[{temp, levelRules, badRules},
     If[level>0,
         levelRules = Select[rules, (IntegralLevel[##[[1]]] == level) &]; (* rules for integrals for this level *)
         If[onlyCurrent,
@@ -100,7 +105,7 @@ BadRelationParts[rules_, level_:0, onlyCurrent_:False] := Module[{temp, levelRul
     ,
         levelRules = rules;
     ];
-    badRules = ParallelMap[Rule[First[##], {First[##],FindBadFactorsInCoefficient[Denominator[Together[Last[##]]]]}&/@Last[##]]&, levelRules, {1}];
+    badRules = ParallelMap[Rule[First[##], {First[##],FindBadFactorsInCoefficient[Denominator[Together[Last[##]]], badLength]}&/@Last[##]]&, levelRules, {1}];
     badRules = Rule[First[##], DeleteCases[Last[##], {_, {}}]] &/@ badRules;
     badRules = DeleteCases[badRules, Rule[_,{}]];
     badRules
@@ -118,13 +123,13 @@ RelationSum2List[relation_Rule] := Module[{temp, GGG},
 
 RelationList2Sum[relation_Rule] := Rule[relation[[1]], Plus @@ Times @@@ relation[[2]]]
 
-ImproveMastersStep[rules_, level_] := Module[{temp, masters, integrals, levelIntegrals, allRules = rules, levelRules, badRules, badDenominators, badDenominatori, badLevelMastersi, badSector, alternativeMasters, alternativeMaster, i, ruleToBad, ji, sectorRules, newPreferred, smallestAlternative, restartSearch, badSectorMasters, sectorMasters},
+ImproveMastersStep[rules_, level_, badLength_:Infinity] := Module[{temp, masters, integrals, levelIntegrals, allRules = rules, levelRules, badRules, badDenominators, badDenominatori, badLevelMastersi, badSector, alternativeMasters, alternativeMaster, i, ruleToBad, ji, sectorRules, newPreferred, smallestAlternative, restartSearch, badSectorMasters, sectorMasters},
     masters = Union @@ Map[First, Last /@ rules, {2}]; (* integrals appearing on the right-hand side *)
     integrals = First /@ rules; (* integrals appearing on the left-hand side *)
     levelIntegrals = SelectNPos[integrals, level]; (* integrals of this level *)
     levelRules = Select[rules, (IntegralLevel[##[[1]]] == level) &]; (* rules for integrals for this level *)
     levelRules = {##[[1]], Select[##[[2]], (IntegralLevel[##[[1]]] == level)&]}&/@levelRules; (* and keep them to current level *)
-    badRules = ParallelMap[{First[##],FindBadFactorsInCoefficient[Denominator[Together[Last[##]]]]}&, Last/@levelRules, {2}]; (* replacing coeffs to lists of bad denominators *)
+    badRules = ParallelMap[{First[##],FindBadFactorsInCoefficient[Denominator[Together[Last[##]]], badLength]}&, Last/@levelRules, {2}]; (* replacing coeffs to lists of bad denominators *)
     badDenominators = Union[Flatten[Map[Last, badRules, {2}]]]; (* just a list of denominators *)
     If[badDenominators == {},
         Print["No bad denominators at level ", level];
@@ -173,7 +178,7 @@ ImproveMastersStep[rules_, level_] := Module[{temp, masters, integrals, levelInt
         (* rule expressing the alternative master, and we take only the coefficients by bad masters *)
         (* Print[rulesToBad];*)
         For[j = 1, j <= Length[ruleToBad], ++j,
-            temp = FindBadFactorsInCoefficient[Numerator[Together[Last[ruleToBad[[j]]]]]];
+            temp = FindBadFactorsInCoefficient[Numerator[Together[Last[ruleToBad[[j]]]]], badLength];
             If[temp =!= {},
                 (* there is another bad coefficient in numerator *)
                 If[Length[temp] == 1,
@@ -183,7 +188,7 @@ ImproveMastersStep[rules_, level_] := Module[{temp, masters, integrals, levelInt
                 ];
                 Continue[];
             ];
-            If[Not[MemberQ[FindBadFactorsInCoefficient[Denominator[Together[Last[ruleToBad[[j]]]]]], badDenominator]],
+            If[Not[MemberQ[FindBadFactorsInCoefficient[Denominator[Together[Last[ruleToBad[[j]]]]], badLength], badDenominator]],
                 (* this expression does not have the bad coefficient in the denominator, it won't help *)
                 Continue[];
             ];
@@ -199,7 +204,7 @@ ImproveMastersStep[rules_, level_] := Module[{temp, masters, integrals, levelInt
         sectorRules = Select[levelRules, ((If[## >= 1, 1, 0] & /@ ##[[1, 2]]) == badSector) &];
         temp = ReplaceIntegralInRules[sectorRules, Rule[ruleToBad[[j,1]], alternativeMaster]];
         (* try to make this replacement *)
-        temp = Union[Flatten[ParallelMap[FindBadFactorsInCoefficient[Denominator[Together[Last[##]]]] &, Last /@ temp, {2}]]];
+        temp = Union[Flatten[ParallelMap[FindBadFactorsInCoefficient[Denominator[Together[Last[##]]], badLength] &, Last /@ temp, {2}]]];
         (* search for bad denominators again *)
         If[temp =!= {},
             Print["Bad denominators remaining in sector: ", temp];
@@ -221,7 +226,7 @@ ImproveMastersStep[rules_, level_] := Module[{temp, masters, integrals, levelInt
         Print["Trying master replacement: ", Rule[ruleToBad[[j,1]], alternativeMaster]];
         sectorRules = Select[levelRules, ((If[## >= 1, 1, 0] & /@ ##[[1, 2]]) == badSector) &];
         temp = ReplaceIntegralInRules[sectorRules, Rule[ruleToBad[[j,1]], alternativeMaster]];
-        temp = Union[Flatten[ParallelMap[FindBadFactorsInCoefficient[Denominator[Together[Last[##]]]] &, Last /@ temp, {2}]]];
+        temp = Union[Flatten[ParallelMap[FindBadFactorsInCoefficient[Denominator[Together[Last[##]]], badLength] &, Last /@ temp, {2}]]];
         If[And[Length[temp] === 1, Length[Expand[temp[[1]]]] === smallestAlternative[[1]]],
             Print["New factor is: ", temp[[1]]];
             badDenominator = temp[[1]];
