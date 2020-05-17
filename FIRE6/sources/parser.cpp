@@ -2138,6 +2138,9 @@ int parse_config(const string &filename, set<point, indirect_more> &points, stri
                 int port;
                 s2i(str.c_str(), port);
                 common::port = port;
+                if (common::port) {
+                    cout << "PORT OPTION IS HIGHLY NOT RECOMMENDED, WILL BE REMOVED IN FUTURE RELEASES!" << endl;
+                }
                 if (common::parallel_mode && common::port) {
                     if (!common::silent) { cout << "Running MPI, can't use ports!" << endl; }
                     common::port = 0;
