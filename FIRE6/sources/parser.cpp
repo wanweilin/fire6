@@ -1614,7 +1614,7 @@ bool add_problem(const unsigned short problem_number, const char *cc, const unsi
     vector<vector<vector<t_index> > > local_symmetries;
 
 
-    int dimension = 0;
+    unsigned int dimension = 0;
     while (fgets(load_string, sizeof(load_string), file)) {
         if (load_string[1] == '\n' || load_string[0] == '\n' || load_string[0] == '\r' || load_string[1] == '\r') {
             for (auto & symb : str) {
@@ -1631,6 +1631,15 @@ bool add_problem(const unsigned short problem_number, const char *cc, const unsi
                 if (positive == 0) { positive = dimension; }
 
                 vector<vector<t_index> > all = all_sectors(n, positive, positive_start);
+
+                if (dimension > MAX_IND) {
+#ifdef SMALL_POINT
+                    cout << "Maximal dimension with --small_point is " << MAX_IND << endl;
+#else
+                    cout << "Maximal dimension is " << MAX_IND << endl;
+#endif
+                    abort();
+                }
 
                 common::dimension = n;
                 common::orderings_fast = unique_ptr<unique_ptr<t_index[]>[]>{new unique_ptr<t_index[]>[1 << (n)]{}};
@@ -1906,22 +1915,22 @@ bool add_problem(const unsigned short problem_number, const char *cc, const unsi
 
                 make_ordering(common::orderings_fast[sector_fast(ssector)].get(), ssector);
             }
-            if (dimension == -1) {
+            if (dimension == 0) {
                 cout << "Something weird in add_problem - dimension wasn't set!" << endl;
                 abort();
             }
             double matrix[MAX_IND][MAX_IND];
-            for (int i = 0; i != dimension; ++i) {
-                for (int j = 0; j != dimension; ++j) {
+            for (unsigned int i = 0; i != dimension; ++i) {
+                for (unsigned int j = 0; j != dimension; ++j) {
                     matrix[i][j] = (common::orderings_fast[sector_fast(ssector)][i * common::dimension + j]);
                 }
             }
 
             invers(matrix, dimension);
             vector<vector<t_index> >& iord = common::iorderings[sn];
-            for (int i = 0; i != dimension; ++i) {
+            for (unsigned int i = 0; i != dimension; ++i) {
                 vector<t_index> temp;
-                for (int j = 0; j != dimension; ++j) {
+                for (unsigned int j = 0; j != dimension; ++j) {
                     if (double(t_index(matrix[i][j])) != matrix[i][j]) {
                         cout << "Bad inverse!" << endl;
                         abort();
