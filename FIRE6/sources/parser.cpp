@@ -420,6 +420,7 @@ bool add_lbases(const char *c, const unsigned short ssector) {
     vector<t_index> v;
     int move;
     int n;
+    unsigned int pn;
     lbases_loaded = true;
 
     file = fopen(c, "r");
@@ -460,8 +461,8 @@ bool add_lbases(const char *c, const unsigned short ssector) {
             abort();
         }
         it++;
-        move = s2i(it, n);
-        if (n != common::global_pn) {
+        move = s2u(it, pn);
+        if (pn != common::global_pn) {
             cout << "wrong problem number" << endl;
             abort();
         }
@@ -487,7 +488,7 @@ bool add_lbases(const char *c, const unsigned short ssector) {
         it += move;
         unsigned short sn = common::sector_numbers_fast[sf];
         if ((sn == 0) && (ssector == 0)) {
-            cout << "Undefined sector: {" << n << ", ";
+            cout << "Undefined sector: {" << pn << ", ";
             print_sector_fast(sf);
             cout << "}" << endl;
         }
@@ -705,13 +706,13 @@ bool add_lbases(const char *c, const unsigned short ssector) {
         it++;
         while (*it == ' ') { it++; }
 
-        int here_pn;
+        unsigned int here_pn;
         if (*it != '{') {
             cout << "wrong start of a point in delayed rule" << *it << endl;
             abort();
         }
         it++;
-        move = s2i(it, here_pn);
+        move = s2u(it, here_pn);
         if (here_pn != common::global_pn) {
             cout << "wrong problem number" << endl;
             abort();
@@ -908,13 +909,13 @@ bool add_lbases(const char *c, const unsigned short ssector) {
             }
             it++;
             while (*it == ' ') it++;
-            int here_pn;
+            unsigned int here_pn;
             if (*it != '{') {
                 cout << "wrong start of a point in symmetry rule" << *it << endl;
                 abort();
             }
             it++;
-            move = s2i(it, here_pn);
+            move = s2u(it, here_pn);
             if (here_pn != common::global_pn) {
                 cout << "wrong problem number" << endl;
                 abort();
@@ -1160,8 +1161,8 @@ int load_preferred(const char* c) {
         }
         move++;
         while (all[move] == ' ') move++;
-        int i;
-        move += s2i(all + move, i);
+        unsigned int i;
+        move += s2u(all + move, i);
         if (i != common::global_pn) {
             cerr << "Unknown problem number " << i << endl;
             fclose(preferred_int_file);
@@ -1244,8 +1245,8 @@ void set_masters_to_zero(const char *c, bool zero_sector =false) {
         }
         move++;
         while (all[move] == ' ') move++;
-        int i;
-        move += s2i(all + move, i);
+        unsigned int i;
+        move += s2u(all + move, i);
         if (i != common::global_pn) {
             cout << "Unknown problem number in master" << i << endl;
             abort();
@@ -1569,7 +1570,7 @@ bool add_rules(const char *c, const unsigned short sector) {
  * @param sector number of sector.
  * @return true if problem was added successfully, false otherwise.
  */
-bool add_problem(const unsigned short problem_number, const char *cc, const unsigned short sector) {
+bool add_problem(const unsigned int problem_number, const char *cc, const unsigned short sector) {
     common::global_pn = problem_number;
     int positive = 0;
     int positive_start = 1;
@@ -2570,19 +2571,14 @@ int parse_config(const string &filename, set<point, indirect_more> &points, stri
             } else if (str.substr(0, 8) == "#problem") {
                 // problem should be parsed even for substitutions, however coefficients should not be loaded
                 size_t pos = 8;
-                int pn;
+                unsigned int pn;
                 while (str[pos] == ' ') pos++;
                 str = str.substr(pos);
 
                 str.erase(str.find('\n'));
                 const char *r = str.c_str();
 
-                int move = s2i(r, pn);
-                if (int(static_cast<unsigned short>(pn)) != pn) {
-                    cerr << "Incorrect problem number, exiting" << endl;
-                    fclose(config_file);
-                    return 1;
-                }
+                int move = s2u(r, pn);
                 while (*(r + move) == ' ') move++;
 
                 if (!add_problem(pn, (string(r + move)).c_str(), sector)) {
@@ -2883,8 +2879,8 @@ int parse_config(const string &filename, set<point, indirect_more> &points, stri
                         }
                         move++;
                         while (all[move] == ' ') move++;
-                        int i;
-                        move += s2i(all + move, i);
+                        unsigned int i;
+                        move += s2u(all + move, i);
                         if (i != common::global_pn) {
                             cerr << "Unknown problem number " << i << endl;
                             fclose(integral_file);
