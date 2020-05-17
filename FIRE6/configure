@@ -59,8 +59,8 @@ if [ $enable_zlib = 1 ]; then echo "Enabling zlib compressor";
     ptext=${ptext/"-lz "/""};    ptext=${ptext/"-lz "/""};
 fi
 if [ $small_point = 1 ]; then echo "Using small point size"; else
-    stext=${stext/"-DDSMALL_POINT"/""};
-    ptext=${ptext/"-DDSMALL_POINT"/""};
+    stext=${stext/"-DSMALL_POINT"/""};
+    ptext=${ptext/"-DSMALL_POINT"/""};
 fi 
 if [ $disk_database = 1 ]; then echo "Switching to disk database mode"; else
     stext=${stext/"-DDISK_DB"/""};
