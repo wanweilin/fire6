@@ -629,7 +629,7 @@ public:
     /**
      * The diagram number in use.
      */
-    static unsigned short global_pn;
+    static unsigned int global_pn;
 
     /** @name Various thread counts.*/
     /** By default threads_number == fthreads_number == sthreads_number*/

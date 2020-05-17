@@ -100,7 +100,7 @@ atomic<long long> common::thread_time{};
 
 int common::msiz = 26;
 
-unsigned short common::global_pn = 0;
+unsigned int common::global_pn = 0;
 unsigned int common::threads_number = 0;
 unsigned int common::lthreads_number = 1;
 unsigned int common::sthreads_number = 0;
