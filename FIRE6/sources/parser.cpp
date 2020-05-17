@@ -2241,7 +2241,13 @@ int parse_config(const string &filename, set<point, indirect_more> &points, stri
                     now++;
                     begin = now;
                     mode_right = true;
-                } else now++;
+                } else {
+                    if (std::tolower(*now) != *now) {
+                        cout << "Variables contain a capital letter: " << variables_temp <<endl;
+                        abort();
+                    }
+                    now++;
+                }
             }
             if (count_replaced_vars < common::var_values_from_arv.size()) {
                 cout << "Too many variables in command line"<<endl;

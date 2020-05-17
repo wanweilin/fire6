@@ -2458,6 +2458,11 @@ Prepare[options___Rule]:=Module[{temp,temp2,i,j},
             ];
         ]
     ];
+    temp = Select[Variables[startinglist], (Head[##] === Symbol)&];
+    If[ToLowerCase[ToString[temp]] =!= ToString[temp],
+        Print["WARNING!!!! Fermat cannot handle capital letters!!!"];
+        Print[temp];
+    ];
     ExampleDimension[ProblemNumber]=Max @@ Apply[## &,Union[Cases[startinglist, Y[y_], {0, Infinity}],Cases[startinglist, Ym[y_], {0, Infinity}], Cases[startinglist, a[y_], {0, Infinity}]], {1}];
     Print["Dimension set to ",ExampleDimension[ProblemNumber]];
     dirs = alldirections;
