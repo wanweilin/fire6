@@ -2818,7 +2818,7 @@ int parse_config(const string &filename, set<point, indirect_more> &points, stri
                     if (!sector && !common::silent) cout<< "Loaded "<<pref_count<< " preferred points"<<endl;
                 }
             } else if (str.substr(0, 10) == "#integrals") { // parse integrals right here
-                for (int i = 2; i != common::abs_max_sector; ++i) {
+                for (int i = 2; i < common::abs_max_sector; ++i) {
                     if (point::preferred[i].empty()) {
                         // no preferred, have to add them
                         vector<t_index> v = common::ssectors[i];
