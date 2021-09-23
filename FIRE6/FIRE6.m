@@ -10,7 +10,6 @@
     GNU General Public License for more details.
 *)
 
-
 Off[General::spell1];
 Off[General::spell];
 (*I hate those spell warnings*)
@@ -4673,4 +4672,4 @@ CombineTables[filename_, numbers_List] := Module[{temp,tables,GGG},
 ]
 
 
-Get["mm/ImproveMasters.m"];
+Get[DirectoryName[$InputFileName]<>"mm/ImproveMasters.m"];
