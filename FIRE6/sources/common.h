@@ -506,12 +506,6 @@ public:
     /**@}*/
 
     /**
-     * Port on which FIRE listens for connection of workers.
-     * If port == 0, that means no port is used.
-     */
-    static unsigned short port;
-
-    /**
      * True if we keep all entries, false otherwise.
      */
     static bool keep_all;
