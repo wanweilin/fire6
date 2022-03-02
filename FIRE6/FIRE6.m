@@ -23,8 +23,10 @@ If[Not[TrueQ[$VersionNumber>=6.0]],
 ,
   If[TrueQ[$VersionNumber>=8.0],
     Off[General::compat];
+    Off[SetDelayed::write];
     Needs["Combinatorica`"];
     On[General::compat];
+    On[SetDelayed::write];
   ,
     <<Combinatorica`;
   ];
