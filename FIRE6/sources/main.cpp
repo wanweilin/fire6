@@ -433,6 +433,27 @@ int main(int argc, char *argv[]) {
         database_to_file_or_back(0, true); // close the wrapper database
     }
 
+    if (!common::remote_worker && common::clean_databases) {
+        DIR *dp;
+        struct dirent *ep;
+        struct stat st{};
+
+        dp = opendir((common::path + "/").c_str());
+        if (dp != nullptr) {
+            while ((ep = readdir(dp)) != nullptr) {
+                stat((common::path + "/" + ep->d_name).c_str(), &st);
+                if (S_ISDIR(st.st_mode) == 0) {
+                    if (!common::silent) { cout << "Deleting file \"" << ep->d_name << "\"" << endl; }
+                    remove((common::path + "/" + ep->d_name).c_str());
+                }
+            }
+            closedir(dp);
+        } else {
+            cerr << "Couldn't open the directory." << endl;
+            abort();
+        }
+    }
+
     if (common::parallel_mode) {
         char sys_command[100];
         sprintf(sys_command, "rm -r %s", common::path.c_str());
