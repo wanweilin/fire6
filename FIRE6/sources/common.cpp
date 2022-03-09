@@ -80,6 +80,8 @@ FILE *common::child_stream_to_child = nullptr;
 bool common::receive_from_child = false;
 bool common::send_to_parent = false;
 
+bool common::clean_databases = false;
+
 unsigned short common::port = 0;
 
 bool common::remote_worker = false;

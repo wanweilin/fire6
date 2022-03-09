@@ -578,6 +578,11 @@ public:
     static bool cpath_on_substitutions;
 
     /**
+     * Whether to clean temporary databases after work
+     */
+    static bool clean_databases;
+
+    /**
      * True if we use all IBPs. See \#allIBP in configuration file.
      */
     static bool all_ibps;
