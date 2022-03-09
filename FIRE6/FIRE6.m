@@ -4674,4 +4674,3 @@ CombineTables[filename_, numbers_List] := Module[{temp,tables,GGG},
 ]
 
 
-Get[DirectoryName[$InputFileName]<>"mm/ImproveMasters.m"];
