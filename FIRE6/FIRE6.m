@@ -17,20 +17,27 @@ Off[General::spell];
 MemoryInfo=100; (*measured in mb*)
 
 If[Not[TrueQ[$VersionNumber>=6.0]],
-  Needs["DiscreteMath`Combinatorica`"];
   <<"Developer`";
   MyClearCache[] := Developer`ClearCache[];
 ,
-  If[TrueQ[$VersionNumber>=8.0],
-    Off[General::compat];
-    Off[SetDelayed::write];
-    Needs["Combinatorica`"];
-    On[General::compat];
-    On[SetDelayed::write];
-  ,
-    <<Combinatorica`;
-  ];
   MyClearCache[] := ClearSystemCache[];
+];
+
+(*functions instead of the Combinatorica package *)
+
+ClearAll[MyCompositions];
+MyCompositions[n_Integer, k_Integer] := DeleteDuplicates[SortBy[Join @@ Permutations /@ IntegerPartitions[n, {k}, Join[{0}, Range[n]]], !First[#] &]] /; k > 0;
+MyCompositions[n_Integer, 0] := {{n - 1}};
+
+MyKSubsets[l_List, 0] := {{}}
+MyKSubsets[l_List, 1] := Partition[l, 1]
+MyKSubsets[l_List, 2] := Flatten[Table[{l[[i]], l[[j]]}, {i, Length[l] - 1}, {j, i + 1, Length[l]}], 1]
+MyKSubsets[l_List, k_Integer?Positive] := {l} /; (k == Length[l])
+MyKSubsets[l_List, k_Integer?Positive] := {} /; (k > Length[l])
+MyKSubsets[s_List, k_Integer] := Prepend[Map[s[[#]] &, MyKS[Length[s], k]], s[[Range[k]]]]
+MyKS = Compile[{{n, _Integer}, {k, _Integer}}, Module[{h, ss = Range[k], x},
+    Table[(h = Length[ss]; x = n; While[x === ss[[h]], h--; x--];
+    ss = Join[Take[ss, h - 1],  Range[ss[[h]] + 1, ss[[h]] + Length[ss] - h + 1]]), {Binomial[n, k] - 1}]]
 ];
 
 If[Not[ValueQ[ReductionOutput]],
@@ -1837,14 +1844,14 @@ LevelPoints[pn_, level_, ssector_] := Module[{i, j, temp, temp1, temp2, d},
     If[SBasisRL[pn]>0,sector=ReplacePart[ssector,0,SBasisRL[pn]],sector=ssector];
     (sector=ReplacePart[sector,2,##])&/@HPI[pn];
     If[Length[Cases[sector, 1]] > 0,
-      temp1 = Compositions[level[[1]], Length[Cases[sector, 1]]];
+      temp1 = MyCompositions[level[[1]], Length[Cases[sector, 1]]];
       pos = Flatten[Position[sector, 1]];
       temp1 = PutAtPositions[pos, ##, Length[sector]] & /@ temp1;
       ,
       temp1 = {Table[0, {Length[sector]}]}
       ];
     If[Length[Cases[sector, -1]] > 0,
-      temp2 = Compositions[level[[2]], Length[Cases[sector, -1]]];
+      temp2 = MyCompositions[level[[2]], Length[Cases[sector, -1]]];
       pos = Flatten[Position[sector, -1]];
       temp2 = PutAtPositions[pos, ##, Length[sector]] & /@ temp2;
       ,
@@ -2625,7 +2632,7 @@ Label[restart1];
     Label[restart];
     For[i=1,i<=Length[temp],i++,
         rank=MatrixRank[Delete[temp,i]];
-        temp2=KSubsets[Delete[temp,i],rank];
+        temp2=MyKSubsets[Delete[temp,i],rank];
         For[j=1,j<=Length[temp2],j++,
             If[And[MatrixRank[temp2[[j]]]==rank,MatrixRank[Append[temp2[[j]],temp[[i]]]]==rank],
                 coeffs=LinearSolve[Transpose[temp2[[j]]],temp[[i]]];
