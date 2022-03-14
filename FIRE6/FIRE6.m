@@ -10,6 +10,7 @@
     GNU General Public License for more details.
 *)
 
+
 Off[General::spell1];
 Off[General::spell];
 (*I hate those spell warnings*)
@@ -86,6 +87,7 @@ SaveStart;
 LoadStart;
 EvaluateAndSave;
 LoadLRules;j;
+LiteRed`j = j;
 LoadRules;
 LoadSBases;
 SaveSBases;
@@ -103,12 +105,14 @@ Replacements;
 Problems;
 Prepare;
 PrepareIBP;
+ClearIBP;
 IBP;
 LI;
 Burn;
 a;Y;Ym;
 G;
 ClearTables;
+PositiveIndices;
 AutoDetectRestrictions;
 Parallel;
 TransformRules;j;jRules;xxx;
@@ -144,7 +148,7 @@ Cleanup[] := (
 );
 
 CodeInfo[]:=Module[{temp}, (*just some usefull output*)
-    Print["FIRE, version 6.4.2"];
+    Print["FIRE, version 6.4.dev"];
 ]
 
 CodeInfo[] (*and we run it when loading the code*)
@@ -2235,8 +2239,8 @@ SaveSBases:=Module[{temp},
 ]&;
 
 
-alldirections := Module[{i, temp, result},
-      result = Tuples[{-1,1},ExampleDimension[ProblemNumber]];
+alldirections[maxind_, maxpos_] := Module[{i, temp, result},
+      result = Join[##, Table[-1, {maxind-maxpos}]] &/@ Tuples[{-1,1},maxpos];
       Sort[result, (Total[#1] > Total[#2])&]
 ];
 
@@ -2445,7 +2449,7 @@ Label[restart1];
 
 
 
-Prepare[]:=Prepare[AutoDetectRestrictions->True,Parallel->False,LI->False]
+Prepare[]:=Prepare[AutoDetectRestrictions->True,Parallel->False,LI->False,PositiveIndices->Automatic]
 
 Prepare[options___Rule]:=Module[{temp,temp2,i,j},
     ProblemNumber=0;
@@ -2473,7 +2477,11 @@ Prepare[options___Rule]:=Module[{temp,temp2,i,j},
     ];
     ExampleDimension[ProblemNumber]=Max @@ Apply[## &,Union[Cases[startinglist, Y[y_], {0, Infinity}],Cases[startinglist, Ym[y_], {0, Infinity}], Cases[startinglist, a[y_], {0, Infinity}]], {1}];
     Print["Dimension set to ",ExampleDimension[ProblemNumber]];
-    dirs = alldirections;
+    If[(PositiveIndices /. {options})===Automatic,
+        dirs = alldirections[ExampleDimension[ProblemNumber], ExampleDimension[ProblemNumber]];
+    ,
+        dirs = alldirections[ExampleDimension[ProblemNumber], PositiveIndices /. {options}];
+    ];
     Clear[SBasisL, SBasis0D, SBasis0C, SBasis0L, SBasisA, SBasisD, SBasisC, SBasisO, SBasisS, SBasisR, SBasisRL,SBasisM];
     If[Head[RegLine]===Symbol,SBasisRL[ProblemNumber]=0,SBasisRL[ProblemNumber]=RegLine];
     startinglist2 = Map[KillDenominator, startinglist, {1}];
@@ -2769,24 +2777,35 @@ SquaresEv[] := Module[{ii, jj, kk},
       0]
     ]
 ClearIBP[] := Module[{temp},
-    Unprotect[Internal, External, Propagators, IBPPrepared, BackMatrix,
+    Unprotect[Internal, External, Propagators, PrepareIBPd, BackMatrix,
       Squares];
     Internal = {};
     External = {};
     Propagators = {};
     Squares = {};
     BackMatrix = {};
-    IBPPrepared = False;
+    PrepareIBPd = False;
     ]
-PrepareIBP[] := Module[{M1, V1, FullMatrix},
-    If[IBPPrepared, Print["Already prepared"]; Return[]];
+PrepareIBP[] := PrepareIBP[True];
+PrepareIBP[verbose_:True] := Module[{M1, V1, FullMatrix},
+    If[PrepareIBPd,
+        Print["Already prepared"];
+        Return[False]
+    ];
     Propagators = Map[Expand, Propagators, {1}];
     Squares = SquaresEv[];
     If[Length[Squares] < Length[Propagators],
-      Print["Linearly dependant propagators. Perform reduction first"];
-      Return[]];
+        If[verbose,
+            Print["Linearly dependant propagators. Perform reduction first"];
+        ];
+        Return[False]
+    ];
     If[Length[Squares] > Length[Propagators],
-      Print["Not enough propagators. Add irreducible nominators"]; Return[]];
+        If[verbose,
+            Print["Not enough propagators. Add irreducible nominators"];
+        ];
+        Return[False]
+    ];
     M1 = Table[
         Coefficient[Propagators[[ii]], Squares[[jj]]], {ii, 1,
           Length[Propagators]}, {jj, 1, Length[Squares]}];
@@ -2796,17 +2815,20 @@ PrepareIBP[] := Module[{M1, V1, FullMatrix},
         Table[If[ii === Length[M1[[1]]] + 1, 1, 0], {ii, 1,
             Length[M1[[1]]] + 1}]];
     BackMatrix = Inverse[FullMatrix];
-    IBPPrepared = True;
-    Print["Prepared"];
-    Protect[Internal, External, Propagators, IBPPrepared, BackMatrix,
+    PrepareIBPd = True;
+    If[verbose,
+        Print["Prepared"];
+    ];
+    Protect[Internal, External, Propagators, PrepareIBPd, BackMatrix,
       Squares];
+    Return[True];
     ]
 SquaresCoeffs[x_] := Module[{ii},
-    If[Not[IBPPrepared], Print["Use IBPPrepare[] first"]; Return[]];
+    If[Not[PrepareIBPd], Print["Use PrepareIBP[] first"]; Return[]];
     Table[Coefficient[x, Squares[[ii]]], {ii, 1, Length[Squares]}]
     ]
 YRepr[x_] := Module[{temp},
-    If[Not[IBPPrepared], Print["Use IBPPrepare[] first"]; Return[]];
+    If[Not[PrepareIBPd], Print["Use PrepareIBP[] first"]; Return[]];
     If[x==0,Return[0]];
     temp = SquaresCoeffs[x];
     temp = Append[temp, Expand[x - temp.Squares]];
@@ -2814,7 +2836,7 @@ YRepr[x_] := Module[{temp},
     Sum[temp[[ii]]*Ym[ii], {ii, 1, Length[temp] - 1}] + Last[temp]
     ]
 IBP[x_, y_] := Module[{kk},
-    If[Not[IBPPrepared], Print["Use IBPPrepare[] first"]; Return[]];
+    If[Not[PrepareIBPd], Print["Use PrepareIBP[] first"]; Return[]];
     (Expand[
             Sum[If[D[Propagators[[kk]], x] === 0,
                 0, -a[kk]YRepr[D[Propagators[[kk]], x]*y]*Y[kk]], {kk, 1,
@@ -2822,7 +2844,7 @@ IBP[x_, y_] := Module[{kk},
           Table[Y[kk]*Ym[kk] -> 1, {kk, 1, Length[Propagators]}]) + D[y, x]*d
     ]
 LI[q1_, q2_] := Module[{i, k},
-    If[Not[IBPPrepared], Print["Use IBPPrepare[] first"]; Return[]];
+    If[Not[PrepareIBPd], Print["Use PrepareIBP[] first"]; Return[]];
     Expand[
         Sum[
             YRepr[q2*External[[i]]]*a[k]*Y[k]*FIRE`YRepr[q1*D[Propagators[[k]], External[[i]]]] -
@@ -3399,6 +3421,9 @@ TransformRules[directory_String,output_String,pn_Integer] := Module[{temp,temp2,
     temp=Transpose[temp];
     temp=Flatten[##,1]&/@temp;
   ];
+  If[FileExistsQ["ExtraOrderings.m"],
+    Get["ExtraOrderings.m"];
+  ];
 
 
   (* now jSymmetries *)
@@ -3749,6 +3774,7 @@ ThieleThiele[keysX_, keysY_, values_, {x_, y_}] := Module[{n = Length[keysX] - 1
 ]
 
 BalancedNewton[keysIn_, valuesIn_, d_, x0_, valueIn_, x_, silent_: False] := Module[{pos, temp, nums, dems, keys = keysIn, values = Together/@valuesIn, value = Together[valueIn]},
+Check[
     temp = Exponent[Numerator[##], x] & /@ values;
     If[(Max @@ temp) =!= (Min @@ temp),
         If[Not[Silent],
@@ -3763,8 +3789,15 @@ BalancedNewton[keysIn_, valuesIn_, d_, x0_, valueIn_, x_, silent_: False] := Mod
             Print[temp];
         ];
     ];
+    temp = (Numerator[value] /. d -> ##) & /@ keys;
+    pos = Position[temp, 0];
+    If[pos =!= {},
+        keys = DeleteCases[ReplacePart[keys, Rule[##, $Failed] & /@ pos], $Failed];
+        values = DeleteCases[ReplacePart[values, Rule[##, $Failed] & /@ pos], $Failed];
+    ];
     nums = Inner[Times, (Numerator[value] /. d -> ##) & /@ keys, (Numerator[##]/(Numerator[##] /. x -> x0)) & /@ values,  List];
     dems = Inner[Times, (Denominator[value] /. d -> ##) & /@ keys, (Denominator[##]/(Denominator[##] /. x -> x0)) & /@ values, List];
+, Print[valuesIn]; Print[valueIn]; Abort[]];
     (*Print[Expand[nums]];*)
     If[silent,
         temp = {Newton[keys, Expand[nums], d, 1, True], Newton[keys, Expand[dems], d, 1, True]};
@@ -4140,13 +4173,65 @@ HardCodedPrimes := {2017, 18446744073709551557, 18446744073709551533, \
 18446744073709546363, 18446744073709546337, 18446744073709546333, \
 18446744073709546289, 18446744073709546271}
 
+CombineCoefficientsInTables[tablesIn_] := Module[{max, min, pos, diff, temp, tables = tablesIn},
+
+    tables = First /@ tables;
+    (* took the part with rules *)
+    tables = Transpose[tables];
+    (* dd first transpose collects rules for particular integrals consequently, each is a pair (integral and right value) *)
+    tables = Transpose /@ tables;
+    (* second transpose turns it into a pair of lists, first element should be a list of equal integrals, second - a list of values *)
+    (* the following complcated construction is needed since some of the coefficients can turn to zero and we need to fill them*)
+    tables = {First[##],
+        temp = Last[##];
+        max = Max @@ Length /@ temp;
+        min = Min @@ Length /@ temp;
+        If[max != min,
+            pos = Position[Length /@ temp, max][[1, 1]];
+            (* we take any one of the expressions with maximum length *)
+            diff = First /@ temp[[pos]];
+            (* we take the list of integrals appearing there *)
+            temp = Reap[
+                Sow["", ##] & /@ diff; (*sow expressions *)
+                Sow[##[[2]], ##[[1]]] & /@ ##;  (*sow the real coeffs *),
+                _, {{##}[[1]], If[Length[{##}[[2]]] === 1, "0", {##}[[2, 2]]]}&
+            ][[2]] & /@ temp;
+        ];
+        Transpose /@ Transpose[temp]
+    } & /@ tables;
+    (*
+        as a result the structure should be
+        {{{integral,..., same integral}, {{{resulting integral, ... , same resulting integral}, {coeff,... another coeff}}, similar terms on the right side}}, similar rules}
+    *)
+    If[Max @@ First[##] =!= Min @@ First[##], 
+        Print["Different integrals expressed in different tables"];
+        Print[First[##]];
+    ] & /@ tables;
+    (* this checks that the same integrals are represented in different tables *)
+    tables = {Max @@ First[##], Last[##]} & /@ tables;
+    (* and we get rit if those repeatitions *)
+    (If[Max @@ First[##] =!= Min @@ First[##], 
+        Print["Repeating right-hand side error"];
+        Print[First[##]];
+        ] & /@ Last[##]) & /@ tables;
+    (* this checks the {resulting integral, ... , same resulting integral statement *)
+    tables = {First[##], {Max @@ First[##], Last[##]} & /@ Last[##]} & /@ tables;
+    (* and we get rid of those repititions*)
+    (*
+        as a result the structure should be
+        {{integral, {{resulting integral, {coeff,... another coeff}}, similar terms on the right side}}, similar rules}
+    *)
+
+    tables
+]
+
 RationalReconstructTables[filename_, pnum_Integer, silent_:False, ending_:".tables"] := RationalReconstructTables[filename, HardCodedPrimes[[##]] &/@ Range[2, pnum+1], silent, ending];
 
 RationalReconstructTables[filename_, pp_List, silent_:False, ending_:".tables"] := Module[{temp, temp2, files, tables, min, pos, primes, convs, pvalues},
     temp = StringReplace[filename, ".tables" -> ""];
     temp = Table[temp, {Length[pp]}];
     temp = Transpose[{temp, Range[1,Length[pp]]}];
-    files = (##[[1]] <> "-" <> ToString[##[[2]]] <> ending) & /@ temp;
+    files = (##[[1]] <> "_" <> ToString[##[[2]]] <> ending) & /@ temp;
 
     tables = Quiet[Get /@ files];
 
@@ -4165,8 +4250,13 @@ RationalReconstructTables[filename_, pp_List, silent_:False, ending_:".tables"] 
     If[Position[tables,Null] =!= {},
         Print["Some of the tables are empty for ",filename];
         Print[Position[tables,Null]];
-        Return[];
+        pos = Position[tables,Null];
+        pvalues = Sort[Complement[pvalues,Extract[pvalues, pos]],Greater];
+        tables = DeleteCases[tables, Null];
+        Print["Remaning values length:", Length[pvalues]];
     ];
+
+    If[Length[pvalues] == 0, Return[]];
 
     temp = Length[##[[2]]] & /@ tables; (*searching for longer second parts and removing*)
 
@@ -4181,15 +4271,8 @@ RationalReconstructTables[filename_, pp_List, silent_:False, ending_:".tables"] 
     primes = Extract[pvalues, pos];
     convs = tables[[1]][[2]];  (*second part is equal*)
 
-    tables = First /@ tables;
-    tables = {First[##], Transpose /@ Transpose[Last[##]]} & /@ Transpose /@ Transpose[tables];
-    (*in case of same table structure they are combined like standart tables, but on each place there is a list of coefficients; this will fail if something is wrong*)
+    tables = CombineCoefficientsInTables[tables];
 
-    If[Max @@ First[##] =!= Min @@ First[##], Print["ERROR"]] & /@ tables;
-    tables = {Max @@ First[##], Last[##]} & /@ tables;
-    (*in case of same table structure they are combined like standart tables, but on each place there is a list of coefficients; this will fail if something is wrong*)
-    (If[Max @@ First[##] =!= Min @@ First[##], Print["ERROR2"]] & /@ Last[##]) & /@ tables;
-    tables = {First[##], {Max @@ First[##], Last[##]} & /@ Last[##]} & /@ tables;
     If[silent,
         tables = If[TrueQ[ParallelReconstruction],ParallelMap,Map][{First[##], {First[##],
                 temp = RationalReconstruct[ToExpression[Last[##]], primes, True];
@@ -4211,21 +4294,21 @@ RationalReconstructTables[filename_, pp_List, silent_:False, ending_:".tables"] 
     Put[{tables, convs}, StringReplace[filename, ".tables" -> ending]];
 ]
 
-ThieleReconstructTables[filename_, dd_List, silent_:False, ending_:".tables"] := Module[{temp, temp2, files, tables, min, pos, dvalues, convs, max, diff},
+ThieleReconstructTables[filename_, dd_List, silent_:False, ending_:".tables", dvar_:d] := Module[{temp, temp2, files, tables, min, pos, dvalues, convs, max, diff},
 
     (* ending can help reconstruct purely by d when table name has x value also*)
 
     temp = StringReplace[filename, ".tables" -> ""];
     temp = Table[temp, {Length[dd]}];
     temp = Transpose[{temp, dd}];
-    files = (##[[1]] <> "-" <> ToString[##[[2]]] <> ending) & /@ temp;
+    files = (##[[1]] <> "_" <> ToString[##[[2]]] <> ending) & /@ temp;
 
     tables = Quiet[Get /@ files];
 
     If[Position[tables,$Failed] =!= {},
         Print["Some of the tables are missing"];
         pos = Position[tables,$Failed];
-        dvalues = Complement[dd,Extract[dd, pos]];
+        dvalues = DeleteCases[ReplacePart[dd, Rule[##, $Failed] & /@ pos], $Failed];
         tables = DeleteCases[tables, $Failed];
         Print["Remaning values length:", Length[dvalues]];
     ,
@@ -4245,34 +4328,11 @@ ThieleReconstructTables[filename_, dd_List, silent_:False, ending_:".tables"] :=
     dvalues = Extract[dvalues, pos];
     convs = tables[[1]][[2]];  (*second part is equal*)
 
-    tables = First /@ tables;
-
-    (* the following complcated construction is needed since some of the coefficients can turn to zero and we need to fill them*)
-    tables = Transpose /@ Transpose[tables];
-    tables = {First[##],
-        temp = Last[##];
-        max = Max @@ Length /@ temp;
-        min = Min @@ Length /@ temp;
-        If[max != min,
-            pos = Position[Length /@ temp, max][[1, 1]];
-            diff = First /@ temp[[pos]];
-            temp = Reap[
-                Sow["", ##] & /@ diff;
-                Sow[##[[2]], ##[[1]]] & /@ ##;,
-                _, {{##}[[1]], If[Length[{##}[[2]]] === 1, "0", {##}[[2, 2]]]}&
-            ][[2]] & /@ temp;
-        ];
-        Transpose /@ Transpose[temp]
-    } & /@ tables;
-
-    If[Max @@ First[##] =!= Min @@ First[##], Print["ERROR"]] & /@ tables;
-    tables = {Max @@ First[##], Last[##]} & /@ tables;
-    (*in case of same table structure they are combined like standart tables, but on each place there is a list of coefficients; this will fail if something is wrong*)
-    (If[Max @@ First[##] =!= Min @@ First[##], Print["ERROR2"]] & /@ Last[##]) & /@ tables;
-    tables = {First[##], {Max @@ First[##], Last[##]} & /@ Last[##]} & /@ tables;
+    tables = CombineCoefficientsInTables[tables];
+    
     If[silent,
         tables = If[TrueQ[ParallelReconstruction],ParallelMap,Map][{First[##], {First[##],
-                temp = Thiele[dvalues, ToExpression[Last[##]], d, True];
+                temp = Thiele[dvalues, ToExpression[Last[##]], dvar, True];
                 {temp[[1]],temp[[2]]}
             } & /@ Last[##]} &,tables];
         temp = Reap[
@@ -4285,25 +4345,25 @@ ThieleReconstructTables[filename_, dd_List, silent_:False, ending_:".tables"] :=
             Print["Thiele reconstruction stable after ",Max@@temp," steps"];
         ];
     ,
-        tables = If[TrueQ[ParallelReconstruction],ParallelMap,Map][{First[##], {First[##], Thiele[dvalues, ToExpression[Last[##]], d, False]} & /@ Last[##]} &, tables];
+        tables = If[TrueQ[ParallelReconstruction],ParallelMap,Map][{First[##], {First[##], Thiele[dvalues, ToExpression[Last[##]], dvar, False]} & /@ Last[##]} &, tables];
     ];
     tables = {First[##], {First[##], ToString[Last[##], InputForm]} & /@ Last[##]} & /@ tables;
     Put[{tables, convs}, StringReplace[filename, ".tables" -> ""] <> ending];
 ]
 
-NewtonReconstructTables[filename_, dd_List, factor_:1, silent_:False, ending_:".tables"] := Module[{temp, temp2, files, tables, min, pos, dvalues, convs},
+NewtonReconstructTables[filename_, dd_List, factor_:1, silent_:False, ending_:".tables", dvar_:d] := Module[{temp, temp2, files, tables, min, pos, dvalues, convs},
 
     temp = StringReplace[filename, ".tables" -> ""];
     temp = Table[temp, {Length[dd]}];
     temp = Transpose[{temp, dd}];
-    files = (##[[1]] <> "-" <> ToString[##[[2]]] <> ending) & /@ temp;
+    files = (##[[1]] <> "_" <> ToString[##[[2]]] <> ending) & /@ temp;
 
     tables = Quiet[Get /@ files];
 
     If[Position[tables,$Failed] =!= {},
         Print["Some of the tables are missing"];
         pos = Position[tables,$Failed];
-        dvalues = Complement[dd,Extract[dd, pos]];
+        dvalues = DeleteCases[ReplacePart[dd, Rule[##, $Failed] & /@ pos], $Failed];
         tables = DeleteCases[tables, $Failed];
         Print["Remaning values length:", Length[dvalues]];
     ,
@@ -4323,34 +4383,11 @@ NewtonReconstructTables[filename_, dd_List, factor_:1, silent_:False, ending_:".
     dvalues = Extract[dvalues, pos];
     convs = tables[[1]][[2]];  (*second part is equal*)
 
-    tables = First /@ tables;
-
-    (* the following complcated construction is needed since some of the coefficients can turn to zero and we need to fill them*)
-    tables = Transpose /@ Transpose[tables];
-    tables = {First[##],
-        temp = Last[##];
-        max = Max @@ Length /@ temp;
-        min = Min @@ Length /@ temp;
-        If[max != min,
-            pos = Position[Length /@ temp, max][[1, 1]];
-            diff = First /@ temp[[pos]];
-            temp = Reap[
-                Sow["", ##] & /@ diff;
-                Sow[##[[2]], ##[[1]]] & /@ ##;,
-                _, {{##}[[1]], If[Length[{##}[[2]]] === 1, "0", {##}[[2, 2]]]}&
-            ][[2]] & /@ temp;
-        ];
-        Transpose /@ Transpose[temp]
-    } & /@ tables;
-
-    If[Max @@ First[##] =!= Min @@ First[##], Print["ERROR"]] & /@ tables;
-    tables = {Max @@ First[##], Last[##]} & /@ tables;
-    (*in case of same table structure they are combined like standart tables, but on each place there is a list of coefficients; this will fail if something is wrong*)
-    (If[Max @@ First[##] =!= Min @@ First[##], Print["ERROR2"]] & /@ Last[##]) & /@ tables;
-    tables = {First[##], {Max @@ First[##], Last[##]} & /@ Last[##]} & /@ tables;
+    tables = CombineCoefficientsInTables[tables];
+    
     If[silent,
         tables = If[TrueQ[ParallelReconstruction],ParallelMap,Map][{First[##], {First[##],
-                temp = Newton[dvalues, ToExpression[Last[##]], d, factor, True];
+                temp = Newton[dvalues, ToExpression[Last[##]], dvar, factor, True];
                 {temp[[1]],temp[[2]]}
             } & /@ Last[##]} &,tables];
         temp = Reap[
@@ -4362,33 +4399,33 @@ NewtonReconstructTables[filename_, dd_List, factor_:1, silent_:False, ending_:".
             Print["Newton reconstruction stable after ",Max@@temp," steps"];
         ];
     ,
-        tables = If[TrueQ[ParallelReconstruction],ParallelMap,Map][{First[##], {First[##], Newton[dvalues, ToExpression[Last[##]], d, factor, False]} & /@ Last[##]}&,tables];
+        tables = If[TrueQ[ParallelReconstruction],ParallelMap,Map][{First[##], {First[##], Newton[dvalues, ToExpression[Last[##]], dvar, factor, False]} & /@ Last[##]}&,tables];
     ];
     tables = {First[##], {First[##], ToString[Last[##], InputForm]} & /@ Last[##]} & /@ tables;
     Put[{tables, convs}, StringReplace[filename, ".tables" -> ""] <> ending];
 ]
 
 BalancedNewtonReconstructTables[filename_, dd_List, xvalue_, dvar_:d, xvar_:x, silent_:False, ending_:".tables"] := Module[{temp, temp2, files, tables, min, pos, dvalues, convs, btable},
-    (* dd files are filename-d.tables; the balancing is filename-_-xvalue.tables*)
+    (* dd files are filename_d.tables, they should depend on xvar; the balancing is filename__xvalue.tables, it should depend on dvar*)
 
     temp = StringReplace[filename, ".tables" -> ""];
     temp = Table[temp, {Length[dd]}];
     temp = Transpose[{temp, dd}];
-    files = (##[[1]] <> "-" <> ToString[##[[2]]] <> ending) & /@ temp;
+    files = (##[[1]] <> "_" <> ToString[##[[2]]] <> ending) & /@ temp;
 
     tables = Quiet[Get /@ files];
 
     If[Position[tables,$Failed] =!= {},
         Print["Some of the tables are missing"];
         pos = Position[tables,$Failed];
-        dvalues = Complement[dd,Extract[dd, pos]];
+        dvalues = DeleteCases[ReplacePart[dd, Rule[##, $Failed] & /@ pos], $Failed];
         tables = DeleteCases[tables, $Failed];
         Print["Remaning values length:", Length[dvalues]];
     ,
         dvalues = dd;
     ];
 
-    btable = Quiet[Get[StringReplace[filename, ".tables" -> ""] <> "-_-" <> ToString[xvalue] <> ending]];
+    btable = Quiet[Get[StringReplace[filename, ".tables" -> ""] <> "__" <> ToString[xvalue] <> ending]];
 
     If[btable == $Failed,
         Print["Balancing table does not exist"];
@@ -4416,15 +4453,8 @@ BalancedNewtonReconstructTables[filename_, dd_List, xvalue_, dvar_:d, xvar_:x, s
 
     AppendTo[tables,btable]; (*adding balancing table before the transformation*)
 
-    tables = First /@ tables;
-    tables = {First[##], Transpose /@ Transpose[Last[##]]} & /@ Transpose /@ Transpose[tables];
-    (*in case of same table structure they are combined like standart tables, but on each place there is a list of coefficients; this will fail if something is wrong*)
+    tables = CombineCoefficientsInTables[tables];
 
-    If[Max @@ First[##] =!= Min @@ First[##], Print["ERROR"]] & /@ tables;
-    tables = {Max @@ First[##], Last[##]} & /@ tables;
-    (*in case of same table structure they are combined like standart tables, but on each place there is a list of coefficients; this will fail if something is wrong*)
-    (If[Max @@ First[##] =!= Min @@ First[##], Print["ERROR2"]] & /@ Last[##]) & /@ tables;
-    tables = {First[##], {Max @@ First[##], Last[##]} & /@ Last[##]} & /@ tables;
 
     If[silent,
         tables = If[TrueQ[ParallelReconstruction],ParallelMap,Map][{First[##], {First[##],
@@ -4440,12 +4470,14 @@ BalancedNewtonReconstructTables[filename_, dd_List, xvalue_, dvar_:d, xvar_:x, s
             Print["Newton reconstruction stable after ",Max@@temp," steps"];
         ];
     ,
-        tables = If[TrueQ[ParallelReconstruction],ParallelMap,Map][{First[##], {First[##], BalancedNewton[dvalues, ToExpression[Drop[Last[##],-1]], dvar, xvalue, ToExpression[Last[Last[##]]], xvar, False]} & /@ Last[##]} &, tables];
+        tables = If[TrueQ[ParallelReconstruction],ParallelMap,Map][{First[##], {First[##], 
+                (*Print[InputForm[Last[##]]];*)
+            BalancedNewton[dvalues, ToExpression[Drop[Last[##],-1]], dvar, xvalue, ToExpression[Last[Last[##]]], xvar, False]} & /@ Last[##]} &, tables];
     ];
     (*Print[tables];
     Abort[];*)
     tables = {First[##], {First[##], ToString[Last[##], InputForm]} & /@ Last[##]} & /@ tables;
-    Put[{tables, convs}, StringReplace[filename, ".tables" -> ending]];
+    Put[{tables, convs}, StringReplace[filename, ".tables" -> ""] <> ending];
 ]
 
 
@@ -4454,7 +4486,7 @@ NewtonThieleReconstructTables[filename_, dd_List, xx_List, x_, factor_:1, silent
     temp = StringReplace[filename, ".tables" -> ""];
     temp = Table[temp, {Length[dd]*Length[xx]}];
     temp = Transpose[{temp, Tuples[{dd,xx}]}];
-    files = (##[[1]] <> "-" <> ToString[##[[2,1]]] <> "-" <> ToString[##[[2,2]]] <> ".tables") & /@ temp;
+    files = (##[[1]] <> "_" <> ToString[##[[2,1]]] <> "_" <> ToString[##[[2,2]]] <> ".tables") & /@ temp;
     tables = Get /@ files;
     temp = Length[##[[2]]] & /@ tables; (*searching for longer second parts and removing*)
 
@@ -4521,7 +4553,7 @@ NewtonNewtonReconstructTables[filename_, dd_List, xx_List, x_, factor_:1, silent
     temp = StringReplace[filename, ".tables" -> ""];
     temp = Table[temp, {Length[dd]*Length[xx]}];
     temp = Transpose[{temp, Tuples[{dd,xx}]}];
-    files = (##[[1]] <> "-" <> ToString[##[[2,1]]] <> "-" <> ToString[##[[2,2]]] <> ".tables") & /@ temp;
+    files = (##[[1]] <> "_" <> ToString[##[[2,1]]] <> "_" <> ToString[##[[2,2]]] <> ".tables") & /@ temp;
     tables = Get /@ files;
     temp = Length[##[[2]]] & /@ tables; (*searching for longer second parts and removing*)
 
@@ -4620,7 +4652,7 @@ CompareTables[filename1_,filename2_] := Module[{tables},
 ]
 
 (*gets out the smallest factor that is needed to make all coefficients polynomial *)
-DenominatorFactor[filename_] := Module[{tables},
+DenominatorFactor[filename_, dvar_:d] := Module[{tables},
     tables = Get[filename];
     tables = First[tables];
     tables = Transpose[tables];
@@ -4630,7 +4662,7 @@ DenominatorFactor[filename_] := Module[{tables},
     tables = Last[tables];
     tables = ToExpression /@ tables;
     tables = Denominator /@ tables;
-    tables = Select[FactorList[##], MemberQ[Variables[##[[1]]], d] &] & /@ tables;
+    tables = Select[FactorList[##], MemberQ[Variables[##[[1]]], dvar] &] & /@ tables;
     tables = Apply[Power, tables, {2}];
     tables = Apply[Times, tables, {1}];
     PolynomialLCM @@ tables
@@ -4661,7 +4693,7 @@ Tables2Masters[filename_] := Module[{data,temp},
 
 CombineTables[filename_, numbers_List] := Module[{temp,tables,GGG},
     temp = StringReplace[filename,".tables"->""];
-    temp = (temp<>"-("<>If[TrueQ[NumberQ[##]],ToString[##]<>"-"<>ToString[##],ToString[##[[1]]]<>"-"<>ToString[##[[2]]]]<>").tables")&/@numbers; (*get all file names*)
+    temp = (temp<>"_"<>If[TrueQ[NumberQ[##]],ToString[##]<>"-"<>ToString[##],ToString[##[[1]]]<>"-"<>ToString[##[[2]]]]<>".tables")&/@numbers; (*get all file names*)
     tables = Get /@ temp;
     temp = Union[Flatten[Last/@tables,1]]; (* list of all possible correspondances of numbers to integrals*)
     temp = Reap[Sow[##[[1]],GGG@@##[[2]]]&/@temp,_,Flatten[#2,1]&][[2]]; (*collect by integrals *)
