@@ -1,4 +1,3 @@
-SetDirectory[NotebookDirectory[] <> "../"];
 Get["FIRE6.m"];
 Internal = {k};
 External = {p1, p2, p4};

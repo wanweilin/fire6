@@ -1,4 +1,3 @@
-SetDirectory[NotebookDirectory[] <> "../"];
 Get["FIRE6.m"];
 LoadStart["tests/math/etalon/box", 1];
 Burn[];

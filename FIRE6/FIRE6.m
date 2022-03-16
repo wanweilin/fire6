@@ -12,36 +12,24 @@
     GNU General Public License for more details.
 *)
 
-
-Off[General::spell1];
-Off[General::spell];
-(*I hate those spell warnings*)
-
-MemoryInfo=100; (*measured in mb*)
-
 If[Not[TrueQ[$VersionNumber>=6.0]],
-  <<"Developer`";
-  MyClearCache[] := Developer`ClearCache[];
-,
-  MyClearCache[] := ClearSystemCache[];
+    Print["Mathematica version 6 or higher expected"];
+    Abort[];
 ];
 
-(*functions instead of the Combinatorica package *)
-
-ClearAll[MyCompositions];
-MyCompositions[n_Integer, k_Integer] := DeleteDuplicates[SortBy[Join @@ Permutations /@ IntegerPartitions[n, {k}, Join[{0}, Range[n]]], !First[#] &]] /; k > 0;
-MyCompositions[n_Integer, 0] := {{n - 1}};
-
-MyKSubsets[l_List, 0] := {{}}
-MyKSubsets[l_List, 1] := Partition[l, 1]
-MyKSubsets[l_List, 2] := Flatten[Table[{l[[i]], l[[j]]}, {i, Length[l] - 1}, {j, i + 1, Length[l]}], 1]
-MyKSubsets[l_List, k_Integer?Positive] := {l} /; (k == Length[l])
-MyKSubsets[l_List, k_Integer?Positive] := {} /; (k > Length[l])
-MyKSubsets[s_List, k_Integer] := Prepend[Map[s[[#]] &, MyKS[Length[s], k]], s[[Range[k]]]]
-MyKS = Compile[{{n, _Integer}, {k, _Integer}}, Module[{h, ss = Range[k], x},
-    Table[(h = Length[ss]; x = n; While[x === ss[[h]], h--; x--];
-    ss = Join[Take[ss, h - 1],  Range[ss[[h]] + 1, ss[[h]] + Length[ss] - h + 1]]), {Binomial[n, k] - 1}]]
+If[Options[FIRE] === {},
+    Options[FIRE] = {
+        "AutoDetectRestrictions" -> True,
+        "Parallel" -> False,
+        "LI" -> False,
+        "PositiveIndices" -> Automatic
+    }
 ];
+
+LiteRed`j = j;
+LiteRed`IBP = IBP;
+
+BeginPackage["FIRE`"];
 
 If[Not[ValueQ[ReductionOutput]],
     ReductionOutput=False;
@@ -56,17 +44,13 @@ If[Not[ValueQ[SubstitutionDebug]],
 ];
 (*more spammy if any of those is True*)
 
-
-
 If[Not[ValueQ[FactorCoefficients]],
     FactorCoefficients=True;
 ];
 
-
 If[Not[ValueQ[PrintIrreducibleIntegrals]],
     PrintIrreducibleIntegrals=True;
 ];
-
 
 If[Not[ValueQ[UsingIBP]],
     UsingIBP=True;
@@ -88,8 +72,7 @@ F;
 SaveStart;
 LoadStart;
 EvaluateAndSave;
-LoadLRules;j;
-LiteRed`j = j;
+LoadLRules;
 LoadRules;
 LoadSBases;
 SaveSBases;
@@ -108,15 +91,11 @@ Problems;
 Prepare;
 PrepareIBP;
 ClearIBP;
-IBP;
 LII;
 Burn;
-a;Y;Ym;
 G;
 ClearTables;
-AutoDetectRestrictions;
-Parallel;
-TransformRules;j;jRules;xxx;
+TransformRules;xxx;
 SaveTables;LoadTables;SaveData;DumpSaveData;LoadData;
 IBPSector;
 ConvertStart;
@@ -126,11 +105,28 @@ ConvertStart;
             SBasisRL, SBasisM, Burning, MaxDimension, SectorNumber, MaxRegion,
           RealRegion,RealSectors,RealSector2Number,Number2RealSector,HPI,SBasisN,LRules};
 
+Begin["Private`"];
 
-QOpen;QClose;QGet;QPut;QSafeGet;QList;QRemove;
+FIRE = Global`FIRE;
 
-Begin["FIRE`"];
+MemoryInfo=100; (*measured in mb*)
 
+(*functions instead of the Combinatorica package *)
+
+ClearAll[MyCompositions];
+MyCompositions[n_Integer, k_Integer] := DeleteDuplicates[SortBy[Join @@ Permutations /@ IntegerPartitions[n, {k}, Join[{0}, Range[n]]], !First[#] &]] /; k > 0;
+MyCompositions[n_Integer, 0] := {{n - 1}};
+
+MyKSubsets[l_List, 0] := {{}}
+MyKSubsets[l_List, 1] := Partition[l, 1]
+MyKSubsets[l_List, 2] := Flatten[Table[{l[[i]], l[[j]]}, {i, Length[l] - 1}, {j, i + 1, Length[l]}], 1]
+MyKSubsets[l_List, k_Integer?Positive] := {l} /; (k == Length[l])
+MyKSubsets[l_List, k_Integer?Positive] := {} /; (k > Length[l])
+MyKSubsets[s_List, k_Integer] := Prepend[Map[s[[#]] &, MyKS[Length[s], k]], s[[Range[k]]]]
+MyKS = Compile[{{n, _Integer}, {k, _Integer}}, Module[{h, ss = Range[k], x},
+    Table[(h = Length[ss]; x = n; While[x === ss[[h]], h--; x--];
+    ss = Join[Take[ss, h - 1],  Range[ss[[h]] + 1, ss[[h]] + Length[ss] - h + 1]]), {Binomial[n, k] - 1}]]
+];
 
 MasterIntegrals[]:=GetII /@ IrreducibleIntegrals[];
 
@@ -1084,7 +1080,7 @@ MakeBackList[list_,SPoint_]:=Module[{temp,i,y,timecounter,BackList,tbd},
     timecounter=MyTimeUsed[];
     CurrentListAdd[list,False];
     While[calculated<needed,
-        MyClearCache[];
+        ClearSystemCache[];
         calculated++;
         y=Elements[calculated];
         If[y<0,Continue[]];
@@ -1241,7 +1237,7 @@ LoadLRules[directory_String, pn_Integer] := Module[{temp, files, i, sector,heads
         ,
             SBasisO[pn,sector]=NewLeeOrdering[sector];  (*!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!check!!!!!!!!!!!!!!!!!!!*)
         ];
-        LRules[pn, sector] = temp /. j[a__] :> G[pn, Drop[{a}, 1]];
+        LRules[pn, sector] = temp /. LiteRed`j[a__] :> G[pn, Drop[{a}, 1]];
     ];
     ResetDirectory[];
 ]
@@ -1331,7 +1327,7 @@ SowMany[x_,y_]:=Sow["("<>x<>")*("<>##[[2]]<>")",##[[1]]]&/@y
 StringSum[x_] := "0" <> StringJoin @@ (("+" <> ##) & /@ x)
 
 SubstituteOne[list_,point_,OnlyPositive_]:=Module[{temp, Coeff2},
-    MyClearCache[];
+    ClearSystemCache[];
     Clear[Coeff];
     If[point===Null,
         Coeff2=EqCoeff
@@ -2188,16 +2184,6 @@ DoubleMaxPoints[x_]:=Module[{temp,temp2,i,j,min,restart1},
 (* the following functions come from SBases --- used for preparation and auto construction *)
 (* Prepare, SomeOrdering, AVRules, ASRules, InSectorOrLower, Orbit, tempfunction, SubSectors, Info, MaxDegrees, FindOrdering, TestSectorZero*)
 
-If[Options[FIRE] === {},
-    Options[FIRE] = {
-        "AutoDetectRestrictions" -> True,
-        "Parallel" -> False,
-        "LI" -> False,
-        "PositiveIndices" -> Automatic
-    }
-];
-
-
 Prepare[options:OptionsPattern[FIRE]]:=Module[{temp,temp2,i,j,dirs,s0,s1,s2,s3,startinglist2,k},
     ProblemNumber=0;
     If[Not[ValueQ[Replacements]],Replacements={}];
@@ -2592,8 +2578,8 @@ LII[q1_, q2_] := Module[{i, k},
     If[Not[PrepareIBPd], Print["Use PrepareIBP[] first"]; Return[]];
     Expand[
         Sum[
-            YRepr[q2*External[[i]]]*a[k]*Y[k]*FIRE`YRepr[q1*D[Propagators[[k]], External[[i]]]] -
-            YRepr[q1*External[[i]]]*a[k]*Y[k]*FIRE`YRepr[q2*D[Propagators[[k]], External[[i]]]],
+            YRepr[q2*External[[i]]]*a[k]*Y[k]*YRepr[q1*D[Propagators[[k]], External[[i]]]] -
+            YRepr[q1*External[[i]]]*a[k]*Y[k]*YRepr[q2*D[Propagators[[k]], External[[i]]]],
             {i, 1, Length[External]}, {k, 1, Length[Propagators]}
         ] //. Replacements
     ] //. Table[Y[k]*Ym[k] -> 1, {k, 1, Length[Propagators]}]
@@ -2785,8 +2771,8 @@ LoadRules[file_,pn_] := Module[{temp},
 ]
 
 Unprotect[Times, Power];
-j[t_, a__]*j[t_, b__] := j @@ Prepend[{a} + {b}, t];
-Power[j[t_, a__], n_Integer] /; n > 1 := j @@ Prepend[n {a}, t];
+LiteRed`j[t_, a__]*LiteRed`j[t_, b__] := LiteRed`j @@ Prepend[{a} + {b}, t];
+Power[LiteRed`j[t_, a__], n_Integer] /; n > 1 := LiteRed`j @@ Prepend[n {a}, t];
 Protect[Times, Power];
 
 AnalyzePattern[pattern_] := Module[{temp},  (*pattern for indices*)
@@ -2824,7 +2810,7 @@ AnalyzeCondition[condition_,n_Integer] := Module[{temp},  (*condition for rule t
 ]
 
 AnalyzeTerm[term_,n_Integer]:=Module[{temp,vars,coeffs,temp2},     (*one term on the right-hand side of a rule*)
-    temp={term/.{j[__]->1},Cases[term,j[__],{0,Infinity}]};
+    temp={term/.{LiteRed`j[__]->1},Cases[term,LiteRed`j[__],{0,Infinity}]};
     If[Length[temp[[2]]]=!=1,
         Print["Incorrect term: ", term];
         Abort[]
@@ -2852,7 +2838,7 @@ NormalizePattern[rule : (_Rule | _RuleDelayed), newvars_] := (
 (* the sector without SBasisN is higher; we can set SBasisN for sectors without symmetry rules *)
 
 AnalyzeDelayedRule[part_] := Module[{temp, main, vars, n},
-    n = Length[Cases[part, j[__], {0, Infinity}][[1]]] - 1;
+    n = Length[Cases[part, LiteRed`j[__], {0, Infinity}][[1]]] - 1;
     vars = Table[ToExpression["n" <> ToString[i]], {i, n}];
     temp = CoefficientRules[PowerExpand[Log[part]], vars];
     temp = {
@@ -2867,7 +2853,7 @@ AnalyzeDelayedRule[part_] := Module[{temp, main, vars, n},
     temp = ExpandAll[Complement[temp, main]];
     If[Length[main] =!= 1, Abort[]];
     main = 1/main[[1]][[2]];
-    If[Head[main] =!= j,
+    If[Head[main] =!= LiteRed`j,
         Print["error it the right part of delayed rule 2"];
         Print[part];
         Abort[]
@@ -2885,13 +2871,13 @@ AnalyzeDelayedRule[part_] := Module[{temp, main, vars, n},
         temp[[2]] = Position[vars, ##][[1]][[1]] & /@ temp[[2]];
         temp[[1]] = If[Head[##] === Plus, List @@ ##, {##}] & /@ temp[[1]];
         temp[[1]] = Map[
-            If[NumberQ[##] === True, ##*j @@ Prepend[Table[0, {Length[main] - 1}], main[[1]]], ##] &,
+            If[NumberQ[##] === True, ##*LiteRed`j @@ Prepend[Table[0, {Length[main] - 1}], main[[1]]], ##] &,
             temp[[1]],
             {2}
         ];
-        temp[[1]] = Map[If[Head[##] === j, {1, ##}, ##] &, temp[[1]], {2}];
+        temp[[1]] = Map[If[Head[##] === LiteRed`j, {1, ##}, ##] &, temp[[1]], {2}];
         temp[[1]] = Apply[List, temp[[1]], {2}];
-        temp[[1]] = Map[{Times @@ DeleteCases[##, j[__]], Cases[##, j[__]][[1]]}&,temp[[1]],{2}];
+        temp[[1]] = Map[{Times @@ DeleteCases[##, LiteRed`j[__]], Cases[##, LiteRed`j[__]][[1]]}&,temp[[1]],{2}];
         temp[[1]] = Map[{ToString[##[[1]], InputForm], List @@ Drop[##[[2]], 1]} &, temp[[1]], {2}];
         temp = Transpose[temp];
     ];
@@ -2958,7 +2944,7 @@ AnalyzeRule2[rule2_, name2_,pn_Integer] := Module[{rule,expand,temp,temp2,condit
     ];
     If[Head[rule]===RuleDelayed,
         temp=If[##===1,1,-1]&/@Drop[name,1];
-        If[Head[name2]===jRules,
+        If[ToString[Head[name2]]==="jRules",
             SBasisN[0,temp]=.;
         ];
         If[Head[(rule //. Expand -> expand)[[2]]]=!=expand,
@@ -2982,7 +2968,7 @@ AnalyzeRule[rule_Rule, name_List,pn_Integer] := Module[{temp, left, right,i},
         temp = List @@ temp,
         temp = {temp, True}
     ];
-    If[Head[temp[[1]]] =!= j,
+    If[Head[temp[[1]]] =!= LiteRed`j,
         Print["Incorrect rule: ", temp[[1]]];
         Abort[];
     ];
@@ -3000,7 +2986,7 @@ AnalyzeRule[rule_Rule, name_List,pn_Integer] := Module[{temp, left, right,i},
     ];
     temp[[2]] = AnalyzeCondition[temp[[2]],Length[name]-1];
     left = temp;
-    right=Collect[rule[[2]]//.(Rule[ToExpression["n"<>ToString[##]],xxx[##]]&/@Range[Length[name]-1]),j[__]];
+    right=Collect[rule[[2]]//.(Rule[ToExpression["n"<>ToString[##]],xxx[##]]&/@Range[Length[name]-1]),LiteRed`j[__]];
     If[Head[right]===Plus,
         right=List@@right,
         If[right===0,right={},
@@ -3082,10 +3068,10 @@ AnalyzeRules[file_String,pn_Integer] := Module[{name, temp, temp1,temp2,sector,m
     temp=Flatten[temp,1];
     temp1=First/@Cases[temp,{_,"rule"}];
     temp2=First/@Cases[temp,{_,"delayedrule"}];
-    If[Head[name]===jRules,
+    If[ToString[Head[name]]==="jRules",
         If[Or[Length[temp2]>1,And[Length[temp1]>0,Length[temp2]>0]],Print["Too many delayed rules"];Print[file];Abort[]];
     ];
-    If[Head[name]===jSymmetries,
+    If[ToString[Head[name]]==="jSymmetries",
         If[Length[temp1]>0,Print["Improper symmetries"];Print[file];Abort[]];
     ];
     Return[{temp1,temp2}];
@@ -3271,6 +3257,7 @@ ConvertStart[oldfile_, newfile_] := Module[{temp},
 ]
 
 End[];
+EndPackage[];
 
 CreateNewBasis[name_, path_] := Module[{temp, SetTemporary},
     (*dimension*)
