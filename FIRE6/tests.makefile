@@ -1,4 +1,4 @@
-.PHONY: all clean_temp build compressors storage prime_hints_generator hints modular lbases lthreads sep_fermat special preferred_rules
+.PHONY: all clean_temp build compressors storage prime_hints_generator hints modular lbases lthreads sep_fermat special preferred_rules math
 default: all
 
 EXEC= bin/FIRE6
@@ -6,6 +6,21 @@ EXECp= ${EXEC}p
 TESTSDIR = ./tests
 
 all: | clean_temp build boxs compressors storage hints modular lbases lthreads sep_fermat special preferred_rules
+
+math:
+	math < tests/math/box_stage_1.m > /dev/null
+	diff tests/math/temp/box.start tests/math/etalon/box.start
+	math < tests/math/box_stage_2.m > /dev/null
+	diff tests/math/temp/box_F.m tests/math/etalon/box_F.m
+	diff tests/math/temp/box.rules tests/math/etalon/box.rules
+	math < tests/math/box_stage_3.m > /dev/null
+	diff tests/math/temp/box_Fr.m tests/math/etalon/box_Fr.m
+	math < tests/math/box_stage_4.m > /dev/null
+	diff tests/math/temp/box.tables tests/math/etalon/box.tables
+	math < tests/math/box_stage_5.m > /dev/null
+	diff tests/math/temp/boxs.start tests/math/etalon/boxs.start
+	math < tests/math/box_stage_6.m > /dev/null
+	diff tests/math/temp/box_Fs.m tests/math/etalon/box_Fr.m
 
 build:
 	make -f Makefile
