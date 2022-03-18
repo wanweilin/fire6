@@ -31,6 +31,14 @@ math:
 	diff tests/math/temp/v2.sbases tests/math/etalon/v2.sbases
 	diff tests/math/temp/v2.lbases tests/math/etalon/v2.lbases
 
+reconstruct:
+	@echo "*** Testing rational reconstruction, requires Mathematica"
+	bin/FIRE6 -c examples/box --quiet
+	cp tests/outputs/box.tables tests/outputs/box_single.tables
+	examples/run_box_prime
+	math < examples/reconstruct_box_prime.m
+	diff temp/diff.out ${TESTSDIR}/etalon/diff.out
+
 build:
 	make -f Makefile
 	@echo ""

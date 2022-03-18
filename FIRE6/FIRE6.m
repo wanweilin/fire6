@@ -105,6 +105,31 @@ ConvertStart;
             SBasisRL, SBasisM, Burning, MaxDimension, SectorNumber, MaxRegion,
           RealRegion,RealSectors,RealSector2Number,Number2RealSector,HPI,SBasisN,LRules};
 
+RationalReconstructTables::usage = "RationalReconstructTables[filename, pnum, silent:False, ending:\".tables\"] runs rational reconstruction of tables whose name starts with filename; pnum is the number of first largest primes; The files name takes form filename\_number\_ending";
+
+ThieleReconstructTables::usage = "ThieleReconstructTables[filename, dd, silent:False, ending:\".tables\", dvar:d] runs Thiele reconstruction with the use of dvar. dd is the list of variable values; The files name takes fors filename\_value\_ending";
+
+NewtonReconstructTables::usage = "NewtonReconstructTables[filename, dd, factor:1, silent:False, ending:\".tables\", dvar:d] runs Newton reconstruction with the use of dvar. All coefficients are multiplied by factor. dd is the list of variable values; The files name takes fors filename\_value\_ending";
+
+BalancedNewtonReconstructTables::usage = "BalancedNewtonReconstructTables[filename, dd, xvalue, dvar:d, xvar:x, silent:False, ending:\".tables\"] runs balanced Newton reconstruction of a fraction. The original tables depend on xvar. The reconstruction goes over dvar. dd is the list of variable values; The balancing value of xvar is xvalue, and the corresponding table should depend on dvar. The files name takes fors filename\_value\_ending. The balancing table name is filename\_\_xvalueending";
+
+NewtonNewtonReconstructTables::usage = "NewtonThieleReconstructTables[filename, dd, xx, x, factor:1, silent:False] runs double Newton reconstruction with the use of d and x. All coefficients are multiplied by factor. dd is the list of variable values; xx is the list of second variable values. The files name takes fors filename\_value\_bvalue.tables";
+
+NewtonThieleReconstructTables::usage = "NewtonThieleReconstructTables[filename, dd, xx, x, factor:1, silent:False] runs Newton by x and Thiele by d reconstruction with the use of d and x. All coefficients are multiplied by factor. dd is the list of variable values; xx is the list of second variable values. The files name takes fors filename\_value\_bvalue.tables";
+
+ReconstructTables2times
+
+CompareTables::usage = "CompareTables[fiilename1, filename2] compares table coefficients. Equal structure is supposed, errors otherwise. The result is the list of differences between coefficients
+{0} means equal";
+
+DenominatorFactor::usage = "DenominatorFactor[filename, dvar:d] gets out the smallest factor that is needed to make all coefficients polynomial ";
+
+Tables2Rules::usage = "Tables2Rules[filename, Func:Identity, JoinTerms:True] loads tables and transforms them to Mathematica rules format. The Func is called on coefficients, and if JoinTerms is True, we get sums on the right-hand sides, list of pairs suitable for ImproveMasters otherwise";
+
+Tables2Masters::usage = "Tables2Masters[filename] picks out master integrals from tables";
+
+CombineTables::usage = "CombineTables[filename, numbers] joins tables from reductions with different masters set to zero. Numbers is a list of either numbers or pairs of numbers designating ranges.";
+
 Begin["Private`"];
 
 FIRE = Global`FIRE;
@@ -3256,42 +3281,6 @@ ConvertStart[oldfile_, newfile_] := Module[{temp},
     Print["New file saved"];
 ]
 
-End[];
-EndPackage[];
-
-CreateNewBasis[name_, path_] := Module[{temp, SetTemporary},
-    (*dimension*)
-    SetDim[d];
-    (*vectors*)
-    If[Complement[Variables[{Propagators,Last/@Replacements}],Join[Internal, External]]==={},
-        temp={Join[Internal, External],Vector};
-    ,
-        temp={Join[Internal, External],Vector,Complement[Variables[{Propagators,Last/@Replacements}],Join[Internal, External]],Number};
-    ];
-    Print["Declare: ", temp];
-    Declare@@temp;
-    (*kynematic invariants*)
-    temp = If[
-        Complement[Variables[##[[1]]], Join[Internal, External]] === {},
-        If[Head[##[[1]]] === Power,
-            SetTemporary[sp[##[[1]][[1]], ##[[1]][[1]]], ##[[2]]],
-            SetTemporary[sp @@ (##[[1]]), ##[[2]]]
-        ],
-        SetTemporary @@ ##
-    ] & /@ Replacements;
-    Set @@@ temp;
-    (*basis*)
-    temp = ReplaceRepeated[
-        Propagators,
-        {
-            Power[a_, 2] :> sp[a, a] /; And[Complement[Variables[a],Join[Internal, External]]==={},Not[NumberQ[a]]],
-            Times[a_, b_] :> sp[a, b] /; And[Complement[Variables[{a,b}],Join[Internal, External]]==={},Not[NumberQ[a]],Not[NumberQ[b]]]
-        }
-    ];
-    Print["Lee propagators: ",temp];
-    NewBasis[name, temp, Internal, path]
-]
-
 Thiele[keys_, values_, d_, silent_:False] := Module[{n = Length[keys], result, coeffs, i, temp, j, out, steps}, coeffs = Table[0, {n}];
     For[i = 1, i <= n, i++,
         temp = values[[i]];
@@ -4132,7 +4121,6 @@ BalancedNewtonReconstructTables[filename_, dd_List, xvalue_, dvar_:d, xvar_:x, s
     Put[{tables, convs}, StringReplace[filename, ".tables" -> ""] <> ending];
 ]
 
-
 NewtonThieleReconstructTables[filename_, dd_List, xx_List, x_, factor_:1, silent_:False] := Module[{temp, temp2, files, tables, min, pos, dxvalues, convs},
     (* Newton by x *)
     temp = StringReplace[filename, ".tables" -> ""];
@@ -4198,7 +4186,6 @@ NewtonThieleReconstructTables[filename_, dd_List, xx_List, x_, factor_:1, silent
 
     Put[{tables, convs}, StringReplace[filename, ".tables" -> ending]];
 ]
-
 
 NewtonNewtonReconstructTables[filename_, dd_List, xx_List, x_, factor_:1, silent_:False] := Module[{temp, temp2, files, tables, min, pos, dxvalues, convs},
     (* Newton by x *)
@@ -4276,7 +4263,6 @@ NewtonNewtonReconstructTables[filename_, dd_List, xx_List, x_, factor_:1, silent
     Put[{tables, convs}, StringReplace[filename, ".tables" -> ending]];
 ]
 
-
 ReconstructTables[filename_, dd_List, pnum_Integer, silent_:False] := Module[{temp},
     (
         Print["Rational reconstructing tables at d = " <> ToString[##]];
@@ -4295,9 +4281,6 @@ ReconstructTables[filename_, dd_List, xx_List, x_, factor_, pnum_Integer,silent_
     NewtonThieleReconstructTables[filename, dd, xx, x, factor];
 ]
 
-(* Compares table coefficients. Equal structure is supposed, errors otherwise.
-The result is the list of differences between coefficients
-{0} means equal*)
 CompareTables[filename1_,filename2_] := Module[{tables},
     tables = {Get[filename1], Get[filename2]};
     tables = First /@ tables;
@@ -4313,7 +4296,6 @@ CompareTables[filename1_,filename2_] := Module[{tables},
     Union[tables]
 ]
 
-(*gets out the smallest factor that is needed to make all coefficients polynomial *)
 DenominatorFactor[filename_, dvar_:d] := Module[{tables},
     tables = Get[filename];
     tables = First[tables];
@@ -4372,6 +4354,44 @@ CombineTables[filename_, numbers_List] := Module[{temp,tables,GGG},
     temp = Reap[Sow[##[[2]],##[[1]]]&/@temp,_,{#1,Flatten[#2,1]}&][[2]]; (* first part, we collected all by integrals and joined *)
     temp = {temp,Union[Flatten[Last/@tables,1]]}; (* add list of different integrals *)
     Put[temp,filename];
+]
+
+End[];
+EndPackage[];
+
+CreateNewBasis::usage = "CreateNewBasis[name, path] converts FIRE settings into LiteRed commands and calls the NewBasis LiteRed command";
+
+CreateNewBasis[name_, path_] := Module[{temp, SetTemporary},
+    (*dimension*)
+    SetDim[d];
+    (*vectors*)
+    If[Complement[Variables[{Propagators,Last/@Replacements}],Join[Internal, External]]==={},
+        temp={Join[Internal, External],Vector};
+    ,
+        temp={Join[Internal, External],Vector,Complement[Variables[{Propagators,Last/@Replacements}],Join[Internal, External]],Number};
+    ];
+    Print["Declare: ", temp];
+    Declare@@temp;
+    (*kynematic invariants*)
+    temp = If[
+        Complement[Variables[##[[1]]], Join[Internal, External]] === {},
+        If[Head[##[[1]]] === Power,
+            SetTemporary[sp[##[[1]][[1]], ##[[1]][[1]]], ##[[2]]],
+            SetTemporary[sp @@ (##[[1]]), ##[[2]]]
+        ],
+        SetTemporary @@ ##
+    ] & /@ Replacements;
+    Set @@@ temp;
+    (*basis*)
+    temp = ReplaceRepeated[
+        Propagators,
+        {
+            Power[a_, 2] :> sp[a, a] /; And[Complement[Variables[a],Join[Internal, External]]==={},Not[NumberQ[a]]],
+            Times[a_, b_] :> sp[a, b] /; And[Complement[Variables[{a,b}],Join[Internal, External]]==={},Not[NumberQ[a]],Not[NumberQ[b]]]
+        }
+    ];
+    Print["Lee propagators: ",temp];
+    NewBasis[name, temp, Internal, path]
 ]
 
 
