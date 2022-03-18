@@ -22,50 +22,20 @@ If[Options[FIRE] === {},
         "AutoDetectRestrictions" -> True,
         "Parallel" -> False,
         "LI" -> False,
-        "PositiveIndices" -> Automatic
+        "PositiveIndices" -> Automatic,
+        "FactorCoefficients" -> True,
+        "LeeIdeas" -> True,
+        "UsingIBP" -> True,
+        "PrintIrreducibleIntegrals" -> True
     }
 ];
+
+FIRE::usage = "some usage here";
 
 LiteRed`j = j;
 LiteRed`IBP = IBP;
 
 BeginPackage["FIRE`"];
-
-If[Not[ValueQ[ReductionOutput]],
-    ReductionOutput=False;
-];
-
-If[Not[ValueQ[RelationOutput]],
-    RelationOutput=False;
-];
-
-If[Not[ValueQ[SubstitutionDebug]],
-    SubstitutionDebug=False;
-];
-(*more spammy if any of those is True*)
-
-If[Not[ValueQ[FactorCoefficients]],
-    FactorCoefficients=True;
-];
-
-If[Not[ValueQ[PrintIrreducibleIntegrals]],
-    PrintIrreducibleIntegrals=True;
-];
-
-If[Not[ValueQ[UsingIBP]],
-    UsingIBP=True;
-];
-(*if false it relies almost only on the s-bases.*)
-
-If[Not[ValueQ[LeeIdeas]],
-    LeeIdeas=True;
-];
-
-If[Not[ValueQ[EpFinite]],
-    EpFinite = False;
-];
-(*if True, the code won't be deleting by d-4, doesn't really work well*)
-
 
 d;
 F;
@@ -154,9 +124,6 @@ MyKS = Compile[{{n, _Integer}, {k, _Integer}}, Module[{h, ss = Range[k], x},
 ];
 
 MasterIntegrals[]:=GetII /@ IrreducibleIntegrals[];
-
-MyPrint:=If[ReductionOutput,Print[##]]&
-
 
 MyToString[x_]:=ToString[x];
 MyToString[x_,y_]:=ToString[x,y];
@@ -267,15 +234,14 @@ NewSPoint[pn_,x_] := Module[{temp},
 
 Info[]:=Print["New relations: ",stepcounter," , for substitution: ", tosubstitute,", integrals considered: ",calculated,", encountered: ", needed]
 
-Answer[x_,PrintNumberQ_]:=Module[{temp}, (*prints the output. the only place,
+Answer[x_, options:OptionsPattern[FIRE]]:=Module[{temp}, (*prints the output. the only place,
                 where the Factor function is used, just to make answers look pretty*)
     Done[x]=True;
     temp=GetTableD[x];
     If[temp==={},Return[0]];
     If[Or[temp==={x},Head[temp]===TableD],temp=G@@Evaluate[GetII[x]],
-        temp=Plus@@((If[FactorCoefficients,Factor[ToExpression[##[[2]]]],ToExpression[##[[2]]]]*G@@Evaluate[GetII[Sequence@@(##[[1]])]])&/@GetTableC[x]);
+        temp=Plus@@((If[OptionValue["FactorCoefficients"],Factor[ToExpression[##[[2]]]],ToExpression[##[[2]]]]*G@@Evaluate[GetII[Sequence@@(##[[1]])]])&/@GetTableC[x]);
     ];
-    If[PrintNumberQ,temp=temp,temp=temp/.(G[y_,z_]:>G[z])];
     temp
 ]
 
@@ -450,8 +416,8 @@ MakeZeroTable[y_]:=Module[{i}, (*for integrals equal to zero*)
     SetTableD[y,{}];
 ]
 
-MakeIrreducible[y_]:=Module[{temp}, (*after this call the integral is treated completely irreducible*)
-    If[PrintIrreducibleIntegrals, Print["IRREDUCIBLE INTEGRAL: ", GetII[y]]];
+MakeIrreducible[y_, options:OptionsPattern[FIRE]]:=Module[{temp}, (*after this call the integral is treated completely irreducible*)
+    If[OptionValue["PrintIrreducibleIntegrals"], Print["IRREDUCIBLE INTEGRAL: ", GetII[y]]];
     SetTableD[y,{y}];
     SetTableC[y,{{y,"1"}}];
 ]
@@ -832,10 +798,9 @@ everywhere, so that the Laporta algorithm is not needed,
 then there are made NO substitutions in the main cycle.
 Look at the description of EvaluateList lower*)
 
-F[x_]:=F[0,x,False]
-F[number_,x_] :=F[number,x,True]
+F[x_List]:=F[0,x]
 
-F[number_,x_,PrintNumberQ_] := Module[{xx,list,temp,BackList,timecounter},
+F[number_Integer, x_, options:OptionsPattern[FIRE]] := Module[{xx,list,temp,BackList,timecounter},
     Clear[ELMet,EL,ELLength];
     ELLength[Infinity]=0;
     EvaluateAndSaveQ=False;
@@ -845,12 +810,12 @@ F[number_,x_,PrintNumberQ_] := Module[{xx,list,temp,BackList,timecounter},
     CheckAbort[
         xx={number,x};
         If[Head[GetTableD[ObtainNN[xx]]]===TableD,Print["EVALUATING ",xx]];
-        If[Done[ObtainNN[xx]],Return[Answer[ObtainNN[xx],PrintNumberQ]]];
+        If[Done[ObtainNN[xx]],Return[Answer[ObtainNN[xx], options]]];
         Clear[ELLength];
         temp = Transpose[{Range[RealSectors], Table[0, {RealSectors}]}];
         temp = {ELLength[##[[1]]], ##[[2]]} & /@ temp;
         temp = Apply[Set, temp, {1}];
-        BackList=EvaluateList[{ObtainNN[xx]},RealSector2Number[RealSector[xx]]];
+        BackList=EvaluateList[{ObtainNN[xx]},RealSector2Number[RealSector[xx]], options];
         timecounter=MyTimeUsed[];
         BackList=Sort[BackList,HigherNumber];
         timecounter=MyTimeUsed[]-timecounter;
@@ -860,7 +825,7 @@ F[number_,x_,PrintNumberQ_] := Module[{xx,list,temp,BackList,timecounter},
         timecounter=MyTimeUsed[]-timecounter;
         If[Length[BackList]>1,Print["Substituting ",Length[BackList]," values: ",timecounter," seconds."]];
         Print["Total time: ",MyTimeUsed[]-totaltimecounter," seconds"];
-        Return[Answer[ObtainNN[xx],PrintNumberQ]];
+        Return[Answer[ObtainNN[xx], options]];
     ,
         Print["Internal error."];
         INTERNALERROR=True;
@@ -868,15 +833,17 @@ F[number_,x_,PrintNumberQ_] := Module[{xx,list,temp,BackList,timecounter},
     ]
 ]
 
-EvaluateAndSave[list_,file_] := Module[{xx},
+EvaluateAndSave[list_,file_,options:OptionsPattern[FIRE]] := Module[{xx, timecounter},
     TotalIntegralsInvolved=0;
     EvaluateAndSaveQ=True;
     InitializeValues[];
     CodeInfo[];
     (CheckInput[##[[1]],##[[2]]];If[INTERNALERROR,Abort[]])&/@list;
     CheckAbort[
-        BackList=EvaluateList[ObtainNN/@list,1];
+        BackList=EvaluateList[ObtainNN/@list,1, options];
+        timecounter=MyTimeUsed[];
         BackList=Sort[BackList,HigherNumber];
+        timecounter=MyTimeUsed[]-timecounter;
         If[Length[BackList]>1,Print["SORTING THE LIST OF ",Length[BackList]," INTEGRALS: ",timecounter," seconds."]];
         If[QuitAfterSorting === 1,
             AbortFromQuitAfterSorting = True;
@@ -956,8 +923,8 @@ ELAdd[x_,new_]:=Module[{n},
     ]&/@x;
 ]
 
-LaportaConditions[xx_]:=Module[{pn,x,ssector,r,temp,min},
-    If[Not[UsingIBP],Return[False]];
+LaportaConditions[xx_, options:OptionsPattern[FIRE]]:=Module[{pn,x,ssector,r,temp,min},
+    If[Not[OptionValue["UsingIBP"]],Return[False]];
     {pn,x}=xx;
     If[And[Head[IBPSector]===List,Not[SSector[pn,x]===IBPSector]],Return[False]];
     ssector=SSector[pn,x];
@@ -1007,7 +974,7 @@ EnumerateRealSectors[] := Module[{tem, temp2, temp},
 
 RealSectorNumber[x_] := RealSector2Number[RealSector[GetII[x]]]
 
-WorkInRealSector[SN_]:=Module[{temp,i,y,timecounter,BackList,ttt,tbd,LaportaSector,integral},
+WorkInRealSector[SN_, options:OptionsPattern[FIRE]]:=Module[{temp,i,y,timecounter,BackList,ttt,tbd,LaportaSector,integral},
     timecounter=MyTimeUsed[];
     Clear[Met,IrList];
     If[ELLength[SN]==0,Return[]];
@@ -1021,10 +988,10 @@ WorkInRealSector[SN_]:=Module[{temp,i,y,timecounter,BackList,ttt,tbd,LaportaSect
         ];
         Print["Working in sector ",SN,"/",RealSectors,": ",StringReplace[ToString[ttt]," "->""]]
     ];
-    LaportaSector=If[SN<Infinity,If[Times@@ttt[[2]]===0,False,LaportaConditions[Number2RealSector[SN]]],False];
+    LaportaSector=If[SN<Infinity,If[Times@@ttt[[2]]===0,False,LaportaConditions[Number2RealSector[SN], options]],False];
     ELcounter=1;
     If[LaportaSector,
-        Laporta[SN];
+        Laporta[SN, options];
         ELcounter=1;
         While[ELcounter<=ELLength[SN],
             y=EL[SN,ELcounter];
@@ -1049,7 +1016,6 @@ WorkInRealSector[SN_]:=Module[{temp,i,y,timecounter,BackList,ttt,tbd,LaportaSect
         While[ELcounter<=ELLength[SN],
             y=EL[SN,ELcounter];
             integral=GetII[y];
-            MyPrint[integral];
             If[Head[ExampleDimension[integral[[1]]]]===ExampleDimension,
                 Print["No start file loaded for problem ",integral[[1]]];
                 Abort[]
@@ -1069,7 +1035,7 @@ WorkInRealSector[SN_]:=Module[{temp,i,y,timecounter,BackList,ttt,tbd,LaportaSect
                 ELAdd[tbd,True];
                 ELcounter++;Continue[];
             ];
-            MakeIrreducible[y];
+            MakeIrreducible[y, options];
             ELcounter++;
         ];
         If[SN<Infinity,Print[ELLength[SN]," new relations produced: ",MyTimeUsed[]-timecounter," seconds"]];
@@ -1082,7 +1048,7 @@ InThisSector[x_,y_]:=Module[{temp,xx,yy,pn},
     If[xx[[1]]===yy[[1]],pn=xx[[1]];SSector[pn,xx[[2]]]===SSector[pn,yy[[2]]],False]
 ]
 
-EvaluateList[list_,SNStart_]:=Module[{temp,i,y,timecounter,BackList,c,SN},
+EvaluateList[list_, SNStart_, options:OptionsPattern[FIRE]]:=Module[{temp,i,y,timecounter,BackList,c,SN},
     Clear[ELMet,EL,ELLength];
     For[i=1,i<=RealSectors,i++,ELLength[i]=0];
     ELLength[Infinity]=0;
@@ -1090,9 +1056,9 @@ EvaluateList[list_,SNStart_]:=Module[{temp,i,y,timecounter,BackList,c,SN},
     timecounter=MyTimeUsed[];
     ELAdd[list,False];
     For[SN=SNStart,SN<=RealSectors,SN++,
-        WorkInRealSector[SN];
+        WorkInRealSector[SN, options];
     ];
-    WorkInRealSector[Infinity];
+    WorkInRealSector[Infinity, options];
     timecounter=MyTimeUsed[]-timecounter;
     If[stepcounter>0,Print["GENERATING ",stepcounter," NEW RELATIONS: ",timecounter," seconds."]];
     Return[(EL @@ ##) & /@ DeleteCases[DefinedFor[EL], {Infinity, x_}]];
@@ -1135,7 +1101,6 @@ expressions for a given integral*)
 TryRestrictions[yy_]:=Module[{temp,y,pn},
     {pn,y}=yy;
     If[SBasisR[pn,SSector[pn,y]]===True,
-        MyPrint["Restrictions applied"];
         MakeZeroTable[ObtainNN[yy]];
         Return[True]
     ,
@@ -1167,7 +1132,6 @@ TrySymmetries[yy_,OnlyThisSector_]:=Module[{temp,y,nn,tbd},
     If[And[Head[tbd]===List,Length[tbd]>1],Return[True]];
     temp=SymmetryTransformation[yy,OnlyThisSector];
     If[Not[temp[[1]]===yy],
-        MyPrint["Symmetry applied"];
         Clear[Coeff];
         nn=ObtainNN[temp[[1]]];
         Coeff[nn]=MyToString[temp[[2]],InputForm];
@@ -1292,7 +1256,6 @@ LRulesTransformation[xx_] := Module[{pn, x, sector, temp, tempelement,lrules},
 TryLRules[y_] := Module[{sector, nnn, temp},
     temp = LRulesTransformation[y];
     If[Not[temp === y],
-        MyPrint["LRules applied"];
         If[temp === {}, MakeZeroTable[ObtainNN[y]]; Return[True]];
         nnn = ObtainNN /@ temp;
         If[
@@ -1311,7 +1274,6 @@ TryLRules[y_] := Module[{sector, nnn, temp},
 TryRules[y_] := Module[{sector,nnn,temp},
     temp=RulesTransformation[y];
     If[Not[temp===y],
-        MyPrint["Rules applied"];
         If[temp==={},MakeZeroTable[ObtainNN[y]];Return[True]];
         nnn=ObtainNN/@temp;
         If[HigherNumber[HighestNumber[nnn],ObtainNN[y]],Print["Bad rule for ",y];Abort[]];
@@ -1369,15 +1331,10 @@ SubstituteOne[list_,point_,OnlyPositive_]:=Module[{temp, Coeff2},
     Return[(##[[1]])&/@temp];
 ]
 
-Substitute[list_,OnlyPositive_]:=Module[{i,j,k,y,newlist,l,temp,temp2,temp3,last,tbd,counter,NeedToSubstitute},
+Substitute[list_,OnlyPositive_]:=Module[{i,j,k,y,newlist,l,temp,temp2,temp3,tbd,counter,NeedToSubstitute},
     Loaded=Length[list]+1;
-    last=0;(*RealSector*);
     For[counter=Length[list],counter>0,counter--,
         y=list[[counter]];
-        If[And[Not[OnlyPositive],SubstitutionDebug,Not[last===RealSector[GetII[y]]]],
-            Print["Substituting in ",RealSector[GetII[y]]];
-            last=RealSector[GetII[y]]
-        ];
         tbd=GetTableD[y];
         If[Or[Head[tbd]===TableD,tbd==={y},tbd==={},And[y<0,OnlyPositive]],Continue[]];
         NeedToSubstitute=Or@@((Not[temp=GetTableD[##];Or[Head[temp]===TableD,temp==={##},And[##<0,OnlyPositive]]])&/@tbd);
@@ -1444,7 +1401,7 @@ AddZerosAndReg[MaxReg_,llevel_]:=Module[{level=llevel},
     Return[level];
 ]
 
-CheckPoints[SN_,AddNew_,Levels_]:=Module[{y,tbd,lev1,lev,temp},
+CheckPoints[SN_,AddNew_,Levels_, options:OptionsPattern[FIRE]]:=Module[{y,tbd,lev1,lev,temp},
     While[ELcounter<=ELLength[SN],
         y=EL[SN,ELcounter];
         If[y<0,ELcounter++;Continue[]];
@@ -1455,7 +1412,7 @@ CheckPoints[SN_,AddNew_,Levels_]:=Module[{y,tbd,lev1,lev,temp},
                 lev1=Take[LLevel@@temp,2];
                 lev={If[lev1[[1]]===0,1,lev1[[1]]],lev1[[2]]+1};
                 If[UsedIBPs[temp[[1]],SSector@@temp,lev],
-                    MakeIrreducible[y];
+                    MakeIrreducible[y, options];
                     ELcounter++;
                     Continue[]
                 ];
@@ -1483,9 +1440,9 @@ CheckPoints[SN_,AddNew_,Levels_]:=Module[{y,tbd,lev1,lev,temp},
     Return[True];
 ]
 
-Laporta[SN_] := Module[{list, xx, x, d, i, j,k,l,iii,timecounter,ppp,temp,end,pn,ssector,RealLevel,level,MaxReg,ro,rlist,RelationNumber,Levels,levelr,GoodRelations,aa},
+Laporta[SN_, options:OptionsPattern[FIRE]] := Module[{list, xx, x, d, i, j,k,l,iii,timecounter,ppp,temp,end,pn,ssector,RealLevel,level,MaxReg,ro,rlist,RelationNumber,Levels,levelr,GoodRelations,aa},
     NewPoint=True;
-    If[CheckPoints[SN,False,Levels],
+    If[CheckPoints[SN,False,Levels,options],
         Return[];
     ];
     {pn,ssector}=Number2RealSector[SN];
@@ -1550,7 +1507,7 @@ Laporta[SN_] := Module[{list, xx, x, d, i, j,k,l,iii,timecounter,ppp,temp,end,pn
                 TableIBP[##] = Table[0, {SBasis0L[GetII[##][[1]]]}]
             ];
             If[Head[TableIBP[##]] === List,
-                If[LeeIdeas,
+                If[OptionValue["LeeIdeas"],
                     For[j=1,j<=SBasis0L[pn],j++,
                         If[MultiMore[pn,ssector*(GetII[##][[2]]),SPoint[ssector]+ssector*IBPShift[pn,ssector,IBPOrdering[pn,ssector][[j]]]],
                             For[k=j+1,k<=SBasis0L[pn],k++,
@@ -1589,7 +1546,7 @@ Laporta[SN_] := Module[{list, xx, x, d, i, j,k,l,iii,timecounter,ppp,temp,end,pn
         timecounter=MyTimeUsed[];
         Loaded=RelationNumber;
         For[thiscounter = RelationNumber-1, thiscounter > 0, thiscounter--,
-            If[CheckPoints[SN,True,Levels],
+            If[CheckPoints[SN,True,Levels,options],
                 Print[GoodRelations," new relations produced: ",MyTimeUsed[]-timecounter," seconds."];
                 Goto[end]
             ];
@@ -1603,7 +1560,7 @@ Laporta[SN_] := Module[{list, xx, x, d, i, j,k,l,iii,timecounter,ppp,temp,end,pn
         Print[GoodRelations," new relations produced: ",MyTimeUsed[]-timecounter," seconds."];
         UsedIBPs[pn,ssector,RealLevel]=True;
         NewPoint=True;
-        If[CheckPoints[SN,True,Levels],
+        If[CheckPoints[SN,True,Levels,options],
             Goto[end];
         ];
     ]; (*for*)
@@ -1725,14 +1682,12 @@ UseRelation[list_,point_]:=Module[{temp,xx,ccc,iii,j,tbd},
         tbd=GetTableD[xx];
         If[Not[Head[tbd]===TableD],Return[False]];
         If[And[HigherNumber[point,xx],Not[point===xx]],Return[False]];
-        If[RelationOutput,Print["Relation created for ",xx," of length ",Length[list]]];
         ccc=Coeff[xx];
         (Coeff[##]="-("<>Coeff[##]<>")/("<>ccc<>")")&/@list;
         Coeff[xx]=.;
         MakeTable2[xx,Delete[list,j]];
         Return[True]
     ,
-        If[RelationOutput, Print["Relation reduced to zero"]];
         Return[False]
     ];
 ]
