@@ -26,18 +26,30 @@ If[Options[FIRE] === {},
         "FactorCoefficients" -> True,
         "LeeIdeas" -> True,
         "UsingIBP" -> True,
-        "PrintIrreducibleIntegrals" -> True
+        "PrintIrreducibleIntegrals" -> True,
+        "DVar" -> d
+    }
+];
+
+If[Options[Reconstruction] === {},
+    Options[Reconstruction] = {
+        "DVar" -> d,
+        "XVar" -> x,
+        "Ending" -> ".tables",
+        "Silent" -> True,
+        "Factor" -> 1,
+        "Parallel" -> False
     }
 ];
 
 FIRE::usage = "some usage here";
+Reconstruction::usage = "some usage here";
 
 LiteRed`j = j;
 LiteRed`IBP = IBP;
 
 BeginPackage["FIRE`"];
 
-d;
 F;
 SaveStart;
 LoadStart;
@@ -75,17 +87,17 @@ ConvertStart;
             SBasisRL, SBasisM, Burning, MaxDimension, SectorNumber, MaxRegion,
           RealRegion,RealSectors,RealSector2Number,Number2RealSector,HPI,SBasisN,LRules};
 
-RationalReconstructTables::usage = "RationalReconstructTables[filename, pnum, silent:False, ending:\".tables\"] runs rational reconstruction of tables whose name starts with filename; pnum is the number of first largest primes; The files name takes form filename\_number\_ending";
+RationalReconstructTables::usage = "RationalReconstructTables[filename, pnum, options] runs rational reconstruction of tables whose name starts with filename; pnum is the number of first largest primes; The files name takes form filename\_number\_ending";
 
-ThieleReconstructTables::usage = "ThieleReconstructTables[filename, dd, silent:False, ending:\".tables\", dvar:d] runs Thiele reconstruction with the use of dvar. dd is the list of variable values; The files name takes fors filename\_value\_ending";
+ThieleReconstructTables::usage = "ThieleReconstructTables[filename, dd, options] runs Thiele reconstruction with the use of dvar. dd is the list of variable values; The files name takes fors filename\_value\_ending";
 
-NewtonReconstructTables::usage = "NewtonReconstructTables[filename, dd, factor:1, silent:False, ending:\".tables\", dvar:d] runs Newton reconstruction with the use of dvar. All coefficients are multiplied by factor. dd is the list of variable values; The files name takes fors filename\_value\_ending";
+NewtonReconstructTables::usage = "NewtonReconstructTables[filename, dd, options] runs Newton reconstruction with the use of dvar. All coefficients are multiplied by factor. dd is the list of variable values; The files name takes fors filename\_value\_ending";
 
-BalancedNewtonReconstructTables::usage = "BalancedNewtonReconstructTables[filename, dd, xvalue, dvar:d, xvar:x, silent:False, ending:\".tables\"] runs balanced Newton reconstruction of a fraction. The original tables depend on xvar. The reconstruction goes over dvar. dd is the list of variable values; The balancing value of xvar is xvalue, and the corresponding table should depend on dvar. The files name takes fors filename\_value\_ending. The balancing table name is filename\_\_xvalueending";
+BalancedNewtonReconstructTables::usage = "BalancedNewtonReconstructTables[filename, dd, xvalue, options] runs balanced Newton reconstruction of a fraction. The original tables depend on xvar. The reconstruction goes over dvar. dd is the list of variable values; The balancing value of xvar is xvalue, and the corresponding table should depend on dvar. The files name takes fors filename\_value\_ending. The balancing table name is filename\_\_xvalueending";
 
-NewtonNewtonReconstructTables::usage = "NewtonThieleReconstructTables[filename, dd, xx, x, factor:1, silent:False] runs double Newton reconstruction with the use of d and x. All coefficients are multiplied by factor. dd is the list of variable values; xx is the list of second variable values. The files name takes fors filename\_value\_bvalue.tables";
+NewtonNewtonReconstructTables::usage = "NewtonThieleReconstructTables[filename, dd, xx, options] runs double Newton reconstruction with the use of d and x. All coefficients are multiplied by factor. dd is the list of variable values; xx is the list of second variable values. The files name takes fors filename\_value\_bvalue.tables";
 
-NewtonThieleReconstructTables::usage = "NewtonThieleReconstructTables[filename, dd, xx, x, factor:1, silent:False] runs Newton by x and Thiele by d reconstruction with the use of d and x. All coefficients are multiplied by factor. dd is the list of variable values; xx is the list of second variable values. The files name takes fors filename\_value\_bvalue.tables";
+NewtonThieleReconstructTables::usage = "NewtonThieleReconstructTables[filename, dd, xx, options] runs Newton by x and Thiele by d reconstruction with the use of d and x. All coefficients are multiplied by factor. dd is the list of variable values; xx is the list of second variable values. The files name takes fors filename\_value\_bvalue.tables";
 
 ReconstructTables2times
 
@@ -2166,7 +2178,7 @@ Prepare[options:OptionsPattern[Global`FIRE]]:=Module[{temp,temp2,i,j,dirs,s0,s1,
     ProblemNumber=0;
     If[Not[ValueQ[Replacements]],Replacements={}];
     If[Not[ValueQ[startinglist]],
-        startinglist = Flatten[Outer[(IBP[#1, #2] //. Replacements) &, Internal, Join[Internal, External]], 1];
+        startinglist = Flatten[Outer[(IBP[#1, #2, options] //. Replacements) &, Internal, Join[Internal, External]], 1];
         If[OptionValue["LI"],
             startinglist = Join[startinglist,
                 Flatten[
@@ -2197,7 +2209,7 @@ Prepare[options:OptionsPattern[Global`FIRE]]:=Module[{temp,temp2,i,j,dirs,s0,s1,
     If[Head[RegLine]===Symbol,SBasisRL[ProblemNumber]=0,SBasisRL[ProblemNumber]=RegLine];
     startinglist2 = Map[KillDenominator, startinglist, {1}];
     If[Head[HeavyPoints]===Symbol,HPI[ProblemNumber]={},HPI[ProblemNumber]=HeavyPoints];
-    If[Head[RegLineShift]===Symbol,RegLineShift=((4 - d)/2)];
+    If[Head[RegLineShift]===Symbol,RegLineShift=((4 - OptionValue["DVar"])/2)];
     If[SBasisRL[ProblemNumber]>0,startinglist2=Expand[startinglist2 /. (a[RegLine] -> a[RegLine] + RegLineShift)]];
     If[And[Head[SYMMETRIES]===Symbol,Head[ODDSYMMETRIES]===Symbol,Head[CONDITIONALSYMMETRIES]===Symbol],Print["No symmetries"]];
     s0={{Range[ExampleDimension[ProblemNumber]],Table[1, {ExampleDimension[ProblemNumber]}],Table[0, {ExampleDimension[ProblemNumber]}]}};
@@ -2215,7 +2227,7 @@ Prepare[options:OptionsPattern[Global`FIRE]]:=Module[{temp,temp2,i,j,dirs,s0,s1,
         DistributeDefinitions["FIRE`"];
         temp2=ParallelMap[(
             temp=If[OptionValue["AutoDetectRestrictions"] === True,
-                Or[RestrictionsPossible[SSector[0,##]],TestSectorZero[##]],
+                Or[RestrictionsPossible[SSector[0,##]],TestSectorZero[##, options]],
                 RestrictionsPossible[SSector[0,##]]
             ];
             {SBasisR[ProblemNumber,##],temp}
@@ -2227,7 +2239,7 @@ Prepare[options:OptionsPattern[Global`FIRE]]:=Module[{temp,temp2,i,j,dirs,s0,s1,
     ,
         (
             SBasisR[ProblemNumber,##]=If[OptionValue["AutoDetectRestrictions"] === True,
-                Or[RestrictionsPossible[SSector[0,##]],TestSectorZero[##]],
+                Or[RestrictionsPossible[SSector[0,##]],TestSectorZero[##, options]],
                 RestrictionsPossible[SSector[0,##]]
             ];
             SBasisL[ProblemNumber,##] = 0;
@@ -2388,7 +2400,7 @@ FindOrdering[Sector_]:=Module[{temp,i,j,k,tempelement,Found,degrees},
     False
 ]
 
-TestSectorZero[sector_] := Module[{dim, temp, here, func, mat, vars, i, startinglist2,ttt,rule},
+TestSectorZero[sector_, options:OptionsPattern[Global`FIRE]] := Module[{dim, temp, here, func, mat, vars, i, startinglist2,ttt,rule},
     dim = Max @@ Apply[
         ## &,
         Union[
@@ -2399,7 +2411,7 @@ TestSectorZero[sector_] := Module[{dim, temp, here, func, mat, vars, i, starting
         {1}
     ];
     startinglist2 = Map[KillDenominator, startinglist, {1}];
-    If[Head[RegLineShift] === Symbol, RegLineShift = ((4 - d)/2)];
+    If[Head[RegLineShift] === Symbol, RegLineShift = ((4 - OptionValue["DVar"])/2)];
     If[Head[RegLine] =!= Symbol,
     startinglist2 = Expand[startinglist2 /. (a[RegLine] -> a[RegLine] + RegLineShift)]];
     temp = Map[(
@@ -2542,14 +2554,14 @@ YRepr[x_] := Module[{temp},
     Sum[temp[[ii]]*Ym[ii], {ii, 1, Length[temp] - 1}] + Last[temp]
 ]
 
-IBP[x_, y_] := Module[{kk},
+IBP[x_, y_, options:OptionsPattern[Global`FIRE]] := Module[{kk},
     If[Not[PrepareIBPd], Print["Use PrepareIBP[] first"]; Return[]];
     (Expand[
         Sum[
             If[D[Propagators[[kk]], x] === 0, 0, -a[kk]YRepr[D[Propagators[[kk]], x]*y]*Y[kk]],
             {kk, 1, Length[Propagators]}
         ]
-    ] /. Table[Y[kk]*Ym[kk] -> 1, {kk, 1, Length[Propagators]}]) + D[y, x]*d
+    ] /. Table[Y[kk]*Ym[kk] -> 1, {kk, 1, Length[Propagators]}]) + D[y, x]*OptionValue["DVar"]
 ]
 
 LII[q1_, q2_] := Module[{i, k},
@@ -3234,12 +3246,12 @@ ConvertStart[oldfile_, newfile_] := Module[{temp},
     Print["New file saved"];
 ]
 
-Thiele[keys_, values_, d_, silent_:False] := Module[{n = Length[keys], result, coeffs, i, temp, j, out, steps}, coeffs = Table[0, {n}];
+Thiele[keys_, values_, options:OptionsPattern[Global`Reconstruction]] := Module[{n = Length[keys], result, coeffs, i, temp, j, out, steps}, coeffs = Table[0, {n}];
     For[i = 1, i <= n, i++,
         temp = values[[i]];
         For[j = 1, j < i, j++,
             If[temp == coeffs[[j]],
-                If[silent,
+                If[OptionValue["Silent"],
                     steps = i - 1;
                 ,
                     Print["Thiele reconstruction stable after " <> ToString[i-1] <> " steps"];
@@ -3250,7 +3262,7 @@ Thiele[keys_, values_, d_, silent_:False] := Module[{n = Length[keys], result, c
         ];
         coeffs[[i]] = temp;
     ];
-    If[silent,
+    If[OptionValue["Silent"],
         Return[{1,-1}];
     ,
         Print["Thiele reconstruction unstable"];
@@ -3260,22 +3272,22 @@ Thiele[keys_, values_, d_, silent_:False] := Module[{n = Length[keys], result, c
     n = i - 1;
     result = coeffs[[n]];
     For[i = n - 1, i >= 1, i--,
-        result = coeffs[[i]] + (d - keys[[i]])/result;
+        result = coeffs[[i]] + (OptionValue["DVar"] - keys[[i]])/result;
     ];
     result = result // Together;
-    If[silent,
+    If[OptionValue["Silent"],
         {result,steps}
     ,
         result
     ]
 ]
 
-Newton[keys_, values_, d_, factor_: 1, silent_:False] := Module[{n = Length[keys], result, coeffs, i, temp, j, out, steps}, coeffs = Table[0, {n}];
+Newton[keys_, values_, options:OptionsPattern[Global`Reconstruction]] := Module[{n = Length[keys], result, coeffs, i, temp, j, out, steps}, coeffs = Table[0, {n}];
     For[i = 1, i <= n, i++,
-        temp = Expand[values[[i]] * (factor /. {d->keys[[i]]})];
+        temp = Expand[values[[i]] * (OptionValue["Factor"] /. {OptionValue["DVar"]->keys[[i]]})];
         For[j = 1, j < i, j++,
             If[temp == coeffs[[j]],
-                If[silent,
+                If[OptionValue["Silent"],
                     steps = i - 1;
                 ,
                     Print["Newton reconstruction stable after " <> ToString[i-1] <> " steps"];
@@ -3286,7 +3298,7 @@ Newton[keys_, values_, d_, factor_: 1, silent_:False] := Module[{n = Length[keys
         ];
         coeffs[[i]] = temp;
     ];
-    If[silent,
+    If[OptionValue["Silent"],
         Return[{1,-1}];
     ,
         Print["Newton reconstruction unstable"];
@@ -3296,17 +3308,17 @@ Newton[keys_, values_, d_, factor_: 1, silent_:False] := Module[{n = Length[keys
     n = i - 1;
     result = coeffs[[n]];
     For[i = n - 1, i >= 1, i--,
-        result = coeffs[[i]] + (d - keys[[i]]) * result;
+        result = coeffs[[i]] + (OptionValue["DVar"] - keys[[i]]) * result;
     ];
-    result = (result/factor) // Together;
-    If[silent,
+    result = (result/OptionValue["Factor"]) // Together;
+    If[OptionValue["Silent"],
         {result,steps}
     ,
         result
     ]
 ]
 
-ThieleThiele[keysX_, keysY_, values_, {x_, y_}] := Module[{n = Length[keysX] - 1, m = Length[keysY] - 1, newn, newm, M, i, j, k, p, l, temp, result, f, t, b, T, X, Y},
+ThieleThiele[keysX_, keysY_, values_, options:OptionsPattern[Global`Reconstruction]] := Module[{n = Length[keysX] - 1, m = Length[keysY] - 1, newn, newm, M, i, j, k, p, l, temp, result, f, t, b, T, X, Y},
     f[i_, j_] := values[[i + 1, j + 1]];
     X[i_] := keysX[[i + 1]];
     Y[i_] := keysY[[i + 1]];
@@ -3370,13 +3382,13 @@ ThieleThiele[keysX_, keysY_, values_, {x_, y_}] := Module[{n = Length[keysX] - 1
     For[i = n - 1, i >= -1, --i,
         temp = 0;
         For[j = M[i + 1] - 1, j >= 0, --j,
-            temp = (y - Y[j])/(b[j + 1, i + 1] + temp);
+            temp = (OptionValue["XVar"] - Y[j])/(b[j + 1, i + 1] + temp);
             (*temp = Together[temp];*)
         ];
         temp = b[0, i + 1] + temp;
         (*temp = Together[temp];*)
         If[i >= 0,
-            result = (x - X[i])/(temp + result);
+            result = (OptionValue["XVar"] - X[i])/(temp + result);
         ,
             result = temp + result;
         ]
@@ -3385,52 +3397,52 @@ ThieleThiele[keysX_, keysY_, values_, {x_, y_}] := Module[{n = Length[keysX] - 1
     result
 ]
 
-BalancedNewton[keysIn_, valuesIn_, d_, x0_, valueIn_, x_, silent_: False] := Module[{pos, temp, nums, dems, keys = keysIn, values = Together/@valuesIn, value = Together[valueIn]},
+BalancedNewton[keysIn_, valuesIn_, x0_, valueIn_, options:OptionsPattern[Global`Reconstruction]] := Module[{pos, temp, nums, dems, keys = keysIn, values = Together/@valuesIn, value = Together[valueIn]},
     Check[
-        temp = Exponent[Numerator[##], x] & /@ values;
+        temp = Exponent[Numerator[##], OptionValue["XVar"]] & /@ values;
         If[(Max @@ temp) =!= (Min @@ temp),
-            If[Not[silent],
+            If[Not[OptionValue["Silent"]],
                 Print[temp];
                 Print["Different exponents"];
             ];
             pos = Position[temp,Max @@ temp];
             values = Extract[values, pos];
             keys = Extract[keys, pos];
-            temp = Exponent[Numerator[##], x] & /@ values;
-            If[Not[silent],
+            temp = Exponent[Numerator[##], OptionValue["XVar"]] & /@ values;
+            If[Not[OptionValue["Silent"]],
                 Print[temp];
             ];
         ];
-        temp = (Numerator[value] /. d -> ##) & /@ keys;
+        temp = (Numerator[value] /. OptionValue["DVar"] -> ##) & /@ keys;
         pos = Position[temp, 0];
         If[pos =!= {},
             keys = DeleteCases[ReplacePart[keys, Rule[##, $Failed] & /@ pos], $Failed];
             values = DeleteCases[ReplacePart[values, Rule[##, $Failed] & /@ pos], $Failed];
         ];
-        nums = Inner[Times, (Numerator[value] /. d -> ##) & /@ keys, (Numerator[##]/(Numerator[##] /. x -> x0)) & /@ values,  List];
-        dems = Inner[Times, (Denominator[value] /. d -> ##) & /@ keys, (Denominator[##]/(Denominator[##] /. x -> x0)) & /@ values, List];
+        nums = Inner[Times, (Numerator[value] /. OptionValue["DVar"] -> ##) & /@ keys, (Numerator[##]/(Numerator[##] /. OptionValue["XVar"] -> x0)) & /@ values,  List];
+        dems = Inner[Times, (Denominator[value] /. OptionValue["DVar"] -> ##) & /@ keys, (Denominator[##]/(Denominator[##] /. OptionValue["XVar"] -> x0)) & /@ values, List];
     ,
         Print[valuesIn]; Print[valueIn]; Abort[]
     ];
-    If[silent,
-        temp = {Newton[keys, Expand[nums], d, 1, True], Newton[keys, Expand[dems], d, 1, True]};
+    If[OptionValue["Silent"],
+        temp = {Newton[keys, Expand[nums], options], Newton[keys, Expand[dems], options]};
         {temp[[1,1]]/temp[[2,1]], If[Or[temp[[1,2]]==-1,temp[[2,2]]==-1],-1,Max[temp[[1,2]],temp[[2,2]]]]}
     ,
-        temp = Newton[keys, Expand[dems], d, 1, False];
-        Newton[keys, Expand[nums], d, 1, False] / temp
+        temp = Newton[keys, Expand[dems], options];
+        Newton[keys, Expand[nums], options] / temp
     ]
 ]
 
-NewtonThiele[keysX_, keysY_, values_, {x_, y_}, factor_:1, silent_:False] := Module[{n = Length[keysX] - 1, m = Length[keysY] - 1, f, X, Y, a, A, b, B, temp,result,M,newn,restart,i,j,k,newm},
+NewtonThiele[keysX_, keysY_, values_, options:OptionsPattern[Global`Reconstruction]] := Module[{n = Length[keysX] - 1, m = Length[keysY] - 1, f, X, Y, a, A, b, B, temp,result,M,newn,restart,i,j,k,newm},
     (*because we count from 0 *)
     X[i_] := keysX[[i + 1]];
     Y[i_] := keysY[[i + 1]];
-    f[i_, j_] := values[[i + 1, j + 1]] * (factor /. {x->X[i], y->Y[j]});
+    f[i_, j_] := values[[i + 1, j + 1]] * (OptionValue["Factor"] /. {OptionValue["DVar"]->X[i], OptionValue["XVar"]->Y[j]});
 
     newn = -2;
 
     (* part 1, building A[i,j] =
-    coefficient of Newton x decomposition with y = Y[j]*)
+    coefficient of Newton d decomposition with x = Y[j]*)
 
     Label[restart];
 
@@ -3463,7 +3475,7 @@ NewtonThiele[keysX_, keysY_, values_, {x_, y_}, factor_:1, silent_:False] := Mod
         (*Print["Decreasing n to ", newn];*)
     ];
 
-    (* part 2, building B[i,j] = coefficient of Newton-Thiele x-y decomposition*)
+    (* part 2, building B[i,j] = coefficient of Newton-Thiele d-x decomposition*)
 
     For[i = 0, i != n + 1, ++i, (* separately for each i*)
         For[j = 0, j != m + 1, ++j,
@@ -3513,7 +3525,7 @@ NewtonThiele[keysX_, keysY_, values_, {x_, y_}, factor_:1, silent_:False] := Mod
         newm = m + 1;
     ];
 
-    (*part 3, building A[i] = coefficient of Newton x decomposition *)
+    (*part 3, building A[i] = coefficient of Newton d decomposition *)
 
     For[i = 0, i != n + 1, ++i,(* separately for each j*)
         If[M[i] == -1,
@@ -3522,7 +3534,7 @@ NewtonThiele[keysX_, keysY_, values_, {x_, y_}, factor_:1, silent_:False] := Mod
         ];
         A[i] = B[i, M[i]];
         For[j = M[i] - 1, j != -1, --j, (*recursively*)
-            A[i] = B[i, j] + (y - Y[j])/A[i];
+            A[i] = B[i, j] + (OptionValue["XVar"] - Y[j])/A[i];
         ];
     ];
     Clear[B];
@@ -3531,14 +3543,14 @@ NewtonThiele[keysX_, keysY_, values_, {x_, y_}, factor_:1, silent_:False] := Mod
 
     result = A[n];
     For[i = n - 1, i != -1, --i,
-        result = A[i] + (x - X[i])*result;
+        result = A[i] + (OptionValue["DVar"] - X[i])*result;
     ];
     Clear[A];
 
     n = Length[keysX] - 1;
 
-    If[silent,
-        {result/factor,{If[newn<n,newn,-1],If[newm<m,newm,-1]}}
+    If[OptionValue["Silent"],
+        {result/OptionValue["Factor"],{If[newn<n,newn,-1],If[newm<m,newm,-1]}}
     ,
         If[newn < n,
             If[newm < m,
@@ -3561,15 +3573,15 @@ NewtonThiele[keysX_, keysY_, values_, {x_, y_}, factor_:1, silent_:False] := Mod
                 ];
             ];
         ];
-        Together[result/factor]
+        Together[result/OptionValue["Factor"]]
     ]
 ]
 
-NewtonNewton[keysX_, keysY_, values_, {x_, y_}, factor_:1, silent_:False] := Module[{n = Length[keysX] - 1, m = Length[keysY] - 1, f, X, Y, a, A, b, B, temp,result,M,newn,restart,restart2,valuesR,i,j,k,newm},
+NewtonNewton[keysX_, keysY_, values_, options:OptionsPattern[Global`Reconstruction]] := Module[{n = Length[keysX] - 1, m = Length[keysY] - 1, f, X, Y, a, A, b, B, temp,result,M,newn,restart,restart2,valuesR,i,j,k,newm},
     (*because we count from 0 *)
     X[i_] := keysX[[i + 1]];
     Y[i_] := keysY[[i + 1]];
-    f[i_, j_] := values[[i + 1, j + 1]] * (factor /. {x->X[i], y->Y[j]});
+    f[i_, j_] := values[[i + 1, j + 1]] * (OptionValue["Factor"] /. {OptionValue["DVar"]->X[i], OptionValue["XVar"]->Y[j]});
     newn = -2;
     (* part 1, building A[i,j] =
     coefficient of Newton x decomposition with y = Y[j]*)
@@ -3635,7 +3647,7 @@ NewtonNewton[keysX_, keysY_, values_, {x_, y_}, factor_:1, silent_:False] := Mod
     For[i = 0, i != n + 1, ++i,(* separately for each j*)
         A[i] = B[i, newm];
         For[j = newm - 1, j != -1, --j, (*recursively*)
-            A[i] = B[i, j] + (y - Y[j])*A[i];
+            A[i] = B[i, j] + (OptionValue["XVar"] - Y[j])*A[i];
         ];
     ];
     Clear[B];
@@ -3644,13 +3656,13 @@ NewtonNewton[keysX_, keysY_, values_, {x_, y_}, factor_:1, silent_:False] := Mod
 
     result = A[n];
     For[i = n - 1, i != -1, --i,
-        result = A[i] + (x - X[i])*result;
+        result = A[i] + (OptionValue["DVar"] - X[i])*result;
     ];
     Clear[A];
 
     n = Length[keysX] - 1;
 
-    valuesR = Outer[((result/factor) /. {x->#1, y->#2})&,keysX,keysY];
+    valuesR = Outer[((result/OptionValue["Factor"]) /. {OptionValue["DVar"]->#1, OptionValue["XVar"]->#2})&,keysX,keysY];
     If[valuesR != values,
         Print["Incorrect resonstruction!"];
         Print[keysX];
@@ -3660,8 +3672,8 @@ NewtonNewton[keysX_, keysY_, values_, {x_, y_}, factor_:1, silent_:False] := Mod
         Abort[];
     ];
 
-    If[silent,
-        {result/factor,{If[newn<n,newn,-1],If[newm<m,newm,-1]}}
+    If[OptionValue["Silent"],
+        {result/OptionValue["Factor"],{If[newn<n,newn,-1],If[newm<m,newm,-1]}}
     ,
         If[newn < n,
             If[newm < m,
@@ -3684,11 +3696,11 @@ NewtonNewton[keysX_, keysY_, values_, {x_, y_}, factor_:1, silent_:False] := Mod
                 ];
             ];
         ];
-        Together[result/factor]
+        Together[result/OptionValue["Factor"]]
     ]
 ]
 
-RationalReconstruct[a_Integer, p_Integer] := Module[{g = a, s = 1, t = 0, g1 = p, s1 = 0, t1 = 1},
+RationalReconstruct[a_Integer, p_Integer, options:OptionsPattern[Global`Reconstruction]] := Module[{g = a, s = 1, t = 0, g1 = p, s1 = 0, t1 = 1},
     While[Abs[g]^2 > p,
         {g, s, t, g1, s1, t1} = {g1, s1, t1, g - Quotient[g, g1] g1, s - Quotient[g, g1] s1, t - Quotient[g, g1] t1}
     ];
@@ -3697,13 +3709,13 @@ RationalReconstruct[a_Integer, p_Integer] := Module[{g = a, s = 1, t = 0, g1 = p
 
 RationalMod[a_, p_] := Mod[Numerator[a]*PowerMod[Denominator[a], -1, p], p];
 
-RationalReconstruct[aa_List, pp_List, silent_:False] := Module[{prod = 1, res = 0, resQ = 1, i, temp, steps = 0, resQprev = 0},
+RationalReconstruct[aa_List, pp_List, options:OptionsPattern[Global`Reconstruction]] := Module[{prod = 1, res = 0, resQ = 1, i, temp, steps = 0, resQprev = 0},
     For[i = 1, i <= Length[aa], ++i,
         res = ChineseRemainder[{res, aa[[i]]}, {prod, pp[[i]]}];
         prod = prod*pp[[i]];
-        resQ = RationalReconstruct[res, prod];
+        resQ = RationalReconstruct[res, prod, options];
         If[resQ == resQprev,
-            If[silent,
+            If[OptionValue["Silent"],
                 Return[{resQ,steps}];
             ,
                 Print["Rational reconstruction stable after " <> ToString[steps] <> " steps"];
@@ -3713,7 +3725,7 @@ RationalReconstruct[aa_List, pp_List, silent_:False] := Module[{prod = 1, res = 
         resQprev = resQ;
         steps++;
     ];
-    If[silent,
+    If[OptionValue["Silent"],
         {resQ,-1}
     ,
         Print["Rational reconstruction unstable"];
@@ -3817,13 +3829,13 @@ CombineCoefficientsInTables[tablesIn_] := Module[{max, min, pos, diff, temp, tab
     tables
 ]
 
-RationalReconstructTables[filename_, pnum_Integer, silent_:False, ending_:".tables"] := RationalReconstructTables[filename, HardCodedPrimes[[##]] &/@ Range[2, pnum+1], silent, ending];
+RationalReconstructTables[filename_, pnum_Integer, options:OptionsPattern[Global`Reconstruction]] := RationalReconstructTables[filename, HardCodedPrimes[[##]] &/@ Range[2, pnum+1], options];
 
-RationalReconstructTables[filename_, pp_List, silent_:False, ending_:".tables"] := Module[{temp, temp2, files, tables, min, pos, primes, convs, pvalues},
+RationalReconstructTables[filename_, pp_List, options:OptionsPattern[Global`Reconstruction]] := Module[{temp, temp2, files, tables, min, pos, primes, convs, pvalues},
     temp = StringReplace[filename, ".tables" -> ""];
     temp = Table[temp, {Length[pp]}];
     temp = Transpose[{temp, Range[1,Length[pp]]}];
-    files = (##[[1]] <> "_" <> ToString[##[[2]]] <> ending) & /@ temp;
+    files = (##[[1]] <> "_" <> ToString[##[[2]]] <> OptionValue["Ending"]) & /@ temp;
 
     tables = Quiet[Get /@ files];
 
@@ -3864,10 +3876,9 @@ RationalReconstructTables[filename_, pp_List, silent_:False, ending_:".tables"] 
     convs = tables[[1]][[2]];  (*second part is equal*)
 
     tables = CombineCoefficientsInTables[tables];
-
-    If[silent,
-        tables = If[TrueQ[ParallelReconstruction],ParallelMap,Map][{First[##], {First[##],
-                temp = RationalReconstruct[ToExpression[Last[##]], primes, True];
+    If[OptionValue["Silent"],
+        tables = If[TrueQ[OptionValue["Parallel"]],ParallelMap,Map][{First[##], {First[##],
+                temp = RationalReconstruct[ToExpression[Last[##]], primes, options];
                 {temp[[1]],temp[[2]]}
             } & /@ Last[##]} &,tables];
         temp = Reap[
@@ -3880,20 +3891,20 @@ RationalReconstructTables[filename_, pp_List, silent_:False, ending_:".tables"] 
             Print["Rational reconstruction stable after ",Max@@temp," steps"];
         ];
     ,
-        tables = If[TrueQ[ParallelReconstruction],ParallelMap,Map][{First[##], {First[##], RationalReconstruct[ToExpression[Last[##]], primes, False]} & /@ Last[##]}&, tables];
+        tables = If[TrueQ[OptionValue["Parallel"]],ParallelMap,Map][{First[##], {First[##], RationalReconstruct[ToExpression[Last[##]], primes, options]} & /@ Last[##]}&, tables];
     ];
     tables = {First[##], {First[##], ToString[Last[##], InputForm]} & /@ Last[##]} & /@ tables;
-    Put[{tables, convs}, StringReplace[filename, ".tables" -> ending]];
+    Put[{tables, convs}, StringReplace[filename, ".tables" -> OptionValue["Ending"]]];
 ]
 
-ThieleReconstructTables[filename_, dd_List, silent_:False, ending_:".tables", dvar_:d] := Module[{temp, temp2, files, tables, min, pos, dvalues, convs, max, diff},
+ThieleReconstructTables[filename_, dd_List, options:OptionsPattern[Global`Reconstruction]] := Module[{temp, temp2, files, tables, min, pos, dvalues, convs, max, diff},
 
     (* ending can help reconstruct purely by d when table name has x value also*)
 
     temp = StringReplace[filename, ".tables" -> ""];
     temp = Table[temp, {Length[dd]}];
     temp = Transpose[{temp, dd}];
-    files = (##[[1]] <> "_" <> ToString[##[[2]]] <> ending) & /@ temp;
+    files = (##[[1]] <> "_" <> ToString[##[[2]]] <> OptionValue["Ending"]) & /@ temp;
 
     tables = Quiet[Get /@ files];
 
@@ -3921,9 +3932,9 @@ ThieleReconstructTables[filename_, dd_List, silent_:False, ending_:".tables", dv
     convs = tables[[1]][[2]];  (*second part is equal*)
 
     tables = CombineCoefficientsInTables[tables];
-    If[silent,
-        tables = If[TrueQ[ParallelReconstruction],ParallelMap,Map][{First[##], {First[##],
-                temp = Thiele[dvalues, ToExpression[Last[##]], dvar, True];
+    If[OptionValue["Silent"],
+        tables = If[TrueQ[OptionValue["Parallel"]],ParallelMap,Map][{First[##], {First[##],
+                temp = Thiele[dvalues, ToExpression[Last[##]], options];
                 {temp[[1]],temp[[2]]}
             } & /@ Last[##]} &,tables];
         temp = Reap[
@@ -3935,18 +3946,18 @@ ThieleReconstructTables[filename_, dd_List, silent_:False, ending_:".tables", dv
             Print["Thiele reconstruction stable after ",Max@@temp," steps"];
         ];
     ,
-        tables = If[TrueQ[ParallelReconstruction],ParallelMap,Map][{First[##], {First[##], Thiele[dvalues, ToExpression[Last[##]], dvar, False]} & /@ Last[##]} &, tables];
+        tables = If[TrueQ[OptionValue["Parallel"]],ParallelMap,Map][{First[##], {First[##], Thiele[dvalues, ToExpression[Last[##]]]} & /@ Last[##]} &, tables];
     ];
     tables = {First[##], {First[##], ToString[Last[##], InputForm]} & /@ Last[##]} & /@ tables;
-    Put[{tables, convs}, StringReplace[filename, ".tables" -> ""] <> ending];
+    Put[{tables, convs}, StringReplace[filename, ".tables" -> ""] <> OptionValue["Ending"]];
 ]
 
-NewtonReconstructTables[filename_, dd_List, factor_:1, silent_:False, ending_:".tables", dvar_:d] := Module[{temp, temp2, files, tables, min, pos, dvalues, convs},
+NewtonReconstructTables[filename_, dd_List, options:OptionsPattern[Global`Reconstruction]] := Module[{temp, temp2, files, tables, min, pos, dvalues, convs},
 
     temp = StringReplace[filename, ".tables" -> ""];
     temp = Table[temp, {Length[dd]}];
     temp = Transpose[{temp, dd}];
-    files = (##[[1]] <> "_" <> ToString[##[[2]]] <> ending) & /@ temp;
+    files = (##[[1]] <> "_" <> ToString[##[[2]]] <> OptionValue["Ending"]) & /@ temp;
 
     tables = Quiet[Get /@ files];
 
@@ -3974,9 +3985,9 @@ NewtonReconstructTables[filename_, dd_List, factor_:1, silent_:False, ending_:".
     convs = tables[[1]][[2]];  (*second part is equal*)
 
     tables = CombineCoefficientsInTables[tables];
-    If[silent,
-        tables = If[TrueQ[ParallelReconstruction],ParallelMap,Map][{First[##], {First[##],
-                temp = Newton[dvalues, ToExpression[Last[##]], dvar, factor, True];
+    If[OptionValue["Silent"],
+        tables = If[TrueQ[OptionValue["Parallel"]],ParallelMap,Map][{First[##], {First[##],
+                temp = Newton[dvalues, ToExpression[Last[##]]];
                 {temp[[1]],temp[[2]]}
             } & /@ Last[##]} &,tables];
         temp = Reap[
@@ -3988,19 +3999,19 @@ NewtonReconstructTables[filename_, dd_List, factor_:1, silent_:False, ending_:".
             Print["Newton reconstruction stable after ",Max@@temp," steps"];
         ];
     ,
-        tables = If[TrueQ[ParallelReconstruction],ParallelMap,Map][{First[##], {First[##], Newton[dvalues, ToExpression[Last[##]], dvar, factor, False]} & /@ Last[##]}&,tables];
+        tables = If[TrueQ[OptionValue["Parallel"]],ParallelMap,Map][{First[##], {First[##], Newton[dvalues, ToExpression[Last[##]]]} & /@ Last[##]}&,tables];
     ];
     tables = {First[##], {First[##], ToString[Last[##], InputForm]} & /@ Last[##]} & /@ tables;
-    Put[{tables, convs}, StringReplace[filename, ".tables" -> ""] <> ending];
+    Put[{tables, convs}, StringReplace[filename, ".tables" -> ""] <> OptionValue["Ending"]];
 ]
 
-BalancedNewtonReconstructTables[filename_, dd_List, xvalue_, dvar_:d, xvar_:x, silent_:False, ending_:".tables"] := Module[{temp, temp2, files, tables, min, pos, dvalues, convs, btable},
+BalancedNewtonReconstructTables[filename_, dd_List, xvalue_, options:OptionsPattern[Global`Reconstruction]] := Module[{temp, temp2, files, tables, min, pos, dvalues, convs, btable},
     (* dd files are filename_d.tables, they should depend on xvar; the balancing is filename__xvalue.tables, it should depend on dvar*)
 
     temp = StringReplace[filename, ".tables" -> ""];
     temp = Table[temp, {Length[dd]}];
     temp = Transpose[{temp, dd}];
-    files = (##[[1]] <> "_" <> ToString[##[[2]]] <> ending) & /@ temp;
+    files = (##[[1]] <> "_" <> ToString[##[[2]]] <> OptionValue["Ending"]) & /@ temp;
 
     tables = Quiet[Get /@ files];
 
@@ -4014,7 +4025,7 @@ BalancedNewtonReconstructTables[filename_, dd_List, xvalue_, dvar_:d, xvar_:x, s
         dvalues = dd;
     ];
 
-    btable = Quiet[Get[StringReplace[filename, ".tables" -> ""] <> "__" <> ToString[xvalue] <> ending]];
+    btable = Quiet[Get[StringReplace[filename, ".tables" -> ""] <> "__" <> ToString[xvalue] <> OptionValue["Ending"]]];
 
     If[btable == $Failed,
         Print["Balancing table does not exist"];
@@ -4044,9 +4055,9 @@ BalancedNewtonReconstructTables[filename_, dd_List, xvalue_, dvar_:d, xvar_:x, s
 
     tables = CombineCoefficientsInTables[tables];
 
-    If[silent,
-        tables = If[TrueQ[ParallelReconstruction],ParallelMap,Map][{First[##], {First[##],
-                temp = BalancedNewton[dvalues, ToExpression[Drop[Last[##],-1]], dvar, xvalue, ToExpression[Last[Last[##]]], xvar, True];
+    If[OptionValue["Silent"],
+        tables = If[TrueQ[OptionValue["Parallel"]],ParallelMap,Map][{First[##], {First[##],
+                temp = BalancedNewton[dvalues, ToExpression[Drop[Last[##],-1]], xvalue, ToExpression[Last[Last[##]]], options];
                 {temp[[1]],temp[[2]]}
             } & /@ Last[##]} &,tables];
         temp = Reap[
@@ -4059,22 +4070,22 @@ BalancedNewtonReconstructTables[filename_, dd_List, xvalue_, dvar_:d, xvar_:x, s
         ];
     ,
         tables = If[
-            TrueQ[ParallelReconstruction],
+            TrueQ[OptionValue["Parallel"]],
             ParallelMap,
             Map
         ][
             {
                 First[##],
-                {First[##], BalancedNewton[dvalues, ToExpression[Drop[Last[##],-1]], dvar, xvalue, ToExpression[Last[Last[##]]], xvar, False]} & /@ Last[##]
+                {First[##], BalancedNewton[dvalues, ToExpression[Drop[Last[##],-1]], xvalue, ToExpression[Last[Last[##]]], options]} & /@ Last[##]
             } &,
             tables
         ];
     ];
     tables = {First[##], {First[##], ToString[Last[##], InputForm]} & /@ Last[##]} & /@ tables;
-    Put[{tables, convs}, StringReplace[filename, ".tables" -> ""] <> ending];
+    Put[{tables, convs}, StringReplace[filename, ".tables" -> ""] <> OptionValue["Ending"]];
 ]
 
-NewtonThieleReconstructTables[filename_, dd_List, xx_List, x_, factor_:1, silent_:False] := Module[{temp, temp2, files, tables, min, pos, dxvalues, convs},
+NewtonThieleReconstructTables[filename_, dd_List, xx_List, options:OptionsPattern[Global`Reconstruction]] := Module[{temp, temp2, files, tables, min, pos, dxvalues, convs},
     (* Newton by x *)
     temp = StringReplace[filename, ".tables" -> ""];
     temp = Table[temp, {Length[dd]*Length[xx]}];
@@ -4108,9 +4119,9 @@ NewtonThieleReconstructTables[filename_, dd_List, xx_List, x_, factor_:1, silent
 
     tables = {First[##], {First[##], Transpose[Partition[Last[##],Length[xx]]]} & /@ Last[##]} & /@ tables;
     (* partition into a matrix of values *)
-    If[silent,
-        tables = If[TrueQ[ParallelReconstruction],ParallelMap,Map][{First[##], {First[##],
-                temp = NewtonThiele[xx, dd, ToExpression[Last[##]], {x, d}, factor, True];
+    If[OptionValue["Silent"],
+        tables = If[TrueQ[OptionValue["Parallel"]],ParallelMap,Map][{First[##], {First[##],
+                temp = NewtonThiele[xx, dd, ToExpression[Last[##]], options];
                 {temp[[1]],temp[[2]]}
             } & /@ Last[##]} &,tables];
         temp = Reap[
@@ -4132,15 +4143,15 @@ NewtonThieleReconstructTables[filename_, dd_List, xx_List, x_, factor_:1, silent
             ];
         ];
     ,
-        tables = If[TrueQ[ParallelReconstruction],ParallelMap,Map][{First[##], {First[##], NewtonThiele[xx, dd, ToExpression[Last[##]], {x, d}, factor, False]} & /@ Last[##]} &,tables];
+        tables = If[TrueQ[OptionValue["Parallel"]],ParallelMap,Map][{First[##], {First[##], NewtonThiele[xx, dd, ToExpression[Last[##]], options]} & /@ Last[##]} &,tables];
     ];
 
     tables = {First[##], {First[##], ToString[Last[##], InputForm]} & /@ Last[##]} & /@ tables;
 
-    Put[{tables, convs}, StringReplace[filename, ".tables" -> ending]];
+    Put[{tables, convs}, StringReplace[filename, ".tables" -> OptionValue["Ending"]]];
 ]
 
-NewtonNewtonReconstructTables[filename_, dd_List, xx_List, x_, factor_:1, silent_:False] := Module[{temp, temp2, files, tables, min, pos, dxvalues, convs},
+NewtonNewtonReconstructTables[filename_, dd_List, xx_List, options:OptionsPattern[Global`Reconstruction]] := Module[{temp, temp2, files, tables, min, pos, dxvalues, convs},
     (* Newton by x *)
     temp = StringReplace[filename, ".tables" -> ""];
     temp = Table[temp, {Length[dd]*Length[xx]}];
@@ -4174,16 +4185,16 @@ NewtonNewtonReconstructTables[filename_, dd_List, xx_List, x_, factor_:1, silent
 
     tables = {First[##], {First[##], Transpose[Partition[Last[##],Length[xx]]]} & /@ Last[##]} & /@ tables;
     (* partition into a matrix of values *)
-    If[silent,
+    If[OptionValue["Silent"],
         tables = If[
-            TrueQ[ParallelReconstruction],
+            TrueQ[OptionValue["Parallel"]],
             ParallelMap,
             Map
         ][
             {
                 First[##],
                 {First[##],
-                    temp = NewtonNewton[xx, dd, ToExpression[Last[##]], {x, d}, factor, True];
+                    temp = NewtonNewton[xx, dd, ToExpression[Last[##]], options];
                     {temp[[1]],temp[[2]]}
                 } & /@ Last[##]
             } &,
@@ -4208,30 +4219,30 @@ NewtonNewtonReconstructTables[filename_, dd_List, xx_List, x_, factor_:1, silent
             ];
         ];
     ,
-        tables = If[TrueQ[ParallelReconstruction],ParallelMap,Map][{First[##], {First[##], NewtonNewton[xx, dd, ToExpression[Last[##]], {x, d}, factor, False]} & /@ Last[##]} &, tables];
+        tables = If[TrueQ[OptionValue["Parallel"]],ParallelMap,Map][{First[##], {First[##], NewtonNewton[xx, dd, ToExpression[Last[##]], options]} & /@ Last[##]} &, tables];
     ];
 
     tables = {First[##], {First[##], ToString[Last[##], InputForm]} & /@ Last[##]} & /@ tables;
 
-    Put[{tables, convs}, StringReplace[filename, ".tables" -> ending]];
+    Put[{tables, convs}, StringReplace[filename, ".tables" -> OptionValue["Ending"]]];
 ]
 
-ReconstructTables[filename_, dd_List, pnum_Integer, silent_:False] := Module[{temp},
+ReconstructTables[filename_, dd_List, pnum_Integer, options:OptionsPattern[Global`Reconstruction]] := Module[{temp},
     (
-        Print["Rational reconstructing tables at d = " <> ToString[##]];
-        RationalReconstructTables[StringReplace[filename,".tables"->"-"] <> ToString[##] <> ".tables",pnum,silent];
+        Print["Rational reconstructing tables at ", OptionValue["DVar"]  , " = " <> ToString[##]];
+        RationalReconstructTables[StringReplace[filename,".tables"->"-"] <> ToString[##] <> ".tables", pnum, options];
     ) & /@ dd;
     Print["Thiele reconstructing tables"];
-    ThieleReconstructTables[filename, dd];
+    ThieleReconstructTables[filename, dd, options];
 ]
 
-ReconstructTables[filename_, dd_List, xx_List, x_, factor_, pnum_Integer,silent_:False] := Module[{temp},
+ReconstructTables[filename_, dd_List, xx_List, pnum_Integer, options:OptionsPattern[Global`Reconstruction]] := Module[{temp},
     (
-        Print["Rational reconstructing tables at {d,",x,"} = " <> ToString[##]];
-        RationalReconstructTables[StringReplace[filename,".tables"->"-"] <> ToString[##[[1]]] <>"-"<>ToString[##[[2]]] <> ".tables",pnum,silent];
+        Print["Rational reconstructing tables at {",OptionValue["DVar"],",",OptionValue["XVar"],"} = " <> ToString[##]];
+        RationalReconstructTables[StringReplace[filename,".tables"->"-"] <> ToString[##[[1]]] <>"-"<>ToString[##[[2]]] <> ".tables", pnum, options];
     ) & /@ Tuples[{dd,xx}];
     Print["Newton-Thiele reconstructing tables"];
-    NewtonThieleReconstructTables[filename, dd, xx, x, factor];
+    NewtonThieleReconstructTables[filename, dd, xx, options];
 ]
 
 CompareTables[filename1_,filename2_] := Module[{tables},
@@ -4249,7 +4260,7 @@ CompareTables[filename1_,filename2_] := Module[{tables},
     Union[tables]
 ]
 
-DenominatorFactor[filename_, dvar_:d] := Module[{tables},
+DenominatorFactor[filename_, options:OptionsPattern[Global`Reconstruction]] := Module[{tables},
     tables = Get[filename];
     tables = First[tables];
     tables = Transpose[tables];
@@ -4259,7 +4270,7 @@ DenominatorFactor[filename_, dvar_:d] := Module[{tables},
     tables = Last[tables];
     tables = ToExpression /@ tables;
     tables = Denominator /@ tables;
-    tables = Select[FactorList[##], MemberQ[Variables[##[[1]]], dvar] &] & /@ tables;
+    tables = Select[FactorList[##], MemberQ[Variables[##[[1]]], OptionValue["DVar"]] &] & /@ tables;
     tables = Apply[Power, tables, {2}];
     tables = Apply[Times, tables, {1}];
     PolynomialLCM @@ tables
