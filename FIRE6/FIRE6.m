@@ -100,9 +100,7 @@ Tables2Masters::usage = "Tables2Masters[filename] picks out master integrals fro
 
 CombineTables::usage = "CombineTables[filename, numbers] joins tables from reductions with different masters set to zero. Numbers is a list of either numbers or pairs of numbers designating ranges.";
 
-Begin["Private`"];
-
-FIRE = Global`FIRE;
+Begin["`Private`"];
 
 MemoryInfo=100; (*measured in mb*)
 
@@ -234,7 +232,7 @@ NewSPoint[pn_,x_] := Module[{temp},
 
 Info[]:=Print["New relations: ",stepcounter," , for substitution: ", tosubstitute,", integrals considered: ",calculated,", encountered: ", needed]
 
-Answer[x_, options:OptionsPattern[FIRE]]:=Module[{temp}, (*prints the output. the only place,
+Answer[x_, options:OptionsPattern[Global`FIRE]]:=Module[{temp}, (*prints the output. the only place,
                 where the Factor function is used, just to make answers look pretty*)
     Done[x]=True;
     temp=GetTableD[x];
@@ -416,7 +414,7 @@ MakeZeroTable[y_]:=Module[{i}, (*for integrals equal to zero*)
     SetTableD[y,{}];
 ]
 
-MakeIrreducible[y_, options:OptionsPattern[FIRE]]:=Module[{temp}, (*after this call the integral is treated completely irreducible*)
+MakeIrreducible[y_, options:OptionsPattern[Global`FIRE]]:=Module[{temp}, (*after this call the integral is treated completely irreducible*)
     If[OptionValue["PrintIrreducibleIntegrals"], Print["IRREDUCIBLE INTEGRAL: ", GetII[y]]];
     SetTableD[y,{y}];
     SetTableC[y,{{y,"1"}}];
@@ -800,7 +798,7 @@ Look at the description of EvaluateList lower*)
 
 F[x_List]:=F[0,x]
 
-F[number_Integer, x_, options:OptionsPattern[FIRE]] := Module[{xx,list,temp,BackList,timecounter},
+F[number_Integer, x_, options:OptionsPattern[Global`FIRE]] := Module[{xx,list,temp,BackList,timecounter},
     Clear[ELMet,EL,ELLength];
     ELLength[Infinity]=0;
     EvaluateAndSaveQ=False;
@@ -833,7 +831,7 @@ F[number_Integer, x_, options:OptionsPattern[FIRE]] := Module[{xx,list,temp,Back
     ]
 ]
 
-EvaluateAndSave[list_,file_,options:OptionsPattern[FIRE]] := Module[{xx, timecounter},
+EvaluateAndSave[list_,file_,options:OptionsPattern[Global`FIRE]] := Module[{xx, timecounter},
     TotalIntegralsInvolved=0;
     EvaluateAndSaveQ=True;
     InitializeValues[];
@@ -923,7 +921,7 @@ ELAdd[x_,new_]:=Module[{n},
     ]&/@x;
 ]
 
-LaportaConditions[xx_, options:OptionsPattern[FIRE]]:=Module[{pn,x,ssector,r,temp,min},
+LaportaConditions[xx_, options:OptionsPattern[Global`FIRE]]:=Module[{pn,x,ssector,r,temp,min},
     If[Not[OptionValue["UsingIBP"]],Return[False]];
     {pn,x}=xx;
     If[And[Head[IBPSector]===List,Not[SSector[pn,x]===IBPSector]],Return[False]];
@@ -974,7 +972,7 @@ EnumerateRealSectors[] := Module[{tem, temp2, temp},
 
 RealSectorNumber[x_] := RealSector2Number[RealSector[GetII[x]]]
 
-WorkInRealSector[SN_, options:OptionsPattern[FIRE]]:=Module[{temp,i,y,timecounter,BackList,ttt,tbd,LaportaSector,integral},
+WorkInRealSector[SN_, options:OptionsPattern[Global`FIRE]]:=Module[{temp,i,y,timecounter,BackList,ttt,tbd,LaportaSector,integral},
     timecounter=MyTimeUsed[];
     Clear[Met,IrList];
     If[ELLength[SN]==0,Return[]];
@@ -1048,7 +1046,7 @@ InThisSector[x_,y_]:=Module[{temp,xx,yy,pn},
     If[xx[[1]]===yy[[1]],pn=xx[[1]];SSector[pn,xx[[2]]]===SSector[pn,yy[[2]]],False]
 ]
 
-EvaluateList[list_, SNStart_, options:OptionsPattern[FIRE]]:=Module[{temp,i,y,timecounter,BackList,c,SN},
+EvaluateList[list_, SNStart_, options:OptionsPattern[Global`FIRE]]:=Module[{temp,i,y,timecounter,BackList,c,SN},
     Clear[ELMet,EL,ELLength];
     For[i=1,i<=RealSectors,i++,ELLength[i]=0];
     ELLength[Infinity]=0;
@@ -1401,7 +1399,7 @@ AddZerosAndReg[MaxReg_,llevel_]:=Module[{level=llevel},
     Return[level];
 ]
 
-CheckPoints[SN_,AddNew_,Levels_, options:OptionsPattern[FIRE]]:=Module[{y,tbd,lev1,lev,temp},
+CheckPoints[SN_,AddNew_,Levels_, options:OptionsPattern[Global`FIRE]]:=Module[{y,tbd,lev1,lev,temp},
     While[ELcounter<=ELLength[SN],
         y=EL[SN,ELcounter];
         If[y<0,ELcounter++;Continue[]];
@@ -1440,7 +1438,7 @@ CheckPoints[SN_,AddNew_,Levels_, options:OptionsPattern[FIRE]]:=Module[{y,tbd,le
     Return[True];
 ]
 
-Laporta[SN_, options:OptionsPattern[FIRE]] := Module[{list, xx, x, d, i, j,k,l,iii,timecounter,ppp,temp,end,pn,ssector,RealLevel,level,MaxReg,ro,rlist,RelationNumber,Levels,levelr,GoodRelations,aa},
+Laporta[SN_, options:OptionsPattern[Global`FIRE]] := Module[{list, xx, x, d, i, j,k,l,iii,timecounter,ppp,temp,end,pn,ssector,RealLevel,level,MaxReg,ro,rlist,RelationNumber,Levels,levelr,GoodRelations,aa},
     NewPoint=True;
     If[CheckPoints[SN,False,Levels,options],
         Return[];
@@ -2164,7 +2162,7 @@ DoubleMaxPoints[x_]:=Module[{temp,temp2,i,j,min,restart1},
 (* the following functions come from SBases --- used for preparation and auto construction *)
 (* Prepare, SomeOrdering, AVRules, ASRules, InSectorOrLower, Orbit, tempfunction, SubSectors, Info, MaxDegrees, FindOrdering, TestSectorZero*)
 
-Prepare[options:OptionsPattern[FIRE]]:=Module[{temp,temp2,i,j,dirs,s0,s1,s2,s3,startinglist2,k},
+Prepare[options:OptionsPattern[Global`FIRE]]:=Module[{temp,temp2,i,j,dirs,s0,s1,s2,s3,startinglist2,k},
     ProblemNumber=0;
     If[Not[ValueQ[Replacements]],Replacements={}];
     If[Not[ValueQ[startinglist]],
