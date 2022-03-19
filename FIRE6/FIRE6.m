@@ -61,11 +61,11 @@ Problems;
 Prepare;
 PrepareIBP;
 ClearIBP;
-LII;
+LI;
 Burn;
 G;
 ClearTables;
-TransformRules;xxx;
+TransformRules;
 SaveTables;
 LoadTables;
 SaveData;
@@ -2158,7 +2158,7 @@ Prepare[options:OptionsPattern[Global`FIRE]]:=Module[{temp,temp2,i,j,dirs,s0,s1,
                 Flatten[
                     Table[
                         Table[
-                            LII[External[[i]], External[[j]]] //. Replacements,
+                            LI[External[[i]], External[[j]]] //. Replacements,
                             {j, i+1, Length[External]}
                         ],
                         {i, 1, Length[External] - 1}
@@ -2538,7 +2538,7 @@ IBP[x_, y_, options:OptionsPattern[Global`FIRE]] := Module[{kk},
     ] /. Table[Y[kk]*Ym[kk] -> 1, {kk, 1, Length[Propagators]}]) + D[y, x]*OptionValue["DVar"]
 ]
 
-LII[q1_, q2_] := Module[{i, k},
+LI[q1_, q2_] := Module[{i, k},
     If[Not[PrepareIBPd], Print["Use PrepareIBP[] first"]; Return[]];
     Expand[
         Sum[
@@ -2780,7 +2780,7 @@ AnalyzeTerm[term_,n_Integer]:=Module[{temp,vars,coeffs,temp2},     (*one term on
         Abort[]
     ];
     temp={ToString[temp[[1]],InputForm],Drop[List@@(temp[[2]][[1]]),1]};
-    vars=xxx/@Range[n];
+    vars=Global`xxx/@Range[n];
     temp[[2]]=(
         temp2=##;
         coeffs=Coefficient[temp2,##]&/@vars;
@@ -2950,7 +2950,7 @@ AnalyzeRule[rule_Rule, name_List,pn_Integer] := Module[{temp, left, right,i},
     ];
     temp[[2]] = AnalyzeCondition[temp[[2]],Length[name]-1];
     left = temp;
-    right=Collect[rule[[2]]//.(Rule[ToExpression["n"<>ToString[##]],xxx[##]]&/@Range[Length[name]-1]),LiteRed`j[__]];
+    right=Collect[rule[[2]]//.(Rule[ToExpression["n"<>ToString[##]],Global`xxx[##]]&/@Range[Length[name]-1]),LiteRed`j[__]];
     If[Head[right]===Plus,
         right=List@@right,
         If[right===0,right={},
@@ -3126,7 +3126,7 @@ ApplyNewRule[point_, rule_] := Module[{temp, sector, i,failure}, (*tries to appl
     ];
     If[failure,Return[False]];
     temp = {ToExpression[##[[1]]],((##[[1]])&/@(##[[2]])) . point[[2]]+((##[[2]])&/@(##[[2]]))}&/@(rule[[3]]);
-    temp = Replace[temp,(Rule[xxx[##], point[[2]][[##]]] & /@ Range[Length[point[[2]]]]),{0,Infinity}];
+    temp = Replace[temp,(Rule[Global`xxx[##], point[[2]][[##]]] & /@ Range[Length[point[[2]]]]),{0,Infinity}];
     temp=DeleteCases[temp,{0,_}];
     Return[temp];
 ]
