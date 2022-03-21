@@ -3317,4 +3317,4 @@ CreateNewBasis[name_, path_] := Module[{temp, SetTemporary},
     NewBasis[name, temp, Internal, path]
 ]
 
-Get["mm/Reconstruction.m"];
+Get[FileNameJoin[DeleteCases[{DirectoryName[$InputFileName], "mm","Reconstruction.m"},""]]];
