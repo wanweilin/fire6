@@ -12,8 +12,8 @@
     GNU General Public License for more details.
 *)
 
-If[Not[TrueQ[$VersionNumber>=6.0]],
-    Print["Mathematica version 6 or higher expected"];
+If[Not[TrueQ[$VersionNumber>=8.0]],
+    Print["Mathematica version 8 or higher expected"];
     Abort[];
 ];
 
