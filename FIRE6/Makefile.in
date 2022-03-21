@@ -20,6 +20,9 @@ mpi:
 test:
 	make -f tests.makefile
 
+testmath:
+	make -f tests.makefile math
+
 .PHONY: doc documentation doc_pdf showdoc
 doc: documentation
 
