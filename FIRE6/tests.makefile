@@ -29,7 +29,8 @@ math:
 	diff tests/math/temp/v2_F.m tests/math/etalon/v2_F.m
 	math < tests/math/v2_stage_4.m > /dev/null
 	diff tests/math/temp/v2.sbases tests/math/etalon/v2.sbases
-	diff tests/math/temp/v2.lbases tests/math/etalon/v2.lbases
+	math < tests/math/v2_stage_5.m > /dev/null
+	diff tests/math/temp/diff.m tests/etalon/diff.out
 
 reconstruct:
 	@echo "*** Testing rational reconstruction, requires Mathematica"
