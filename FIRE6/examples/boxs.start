@@ -1,8 +1,6 @@
 Null
 ExampleDimension[0] = 4
  
-ExampleDimension[1] = 4
- 
 ProblemNumber = 0
  
 SBasisL[0, {-1, -1, -1, -1}] = 0
@@ -220,5 +218,3 @@ SBasisR[0, {1, 1, 1, 1}] = False
 SBasisRL[0] = 0
  
 HPI[0] = {}
- 
-HPI[1] = {}

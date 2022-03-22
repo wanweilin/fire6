@@ -2296,6 +2296,11 @@ int parse_config(const string &filename, set<point, indirect_more> &points, stri
         } else
         if (str.substr(0, 7) == "#memory") {
             if ((sector == 0) && (!common::silent)) { cout << "OPTION MEMORY HAS NO LONGER ANY MEANING AND IS DEFAULT. RECONFIGURE TO ENABLE DISK DATABASES!" << endl; }
+        } else if (str.substr(0, 16) == "#clean_databases") {
+            if (sector == 0) {
+                if (!common::silent) { cout << "Temporary databases will be cleaned after work" << endl;}
+            }
+            common::clean_databases = true;
         } else if (str.substr(0, 6) == "#clean") {
             if (sector == 0) {
                 if (!common::silent) { cout << "#clean OPTION HAS NO LONGER ANY EFFECT SINCE WE ARE NOT USING SEMAPHORES!!!!" << endl; }

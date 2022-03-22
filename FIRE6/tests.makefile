@@ -1,4 +1,4 @@
-.PHONY: all clean_temp build compressors storage prime_hints_generator hints modular lbases lthreads sep_fermat special preferred_rules
+.PHONY: all clean_temp build compressors storage prime_hints_generator hints modular lbases lthreads sep_fermat special preferred_rules math
 default: all
 
 EXEC= bin/FIRE6
@@ -6,6 +6,39 @@ EXECp= ${EXEC}p
 TESTSDIR = ./tests
 
 all: | clean_temp build boxs compressors storage hints modular lbases lthreads sep_fermat special preferred_rules
+
+math:
+	rm -rf tests/math/temp/*
+	math < tests/math/box_stage_1.m > /dev/null
+	diff tests/math/temp/box.start tests/math/etalon/box.start
+	math < tests/math/box_stage_2.m > /dev/null
+	diff tests/math/temp/box_F.m tests/math/etalon/box_F.m
+	diff tests/math/temp/box.rules tests/math/etalon/box.rules
+	math < tests/math/box_stage_3.m > /dev/null
+	diff tests/math/temp/box_Fr.m tests/math/etalon/box_Fr.m
+	math < tests/math/box_stage_4.m > /dev/null
+	diff tests/math/temp/box.tables tests/math/etalon/box.tables
+	math < tests/math/box_stage_5.m > /dev/null
+	diff tests/math/temp/boxs.start tests/math/etalon/boxs.start
+	math < tests/math/box_stage_6.m > /dev/null
+	diff tests/math/temp/box_Fs.m tests/math/etalon/box_Fr.m
+	math < tests/math/v2_stage_1.m > /dev/null
+	diff tests/math/temp/v2.start tests/math/etalon/v2.start
+	math < tests/math/v2_stage_2.m > /dev/null
+	math < tests/math/v2_stage_3.m > /dev/null
+	diff tests/math/temp/v2_F.m tests/math/etalon/v2_F.m
+	math < tests/math/v2_stage_4.m > /dev/null
+	diff tests/math/temp/v2.sbases tests/math/etalon/v2.sbases
+	math < tests/math/v2_stage_5.m > /dev/null
+	diff tests/math/temp/diff.m tests/etalon/diff.out
+
+reconstruct:
+	@echo "*** Testing rational reconstruction, requires Mathematica"
+	bin/FIRE6 -c examples/box --quiet
+	cp tests/outputs/box.tables tests/outputs/box_single.tables
+	examples/run_box_prime
+	math < examples/reconstruct_box_prime.m
+	diff temp/diff.out ${TESTSDIR}/etalon/diff.out
 
 build:
 	make -f Makefile

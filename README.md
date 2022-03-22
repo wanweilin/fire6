@@ -21,7 +21,10 @@ Either download a binary package, or
 * make dep
 * make
 
-**Please, read the `CHANGELOG.md` file when updating this package to be aware of possible changes!**
+FIRE works under various Linux distributions.
+FIRE works under Windows inside the WSL, version 2 (Windows subsystem for Linux). Just get WSL with an Ubuntu installation.
+
+Important notice! We ship LiteRed 1.8.3 with FIRE. It is a separate package created by R.N.Lee, and in case it is used, a paper on LiteRed should be cited together with FIRE.
 
 In case of changes in ./configure options it is recommended to have a clean rebuild
 
