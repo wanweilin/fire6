@@ -8,6 +8,13 @@
 (*Preamble*)
 
 
+(* ::Text:: *)
+(*I do believe the way ValueQ works in Mma 12.2 is buggy, so at first ocassion I set the option Method->"Legacy"*)
+
+
+If[$VersionNumber>=12.2,SetOptions[ValueQ,Method->"Legacy"]];
+
+
 Types`TypesLog=False;
 
 
