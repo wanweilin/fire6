@@ -7,7 +7,7 @@ CFLAGS = -O3 -g -Wall -Wno-strict-aliasing -std=c++11 -I../usr/include -DSMALL_P
 
 UNAME_S := $(shell uname -s)
 ifeq ($(UNAME_S),Darwin)
-LFLAGS = -rdynamic -L../usr/lib/ -L../usr/lib64/ -ltcmalloc_minimal -lkyotocabinet -lsnappy -lzstd ../usr/lib/liblz4.a -lc++ -lpthread -lm -lz -lc
+LFLAGS = -rdynamic -L../usr/lib/ -L../usr/lib64/ -ltcmalloc_minimal -lkyotocabinet -lsnappy -lzstd ../usr/lib/liblz4.a -lstdc++ -lpthread -lm -lz -lc
 else
 LFLAGS = -rdynamic -L../usr/lib/ -L../usr/lib64/ -Wl,-Bstatic -ltcmalloc_minimal -lkyotocabinet -lsnappy -lzstd -l:liblz4.a -Wl,-Bdynamic -lstdc++ -lrt -lpthread -lm -lz -lc
 endif
