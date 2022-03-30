@@ -250,3 +250,4 @@ mpi/FIRE_MPI
 tests/db
 strace_out
 tests/math/temp/*
+paths.inc

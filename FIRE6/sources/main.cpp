@@ -156,50 +156,6 @@ int main(int argc, char *argv[]) {
         return 0;
     }
 
-
-    if (common::port) {
-
-        struct ifaddrs *ifAddrStruct = nullptr;
-        struct ifaddrs *ifa = nullptr;
-        void *tmpAddrPtr = nullptr;
-
-        getifaddrs(&ifAddrStruct);
-        string address;
-        for (ifa = ifAddrStruct; ifa != nullptr; ifa = ifa->ifa_next) {
-            if (!ifa->ifa_addr) {
-                continue;
-            }
-            if (ifa->ifa_addr->sa_family == AF_INET) { // check it is IP4
-                // is a valid IP4 Address
-                tmpAddrPtr = &(reinterpret_cast<struct sockaddr_in *>(ifa->ifa_addr))->sin_addr;
-                char addressBuffer[INET_ADDRSTRLEN];
-                inet_ntop(AF_INET, tmpAddrPtr, addressBuffer, INET_ADDRSTRLEN);
-                if (strcmp(addressBuffer, "127.0.0.1") != 0) {
-                    address = addressBuffer;
-                }
-            } // we don't work with IP6
-        }
-        if (ifAddrStruct != nullptr) freeifaddrs(ifAddrStruct);
-        if (!common::silent) {
-            if (address != "") {
-                cout << "Current IP: " << address << endl;
-            }
-        }
-
-        if (!common::parallel_mode) {
-            ofstream write;
-            if (common::cpath != "") {
-                write.open((common::cpath + "IP").c_str(), ios::out | ios::binary);
-            } else {
-                write.open((common::path + "IP").c_str(), ios::out | ios::binary);
-            }
-            write << address << endl;
-            write.close();
-        }
-
-    }
-
-
     map<unsigned short, set<point> > needed;
     for (const auto &pnt : points) {
         add_needed(needed, pnt);
@@ -461,29 +417,6 @@ int main(int argc, char *argv[]) {
             printf("Could not clean up database after MPI");
         }
     }
-
-    if (common::port != 0) {
-        // we connect to ourself to make the socket_listen_thread stop
-        int sockfd = socket(AF_INET, SOCK_STREAM, 0);
-        if (sockfd < 0) {
-            cout << "ERROR opening socket" << endl;
-            abort();
-        }
-
-        struct sockaddr_in serv_addr = {AF_INET,  htons(common::port), {.s_addr = inet_addr("127.0.0.1")}, {}};
-
-        if (connect(sockfd, reinterpret_cast<struct sockaddr *>(&serv_addr), sizeof(serv_addr)) < 0) {
-            cout << "Error connecting" << endl;
-            abort();
-        }
-        char buffer[] = "Stop";
-        ssize_t n = write(sockfd, buffer, 5);
-        if (n!=5) {
-            cout << "CANNOT STOP CHILD"<<endl;
-        }
-        common::socket_listen.join();
-    }
-
 
     return 0;
 }

@@ -39,6 +39,8 @@ In case of changes in ./configure options it is recommended to have a clean rebu
 * Follow the instructions in the articles
 * There are some examples in the examples folder
 
+For details of installation under OSX see [the following issue](https://bitbucket.org/feynmanIntegrals/fire/issues/10/issue-of-the-installation-on-macos) thanks to Sudeepan Datta
+
 ### Documentation ###
 
 Doxygen is used to create documentation for FIRE.

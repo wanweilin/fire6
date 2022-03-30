@@ -1,3 +1,5 @@
+include paths.inc
+
 default:
 	$(MAKE) -C ./poly
 	$(MAKE) -C ./prime
@@ -95,7 +97,16 @@ else
 ASIE =
 endif
 
-depend:
+ifdef ENABLE_TCMALLOC
+tcmalloc:
+	cd extra/gperftools-2.7/ && ./configure --enable-minimal --prefix=`pwd`/../../usr/
+	$(MAKE) -C ./extra/gperftools-2.7
+	$(MAKE) -C ./extra/gperftools-2.7 install
+else
+tcmalloc:
+endif
+
+depend: tcmalloc
 	cd extra/snappy-1.1.7/ && mkdir -p build && cd build && cmake ../
 	$(MAKE) -C ./extra/snappy-1.1.7/build
 	$(MAKE) -C ./extra/snappy-1.1.7/build DESTDIR=../../../ install
@@ -105,9 +116,6 @@ depend:
 	$(MAKE) -C ./extra/lz4-1.9.2
 	$(MAKE) -C ./extra/lz4-1.9.2 PREFIX=`pwd`/usr/ uninstall
 	$(MAKE) -C ./extra/lz4-1.9.2 PREFIX=`pwd`/usr/ install
-	cd extra/gperftools-2.7/ && ./configure --enable-minimal --prefix=`pwd`/../../usr/
-	$(MAKE) -C ./extra/gperftools-2.7
-	$(MAKE) -C ./extra/gperftools-2.7 install
 	cp extra/FSBAllocator.hh usr/include/
 	$(MAKE) -C ./extra/zstd-1.4.3
 	$(MAKE) -C ./extra/zstd-1.4.3 PREFIX=`pwd`/usr/ uninstall

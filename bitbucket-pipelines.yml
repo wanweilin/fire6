@@ -3,7 +3,7 @@
 # Only use spaces to indent your .yml configuration.
 # -----
 # You can specify a custom docker image from Docker Hub as your build environment.
-image: atlassian/default-image:2
+image: ubuntu:bionic
 
 pipelines:
   pull-requests: #run only on specified branch
@@ -16,6 +16,7 @@ pipelines:
             - apt-get install -y cmake
             - apt-get install -y zlib1g-dev
             - apt-get install -y doxygen
+            - apt-get install -y g++
             - cd FIRE6
             - ./configure --enable-zlib --enable-zstd --enable-snappy --enable-lthreads --enable-tcmalloc --enable-debug
             - (ls usr/lib/liblz4.a >> /dev/null 2>&1) || make dep -j 8

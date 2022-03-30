@@ -2131,23 +2131,7 @@ int parse_config(const string &filename, set<point, indirect_more> &points, stri
                 continue;
             #endif
         } else
-        if (str.substr(0, 5) == "#port") {
-            if (sector == 0) {  // it's either FIRE or slave FLAME job, but it ignores it anyway
-                size_t pos = 9;
-                while (str[pos] == ' ') pos++;
-                str = str.substr(pos);
-                int port;
-                s2i(str.c_str(), port);
-                common::port = port;
-                if (common::port) {
-                    cout << "PORT OPTION IS HIGHLY NOT RECOMMENDED, WILL BE REMOVED IN FUTURE RELEASES!" << endl;
-                }
-                if (common::parallel_mode && common::port) {
-                    if (!common::silent) { cout << "Running MPI, can't use ports!" << endl; }
-                    common::port = 0;
-                }
-            }
-        } else if (str.substr(0, 9) == "#pos_pref") {
+        if (str.substr(0, 9) == "#pos_pref") {
             size_t pos = 10;
             while (str[pos] == ' ') pos++;
             str = str.substr(pos);
@@ -3188,10 +3172,6 @@ pair<int,int> parseArgcArgv(int argc, char *argv[], bool main) {
     if (common::config_file == "") {
         cout << "Config file not specified"<<endl;
         abort();
-    }
-
-    if (common::parallel_mode) {
-        common::port = 0;
     }
 
     return make_pair(thread_number,sector);
