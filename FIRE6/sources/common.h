@@ -506,12 +506,6 @@ public:
     /**@}*/
 
     /**
-     * Port on which FIRE listens for connection of workers.
-     * If port == 0, that means no port is used.
-     */
-    static unsigned short port;
-
-    /**
      * True if we keep all entries, false otherwise.
      */
     static bool keep_all;
@@ -578,6 +572,11 @@ public:
     static bool cpath_on_substitutions;
 
     /**
+     * Whether to clean temporary databases after work
+     */
+    static bool clean_databases;
+
+    /**
      * True if we use all IBPs. See \#allIBP in configuration file.
      */
     static bool all_ibps;
@@ -629,7 +628,7 @@ public:
     /**
      * The diagram number in use.
      */
-    static unsigned short global_pn;
+    static unsigned int global_pn;
 
     /** @name Various thread counts.*/
     /** By default threads_number == fthreads_number == sthreads_number*/

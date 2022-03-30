@@ -1,3 +1,7 @@
+**New in LiteRed v1.83:
+
+* Compatibility patch for Mma 12.2
+
 **New in LiteRed v1.81:
 
 *Improved/corrected functionality:

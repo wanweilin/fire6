@@ -420,6 +420,7 @@ bool add_lbases(const char *c, const unsigned short ssector) {
     vector<t_index> v;
     int move;
     int n;
+    unsigned int pn;
     lbases_loaded = true;
 
     file = fopen(c, "r");
@@ -460,8 +461,8 @@ bool add_lbases(const char *c, const unsigned short ssector) {
             abort();
         }
         it++;
-        move = s2i(it, n);
-        if (n != common::global_pn) {
+        move = s2u(it, pn);
+        if (pn != common::global_pn) {
             cout << "wrong problem number" << endl;
             abort();
         }
@@ -487,7 +488,7 @@ bool add_lbases(const char *c, const unsigned short ssector) {
         it += move;
         unsigned short sn = common::sector_numbers_fast[sf];
         if ((sn == 0) && (ssector == 0)) {
-            cout << "Undefined sector: {" << n << ", ";
+            cout << "Undefined sector: {" << pn << ", ";
             print_sector_fast(sf);
             cout << "}" << endl;
         }
@@ -705,13 +706,13 @@ bool add_lbases(const char *c, const unsigned short ssector) {
         it++;
         while (*it == ' ') { it++; }
 
-        int here_pn;
+        unsigned int here_pn;
         if (*it != '{') {
             cout << "wrong start of a point in delayed rule" << *it << endl;
             abort();
         }
         it++;
-        move = s2i(it, here_pn);
+        move = s2u(it, here_pn);
         if (here_pn != common::global_pn) {
             cout << "wrong problem number" << endl;
             abort();
@@ -908,13 +909,13 @@ bool add_lbases(const char *c, const unsigned short ssector) {
             }
             it++;
             while (*it == ' ') it++;
-            int here_pn;
+            unsigned int here_pn;
             if (*it != '{') {
                 cout << "wrong start of a point in symmetry rule" << *it << endl;
                 abort();
             }
             it++;
-            move = s2i(it, here_pn);
+            move = s2u(it, here_pn);
             if (here_pn != common::global_pn) {
                 cout << "wrong problem number" << endl;
                 abort();
@@ -1160,8 +1161,8 @@ int load_preferred(const char* c) {
         }
         move++;
         while (all[move] == ' ') move++;
-        int i;
-        move += s2i(all + move, i);
+        unsigned int i;
+        move += s2u(all + move, i);
         if (i != common::global_pn) {
             cerr << "Unknown problem number " << i << endl;
             fclose(preferred_int_file);
@@ -1244,8 +1245,8 @@ void set_masters_to_zero(const char *c, bool zero_sector =false) {
         }
         move++;
         while (all[move] == ' ') move++;
-        int i;
-        move += s2i(all + move, i);
+        unsigned int i;
+        move += s2u(all + move, i);
         if (i != common::global_pn) {
             cout << "Unknown problem number in master" << i << endl;
             abort();
@@ -1569,7 +1570,7 @@ bool add_rules(const char *c, const unsigned short sector) {
  * @param sector number of sector.
  * @return true if problem was added successfully, false otherwise.
  */
-bool add_problem(const unsigned short problem_number, const char *cc, const unsigned short sector) {
+bool add_problem(const unsigned int problem_number, const char *cc, const unsigned short sector) {
     common::global_pn = problem_number;
     int positive = 0;
     int positive_start = 1;
@@ -1614,7 +1615,7 @@ bool add_problem(const unsigned short problem_number, const char *cc, const unsi
     vector<vector<vector<t_index> > > local_symmetries;
 
 
-    int dimension = 0;
+    unsigned int dimension = 0;
     while (fgets(load_string, sizeof(load_string), file)) {
         if (load_string[1] == '\n' || load_string[0] == '\n' || load_string[0] == '\r' || load_string[1] == '\r') {
             for (auto & symb : str) {
@@ -1631,6 +1632,15 @@ bool add_problem(const unsigned short problem_number, const char *cc, const unsi
                 if (positive == 0) { positive = dimension; }
 
                 vector<vector<t_index> > all = all_sectors(n, positive, positive_start);
+
+                if (dimension > MAX_IND) {
+#ifdef SMALL_POINT
+                    cout << "Maximal dimension with --small_point is " << MAX_IND << endl;
+#else
+                    cout << "Maximal dimension is " << MAX_IND << endl;
+#endif
+                    abort();
+                }
 
                 common::dimension = n;
                 common::orderings_fast = unique_ptr<unique_ptr<t_index[]>[]>{new unique_ptr<t_index[]>[1 << (n)]{}};
@@ -1906,22 +1916,22 @@ bool add_problem(const unsigned short problem_number, const char *cc, const unsi
 
                 make_ordering(common::orderings_fast[sector_fast(ssector)].get(), ssector);
             }
-            if (dimension == -1) {
+            if (dimension == 0) {
                 cout << "Something weird in add_problem - dimension wasn't set!" << endl;
                 abort();
             }
             double matrix[MAX_IND][MAX_IND];
-            for (int i = 0; i != dimension; ++i) {
-                for (int j = 0; j != dimension; ++j) {
+            for (unsigned int i = 0; i != dimension; ++i) {
+                for (unsigned int j = 0; j != dimension; ++j) {
                     matrix[i][j] = (common::orderings_fast[sector_fast(ssector)][i * common::dimension + j]);
                 }
             }
 
             invers(matrix, dimension);
             vector<vector<t_index> >& iord = common::iorderings[sn];
-            for (int i = 0; i != dimension; ++i) {
+            for (unsigned int i = 0; i != dimension; ++i) {
                 vector<t_index> temp;
-                for (int j = 0; j != dimension; ++j) {
+                for (unsigned int j = 0; j != dimension; ++j) {
                     if (double(t_index(matrix[i][j])) != matrix[i][j]) {
                         cout << "Bad inverse!" << endl;
                         abort();
@@ -2121,20 +2131,7 @@ int parse_config(const string &filename, set<point, indirect_more> &points, stri
                 continue;
             #endif
         } else
-        if (str.substr(0, 5) == "#port") {
-            if (sector == 0) {  // it's either FIRE or slave FLAME job, but it ignores it anyway
-                size_t pos = 9;
-                while (str[pos] == ' ') pos++;
-                str = str.substr(pos);
-                int port;
-                s2i(str.c_str(), port);
-                common::port = port;
-                if (common::parallel_mode && common::port) {
-                    if (!common::silent) { cout << "Running MPI, can't use ports!" << endl; }
-                    common::port = 0;
-                }
-            }
-        } else if (str.substr(0, 9) == "#pos_pref") {
+        if (str.substr(0, 9) == "#pos_pref") {
             size_t pos = 10;
             while (str[pos] == ' ') pos++;
             str = str.substr(pos);
@@ -2228,7 +2225,13 @@ int parse_config(const string &filename, set<point, indirect_more> &points, stri
                     now++;
                     begin = now;
                     mode_right = true;
-                } else now++;
+                } else {
+                    if (std::tolower(*now) != *now) {
+                        cout << "Variables contain a capital letter: " << variables_temp <<endl;
+                        abort();
+                    }
+                    now++;
+                }
             }
             if (count_replaced_vars < common::var_values_from_arv.size()) {
                 cout << "Too many variables in command line"<<endl;
@@ -2293,6 +2296,11 @@ int parse_config(const string &filename, set<point, indirect_more> &points, stri
         } else
         if (str.substr(0, 7) == "#memory") {
             if ((sector == 0) && (!common::silent)) { cout << "OPTION MEMORY HAS NO LONGER ANY MEANING AND IS DEFAULT. RECONFIGURE TO ENABLE DISK DATABASES!" << endl; }
+        } else if (str.substr(0, 16) == "#clean_databases") {
+            if (sector == 0) {
+                if (!common::silent) { cout << "Temporary databases will be cleaned after work" << endl;}
+            }
+            common::clean_databases = true;
         } else if (str.substr(0, 6) == "#clean") {
             if (sector == 0) {
                 if (!common::silent) { cout << "#clean OPTION HAS NO LONGER ANY EFFECT SINCE WE ARE NOT USING SEMAPHORES!!!!" << endl; }
@@ -2558,19 +2566,14 @@ int parse_config(const string &filename, set<point, indirect_more> &points, stri
             } else if (str.substr(0, 8) == "#problem") {
                 // problem should be parsed even for substitutions, however coefficients should not be loaded
                 size_t pos = 8;
-                int pn;
+                unsigned int pn;
                 while (str[pos] == ' ') pos++;
                 str = str.substr(pos);
 
                 str.erase(str.find('\n'));
                 const char *r = str.c_str();
 
-                int move = s2i(r, pn);
-                if (int(static_cast<unsigned short>(pn)) != pn) {
-                    cerr << "Incorrect problem number, exiting" << endl;
-                    fclose(config_file);
-                    return 1;
-                }
+                int move = s2u(r, pn);
                 while (*(r + move) == ' ') move++;
 
                 if (!add_problem(pn, (string(r + move)).c_str(), sector)) {
@@ -2804,7 +2807,7 @@ int parse_config(const string &filename, set<point, indirect_more> &points, stri
                     if (!sector && !common::silent) cout<< "Loaded "<<pref_count<< " preferred points"<<endl;
                 }
             } else if (str.substr(0, 10) == "#integrals") { // parse integrals right here
-                for (int i = 2; i != common::abs_max_sector; ++i) {
+                for (int i = 2; i < common::abs_max_sector; ++i) {
                     if (point::preferred[i].empty()) {
                         // no preferred, have to add them
                         vector<t_index> v = common::ssectors[i];
@@ -2871,8 +2874,8 @@ int parse_config(const string &filename, set<point, indirect_more> &points, stri
                         }
                         move++;
                         while (all[move] == ' ') move++;
-                        int i;
-                        move += s2i(all + move, i);
+                        unsigned int i;
+                        move += s2u(all + move, i);
                         if (i != common::global_pn) {
                             cerr << "Unknown problem number " << i << endl;
                             fclose(integral_file);
@@ -3169,10 +3172,6 @@ pair<int,int> parseArgcArgv(int argc, char *argv[], bool main) {
     if (common::config_file == "") {
         cout << "Config file not specified"<<endl;
         abort();
-    }
-
-    if (common::parallel_mode) {
-        common::port = 0;
     }
 
     return make_pair(thread_number,sector);

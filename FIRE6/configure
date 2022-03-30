@@ -47,6 +47,7 @@ do
     if [ $var = "--small_point" ]; then small_point=1; fi
     if [ $var = "--small-point" ]; then small_point=1; fi
 done
+paths=$(cat paths.inc.in)
 text=`cat Makefile.in`
 stext=`cat poly/Makefile.in`
 ptext=`cat prime/Makefile.in`
@@ -59,8 +60,8 @@ if [ $enable_zlib = 1 ]; then echo "Enabling zlib compressor";
     ptext=${ptext/"-lz "/""};    ptext=${ptext/"-lz "/""};
 fi
 if [ $small_point = 1 ]; then echo "Using small point size"; else
-    stext=${stext/"-DDSMALL_POINT"/""};
-    ptext=${ptext/"-DDSMALL_POINT"/""};
+    stext=${stext/"-DSMALL_POINT"/""};
+    ptext=${ptext/"-DSMALL_POINT"/""};
 fi 
 if [ $disk_database = 1 ]; then echo "Switching to disk database mode"; else
     stext=${stext/"-DDISK_DB"/""};
@@ -103,9 +104,7 @@ if [ $enable_tcmalloc = 1 ]; then echo "Enabling tcmalloc"; else
     stext=${stext//"-ltcmalloc_minimal "/""};
     ptext=${ptext/"-fno-builtin-malloc -fno-builtin-calloc -fno-builtin-realloc -fno-builtin-free"/""};
     ptext=${ptext//"-ltcmalloc_minimal "/""};
-    text=${text/"cd extra/gperftools-2.7/ && ./configure --enable-minimal --prefix=\`pwd\`/../../usr/"/""};
-    text=${text/"\$(MAKE) -C ./extra/gperftools-2.7 install"/""};
-    text=${text/"\$(MAKE) -C ./extra/gperftools-2.7"/""};
+    paths=${paths/"ENABLE_TCMALLOC=1"/""}
 fi
 if [ $enable_lthreads = 1 ]; then
     echo "Enabling level threads";
@@ -116,6 +115,7 @@ if [ $enable_lthreads = 1 ]; then
     ptext=${ptext/"-DFSBALLOCATOR_USE_THREAD_SAFE_LOCKING_PTHREAD "/""};
 fi
 
+echo "$paths" >paths.inc
 echo "$text" > Makefile
 echo "$stext" > poly/Makefile
 echo "$ptext" > prime/Makefile

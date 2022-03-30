@@ -19,6 +19,13 @@
 
 
 
+(* ::Text:: *)
+(*I do believe the way ValueQ works in Mma 12.2 is buggy, so at first ocassion I set the option Method->"Legacy"*)
+
+
+If[$VersionNumber>=12.2,SetOptions[ValueQ,Method->"Legacy"]];
+
+
 Vectors`VectorsLog=False;
 Needs["Vectors`","RNL`Vectors`"];
 Needs["LinearFunctions`","RNL`LinearFunctions`"];
@@ -35,8 +42,8 @@ Needs["Types`","RNL`Types`"];
 BeginPackage["LiteRed`",{"Vectors`","LinearFunctions`","Numbers`","Types`"}]
 
 
-$LiteRedVersion="1.82";
-$LiteRedReleaseDate="01.06.2015";
+$LiteRedVersion="1.83";
+$LiteRedReleaseDate="11.01.2020";
 $LiteRedVersion::usage="$LiteRedVersion is the current version of the LiteRed package.";
 $LiteRedReleaseDate::usage="$LiteRedReleaseDate is the release date of the current version.";
 
@@ -184,7 +191,7 @@ Release Date: "<>$LiteRedReleaseDate<>"\n\
 LiteRed stands for Loop InTEgrals REDuction.\n\
 The package is designed for the search and application of the Integration-By-Part reduction rules. \
 It also contains some other useful tools.\n\
-See ?LiteRed`* for a list of functions. "];
+Input file timestamp: "<>DateString[FileDate[$InputFileName]]<>"\nSee ?LiteRed`* for a list of functions. "];
 
 
 Begin["`Private`"]
@@ -1596,7 +1603,7 @@ Break[]
 Catch[
 (jsm=sec->First@#;
 Do[
-sol=Solve[0==GroebnerBasis[dmatr[[k,Last@pnf]]-(PadRight[PadLeft[{1},#],Length@ds2+1]&/@Last@#),Flatten[cs]]];
+sol=Solve[0==GroebnerBasis[dmatr[[k,Last@pnf]]-(PadRight[PadLeft[{1},#],Length@ds2+1]&/@Last@#),Flatten[cs]],Flatten[cs]];
 Function[sr,
 inds=Replace[OptionValue[NamingFunction],Automatic:>$NamingFunction][Length@ds1];
 matr=dmatr[[k]]/.sr;
