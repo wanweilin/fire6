@@ -62,7 +62,7 @@ Problems;
 Prepare;
 PrepareIBP;
 ClearIBP;
-LI;
+LII;
 Burn;
 ClearTables;
 TransformRules;
@@ -2158,7 +2158,7 @@ Prepare[options:OptionsPattern[Global`FIRE]]:=Module[{temp,temp2,i,j,dirs,s0,s1,
                 Flatten[
                     Table[
                         Table[
-                            LI[External[[i]], External[[j]]] //. Replacements,
+                            LII[External[[i]], External[[j]]] //. Replacements,
                             {j, i+1, Length[External]}
                         ],
                         {i, 1, Length[External] - 1}
@@ -2538,7 +2538,7 @@ IBP[x_, y_, options:OptionsPattern[Global`FIRE]] := Module[{kk},
     ] /. Table[Y[kk]*Ym[kk] -> 1, {kk, 1, Length[Propagators]}]) + D[y, x]*OptionValue["DVar"]
 ]
 
-LI[q1_, q2_] := Module[{i, k},
+LII[q1_, q2_] := Module[{i, k},
     If[Not[PrepareIBPd], Print["Use PrepareIBP[] first"]; Return[]];
     Expand[
         Sum[
