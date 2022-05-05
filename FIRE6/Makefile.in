@@ -107,10 +107,10 @@ tcmalloc:
 endif
 
 depend: tcmalloc
-	cd extra/snappy-1.1.7/ && mkdir -p build && cd build && cmake ../
+	export CXX=$(CCPLUS) && export CC=$(CC) && cd extra/snappy-1.1.7/ && mkdir -p build && cd build && cmake ../
 	$(MAKE) -C ./extra/snappy-1.1.7/build
 	$(MAKE) -C ./extra/snappy-1.1.7/build DESTDIR=../../../ install
-	cd extra/kyotocabinet-1.2.77/ && ./configure --prefix=`pwd`/../../usr/ --disable-zlib
+	export CXX=$(CCPLUS) && export CC=$(CC) && cd extra/kyotocabinet-1.2.77/ && ./configure --prefix=`pwd`/../../usr/ --disable-zlib
 	$(ASIE) $(MAKE) -C ./extra/kyotocabinet-1.2.77
 	$(MAKE) -C ./extra/kyotocabinet-1.2.77 install
 	$(MAKE) -C ./extra/lz4-1.9.2

@@ -20,6 +20,17 @@ echo "--------------------------------------------------------------------------
 echo ""
 echo "Now creating Makefile";
 
+UNAME_S=$(uname -s)
+if [ $UNAME_S = Darwin ]; then
+  cpp=clang++
+  cc=clang
+  math=/Applications/Mathematica.app/Contents/MacOS/WolframKernel
+else
+  cpp=g++
+  cc=gcc
+  math=math
+fi
+
 enable_zlib=0
 enable_snappy=0
 enable_debug=0
@@ -28,25 +39,40 @@ enable_lthreads=0
 enable_zstd=0
 disk_database=0
 small_point=0
-for var in "$@"
-do
-    if [ $var = "--enable-zlib" ]; then enable_zlib=1; fi
-    if [ $var = "--enable-snappy" ]; then enable_snappy=1; fi
-    if [ $var = "--enable-debug" ]; then enable_debug=1; fi
-    if [ $var = "--enable-tcmalloc" ]; then enable_tcmalloc=1; fi
-    if [ $var = "--enable-lthreads" ]; then enable_lthreads=1; fi
-    if [ $var = "--enable-zstd" ]; then enable_zstd=1; fi
-    if [ $var = "--enable_zlib" ]; then enable_zlib=1; fi
-    if [ $var = "--enable_snappy" ]; then enable_snappy=1; fi
-    if [ $var = "--enable_debug" ]; then enable_debug=1; fi
-    if [ $var = "--enable_tcmalloc" ]; then enable_tcmalloc=1; fi
-    if [ $var = "--enable_lthreads" ]; then enable_lthreads=1; fi
-    if [ $var = "--enable_zstd" ]; then enable_zstd=1; fi
-    if [ $var = "--disk_database" ]; then disk_database=1; fi
-    if [ $var = "--disk-database" ]; then disk_database=1; fi
-    if [ $var = "--small_point" ]; then small_point=1; fi
-    if [ $var = "--small-point" ]; then small_point=1; fi
+for var in "$@"; do
+  case "$var" in
+  "--enable-zlib") enable_zlib=1 ;;
+  "--enable_zlib") enable_zlib=1 ;;
+  "--enable-snappy") enable_snappy=1 ;;
+  "--enable_snappy") enable_snappy=1 ;;
+  "--enable-debug") enable_debug=1 ;;
+  "--enable_debug") enable_debug=1 ;;
+  "--enable-tcmalloc") enable_tcmalloc=1 ;;
+  "--enable_tcmalloc") enable_tcmalloc=1 ;;
+  "--enable-zstd") enable_zstd=1 ;;
+  "--enable_zstd") enable_zstd=1 ;;
+  "--small-point") small_point=1 ;;
+  "--small_point") small_point=1 ;;
+  "--enable-lthreads") enable_lthreads=1 ;;
+  "--enable_lthreads") enable_lthreads=1 ;;
+  "--disk_database") disk_database=1 ;;
+  "--disk-database") disk_database=1 ;;
+  *)    varstart="${var%=*}"
+        varend="${var#*=}"
+        case "$varstart" in
+            "--cpp")
+                cpp="$varend"
+                ;;
+            "--cc")
+                cc="$varend"
+                ;;
+        *)
+            echo "Option $var not recognized! Skipping it"
+            ;;
+        esac
+    esac
 done
+
 paths=$(cat paths.inc.in)
 text=`cat Makefile.in`
 stext=`cat poly/Makefile.in`
@@ -114,6 +140,12 @@ if [ $enable_lthreads = 1 ]; then
     stext=${stext/"-DFSBALLOCATOR_USE_THREAD_SAFE_LOCKING_PTHREAD "/""};
     ptext=${ptext/"-DFSBALLOCATOR_USE_THREAD_SAFE_LOCKING_PTHREAD "/""};
 fi
+
+paths=${paths/"CPLUSPLUSCOMPILER"/"$cpp"}
+paths=${paths/"CCOMPILER"/"$cc"}
+
+echo "Using $cpp as the compiler for c++"
+echo "Using $cc as the compiler for c"
 
 echo "$paths" >paths.inc
 echo "$text" > Makefile
