@@ -16,6 +16,7 @@ echo "--enable_tcmalloc: use tcmalloc from google perf tools instead of the libc
 echo "--enable_lthreads: enable multiple threads inside a sector (separated by levels): the #lthreads option in config"
 echo "--disk_database: switch to the disk database mode instead of RAM database"
 echo "--small_point: make point size 16 bytes instead of 24"
+echo "--enable_math_diff: compare tables in tests with Mathematica"
 echo "-----------------------------------------------------------------------------------------------------------";
 echo ""
 echo "Now creating Makefile";
@@ -37,12 +38,17 @@ enable_debug=0
 enable_tcmalloc=0
 enable_lthreads=0
 enable_zstd=0
+enable_math_diff=0
 disk_database=0
 small_point=0
 for var in "$@"; do
   case "$var" in
   "--enable-zlib") enable_zlib=1 ;;
   "--enable_zlib") enable_zlib=1 ;;
+  "--enable_math_diff") enable_math_diff=1 ;;
+  "--enable-math_diff") enable_math_diff=1 ;;
+  "--enable_math-diff") enable_math_diff=1 ;;
+  "--enable-math-diff") enable_math_diff=1 ;;
   "--enable-snappy") enable_snappy=1 ;;
   "--enable_snappy") enable_snappy=1 ;;
   "--enable-debug") enable_debug=1 ;;
@@ -78,6 +84,9 @@ text=`cat Makefile.in`
 stext=`cat poly/Makefile.in`
 ptext=`cat prime/Makefile.in`
 mtext=`cat mpi/Makefile.in`
+if [ $enable_math_diff = 1 ]; then echo "Comparing tables with Mathematica";
+    paths=${paths/"diff"/"./math_diff_tables.sh"}
+fi
 if [ $enable_zlib = 1 ]; then echo "Enabling zlib compressor";
     text=${text/"--disable-zlib "/""}; else
     stext=${stext/"-DWITH_ZLIB "/""};
