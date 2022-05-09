@@ -99,11 +99,18 @@ endif
 
 ifdef ENABLE_TCMALLOC
 tcmalloc:
-	cd extra/gperftools-2.7/ && ./configure --enable-minimal --prefix=`pwd`/../../usr/
+	export CXX=$(CCPLUS) && export CC=$(CC) && cd extra/gperftools-2.7/ && ./configure --enable-minimal --prefix=`pwd`/../../usr/
 	$(MAKE) -C ./extra/gperftools-2.7
 	$(MAKE) -C ./extra/gperftools-2.7 install
 else
 tcmalloc:
+endif
+
+ifdef ENABLE_TCMALLOC
+cleantcmalloc:
+	if [ -f extra/gperftools-2.7/Makefile ]; then $(MAKE) -C ./extra/gperftools-2.7 clean; fi;
+else
+cleantcmalloc:
 endif
 
 depend: tcmalloc
@@ -113,15 +120,15 @@ depend: tcmalloc
 	export CXX=$(CCPLUS) && export CC=$(CC) && cd extra/kyotocabinet-1.2.77/ && ./configure --prefix=`pwd`/../../usr/ --disable-zlib
 	$(ASIE) $(MAKE) -C ./extra/kyotocabinet-1.2.77
 	$(MAKE) -C ./extra/kyotocabinet-1.2.77 install
-	$(MAKE) -C ./extra/lz4-1.9.2
+	export CXX=$(CCPLUS) && export CC=$(CC) && $(MAKE) -C ./extra/lz4-1.9.2
 	$(MAKE) -C ./extra/lz4-1.9.2 PREFIX=`pwd`/usr/ uninstall
 	$(MAKE) -C ./extra/lz4-1.9.2 PREFIX=`pwd`/usr/ install
 	cp extra/FSBAllocator.hh usr/include/
-	$(MAKE) -C ./extra/zstd-1.4.3
+	export CXX=$(CCPLUS) && export CC=$(CC) && $(MAKE) -C ./extra/zstd-1.4.3
 	$(MAKE) -C ./extra/zstd-1.4.3 PREFIX=`pwd`/usr/ uninstall
 	$(MAKE) -C ./extra/zstd-1.4.3 PREFIX=`pwd`/usr/ install
 
-cleandep:
+cleandep: cleantcmalloc
 	rm -rf usr/include/*
 	rm -rf usr/lib/*
 	rm -rf usr/share/*
@@ -130,3 +137,5 @@ cleandep:
 	if [ -f extra/kyotocabinet-1.2.77/Makefile ]; then $(MAKE) -C ./extra/kyotocabinet-1.2.77 distclean; fi;
 	rm -rf extra/snappy-1.1.7/build
 	$(MAKE) -C ./extra/lz4-1.9.2 PREFIX=`pwd`/usr/ clean
+	$(MAKE) -C ./extra/zstd-1.4.3 PREFIX=`pwd`/usr/ uninstall
+	$(MAKE) -C ./extra/zstd-1.4.3 PREFIX=`pwd`/usr/ clean
