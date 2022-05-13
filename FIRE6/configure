@@ -152,6 +152,7 @@ fi
 
 paths=${paths/"CPLUSPLUSCOMPILER"/"$cpp"}
 paths=${paths/"CCOMPILER"/"$cc"}
+paths=${paths/"MATHKERNEL"/"$math"}
 
 echo "Using $cpp as the compiler for c++"
 echo "Using $cc as the compiler for c"
