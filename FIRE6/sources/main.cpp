@@ -9,6 +9,7 @@
 #include "parser.h"
 #include "handler.h"
 #include "functions.h"
+#include <array>
 #include <cstdio>
 #include <ifaddrs.h>
 #include <cstring>
