@@ -15,22 +15,11 @@
 If[$VersionNumber>=12.2,SetOptions[ValueQ,Method->"Legacy"]];
 
 
-Types`TypesLog=False;
+Types`TypesLog=False; 
 
 
 (* ::Section:: *)
 (*BeginPackage[Vectors`]*)
-
-
-(* ::Text:: *)
-(*The compatibility issues.*)
-
-
-(*Which[*)
-(*	TrueQ[$VersionNumber>=6],Notation`AutoLoadNotationPalette = False;BeginPackage["Vectors`",{"Notation`","Types`","Numbers`","LinearFunctions`"}],*)
-(*	TrueQ[$VersionNumber>=5],Utilities`Notation`AutoLoadNotationPalette = False;BeginPackage["Vectors`",{"Utilities`Notation`","Types`","Numbers`","LinearFunctions`"}],*)
-(*	True,Print["Mathematica 5.0 or higher is needed"]];*)
-(**)
 
 
 Needs["LinearFunctions`","RNL`LinearFunctions`"];
@@ -39,7 +28,8 @@ Needs["Types`","RNL`Types`"];
 BeginPackage["Vectors`",{"LinearFunctions`","Numbers`","Types`"}]
 
 
-$VectorsVersion="1.0";
+$VectorsVersion="1.1";
+$VectorsReleaseDate="11.01.2020";
 
 
 Off[General::"spell1"];
@@ -49,31 +39,9 @@ Off[General::"spell1"];
 (*Open all public names*)
 
 
-(* ::Text:: *)
-(*Types*)
-
-
 Vector::usage="Vector is a type of all vectors";
 VectorIndex::usage="VectorIndex is a type of vector indices";
 TComponent::usage="TComponent[{\[ScriptU]\[ScriptP]\[ScriptP]\[ScriptE]\[ScriptR]},{\[ScriptL]\[ScriptO]\[ScriptW]\[ScriptE]\[ScriptR]},{\[ScriptD]\[ScriptU]\[ScriptM]\[ScriptM]\[ScriptI]\[ScriptE]\[ScriptS]}] is a type of tensors\n, \[ScriptU]\[ScriptP]\[ScriptP]\[ScriptE]\[ScriptR], \[ScriptL]\[ScriptO]\[ScriptW]\[ScriptE]\[ScriptR], and \[ScriptD]\[ScriptU]\[ScriptM]\[ScriptM]\[ScriptI]\[ScriptE]\[ScriptS] are the upper, lower, and repeated indices";
-
-
-(* ::Input:: *)
-(*Tensor::usage="Tensor[\!\(\**)
-(*StyleBox[\"n\", \"TI\"]\),{\!\(\**)
-(*StyleBox[\"upper\", \"TI\"]\)},{\!\(\**)
-(*StyleBox[\"lower\", \"TI\"]\)},{\!\(\**)
-(*StyleBox[\"dummies\", \"TI\"]\)}] is a type of tensors\n, \!\(\**)
-(*StyleBox[\"n\", \"TI\"]\)\**)
-(*StyleBox[\(\!\(\**)
-(*StyleBox[\" \", \"TI\"]\) \)]is the tensor rank, {\!\(\**)
-(*StyleBox[\"upper\", \"TI\"]\)},{\!\(\**)
-(*StyleBox[\"lower\", \"TI\"]\)},{\!\(\**)
-(*StyleBox[\"dummies\", \"TI\"]\)} are the upper, lower, and contracted indices";*)
-
-
-(* ::Text:: *)
-(*Conditions*)
 
 
 VecQ::usage="VecQ[\[ScriptE]\[ScriptX]\[ScriptP]\[ScriptR]] gives True if \[ScriptE]\[ScriptX]\[ScriptP]\[ScriptR] is of type Vector";
@@ -97,6 +65,7 @@ SpEliminate::usage="SpEliminate[\[ScriptE]\[ScriptX]\[ScriptP]\[ScriptR]] indexe
 VGrad::usage ="VGrad[\[ScriptF],{\[ScriptU]\[ScriptP]\[ScriptP]\[ScriptE]\[ScriptR]},{\[ScriptL]\[ScriptO]\[ScriptW]\[ScriptE]\[ScriptR]}][\[ScriptV]\[ScriptE]\[ScriptC]] is a (multiple) gradient of \[ScriptF] with respect to its argument.\n
 \[ScriptU]\[ScriptP]\[ScriptP]\[ScriptE]\[ScriptR] and \[ScriptL]\[ScriptO]\[ScriptW]\[ScriptE]\[ScriptR] are the upper and lower indices, \[ScriptV]\[ScriptE]\[ScriptC] is an argument";
 Partial::usage ="Partial[\[ScriptE]\[ScriptX]\[ScriptP]\[ScriptR],\!\(\*SubscriptBox[\"\[ScriptR]\", \"\[Mu]\"]\)] gives the gradient of \[ScriptE]\[ScriptX]\[ScriptP]\[ScriptR] with respect to \!\(\*SubscriptBox[\"\[ScriptR]\", \"\[Mu]\"]\)";
+SetConstraints;PrintConstraints;ClearConstraints;
 sp::usage="sp[\[ScriptV]\[ScriptE]\[ScriptC]1,\[ScriptV]\[ScriptE]\[ScriptC]2] is a scalar product of \[ScriptV]\[ScriptE]\[ScriptC]1 and \[ScriptV]\[ScriptE]\[ScriptC]2. It can be entered as \[ScriptV]\[ScriptE]\[ScriptC]1\[CenterDot]\[ScriptV]\[ScriptE]\[ScriptC]2";
 SupIndex::usage="SupIndex[\[ScriptV]\[ScriptE]\[ScriptC],\[ScriptI]\[ScriptN]\[ScriptD]\[ScriptE]\[ScriptX]] determines the upper index of the vector";
 SubIndex::usage="SupIndex[\[ScriptV]\[ScriptE]\[ScriptC],\[ScriptI]\[ScriptN]\[ScriptD]\[ScriptE]\[ScriptX]] determines the lower index of the vector";
@@ -130,6 +99,7 @@ Vectors::usage=
 DAverage::usage="DAverage[\[ScriptE]\[ScriptX]\[ScriptP]\[ScriptR],\[ScriptV]\[ScriptE]\[ScriptC]] averages \[ScriptE]\[ScriptX]\[ScriptP]\[ScriptR] over the directions of vector \[ScriptV]\[ScriptE]\[ScriptC].\n\
 Should work more effectively than VAverage.";
 GramDeterminant::usage="GramDeterminant[\!\(\*SubscriptBox[\(\[ScriptV]\), \(1\)]\),\!\(\*SubscriptBox[\(\[ScriptV]\), \(2\)]\),\[Ellipsis]] is the determinant of the matrix {\!\(\*SubscriptBox[\(\[ScriptV]\), \(i\)]\)\[CenterDot]\!\(\*SubscriptBox[\(\[ScriptV]\), \(j\)]\)}.";
+GramMatrix::usage="GramMatrix[\!\(\*SubscriptBox[\(\[ScriptV]\), \(1\)]\),\!\(\*SubscriptBox[\(\[ScriptV]\), \(2\)]\),\[Ellipsis]] is the Gram matrix {\!\(\*SubscriptBox[\(\[ScriptV]\), \(i\)]\)\[CenterDot]\!\(\*SubscriptBox[\(\[ScriptV]\), \(j\)]\)}.";
 
 
 VectorsLog::usage="VectorsLog=True turns on some log information of the package.";If[!ValueQ[VectorsLog],VectorsLog=True];
@@ -149,10 +119,6 @@ See ?Vectors`* for a list of functions."];
 
 
 Begin["`Private`"]
-
-
-(* ::Subsubsection::Closed:: *)
-(* Print some cautions*)
 
 
 VectorsPrint["Be careful:
@@ -217,23 +183,11 @@ AddTypeRule[Integrate,{{atr:(Number|Vector|_TComponent),_},{{Number..}|Number,_}
 (*TComponent*)
 
 
-(* ::Commentary:: *)
-(*TypeHierarchy[Number,TComponent[{},{},_List]] is not implemented for patterns, so, manually*)
-
-
 HoldPattern[TComponent[_List,{___,a_,a_,___},_List]]=Badformed;
 HoldPattern[TComponent[{___,a_,a_,___},_List,_List]]=Badformed
 HoldPattern[TComponent[_List,{x___,a_,y___},{z___,a_,t___}]]=Badformed;
 HoldPattern[TComponent[{x___,a_,y___},_List,{z___,a_,t___}]]=Badformed;
 HoldPattern[TComponent[{x___,a_,y___},{z___,a_,t___},{u___}]]:=TComponent[{x,y},{z,t},{u,a}];
-
-
-(* ::Section:: *)
-(*Procedure definition*)
-
-
-(* ::Subsubsection::GrayLevel[0.900008]::Closed:: *)
-(*EuclideanSpace[]*)
 
 
 (*(*EuclideanSpace[Off]:=(Clear[TComponent];*)*)
@@ -249,7 +203,11 @@ HoldPattern[TComponent[{x___,a_,y___},{z___,a_,t___},{u___}]]:=TComponent[{x,y},
 (*(*MetricTensor/:HoldPattern[MetricTensor[{m1___,n_,m2___},{}]*MetricTensor[{m3___,n_,m4___},{}]]:=MetricTensor[{m1,m2,m3,m4},{}];HoldPattern[TypeX[(a_?TCompQ)^2]]:={Join[#,#]&/@First[TypeX[Unevaluated[a]]],Unevaluated[a^2]}*);)*)*)
 
 
-(* ::Subsection::Closed:: *)
+(* ::Section:: *)
+(*Procedure definition*)
+
+
+(* ::Subsection:: *)
 (*Internal functions*)
 
 
@@ -270,7 +228,7 @@ VISort[x_,y_]:=If[MatchQ[x,VectorIndices]&&!MatchQ[y,VectorIndices],False,If[Mat
 (*Basic functions*)
 
 
-(* ::Subsubsection::Closed:: *)
+(* ::Subsubsection:: *)
 (*VExpand*)
 
 
@@ -284,7 +242,7 @@ VISort[x_,y_]:=If[MatchQ[x,VectorIndices]&&!MatchQ[y,VectorIndices],False,If[Mat
 VExpand[x_]:=LFDistribute[x,SupIndex|SubIndex|sp|Times]
 
 
-(* ::Subsubsection::Closed:: *)
+(* ::Subsubsection:: *)
 (*SupIndex,SubIndex*)
 
 
@@ -309,11 +267,63 @@ SubIndex[v_,i_Symbol]/;(TypeOf[i]===Untyped&&(AutoDeclareVI/.Options[SubIndex]))
 
 
 (* ::Subsubsection:: *)
+(*SetConstraints, PrintConstraints, ClearConstraints*)
+
+
+SetAttributes[SetConstraints,HoldRest];
+Options[SetConstraints]={Print->True};
+
+
+SetConstraints::usage="SetConstraints[{p1,p2},sp[p1+p2]=1;sp[p1]=1;sp[p2]=0] resolves constraints with respect to scalar products and performes appropriate assignments";
+SetConstraints::wrong="Something wrong in constraints `1`. Aborting...";
+
+
+SetConstraints[{vs__?VecVarQ},cs_,OptionsPattern[]]:=Module[
+{set,spp,equal,cns,x,eqs,vars,sol},
+SetAttributes[set,HoldAll];
+set[a_,set[b_,c_]]:=Sequence@@{set[a,c],set[b,c]};
+cns=DeleteCases[ReleaseHold[Replace[Hold[cs],{Hold[CompoundExpression[x__]]:>Hold[{x}],Hold[x_]:>Hold[{x}]}]/.Set->set],Null];
+If[!MatchQ[cns,{_set..}],Message[SetConstraints::wrong,HoldForm[cs]];Abort[]];
+eqs=ReleaseHold[cns//.set->equal/.{x_equal:>Flatten[x]}]/.{HoldPattern[x_equal]:>(Equal@@(LFDistribute[#,sp]&/@x)),Null:>Sequence[]};
+vars=Union@Cases[eqs,ss_sp?(Not[FreeQ[#,Alternatives[vs]]]&),\[Infinity]];
+sol=Solve[eqs,vars];
+If[Length[sol]=!=1,Message[SetConstraints::wrong,HoldForm[cs]];Abort[]];
+If[sol==={{}},If[TrueQ@OptionValue[Print],Print["Executing nothing. Everything was already set?"]];Return[]];
+sol=CompoundExpression@@@(HoldForm[#]&@(Set@@@Hold@@Append[First[sol],Null]));
+If[TrueQ@OptionValue[Print],Print["Executing\n",sol]];
+ReleaseHold[sol];
+];
+
+
+PrintConstraints::usage="PrintConstraints[{p1,p2}] prints available constraints for vectors p1,p2";
+
+
+PrintConstraints[vl_List]:=PrintConstraints@@vl;
+PrintConstraints[vs__?VecVarQ]:=Module[{dv=DownValues[sp],uv=UpValues/@{vs}},
+dv=Delete[HoldForm[#1=#2],{1,1,0}]&@@@Select[dv,Not[FreeQ[#,Alternatives[vs]]]&];
+uv=MapThread[Function[{s,v},(Delete[HoldForm[TagSet[v,#1,#2]],{1,2,0}]&@@@Select[s,Not[FreeQ[#,sp]]&])],{uv,{vs}}];
+dv=Append[Flatten[{dv,uv}],Null];
+If[dv=={Null},Print["No constraints found."],Print["Constraints found:\n",CompoundExpression@@@(HoldForm[#]&@dv)]]
+]
+
+
+Options[ClearConstraints]={Print->True};
+
+
+ClearConstraints::usage="ClearConstraints[{p1,p2}] clears available constraints for vectors p1,p2";
+
+
+ClearConstraints[{vs__},opts:OptionsPattern[]]:=ClearConstraints[vs,opts];
+ClearConstraints[vs__?VecVarQ,opts:OptionsPattern[]]:=Module[{dv=DownValues[sp],uv=UpValues/@{vs}},
+dv=Delete[HoldForm[Unset[#1]],{1,1,0}]&@@@Select[dv,Not[FreeQ[#,Alternatives[vs]]]&];
+uv=MapThread[Function[{s,v},(Delete[HoldForm[TagUnset[v,#1]],{1,2,0}]&@@@Select[s,Not[FreeQ[#,sp]]&])],{uv,{vs}}];
+dv=Append[Flatten[{dv,uv}],Null];
+If[dv=={Null},If[TrueQ@OptionValue[Print],Print["No constraints found."]],If[TrueQ@OptionValue[Print],Print["Executing\n",CompoundExpression@@@(HoldForm[#]&@dv)]];ReleaseHold[dv]];
+]
+
+
+(* ::Subsubsection:: *)
 (*sp*)
-
-
-(* ::Text:: *)
-(*Pay attention, that MakeExpresion[RowBox[...]] works only with the lhs___ and rhs___ patterns! I do not really understand the reason.*)
 
 
 MakeBoxes[sp[a_?VecQ,b_?VecQ],StandardForm]:=RowBox[{Parenthesize[a, StandardForm, Times, Left],"\[CenterDot]",Parenthesize[b, StandardForm, Times, Right]}](*RowBox[{"(",MakeBoxes[a],"\[CenterDot]",MakeBoxes[b],")"}]*)
@@ -323,11 +333,23 @@ MakeExpression[RowBox[{lhs___,a_?VecQs,"\[CenterDot]",b_?VecQs,rhs___}],Standard
 MakeExpression[RowBox[{lhs,RowBox[{"sp","[",RowBox[{a,",",b}],"]"}],rhs}],StandardForm]
 
 
+sp::set="Warning: assignment for `1`. Typically, it is not what you want.";
+
+
 SetAttributes[sp,Orderless];
 sp[0,_]=0;(*Special treatment of zero*)
 sp[x_]:=sp[x,x];
 sp/:Set[sp[x_],expr_]:=(sp[x,x]=expr);
 sp/:SetDelayed[sp[x_],expr_]:=(sp[x,x]:=expr);
+sp/:Unset[sp[x_]]:=Unset[sp[x,x]];
+
+
+sp/:Set[sp[x:Except[_?VecVarQ],y_],expr_]:=(Message[sp::set,HoldForm[sp[x,y]]];setsp[x,y,expr]);
+setsp[a_,b_,c_]:=Module[{r},sp/:Set[sp[x:Except[_?VecVarQ],y_],expr_]=.;r=(sp[a,b]=c);sp/:Set[sp[x:Except[_?VecVarQ],y_],expr_]:=(Message[sp::set,HoldForm[sp[x,y]]];setsp[x,y,expr]);r];
+
+
+sp/:SetDelayed[sp[x:Except[_?VecVarQ],y_],expr_]:=(Message[sp::set,HoldForm[sp[x,y]]];setdsp[x,y,expr]);
+setdsp[a_,b_,c_]:=Module[{r},sp/:SetDelayed[sp[x:Except[_?VecVarQ],y_],expr_]=.;sp[a,b]:=c;sp/:SetDelayed[sp[x:Except[_?VecVarQ],y_],expr_]:=(Message[sp::set,HoldForm[sp[x,y]]];setdsp[x,y,expr]);r];
 
 
 (* ::Subsubsection:: *)
@@ -355,7 +377,7 @@ MetricTensor[{},{a__}]/;!OrderedQ[{a}]:=MetricTensor[{},Sort[{a}]];
 MetricTensor/:HoldPattern[MetricTensor[{m1___,n_?VecIndQ,m2___},k1_List]*MetricTensor[k2_List,{m3___,n_,m4___}]]:=MetricTensor[Join[{m1,m2},k2],Join[k1,{m3,m4}]]
 
 
-(* ::Subsubsection::Closed:: *)
+(* ::Subsubsection:: *)
 (*SetDim*)
 
 
@@ -371,15 +393,15 @@ MetricTensor[{i_?VecIndQ},{i_}]=MetricTensor[]
 SetDim[Global`\[ScriptCapitalD]];
 
 
-(* ::Subsubsection::Closed:: *)
+(* ::Subsubsection:: *)
 (*VecQ,VecIndQ,TCompQ,TComponentQ,VecVarQ,VPolyQ*)
 
 
-VecQ[x_]:=TypeOf[Unevaluated[x],Vector]
-VecIndQ[x_]:=TypeOf[Unevaluated[x],VectorIndex]
-TCompQ[x_]:=TypeOf[Unevaluated[x],_TComponent]
-TComponentQ[x_,u_,d_]:=TypeOf[Unevaluated[x],TComponent[u,d,_List]]
-VecVarQ[x_Symbol]:=TypeOf[Unevaluated[x],Vector];
+VecQ[x_]:=TypeBelowQ[Unevaluated[x],Vector]
+VecIndQ[x_]:=TypeBelowQ[Unevaluated[x],VectorIndex]
+TCompQ[x_]:=TypeBelowQ[Unevaluated[x],_TComponent]
+TComponentQ[x_,u_,d_]:=TypeBelowQ[Unevaluated[x],TComponent[u,d,_List]]
+VecVarQ[x_Symbol]:=TypeBelowQ[Unevaluated[x],Vector];
 VecVarQ[x_]=False;
 
 
@@ -400,7 +422,7 @@ VPolyQ[(SubIndex|SupIndex)[y_?VecQ,z_?VecIndQ]]:=VPolyQ[y];
 VPolyQ[_?VecVarQ]=True;VPolyQ[_]=False;
 
 
-(* ::Subsubsection::Closed:: *)
+(* ::Subsubsection:: *)
 (*VecVarsMark*)
 
 
@@ -431,8 +453,8 @@ MakeExpression[SubscriptBox["\[DoubleStruckE]",\[Mu]_],StandardForm]:=MakeExpres
 MakeExpression[SuperscriptBox["\[DoubleStruckE]",\[Mu]_],StandardForm]:=MakeExpression[RowBox[{"OrtC","[",\[Mu],"]"}],StandardForm]
 
 
-sp[a_?VecQ,OrtC[\[Mu]_?VecIndQ]]:=SupIndex[a,\[Mu]]
-sp[a_?VecQ,Ort[\[Mu]_?VecIndQ]]:=SubIndex[a,\[Mu]]
+Quiet[sp[a_?VecQ,OrtC[\[Mu]_?VecIndQ]]:=SupIndex[a,\[Mu]];
+sp[a_?VecQ,Ort[\[Mu]_?VecIndQ]]:=SubIndex[a,\[Mu]]];
 
 
 SubIndex[Ort[\[Mu]_],\[Nu]_]:=MetricTensor[{},{\[Mu],\[Nu]}]
@@ -457,11 +479,11 @@ MakeBoxes[VIContract[a_?TCQ],TraditionalForm]:=RowBox[{"\[LeftAngleBracket]",Mak
 SetAttributes[VIContract,{OneIdentity,Flat}];
 VIContract/:HoldPattern[TypeX[t:VIContract[v_]]]:=TypeX[Unevaluated[v]];
 HoldPattern[Partial[VIContract[a_],b__]]:=VIContract[Partial[a,b]];
-VIContract[x_]:=x/;!TypeOf[x,TComponent[_,_,{__}]];
+VIContract[x_]:=x/;!TypeBelowQ[x,TComponent[_,_,{__}]];
 HoldPattern[VIContract'[x_]]=1;
 
 
-(* ::Subsubsection::Closed:: *)
+(* ::Subsubsection:: *)
 (*LowerIndex,UpperIndex*)
 
 
@@ -470,9 +492,9 @@ HoldPattern[LowerIndex[SupIndex[(x_?VecQ),i_],i_->j_]]:=SubIndex[x,j];
 HoldPattern[LowerIndex[MetricTensor[{k1___,i_,k2___},{l___}],i_->j_]]:=MetricTensor[{k1,k2},Sort[{j,l}]];
 HoldPattern[LowerIndex[VGrad[f_,{k1___,i_,k2___},{l___}][a_],i_->j_]]:=VGrad[f,{k1,k2},{j,l}][a];
 HoldPattern[LowerIndex[x_*z_,i_->j_]]:=x*LowerIndex[z,i->j]/;FreeQ[x,i];
-HoldPattern[LowerIndex[x_,i_->j_]/;TypeOf[x,TComponent[_,{___,i,___},_]]]:=(x/.i->j)
+HoldPattern[LowerIndex[x_,i_->j_]/;TypeBelowQ[x,TComponent[_,{___,i,___},_]]]:=(x/.i->j)
 HoldPattern[LowerIndex[Integrate[exp_,a__],i_->j_]]:=Integrate[#,a]&[LowerIndex[exp,i->j]];
-HoldPattern[LowerIndex[x_,i_->j_]/;(i=!=j)&&TypeOf[x,TComponent[{___,i,___},_,_]]]:=MetricTensor[{},{i,j}]*x
+HoldPattern[LowerIndex[x_,i_->j_]/;(i=!=j)&&TypeBelowQ[x,TComponent[{___,i,___},_,_]]]:=MetricTensor[{},{i,j}]*x
 LowerIndex[x_,i_?VecIndQ]:=LowerIndex[x,i->i]/;!MatchQ[Head[i],Rule|List];
 LowerIndex[x_,i_List]:=Fold[LowerIndex,x,i];
 HoldPattern[UpperIndex[x:(_Plus|_VIContract),y_]]:=UpperIndex[#,y]&/@x;
@@ -480,14 +502,14 @@ HoldPattern[UpperIndex[SubIndex[(x_?VecQ),i_],i_->j_]]:=SupIndex[x,j];
 HoldPattern[UpperIndex[MetricTensor[{k___},{l1___,i_,l2___}],i_->j_]]:=MetricTensor[Sort[{j,k}],{l1,l2}];
 HoldPattern[UpperIndex[VGrad[f_,{k___},{l1___,i_,l2___}][a_],i_->j_]]:=VGrad[f,{j,k},{l1,l2}][a];
 HoldPattern[UpperIndex[x_*z_,i_->j_]]:=x*UpperIndex[z,i->j]/;FreeQ[x,i];
-HoldPattern[UpperIndex[x_,i_->j_]/;TypeOf[x,TComponent[{___,i,___},_,_]]]:=(x/.i->j)
+HoldPattern[UpperIndex[x_,i_->j_]/;TypeBelowQ[x,TComponent[{___,i,___},_,_]]]:=(x/.i->j)
 HoldPattern[UpperIndex[Integrate[exp_,a__],i_->j_]]:=Integrate[#,a]&[UpperIndex[exp,i->j]]
-HoldPattern[UpperIndex[x_,i_->j_]/;(i=!=j)&&TypeOf[x,TComponent[_,{___,i,___},_]]]:=MetricTensor[{i,j},{}]*x
+HoldPattern[UpperIndex[x_,i_->j_]/;(i=!=j)&&TypeBelowQ[x,TComponent[_,{___,i,___},_]]]:=MetricTensor[{i,j},{}]*x
 UpperIndex[x_,i_]:=UpperIndex[x,i->i]/;!MatchQ[Head[i],Rule|List];
 UpperIndex[x_,i_List]:=Fold[UpperIndex,x,i];
 
 
-(* ::Subsubsection::Closed:: *)
+(* ::Subsubsection:: *)
 (*UpperIndices,LowerIndices,Indices,Dummies,AllIndices,SwapIndices*)
 
 
@@ -510,7 +532,7 @@ rn[x_,{b__,a_}]:=(Do[If[y=Hold[Unevaluated[x]]/.a->{b}[[j]];MatchQ[TypeOf@@y,Num
 rn[x_,_]:=x;
 f={#,","}&;
 ReduceDummies[x_]:=ReduceDummies[x,True->True]
-ReduceDummies[x_,opt_Rule]:=If[TypeOf[x,(_TComponent|Number)],Module[{t},ri={};t=rn[x,Dummies[x]];((*Print["removing ",Sequence@@Flatten[f/@{##}]];*)If[TrueQ[RemoveDummies/.opt/.Options[ReduceDummies]],VectorIndices=DeleteCases[VectorIndices,Alternatives[##]];Remove[##]])&@@Cases[Union[ri],y_/;MatchQ[y,VectorIndices]];t],Print["Not a correct structure"];x]
+ReduceDummies[x_,opt_Rule]:=If[TypeBelowQ[x,(_TComponent|Number)],Module[{t},ri={};t=rn[x,Dummies[x]];((*Print["removing ",Sequence@@Flatten[f/@{##}]];*)If[TrueQ[RemoveDummies/.opt/.Options[ReduceDummies]],VectorIndices=DeleteCases[VectorIndices,Alternatives[##]];Remove[##]])&@@Cases[Union[ri],y_/;MatchQ[y,VectorIndices]];t],Print["Not a correct structure"];x]
 
 
 (* ::Subsubsection:: *)
@@ -521,7 +543,7 @@ Options[DummyEliminate]={RemoveDummies->False};
 
 
 VErule2:={SubIndex[x_?VecQ,n_?VecIndQ]*SupIndex[y_?VecQ,n_]:>(AppendTo[ni,n];sp[x,y]),HoldPattern[MetricTensor[{m1___,n_?VecIndQ,m2___},k1_List]]*HoldPattern[MetricTensor[k2_List,{m3___,n_,m4___}]]:>MetricTensor[Join[{m1,m2},k2],Join[k1,{m3,m4}]],
-(HoldPattern[MetricTensor[{n_,m_}|{m_,n_},{}]]*x_):>(AppendTo[ni,n];UpperIndex[x,n->m])/;TypeOf[x,HoldPattern[TComponent[{___},{___,n,___},_]]],(HoldPattern[MetricTensor[{m_},{n_}]]*x_):>(AppendTo[ni,n];UpperIndex[x,n->m])/;TypeOf[x,HoldPattern[TComponent[{___,n,___},{___},_]]],(HoldPattern[MetricTensor[{},{n_,m_}|{m_,n_}]]*x_):>(AppendTo[ni,n];LowerIndex[x,n->m])/;TypeOf[x,HoldPattern[TComponent[{___,n,___},{___},_]]],(HoldPattern[MetricTensor[{n_},{m_}]]*x_):>(AppendTo[ni,n];LowerIndex[x,n->m])/;TypeOf[x,HoldPattern[TComponent[{___},{___,n,___},_]]]};
+(HoldPattern[MetricTensor[{n_,m_}|{m_,n_},{}]]*x_):>(AppendTo[ni,n];UpperIndex[x,n->m])/;TypeBelowQ[x,HoldPattern[TComponent[{___},{___,n,___},_]]],(HoldPattern[MetricTensor[{m_},{n_}]]*x_):>(AppendTo[ni,n];UpperIndex[x,n->m])/;TypeBelowQ[x,HoldPattern[TComponent[{___,n,___},{___},_]]],(HoldPattern[MetricTensor[{},{n_,m_}|{m_,n_}]]*x_):>(AppendTo[ni,n];LowerIndex[x,n->m])/;TypeBelowQ[x,HoldPattern[TComponent[{___,n,___},{___},_]]],(HoldPattern[MetricTensor[{n_},{m_}]]*x_):>(AppendTo[ni,n];LowerIndex[x,n->m])/;TypeBelowQ[x,HoldPattern[TComponent[{___},{___,n,___},_]]]};
 (*f={#,","}&;   *)         
 DummyEliminate[x_Plus,opt:OptionsPattern[]]:=DummyEliminate[#,opt]&/@x;
 DummyEliminate[x_,opt:OptionsPattern[]]:=ne[x,Alternatives@@Dummies[x],OptionValue[RemoveDummies]]
@@ -534,7 +556,7 @@ If[TrueQ[opt],VectorIndices=DeleteCases[VectorIndices,Alternatives[##]];Remove[#
 Cases[Union[ni],y_/;(FreeQ[t,y]&&MatchQ[y,VectorIndices])];t)
 
 
-(* ::Subsubsection::Closed:: *)
+(* ::Subsubsection:: *)
 (*SpEliminate*)
 
 
@@ -571,7 +593,7 @@ TypeTable[VGrad[h_,a_List,b_List]]:={{{Vector,_}}->Module[{c = (TypeOf[h])}, If[
 VGrad/:HoldPattern[TypeX[gr:(VGrad[h_,a_List,b_List])]]:={Module[{c = (TypeOf[h])},If[MatchQ[c,Function[_Rule|_RuleDelayed]],c=Rule@@c[[1]];If[c == ({{Vector, _}} -> Number ),c= {{Vector, _}} ->TComponent[{}, {}, {}] ];If[MatchQ[c, {{Vector, _}} -> TComponent[_, _, _]],Function[Evaluate[{{Vector,_}}->TComponent[Join[c[[2,1]], a], Join[c[[2,2]], b], c[[2,3]]]]], Badformed],Badformed]],Unevaluated[gr]}
 
 
-(* ::Subsubsection::Closed:: *)
+(* ::Subsubsection:: *)
 (*Partial*)
 
 
@@ -603,7 +625,7 @@ HoldPattern[Partial[x:(y_[z__?VecQ])?TCompQ,v_]]:=ReleaseHold[Hold[VGrad[y,{},{x
 (*Tensor Structure*)
 
 
-(* ::Subsubsection::Closed:: *)
+(* ::Subsubsection:: *)
 (*DAverage*)
 
 
@@ -633,7 +655,7 @@ res
 ]
 
 
-(* ::Subsubsection::Closed:: *)
+(* ::Subsubsection:: *)
 (*VAverage*)
 
 
@@ -666,7 +688,7 @@ va1[x:(SupIndex|SubIndex)[p_,a_],y:(SupIndex|SubIndex)[p_,b_],p_]:=sp[p,p] Metri
 (*VAverage[y_,p_?VecVarQ]:=VAverage[y,p]=(VAnow=y;Factor[(Table[sp[p,p]^n/(4^n n! Pochhammer[1/2 MetricTensor[{x1},{x1}]/.newvi[x1],n]),{n,0,Length[#]-3}].Drop[#,-2])&[FixedPointList[lpl[#,p]&,y]/.{p->0}/.HoldPattern[Dot[___,0,___]]->0]])/;VPolyQ[y,p]*)
 
 
-(* ::Subsubsection::Closed:: *)
+(* ::Subsubsection:: *)
 (*TensorSet*)
 
 
@@ -686,7 +708,10 @@ ccc[x_Plus*y__,z_]:=ccc[Distribute[x*y],z];
 ccc[x_,y_]:=(Sow[y,x]);
 
 
-(* ::Subsubsection::Closed:: *)
+GramMatrix[v__]=Outer[sp,{v},{v}];
+
+
+(* ::Subsubsection:: *)
 (*GramDeterminant*)
 
 
