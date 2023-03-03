@@ -1,8 +1,7 @@
+include ../paths.inc
 vpath %.cpp ../sources
 vpath %.h ../sources
 
-CC= g++
-cc= gcc
 CFLAGS = -O3 -g -Wall -Wno-strict-aliasing -std=c++11 -I../usr/include -DSMALL_POINT -DDISK_DB -DWITH_DEBUG -DWITH_SNAPPY -DWITH_ZSTD -DWITH_ZLIB -DPRIME -DFSBALLOCATOR_USE_THREAD_SAFE_LOCKING_PTHREAD -fno-builtin-malloc -fno-builtin-calloc -fno-builtin-realloc -fno-builtin-free
 
 UNAME_S := $(shell uname -s)
@@ -19,17 +18,17 @@ OBJ = point.o equation.o functions.o gateToFermat.o common.o parser.o primes.o
 default: FIRE6 FLAME6 Ftool6
 
 FIRE6: $(OBJ) main.o
-	${CC} $(OBJ) main.o ${LFLAGS} -o FIRE6
+	${CCPLUS} $(OBJ) main.o ${LFLAGS} -o FIRE6
 
 FLAME6: $(OBJ) thread.o
-	${CC} $(OBJ) thread.o ${LFLAGS} -o FLAME6
+	${CCPLUS} $(OBJ) thread.o ${LFLAGS} -o FLAME6
 
 Ftool6: $(OBJ) ftool.o
-	${CC} $(OBJ) ftool.o ${LFLAGS} -o Ftool6
+	${CCPLUS} $(OBJ) ftool.o ${LFLAGS} -o Ftool6
 
 
 .cpp.o:
-	${CC} ${CFLAGS} ${INCDIR} -c $<
+	${CCPLUS} ${CFLAGS} ${INCDIR} -c $<
 
 clean:
 	rm -f ./*.o test

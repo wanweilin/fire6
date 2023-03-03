@@ -8,6 +8,11 @@ This changelog uses following notations for sections:
 - Removed – for removed features.
 - Maintenance – for tidying code and internal minor changes.
 - Fixed – for any bug fixes.
+## [FIRE6.4.4] - 2023-03-03
+Some bug fixes and...
+### Features
+- Balanced reconstruction is out
+
 ## [FIRE6.4.3] - 2022-03-30
 This release mostly has bug fixes
 

@@ -27,7 +27,8 @@ If[Options[FIRE] === {},
         "LeeIdeas" -> True,
         "UsingIBP" -> True,
         "PrintIrreducibleIntegrals" -> True,
-        "DVar" -> d
+        "DVar" -> d,
+        "ResultVar" -> G
     }
 ];
 
@@ -61,9 +62,8 @@ Problems;
 Prepare;
 PrepareIBP;
 ClearIBP;
-LI;
+LII;
 Burn;
-G;
 ClearTables;
 TransformRules;
 SaveTables;
@@ -122,7 +122,7 @@ Cleanup[] := (
 );
 
 CodeInfo[]:=Module[{temp}, (*just some usefull output*)
-    Print["FIRE, version 6.4.3"];
+    Print["FIRE, version 6.4.4"];
 ]
 
 CodeInfo[] (*and we run it when loading the code*)
@@ -224,8 +224,8 @@ Answer[x_, options:OptionsPattern[Global`FIRE]]:=Module[{temp}, (*prints the out
     Done[x]=True;
     temp=GetTableD[x];
     If[temp==={},Return[0]];
-    If[Or[temp==={x},Head[temp]===TableD],temp=G@@Evaluate[GetII[x]],
-        temp=Plus@@((If[OptionValue["FactorCoefficients"],Factor[ToExpression[##[[2]]]],ToExpression[##[[2]]]]*G@@Evaluate[GetII[Sequence@@(##[[1]])]])&/@GetTableC[x]);
+    If[Or[temp==={x},Head[temp]===TableD],temp=OptionValue["ResultVar"]@@Evaluate[GetII[x]],
+        temp=Plus@@((If[OptionValue["FactorCoefficients"],Factor[ToExpression[##[[2]]]],ToExpression[##[[2]]]]*OptionValue["ResultVar"]@@Evaluate[GetII[Sequence@@(##[[1]])]])&/@GetTableC[x]);
     ];
     temp
 ]
@@ -1014,7 +1014,7 @@ WorkInRealSector[SN_, options:OptionsPattern[Global`FIRE]]:=Module[{temp,i,y,tim
             If[TryRestrictions[integral],
                 ELcounter++;Continue[];
             ];
-            If[Or[TrySymmetries[integral],TryLRules[integral]],
+            If[Or[TrySymmetries[integral],TryLRules[integral, options]],
                 tbd=GetTableD[y];
                 ELAdd[tbd,True];
                 ELcounter++;Continue[];
@@ -1126,18 +1126,18 @@ TrySymmetries[yy_,OnlyThisSector_]:=Module[{temp,y,nn,tbd},
     ];
 ]
 
-RulesTransformation[xx_]:=Module[{sector,GG,i,el,dd,c,pn,x,yy,temp,tempelement},
+RulesTransformation[xx_, options:OptionsPattern[Global`FIRE]]:=Module[{sector,GG,i,el,dd,c,pn,x,yy,temp,tempelement},
     {pn,x}=xx;
-    GG=G[pn,x];
+    GG=OptionValue["ResultVar"][pn,x];
     If[Head[NewRules[pn]]===NewRules,Return[xx]];
     temp=GG/.NewRules[pn];
     If[temp===GG,Return[xx]];
     Clear[tempCoeff];
     If[temp===0,Return[{}]];
-    tempelement=Union[Cases[temp, G[yy__], {0, Infinity}]];
+    tempelement=Union[Cases[temp, OptionValue["ResultVar"][yy__], {0, Infinity}]];
     temp={#,Coefficient[temp,#]}&/@tempelement;
-    temp=temp/.G->List;
-    tempelement=tempelement/.G->List;
+    temp=temp/.OptionValue["ResultVar"]->List;
+    tempelement=tempelement/.OptionValue["ResultVar"]->List;
     temp = {tempCoeff[#[[1]]], #[[2]]/.CFT->Identity} & /@ temp;
     Apply[Set, temp, {1}];
     Return[tempelement];
@@ -1172,7 +1172,7 @@ NewLeeOrdering[sector_] := Module[{temp, n, ones, neg, hasneg, pos, haspos, i},
     temp
 ]
 
-LoadLRules[directory_String, pn_Integer] := Module[{temp, files, i, sector,heads},
+LoadLRules[directory_String, pn_Integer, options:OptionsPattern[Global`FIRE]] := Module[{temp, files, i, sector,heads},
     If[Burning,Print["FIRE is burning, can't load more rules"];Abort[]];
     (Set @@ {SBasisN @@ ##, {}}) & /@ DefinedFor[SBasisL];
     SetDirectory[directory];
@@ -1208,37 +1208,37 @@ LoadLRules[directory_String, pn_Integer] := Module[{temp, files, i, sector,heads
         If[heads[[1]]===RuleDelayed,  (*symmetry rule*)
             SBasisN[pn, sector] =.;
         ,
-            SBasisO[pn,sector]=NewLeeOrdering[sector];  (*!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!check!!!!!!!!!!!!!!!!!!!*)
+            SBasisO[pn,sector]=NewLeeOrdering[sector];
         ];
-        LRules[pn, sector] = temp /. LiteRed`j[a__] :> G[pn, Drop[{a}, 1]];
+        LRules[pn, sector] = temp /. LiteRed`j[a__] :> OptionValue["ResultVar"][pn, Drop[{a}, 1]];
     ];
     ResetDirectory[];
 ]
 
-LRulesTransformation[xx_] := Module[{pn, x, sector, temp, tempelement,lrules},
+LRulesTransformation[xx_, options:OptionsPattern[Global`FIRE]] := Module[{pn, x, sector, temp, tempelement,lrules},
     Clear[tempCoeff];
     {pn, x} = xx;
     sector = SSector[pn, x];
     lrules=LRules[pn,sector];
     If[Head[lrules]===LRules, Return[xx]];
-    temp = G[pn, x] /. lrules ;
+    temp = OptionValue["ResultVar"][pn, x] /. lrules ;
     temp = temp //. {
-        G[a__] G[b__] :> G[{a}[[1]], {a}[[2]] + {b}[[2]]],
-        Power[G[a__], b_Integer] :> G[{a}[[1]], b {a}[[2]]]
+        OptionValue["ResultVar"][a__] OptionValue["ResultVar"][b__] :> OptionValue["ResultVar"][{a}[[1]], {a}[[2]] + {b}[[2]]],
+        Power[OptionValue["ResultVar"][a__], b_Integer] :> OptionValue["ResultVar"][{a}[[1]], b {a}[[2]]]
     };
-    If[temp === G[pn, x], Return[xx]];
+    If[temp === OptionValue["ResultVar"][pn, x], Return[xx]];
     If[temp === 0, Return[{}]];
-    tempelement = Union[Cases[temp, G[yy__], {0, Infinity}]];
+    tempelement = Union[Cases[temp, OptionValue["ResultVar"][yy__], {0, Infinity}]];
     temp = {#, Coefficient[temp, #]} & /@ tempelement;
-    temp = temp /. G -> List;
-    tempelement = tempelement /. G -> List;
+    temp = temp /. OptionValue["ResultVar"] -> List;
+    tempelement = tempelement /. OptionValue["ResultVar"] -> List;
     temp = {tempCoeff[#[[1]]], #[[2]] /. CFT -> Identity} & /@ temp;
     Apply[Set, temp, {1}];
     Return[tempelement];
 ]
 
-TryLRules[y_] := Module[{sector, nnn, temp},
-    temp = LRulesTransformation[y];
+TryLRules[y_, options:OptionsPattern[Global`FIRE]] := Module[{sector, nnn, temp},
+    temp = LRulesTransformation[y, options];
     If[Not[temp === y],
         If[temp === {}, MakeZeroTable[ObtainNN[y]]; Return[True]];
         nnn = ObtainNN /@ temp;
@@ -1255,8 +1255,8 @@ TryLRules[y_] := Module[{sector, nnn, temp},
     ];
 ]
 
-TryRules[y_] := Module[{sector,nnn,temp},
-    temp=RulesTransformation[y];
+TryRules[y_, options:OptionsPattern[Global`FIRE]] := Module[{sector,nnn,temp},
+    temp=RulesTransformation[y, options];
     If[Not[temp===y],
         If[temp==={},MakeZeroTable[ObtainNN[y]];Return[True]];
         nnn=ObtainNN/@temp;
@@ -2005,18 +2005,18 @@ x_ ** y_ := Map[
 ]
 Protect[NonCommutativeMultiply];
 
-Pol2List[x_]:=Module[{temp,i,el,d,c,tempelement},
+Pol2List[x_, options:OptionsPattern[Global`FIRE]]:=Module[{temp,i,el,d,c,tempelement},
     If[x === 0, Return[{}]];
     temp=Expand[x];
     temp = Map[((## /. Join[Table[Y[here]->1,{here,1,ExampleDimension[ProblemNumber]}],Table[Ym[here]->1,{here,1,ExampleDimension[ProblemNumber]}]])*
-    G[(Table[Exponent[##, Y[here]]-Exponent[##, Ym[here]], {here, 1, ExampleDimension[ProblemNumber]}])]) &, temp,{If[Head[temp]===Plus,1,0]}];
+    OptionValue["ResultVar"][(Table[Exponent[##, Y[here]]-Exponent[##, Ym[here]], {here, 1, ExampleDimension[ProblemNumber]}])]) &, temp,{If[Head[temp]===Plus,1,0]}];
     tempelement={};
     Clear[tempCoeff];
     For[i=1,i<=Length[temp],i++,
         el=temp[[i]];
-        If[Head[el]===G,
+        If[Head[el]===OptionValue["ResultVar"],
             c=1;d=el[[1]],
-            c=el/.G[y__]->1;d=Select[el,(Head[##] === G) &][[1]]
+            c=el/.OptionValue["ResultVar"][y__]->1;d=Select[el,(Head[##] === OptionValue["ResultVar"]) &][[1]]
         ];
         If[Head[tempCoeff[1,d]]===tempCoeff,
             tempCoeff[1,d]=c;
@@ -2158,7 +2158,7 @@ Prepare[options:OptionsPattern[Global`FIRE]]:=Module[{temp,temp2,i,j,dirs,s0,s1,
                 Flatten[
                     Table[
                         Table[
-                            LI[External[[i]], External[[j]]] //. Replacements,
+                            LII[External[[i]], External[[j]]] //. Replacements,
                             {j, i+1, Length[External]}
                         ],
                         {i, 1, Length[External] - 1}
@@ -2222,7 +2222,7 @@ Prepare[options:OptionsPattern[Global`FIRE]]:=Module[{temp,temp2,i,j,dirs,s0,s1,
 
     SBasis0L[ProblemNumber]=Length[startinglist2];
     For[j = 1, j <= Length[startinglist2], j++,
-        temp = Pol2List[startinglist2[[j]]];
+        temp = Pol2List[startinglist2[[j]], options];
         SBasis0D[ProblemNumber,j] = temp;
         For[k = 1, k <= Length[SBasis0D[ProblemNumber,j]], k++,
             SBasis0C[ProblemNumber,j, SBasis0D[ProblemNumber,j][[k]]] = NewCoeffForm[tempCoeff[1,SBasis0D[ProblemNumber,j][[k]]]];
@@ -2390,16 +2390,16 @@ TestSectorZero[sector_, options:OptionsPattern[Global`FIRE]] := Module[{dim, tem
     startinglist2 = Expand[startinglist2 /. (a[RegLine] -> a[RegLine] + RegLineShift)]];
     temp = Map[(
         (## /. Join[Table[Y[here] -> 1, {here, 1, dim}], Table[Ym[here] -> 1, {here, 1, dim}]]) *
-        G[(Table[Exponent[##, Y[here]] - Exponent[##, Ym[here]], {here, 1, dim}])]) &,
+        OptionValue["ResultVar"][(Table[Exponent[##, Y[here]] - Exponent[##, Ym[here]], {here, 1, dim}])]) &,
         ##,
         {If[Head[##] === Plus, 1, 0]}
     ] & /@ startinglist2;
     temp = temp /. Apply[Rule, Transpose[{Array[a, Length[sector]], SPoint[sector]}], {1}];
-    temp = temp /. (G[aaa_] :> G[aaa + SPoint[sector]]);
+    temp = temp /. (OptionValue["ResultVar"][aaa_] :> OptionValue["ResultVar"][aaa + SPoint[sector]]);
     ttt = temp;
-    vars = Cases[Variables[temp], G[aaa__]];
-    vars = Prepend[DeleteCases[vars, G[SPoint[sector]]], G[SPoint[sector]]];
-    mat = Outer[Coefficient, Append[temp, G[SPoint[sector]]], vars];
+    vars = Cases[Variables[temp], OptionValue["ResultVar"][aaa__]];
+    vars = Prepend[DeleteCases[vars, OptionValue["ResultVar"][SPoint[sector]]], OptionValue["ResultVar"][SPoint[sector]]];
+    mat = Outer[Coefficient, Append[temp, OptionValue["ResultVar"][SPoint[sector]]], vars];
     Off[LinearSolve::"nosol"];
     rule = LinearSolve[mat, Append[Table[0, {Length[mat] - 1}], 1]];
     On[LinearSolve::"nosol"];
@@ -2538,7 +2538,7 @@ IBP[x_, y_, options:OptionsPattern[Global`FIRE]] := Module[{kk},
     ] /. Table[Y[kk]*Ym[kk] -> 1, {kk, 1, Length[Propagators]}]) + D[y, x]*OptionValue["DVar"]
 ]
 
-LI[q1_, q2_] := Module[{i, k},
+LII[q1_, q2_] := Module[{i, k},
     If[Not[PrepareIBPd], Print["Use PrepareIBP[] first"]; Return[]];
     Expand[
         Sum[
@@ -2625,7 +2625,7 @@ PolynomialOrderings[pn_, vs_List:{}, n_Integer:-1] := Module[
 
 MyInversePermutation[x_] := Table[Position[x, i][[1]][[1]], {i, Length[x]}]
 
-FindEquivalents[listt_] := Module[{corners, functions, up, fp, vs, upc, fpc, op, H, temp, pn,vector,result,rep},
+FindEquivalents[listt_, options:OptionsPattern[Global`FIRE]] := Module[{corners, functions, up, fp, vs, upc, fpc, op, H, temp, pn,vector,result,rep},
     If[Head[Problems]===Symbol,
         If[Head[Propagators]===Symbol,Print["Please define propagators"];Return[{}]];
         If[Head[Replacements]===Symbol,Replacements={}]
@@ -2668,28 +2668,28 @@ FindEquivalents[listt_] := Module[{corners, functions, up, fp, vs, upc, fpc, op,
         })&
         ,corners
     ];
-    result=  Reap[Sow[##[[2]], ##[[1]]] & /@ functions, _, If[({##}[[1]])===H[0,0,0],Append[({##}[[2]]),G[Infinity]],({##}[[2]])] &][[2]];
-    Print["Input: ",Length[listt],", output: ",Length[DeleteCases[result,{__,G[Infinity]}]]];
+    result=  Reap[Sow[##[[2]], ##[[1]]] & /@ functions, _, If[({##}[[1]])===H[0,0,0],Append[({##}[[2]]),OptionValue["ResultVar"][Infinity]],({##}[[2]])] &][[2]];
+    Print["Input: ",Length[listt],", output: ",Length[DeleteCases[result,{__,OptionValue["ResultVar"][Infinity]}]]];
     result
 ]
 
-FindRules[listt_] := Module[{temp},
-    temp = FindEquivalents[listt];
+FindRules[listt_, options:OptionsPattern[Global`FIRE]] := Module[{temp},
+    temp = FindEquivalents[listt, options];
     temp = Select[temp, (Length[##] > 1) &];
     temp = Sort[##, HigherPair] & /@ temp;
     temp = {Drop[##, -1], Table[Last[##], {Length[##] - 1}]} & /@ temp;
     temp = Transpose /@ temp;
     temp = Flatten[temp, 1];
     temp = Apply[Rule, temp, {1}];
-    temp = Apply[G, temp, {2}];
-    Replace[temp,G[Infinity]->0,{2}]
+    temp = Apply[OptionValue["ResultVar"], temp, {2}];
+    Replace[temp,OptionValue["ResultVar"][Infinity]->0,{2}]
 ]
 
-RulesForm[list_] := Module[{temp,OldForm=False},
+RulesForm[list_, options:OptionsPattern[Global`FIRE]] := Module[{temp,OldForm=False},
     Rule[##[[1]],
         If[##[[2]]===0,
             {},
-            temp = Expand[Collect[##[[2]], G[__], Hold] /. (G[a__] Hold[b__] :> Hold[{b, G[a]}])];
+            temp = Expand[Collect[##[[2]], OptionValue["ResultVar"][__], Hold] /. (OptionValue["ResultVar"][a__] Hold[b__] :> Hold[{b, OptionValue["ResultVar"][a]}])];
             If[Head[temp] === Plus, temp = Apply[List, temp, {0}],temp={temp}];
             temp = ReleaseHold[temp];
             If[OldForm,temp=temp[[1]][[2]]];
@@ -2698,9 +2698,9 @@ RulesForm[list_] := Module[{temp,OldForm=False},
     ]
 ] & /@ list
 
-SaveRulesToFile[rules_,file_]:=Module[{str,temp},
+SaveRulesToFile[rules_,file_, options:OptionsPattern[Global`FIRE]]:=Module[{str,temp},
     Print["Saving rules"];
-    temp = RulesForm[rules];
+    temp = RulesForm[rules, options];
     str = OpenWrite[file <> ".rules", BinaryFormat -> True];
     (
         BinaryWrite[str, ToString[##, InputForm]];
@@ -2711,16 +2711,14 @@ SaveRulesToFile[rules_,file_]:=Module[{str,temp},
     Close[str];
 ]
 
-WriteRules[listt_, file_] := Module[{temp, str},
-    temp = FindRules[listt];
-    SaveRulesToFile[temp,file];
+WriteRules[listt_, file_, options:OptionsPattern[Global`FIRE]] := Module[{temp, str},
+    temp = FindRules[listt, options];
+    SaveRulesToFile[temp,file, options];
 ]
 
 ApplyRulesToSelf[list_]:=Rule[##[[1]], ##[[2]] //. list] & /@ list;
 
-(* ------------ completely new *)
-
-LoadRules[file_,pn_] := Module[{temp},
+LoadRules[file_,pn_, options:OptionsPattern[Global`FIRE]] := Module[{temp},
     InitializeValues[];
     temp = ToExpression[StringReplace[##, ";" -> ""]] & /@
     Select[Import[file <> ".rules","List"], (StringLength[##] > 5) &];
@@ -2731,7 +2729,7 @@ LoadRules[file_,pn_] := Module[{temp},
     temp = Transpose[temp];
     temp = Apply[Rule, temp, {1}];
     NewRules[pn]=temp;
-    TryRules[List@@(##[[1]])]&/@temp;
+    TryRules[List@@(##[[1]]), options]&/@temp;
 ]
 
 Unprotect[Times, Power];
@@ -3235,10 +3233,10 @@ CompareTables[filename1_,filename2_] := Module[{tables},
     Union[tables]
 ]
 
-Tables2Rules[filename_, Func_: Identity, JoinTerms_: True] := Module[{temp, GGG, data},
+Tables2Rules[filename_, Func_: Identity, JoinTerms_: True, options:OptionsPattern[Global`FIRE]] := Module[{temp, GGG, data},
     data = Get[filename];
     temp = {GGG[##[[1]]], {GGG[##[[1]]], ##[[2]]} & /@ ##[[2]]} & /@ data[[1]];
-    Set[GGG[##[[1]]], G[##[[2, 1]], ##[[2, 2]]]] & /@ data[[2]];
+    Set[GGG[##[[1]]], OptionValue["ResultVar"][##[[2, 1]], ##[[2, 2]]]] & /@ data[[2]];
     temp = temp;
     Clear[GGG];
     temp = DeleteCases[temp, {a_, {{a_, "1"}}}];

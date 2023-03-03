@@ -9,6 +9,7 @@
 #include "parser.h"
 #include "handler.h"
 #include "functions.h"
+#include <array>
 #include <cstdio>
 #include <ifaddrs.h>
 #include <cstring>
@@ -79,7 +80,7 @@ int main(int argc, char *argv[]) {
 #ifdef WITH_DEBUG
     attach_handler();
 #endif
-    cout << "FIRE 6.4" << endl;
+    cout << "FIRE 6.4.4" << endl;
     if ((argc == 2) && !strcmp(argv[1], "-test")) {
         printf("Ok\n");
         return 0;
