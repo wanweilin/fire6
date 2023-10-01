@@ -2,7 +2,7 @@ include ../paths.inc
 vpath %.cpp ../sources
 vpath %.h ../sources
 
-CFLAGS = -O3 -g -Wall -Wno-strict-aliasing -std=c++17 -I../usr/include -DSMALL_POINT -DDISK_DB -DWITH_DEBUG -DWITH_SNAPPY -DWITH_ZSTD -DWITH_ZLIB -DPRIME -DFSBALLOCATOR_USE_THREAD_SAFE_LOCKING_PTHREAD -fno-builtin-malloc -fno-builtin-calloc -fno-builtin-realloc -fno-builtin-free
+CFLAGS = -O3 -g -Wall -Wno-strict-aliasing -std=c++17 -isystem../usr/include -DSMALL_POINT -DDISK_DB -DWITH_DEBUG -DWITH_SNAPPY -DWITH_ZSTD -DWITH_ZLIB -DPRIME -DFSBALLOCATOR_USE_THREAD_SAFE_LOCKING_PTHREAD -fno-builtin-malloc -fno-builtin-calloc -fno-builtin-realloc -fno-builtin-free
 
 UNAME_S := $(shell uname -s)
 ifeq ($(UNAME_S),Darwin)
