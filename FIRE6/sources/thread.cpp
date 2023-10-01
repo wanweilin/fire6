@@ -93,7 +93,7 @@ int main(int argc, char *argv[]) {
     }
 
     if ((!common::send_to_parent) || (common::receive_from_child)) {
-        closeCalc();
+        fuel::close();
         equation::f_stop = true;
 
         for (unsigned int i = 0; i != common::f_queues; ++i) {

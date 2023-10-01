@@ -8,7 +8,9 @@
 #define EQUATION_H_INCLUDED
 
 #include "point.h"
-#include "gateToFermat.h"
+
+#include "../extra/fuel/library/fuel.h"
+
 #include <semaphore.h>
 #include <thread>
 #include <mutex>

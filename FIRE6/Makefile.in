@@ -113,7 +113,17 @@ else
 cleantcmalloc:
 endif
 
-depend: tcmalloc
+.PHONY: submodule
+submodule:
+	cd .. && git submodule update --init --recursive
+
+fuel: submodule
+	cd extra/fuel && ./configure $(FUEL_OPTIONS) --cpp=$(CCPLUS) --cc=$(CC)
+	$(MAKE) -C extra/fuel dep
+	$(MAKE) -C extra/fuel library
+	cp extra/fuel/library/libfuel.a usr/lib/
+
+depend: fuel tcmalloc
 	export CXX=$(CCPLUS) && export CC=$(CC) && cd extra/snappy-1.1.7/ && mkdir -p build && cd build && cmake ../
 	$(MAKE) -C ./extra/snappy-1.1.7/build
 	$(MAKE) -C ./extra/snappy-1.1.7/build DESTDIR=../../../ install

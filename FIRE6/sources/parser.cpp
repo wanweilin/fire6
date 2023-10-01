@@ -326,7 +326,7 @@ int s2vvv(const char *digit, vector<vector<vector<t_index> > > &result) {
  * @param cc coefficient string.
  * @param ssector the ssector we are working in
  * The coefficient is free meaning it does not contain any index dependencies as most things in LiteRed do
- * Variable substitutions are performed and fermat is called in the prime version to simplify it to a number.
+ * Variable substitutions are performed and fuel is called in the prime version to simplify it to a number.
  * @return coefficient.
  */
 COEFF generate_free_coeff_from_string(string cc, const unsigned short ssector) {
@@ -343,8 +343,10 @@ COEFF generate_free_coeff_from_string(string cc, const unsigned short ssector) {
 #ifdef PRIME
     // the coefficient is a number but it can be a fraction
     if ((ssector == 0) && (!common::receive_from_child)) {
-        cc = calc(cc, 0);
+        fuel::simplify(cc, 0);
     } else {
+        cout << "Not ready here " << endl;
+        abort();
         calc_wrapper(cc, 0);
     }
     c.n = mod(cc);
@@ -1406,18 +1408,17 @@ bool add_rules(const char *c, const unsigned short sector) {
                 current_coeff = ReplaceAllVariables(current_coeff);
                 if ((sector == 0) && (!common::receive_from_child)) {
                     current_coeff.erase(std::remove(current_coeff.begin(), current_coeff.end(), ' '), current_coeff.end());
-                    current_coeff = calc(current_coeff, 0);
+                    fuel::simplify(current_coeff, 0);
                 } else {
                     calc_wrapper(current_coeff, 0);
                 }
                 COEFF current_COEFF;
 #ifdef PRIME
-                char buf[COEFF_BUF_SIZE];
-                sprintf(buf, "%s|%lu", current_coeff.c_str(), static_cast<unsigned long int>(common::prime)); // or it can become big!
                 if ((sector == 0) && (!common::receive_from_child)) {
-                    current_coeff = calc(buf, 0);
+                    fuel::simplify(current_coeff, 0, true);
                 } else {
-                    current_coeff = buf;
+                    cout << "Not ready here! " << endl;
+                    abort();
                     calc_wrapper(current_coeff, 0);
                 }
                 current_COEFF.n = mod(current_coeff, true);
@@ -1519,7 +1520,7 @@ bool add_rules(const char *c, const unsigned short sector) {
 #else
                     if (!common::receive_from_child) {
                         coeff2.s.erase(std::remove(coeff2.s.begin(), coeff2.s.end(), ' '), coeff2.s.end());
-                        coeff2.s = calc(coeff2.s, 0);
+                        fuel::simplify(coeff2.s, 0);
                     } else {
                         calc_wrapper(coeff2.s, 0);
                     }
@@ -2035,8 +2036,8 @@ int parse_config(const string &filename, set<point, indirect_more> &points, stri
         return 1;
     }
 
-    string fermat;
     string variables;
+    vector<string> variables_array;
 
 
     string pid_folder;
@@ -2057,22 +2058,12 @@ int parse_config(const string &filename, set<point, indirect_more> &points, stri
     char finput[LOAD_STR_SIZE] = "none";
     int bucket_value = 20;
 
-#ifdef __APPLE__
-    fermat = common::FIRE_folder + "../extra/ferm64/fer64";
-#else
-    fermat = common::FIRE_folder + "../extra/ferl64/fer64";
-#endif
     bool loaded_rules = false; // we should not load rules before preferred
 
     while (fgets(finput, sizeof(finput), config_file)) {
         string str = finput;
         if (str.substr(0, 2) == "##") {
             continue; // comment
-        } else if (str.substr(0, 7) == "#fermat") {
-            size_t pos = 7;
-            while (str[pos] == ' ') pos++;
-            fermat = str.substr(pos);
-            fermat[fermat.find('\n')] = '\0';
         } else if (str.substr(0, 11) == "#compressor") {
             size_t pos = 11;
             while (str[pos] == ' ') pos++;
@@ -2146,7 +2137,7 @@ int parse_config(const string &filename, set<point, indirect_more> &points, stri
 #endif
             if (str[pos] == 's') {
 #ifdef PRIME
-                if (!sector) cout<<"Separate fermat mode is ignored in prime version"<<endl;
+                if (!sector) cout<<"Separate evaluators mode is ignored in prime version"<<endl;
 #else
                 fermat_separate = true;
 #endif
@@ -2154,7 +2145,7 @@ int parse_config(const string &filename, set<point, indirect_more> &points, stri
             }
             str = str.substr(pos);
             s2u(str.c_str(), common::fthreads_number);
-            if ((sector == 0) && (!common::silent)) { cout << "Fermat: " << common::fthreads_number; }
+            if ((sector == 0) && (!common::silent)) { cout << "Fthreads: " << common::fthreads_number; }
 #ifndef PRIME
             if (fermat_separate) {
                 common::receive_from_child = false;
@@ -2205,6 +2196,7 @@ int parse_config(const string &filename, set<point, indirect_more> &points, stri
                         if (count_replaced_vars >= common::var_values_from_arv.size()) {
                             variables += begin;
                             variables += '\n';
+                            variables_array.push_back(begin);
                         } else {
                             char buf[16];
                             sprintf(buf, "%hu", common::var_values_from_arv[count_replaced_vars]);
@@ -2343,11 +2335,6 @@ int parse_config(const string &filename, set<point, indirect_more> &points, stri
                 return 1;
             }
 #endif
-            if (fermat == "") {
-                cerr << "No proper #fermat setting, exiting" << endl;
-                fclose(config_file);
-                return 1;
-            }
             if (common::path == "") {
                 common::path = "temp/db";
             }
@@ -2363,7 +2350,7 @@ int parse_config(const string &filename, set<point, indirect_more> &points, stri
             }
 #ifndef PRIME
             if (common::send_to_parent && common::lthreads_number > 1) {
-                cerr << "Level threads in poly version require separate fermat workers";
+                cerr << "Level threads in poly version require separate evaluator workers";
                 fclose(config_file);
                 return 1;
             }
@@ -2373,11 +2360,13 @@ int parse_config(const string &filename, set<point, indirect_more> &points, stri
                 common::fthreads_number /= common::threads_number; // child has less workers
                 common::threads_number = 1; // only one thread inside
                 // however if sending parent, we are not even launching those workers
-            }
+            } 
+
+            fuel::readLibraryPathsFromFile(common::FIRE_folder + "../extra/fuel/libraryBinarySettings");
 
             if (((sector != 0) && (!common::send_to_parent)) || ((sector == 0) && (common::receive_from_child))) {
-                if (iniCalc(fermat.c_str(), variables.c_str(), common::fthreads_number) != 0) {
-                    cerr << "Error starting fermat, exiting" << endl;
+                if (!fuel::initialize(variables_array, common::fthreads_number, common::silent, common::prime) != 0) {
+                    cerr << "Error starting evaluator, exiting" << endl;
                     fclose(config_file);
                     return 1;
                 }
@@ -2609,9 +2598,9 @@ int parse_config(const string &filename, set<point, indirect_more> &points, stri
                         tmp = folder + str;
                         r = tmp.c_str();
                     }
-                    if ((sector == 0) && (!common::receive_from_child)) { // only if the fermat is distributed among children but parent has to use it once
-                        if (iniCalc(fermat.c_str(), variables.c_str(), 1) != 0) {
-                            cerr << "Error starting fermat, exiting" << endl;
+                    if ((sector == 0) && (!common::receive_from_child)) { // only if the fuel is distributed among children but parent has to use it once
+                        if (!fuel::initialize(variables_array, 1, common::silent, common::prime) != 0) {
+                            cerr << "Error starting evaluator, exiting" << endl;
                             fclose(config_file);
                             return 1;
                         }
@@ -2621,7 +2610,7 @@ int parse_config(const string &filename, set<point, indirect_more> &points, stri
                         return 1;
                     }
                     if ((sector == 0) && (!common::receive_from_child)) {
-                        closeCalc();
+                        fuel::close();
                     }
                 }
                 loaded_rules = true;
@@ -2639,9 +2628,9 @@ int parse_config(const string &filename, set<point, indirect_more> &points, stri
                         tmp = folder + str;
                         r = tmp.c_str();
                     }
-                    if ((sector == 0) && (!common::receive_from_child)) { // only if the fermat is distributed among children but parent has to use it once
-                        if (iniCalc(fermat.c_str(), variables.c_str(), 1) != 0) {
-                            cerr << "Error starting fermat, exiting" << endl;
+                    if ((sector == 0) && (!common::receive_from_child)) { // only if the fuel is distributed among children but parent has to use it once
+                        if (!fuel::initialize(variables_array, 1, common::silent, common::prime) != 0) {
+                            cerr << "Error starting evaluator, exiting" << endl;
                             return 1;
                         }
                     }
@@ -2649,7 +2638,7 @@ int parse_config(const string &filename, set<point, indirect_more> &points, stri
                         return 1;
                     }
                     if ((sector == 0) && (!common::receive_from_child)) {
-                        closeCalc();
+                        fuel::close();
                     }
                 }
             } else if (str.substr(0, 7) == "#output") {
