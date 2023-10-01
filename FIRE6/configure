@@ -17,6 +17,8 @@ echo "--enable_lthreads: enable multiple threads inside a sector (separated by l
 echo "--disk_database: switch to the disk database mode instead of RAM database"
 echo "--small_point: make point size 16 bytes instead of 24"
 echo "--enable_math_diff: compare tables in tests with Mathematica"
+echo "--enable_symbolica: enable symbolica library for calculations without calls to external binary"
+echo "--enable_flint: enable flint library for calculations without calls to external binary"
 echo "-----------------------------------------------------------------------------------------------------------";
 echo ""
 echo "Now creating Makefile";
@@ -41,6 +43,8 @@ enable_zstd=0
 enable_math_diff=0
 disk_database=0
 small_point=0
+enable_symbolica=0
+enable_flint=0
 for var in "$@"; do
   case "$var" in
   "--enable-zlib") enable_zlib=1 ;;
@@ -63,6 +67,10 @@ for var in "$@"; do
   "--enable_lthreads") enable_lthreads=1 ;;
   "--disk_database") disk_database=1 ;;
   "--disk-database") disk_database=1 ;;
+  "--enable-symbolica") enable_symbolica=1 ;;
+  "--enable_symbolica") enable_symbolica=1 ;;
+  "--enable-flint") enable_flint=1 ;;
+  "--enable_flint") enable_flint=1 ;;
   *)    varstart="${var%=*}"
         varend="${var#*=}"
         case "$varstart" in
@@ -149,6 +157,23 @@ if [ $enable_lthreads = 1 ]; then
     stext=${stext/"-DFSBALLOCATOR_USE_THREAD_SAFE_LOCKING_PTHREAD "/""};
     ptext=${ptext/"-DFSBALLOCATOR_USE_THREAD_SAFE_LOCKING_PTHREAD "/""};
 fi
+if [ $enable_symbolica = 0 ]; then
+  echo "Disabling symbolica lib"
+  paths=${paths/"--enable-symbolica "/""}
+  stext=${stext/"-lsymbolica "/""};
+  stext=${stext/"-lsymbolica "/""};
+  ptext=${ptext/"-lsymbolica "/""};
+  ptext=${ptext/"-lsymbolica "/""};
+fi
+if [ $enable_flint = 0 ]; then
+  echo "Disabling flint lib"
+  paths=${paths/"--enable-flint "/""}
+  stext=${stext/"-lflint "/""};
+  stext=${stext/"-lmpfr -lflint "/""};
+  ptext=${ptext/"-lflint "/""};
+  ptext=${ptext/"-lmpfr -lflint "/""};
+fi
+
 
 paths=${paths/"CPLUSPLUSCOMPILER"/"$cpp"}
 paths=${paths/"CCOMPILER"/"$cc"}

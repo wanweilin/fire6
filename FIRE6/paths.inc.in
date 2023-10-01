@@ -3,3 +3,4 @@ CC=CCOMPILER
 CCPLUS=CPLUSPLUSCOMPILER
 DIFF=diff
 MATH=MATHKERNEL
+FUEL_OPTIONS = --enable-symbolica --enable-flint 
