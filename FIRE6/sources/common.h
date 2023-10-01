@@ -500,7 +500,7 @@ public:
     */
     static bool receive_from_child;
     /**
-     * Flag that tells binary that it should send answers to parent. In other words, that it's a child working in no-separate fermat mode.
+     * Flag that tells binary that it should send answers to parent. In other words, that it's a child working in no-separate fuel mode.
      */
     static bool send_to_parent;
     /**@}*/
@@ -559,7 +559,7 @@ public:
     /**
      * Time spend for expression simplification
      */
-    static atomic<long long> fermat_time;
+    static atomic<long long> fuel_time;
     /**
      * Total time spent in thread.
      */
@@ -652,12 +652,12 @@ public:
     static unsigned int sthreads_number;
 
     /**
-     * Number of fermat processes.
+     * Number of fuel processes.
      */
     static unsigned int fthreads_number;
 
     /**
-     * Number of fermat separate queues. Equals to 1 by default, which means all sectors use same fermat queue.
+     * Number of fuel separate queues. Equals to 1 by default, which means all sectors use same fuel queue.
      */
     static unsigned int f_queues;
     /**@}*/

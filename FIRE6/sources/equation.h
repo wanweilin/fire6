@@ -47,22 +47,22 @@ public:
      */
     static map<vector<t_index>, point> initial;
 
-    /** @name Fermat mutexes, semaphores and threads. */
+    /** @name fuel mutexes, semaphores and threads. */
     /**@{*/
     /**
-    *  Array of mutexes for each fermat thread that control submission of job to queue.
+    *  Array of mutexes for each fuel thread that control submission of job to queue.
     */
     static mutex f_submit_mutex[MAX_THREADS];
     /**
-  *  Array of mutexes for each fermat thread that control receiving of job to queue.
+  *  Array of mutexes for each fuel thread that control receiving of job to queue.
   */
     static mutex f_receive_mutex[MAX_THREADS];
     /**
-    *  Array of conditional variables for each fermat queue that control submission of job to queue. Used to wait for availability of tasks.
+    *  Array of conditional variables for each fuel queue that control submission of job to queue. Used to wait for availability of tasks.
     */
     static condition_variable f_submit_cond[MAX_THREADS];
     /**
-    *  Array of condition variables for each fermat queue that control submission of job to queue. Used to wait for availability of results
+    *  Array of condition variables for each fuel queue that control submission of job to queue. Used to wait for availability of results
     */
     static condition_variable f_receive_cond[MAX_THREADS];
     /**
@@ -72,17 +72,17 @@ public:
     /**@}*/
 
     /**
-     * List of jobs for fermat workers.
+     * List of jobs for fuel workers.
      */
     static list<pair<int, pair<point, string> > > f_jobs[MAX_THREADS];
 
     /**
-     * Flag that indicates whether fermat jobs should stop.
+     * Flag that indicates whether fuel jobs should stop.
      */
     static bool f_stop;
 
     /**
-     * List of calculated results from fermat workers.
+     * List of calculated results from fuel workers.
      */
     static list<pair<point, string> > f_result[MAX_THREADS];
 
@@ -229,20 +229,20 @@ void p_set(const point &p, unsigned int n, I termsB, I termsE,
 vector<point> p_get_monoms(const point &p, unsigned short fixed_database_sector = 0);
 
 /**
- * Submit equation to fermat evaluation queue and wait for the result.
+ * Submit equation to fuel evaluation queue and wait for the result.
  * @param s string to be evaluated. Result is also written in this string.
- * @param thread_number fermat thread, in which queue we submit equation.
+ * @param thread_number fuel thread, in which queue we submit equation.
  */
 void calc_wrapper(string &s, unsigned short thread_number);// if null, not clearing
 
 #if !defined(PRIME) || defined(DOXYGEN_DOCUMENTATION)
 
 /**
- * Usual terms normalization via fermat.
+ * Usual terms normalization via fuel.
  * Used in non modular arithmetic version.
  * Used in non-PRIME version of FIRE.
  * @param terms terms to be normalized. Result is also written here.
- * @param thread_number fermat thread, in which queue we submit equation.
+ * @param thread_number fuel thread, in which queue we submit equation.
  */
 void normalize(vector<pair<point, COEFF> > &terms, unsigned short thread_number);
 
@@ -251,7 +251,7 @@ void normalize(vector<pair<point, COEFF> > &terms, unsigned short thread_number)
  * Used in non modular arithmetic version.
  * Used in non-PRIME version of FIRE.
  * @param eq pointer to equation to be normalized.
- * @param thread_number fermat thread, in which queue we submit equation.
+ * @param thread_number fuel thread, in which queue we submit equation.
  */
 void normalize_eq(equation *eq, unsigned short thread_number);
 #endif
@@ -306,8 +306,8 @@ struct indirect_more {
 
 
 /**
- * Fermat worker thread. Receives tasks from queue, used fermat to calculate, puts results back
- * @param fnum number of fermat process to be used
+ * fuel worker thread. Receives tasks from queue, used fuel to calculate, puts results back
+ * @param fnum number of fuel process to be used
  * @param qnum number of the queue to receive tasks from
  */
 void f_worker(unsigned short fnum, unsigned short qnum);

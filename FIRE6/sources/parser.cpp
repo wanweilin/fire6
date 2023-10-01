@@ -2120,13 +2120,13 @@ int parse_config(const string &filename, set<point, indirect_more> &points, stri
             size_t pos = 9;
             while (str[pos] == ' ') pos++;
 #ifndef PRIME
-            bool fermat_separate = false;
+            bool fuel_separate = false;
 #endif
             if (str[pos] == 's') {
 #ifdef PRIME
                 if (!sector) cout<<"Separate evaluators mode is ignored in prime version"<<endl;
 #else
-                fermat_separate = true;
+                fuel_separate = true;
 #endif
                 pos++;
             }
@@ -2134,7 +2134,7 @@ int parse_config(const string &filename, set<point, indirect_more> &points, stri
             s2u(str.c_str(), common::fthreads_number);
             if ((sector == 0) && (!common::silent)) { cout << "Fthreads: " << common::fthreads_number; }
 #ifndef PRIME
-            if (fermat_separate) {
+            if (fuel_separate) {
                 common::receive_from_child = false;
                 common::send_to_parent = false;
                 if ((sector == 0) && (!common::silent)) { cout << " separate"; }
