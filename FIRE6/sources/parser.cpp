@@ -341,14 +341,7 @@ COEFF generate_free_coeff_from_string(string cc, const unsigned short ssector) {
 
     COEFF c;
 #ifdef PRIME
-    // the coefficient is a number but it can be a fraction
-    if ((ssector == 0) && (!common::receive_from_child)) {
-        fuel::simplify(cc, 0);
-    } else {
-        cout << "Not ready here " << endl;
-        abort();
-        calc_wrapper(cc, 0);
-    }
+    fuel::simplify(cc, 0, true);
     c.n = mod(cc);
 #else
     c.s = cc;
@@ -1414,13 +1407,7 @@ bool add_rules(const char *c, const unsigned short sector) {
                 }
                 COEFF current_COEFF;
 #ifdef PRIME
-                if ((sector == 0) && (!common::receive_from_child)) {
-                    fuel::simplify(current_coeff, 0, true);
-                } else {
-                    cout << "Not ready here! " << endl;
-                    abort();
-                    calc_wrapper(current_coeff, 0);
-                }
+                fuel::simplify(current_coeff, 0, true);
                 current_COEFF.n = mod(current_coeff, true);
 #else
                 current_COEFF.s = current_coeff;
@@ -2605,6 +2592,15 @@ int parse_config(const string &filename, set<point, indirect_more> &points, stri
                             return 1;
                         }
                     }
+#ifdef PRIME                    
+                    if ((sector != 0) && (common::send_to_parent)) { // need one process for modular
+                        if (!fuel::initialize(variables_array, 1, common::silent, common::prime) != 0) {
+                            cerr << "Error starting evaluator, exiting" << endl;
+                            fclose(config_file);
+                            return 1;
+                        }
+                    }
+#endif                    
                     if (!add_rules(r, sector)) {
                         fclose(config_file);
                         return 1;
@@ -2612,6 +2608,11 @@ int parse_config(const string &filename, set<point, indirect_more> &points, stri
                     if ((sector == 0) && (!common::receive_from_child)) {
                         fuel::close();
                     }
+#ifdef PRIME                    
+                    if ((sector != 0) && (common::send_to_parent)) {
+                        fuel::close();
+                    }
+#endif                    
                 }
                 loaded_rules = true;
             } else if (str.substr(0, 7) == "#lbases") {
@@ -2634,12 +2635,26 @@ int parse_config(const string &filename, set<point, indirect_more> &points, stri
                             return 1;
                         }
                     }
+#ifdef PRIME                    
+                    if ((sector != 0) && (common::send_to_parent)) { // need one process for modular
+                        if (!fuel::initialize(variables_array, 1, common::silent, common::prime) != 0) {
+                            cerr << "Error starting evaluator, exiting" << endl;
+                            fclose(config_file);
+                            return 1;
+                        }
+                    }
+#endif                    
                     if (!add_lbases(r, sector)) {
                         return 1;
                     }
                     if ((sector == 0) && (!common::receive_from_child)) {
                         fuel::close();
                     }
+#ifdef PRIME                    
+                    if ((sector != 0) && (common::send_to_parent)) {
+                        fuel::close();
+                    }
+#endif                    
                 }
             } else if (str.substr(0, 7) == "#output") {
                 if ((sector == 0) && (!common::remote_worker)) {
