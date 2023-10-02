@@ -3074,11 +3074,11 @@ void add(const vector<pair<point, COEFF> > &terms1, const vector<pair<point, COE
         } else { // both equations. have to multiply and add
             string s;
             s += itr1->second.s;
-            s += "+";
+            s += "+(";
             s += coeff.s;
             s += "*(";
             s += itr2->second.s;
-            s += ")";
+            s += "))";
             COEFF c;
             c.s = s;
             rterms.emplace_back(make_pair(itr2->first, c));
