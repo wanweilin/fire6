@@ -2083,6 +2083,13 @@ int parse_config(const string &filename, set<point, indirect_more> &points, stri
                 << "Depending on the ./configure options one can also have zlib, snappy, zstd." << endl;
                 abort();
             }
+        } else if (str.substr(0, 5) == "#calc") {
+            size_t pos = 5;
+            while (str[pos] == ' ') pos++;
+            string library = str.substr(pos);
+            library[library.find('\n')] = '\0';
+            library = string(library.c_str());
+            fuel::setLibrary(library);
         } else if (str.substr(0, 8) == "#threads") {
             size_t pos = 8;
             while (str[pos] == ' ') pos++;
@@ -2347,7 +2354,7 @@ int parse_config(const string &filename, set<point, indirect_more> &points, stri
                 common::fthreads_number /= common::threads_number; // child has less workers
                 common::threads_number = 1; // only one thread inside
                 // however if sending parent, we are not even launching those workers
-            } 
+            }
 
             fuel::readLibraryPathsFromFile(common::FIRE_folder + "../extra/fuel/libraryBinarySettings");
 
@@ -2357,6 +2364,9 @@ int parse_config(const string &filename, set<point, indirect_more> &points, stri
                     fclose(config_file);
                     return 1;
                 }
+#ifdef PRIME
+                fuel::switchToConventional();
+#endif
                 for (unsigned int i = 0; i != common::fthreads_number; ++i) {
                     equation::f_threads[i] = thread(f_worker, i, i % common::f_queues);
                 }
@@ -2591,16 +2601,20 @@ int parse_config(const string &filename, set<point, indirect_more> &points, stri
                             fclose(config_file);
                             return 1;
                         }
+#ifdef PRIME
+                        fuel::switchToConventional();
+#endif
                     }
-#ifdef PRIME                    
+#ifdef PRIME
                     if ((sector != 0) && (common::send_to_parent)) { // need one process for modular
                         if (!fuel::initialize(variables_array, 1, common::silent, common::prime) != 0) {
                             cerr << "Error starting evaluator, exiting" << endl;
                             fclose(config_file);
                             return 1;
                         }
+                        fuel::switchToConventional();
                     }
-#endif                    
+#endif
                     if (!add_rules(r, sector)) {
                         fclose(config_file);
                         return 1;
@@ -2608,11 +2622,11 @@ int parse_config(const string &filename, set<point, indirect_more> &points, stri
                     if ((sector == 0) && (!common::receive_from_child)) {
                         fuel::close();
                     }
-#ifdef PRIME                    
+#ifdef PRIME
                     if ((sector != 0) && (common::send_to_parent)) {
                         fuel::close();
                     }
-#endif                    
+#endif
                 }
                 loaded_rules = true;
             } else if (str.substr(0, 7) == "#lbases") {
@@ -2634,16 +2648,20 @@ int parse_config(const string &filename, set<point, indirect_more> &points, stri
                             cerr << "Error starting evaluator, exiting" << endl;
                             return 1;
                         }
+#ifdef PRIME
+                        fuel::switchToConventional();
+#endif
                     }
-#ifdef PRIME                    
+#ifdef PRIME
                     if ((sector != 0) && (common::send_to_parent)) { // need one process for modular
                         if (!fuel::initialize(variables_array, 1, common::silent, common::prime) != 0) {
                             cerr << "Error starting evaluator, exiting" << endl;
                             fclose(config_file);
                             return 1;
                         }
+                        fuel::switchToConventional();
                     }
-#endif                    
+#endif
                     if (!add_lbases(r, sector)) {
                         return 1;
                     }
@@ -3106,6 +3124,9 @@ pair<int,int> parseArgcArgv(int argc, char *argv[], bool main) {
         }
         if ((i + 1 != argc) && (!strcmp(argv[i],"-database"))) {
             common::path = string(argv[i+1]);
+        }
+        if ((i + 1 != argc) && ((!strcmp(argv[i],"-calc") || (!strcmp(argv[i],"--calc"))))) {
+            fuel::setLibrary(argv[i+1]);
         }
         if ((i + 1 != argc) && (!strcmp(argv[i],"-masters"))) {
             int pos = s2u(argv[i+1], common::master_number_min);

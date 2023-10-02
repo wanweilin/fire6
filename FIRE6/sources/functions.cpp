@@ -2293,6 +2293,11 @@ void run_child(int *pipe_from_child, int *pipe_to_child, int test_sector, int th
     strcpy(par[count], common::config_file.c_str());
     ++count;
 
+    snprintf(par[count], sizeof(par[count]), "--calc");
+    ++count;
+    snprintf(par[count], sizeof(par[count]), "%s", fuel::getLibrary().c_str());
+    ++count;
+
     if (common::variables_set_from_command_line) {
         sprintf(par[count], "-variables");
         ++count;

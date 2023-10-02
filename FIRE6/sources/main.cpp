@@ -186,7 +186,6 @@ int main(int argc, char *argv[]) {
     }
 
     if (common::receive_from_child) {
-        fuel::close();
         equation::f_stop = true;
 
         for (unsigned int i = 0; i != common::f_queues; ++i) {
@@ -329,6 +328,10 @@ int main(int argc, char *argv[]) {
     // everything done, saving tables
     cout << "Saving tables" << endl;
 
+#ifndef PRIME
+    fuel::switchToConventional();
+#endif
+
     fstream out;
     out.open(output, fstream::out);
 
@@ -353,7 +356,9 @@ int main(int argc, char *argv[]) {
                 num %= common::prime;
                 out << static_cast<uint64_t>(num);
 #else
-                out << "-(" << terms[i].second.s << ")/(" << terms.back().second.s << ")";
+                string res = "-(" + terms[i].second.s + ")/(" + terms.back().second.s + ")";
+                fuel::simplify(res, 0);
+                out << res;
 #endif
                 out << "\"" << "}";
                 if (i + 2 != terms.size()) {
@@ -419,5 +424,6 @@ int main(int argc, char *argv[]) {
         }
     }
 
+    fuel::close();
     return 0;
 }
