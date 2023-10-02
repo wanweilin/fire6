@@ -132,7 +132,6 @@ int main(int argc, char *argv[]) {
     } else if (res == -1) {
         // closing it safely
         if (common::receive_from_child) {
-            fuel::close();
             equation::f_stop = true;
 
             for (unsigned int i = 0; i != common::f_queues; ++i) {

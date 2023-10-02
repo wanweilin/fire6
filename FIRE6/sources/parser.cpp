@@ -2372,6 +2372,16 @@ int parse_config(const string &filename, set<point, indirect_more> &points, stri
                 }
 
             }
+            else if ((sector == 0) && (!common::receive_from_child)) { // only if the fuel is distributed among children but parent has to use it
+                if (!fuel::initialize(variables_array, 1, common::silent, common::prime) != 0) {
+                    cerr << "Error starting evaluator, exiting" << endl;
+                    fclose(config_file);
+                    return 1;
+                }
+#ifdef PRIME
+                fuel::switchToConventional();
+#endif
+            }
 
             switch (common::compressor) {
 #ifdef WITH_SNAPPY
@@ -2595,16 +2605,6 @@ int parse_config(const string &filename, set<point, indirect_more> &points, stri
                         tmp = folder + str;
                         r = tmp.c_str();
                     }
-                    if ((sector == 0) && (!common::receive_from_child)) { // only if the fuel is distributed among children but parent has to use it once
-                        if (!fuel::initialize(variables_array, 1, common::silent, common::prime) != 0) {
-                            cerr << "Error starting evaluator, exiting" << endl;
-                            fclose(config_file);
-                            return 1;
-                        }
-#ifdef PRIME
-                        fuel::switchToConventional();
-#endif
-                    }
 #ifdef PRIME
                     if ((sector != 0) && (common::send_to_parent)) { // need one process for modular
                         if (!fuel::initialize(variables_array, 1, common::silent, common::prime) != 0) {
@@ -2618,9 +2618,6 @@ int parse_config(const string &filename, set<point, indirect_more> &points, stri
                     if (!add_rules(r, sector)) {
                         fclose(config_file);
                         return 1;
-                    }
-                    if ((sector == 0) && (!common::receive_from_child)) {
-                        fuel::close();
                     }
 #ifdef PRIME
                     if ((sector != 0) && (common::send_to_parent)) {
@@ -2643,15 +2640,6 @@ int parse_config(const string &filename, set<point, indirect_more> &points, stri
                         tmp = folder + str;
                         r = tmp.c_str();
                     }
-                    if ((sector == 0) && (!common::receive_from_child)) { // only if the fuel is distributed among children but parent has to use it once
-                        if (!fuel::initialize(variables_array, 1, common::silent, common::prime) != 0) {
-                            cerr << "Error starting evaluator, exiting" << endl;
-                            return 1;
-                        }
-#ifdef PRIME
-                        fuel::switchToConventional();
-#endif
-                    }
 #ifdef PRIME
                     if ((sector != 0) && (common::send_to_parent)) { // need one process for modular
                         if (!fuel::initialize(variables_array, 1, common::silent, common::prime) != 0) {
@@ -2665,14 +2653,11 @@ int parse_config(const string &filename, set<point, indirect_more> &points, stri
                     if (!add_lbases(r, sector)) {
                         return 1;
                     }
-                    if ((sector == 0) && (!common::receive_from_child)) {
-                        fuel::close();
-                    }
-#ifdef PRIME                    
+#ifdef PRIME
                     if ((sector != 0) && (common::send_to_parent)) {
                         fuel::close();
                     }
-#endif                    
+#endif
                 }
             } else if (str.substr(0, 7) == "#output") {
                 if ((sector == 0) && (!common::remote_worker)) {

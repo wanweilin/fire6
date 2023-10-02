@@ -93,7 +93,6 @@ int main(int argc, char *argv[]) {
     }
 
     if ((!common::send_to_parent) || (common::receive_from_child)) {
-        fuel::close();
         equation::f_stop = true;
 
         for (unsigned int i = 0; i != common::f_queues; ++i) {
@@ -103,7 +102,6 @@ int main(int argc, char *argv[]) {
             equation::f_threads[i].join();
         }
     }
-        
     if (!sector) cout<<"Done"<<endl;
 
 
@@ -111,6 +109,8 @@ int main(int argc, char *argv[]) {
     if (!common::silent) {
         cout << "FLAME time ("<<sector<<"): " << chrono::duration_cast<chrono::duration<float>>(stop_time - start_time).count() << endl;
     }
+
+    fuel::close();
 
     return 0;
 }
