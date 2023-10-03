@@ -5,4 +5,5 @@ CC=CCOMPILER
 CCPLUS=CPLUSPLUSCOMPILER
 DIFF=diff
 MATH=MATHKERNEL
-FUEL_OPTIONS="--enable-symbolica --enable-flint "
+SYMBOLICA_OPTION=--enable-symbolica
+FLINT_OPTION=--enable-flint

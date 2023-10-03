@@ -118,7 +118,7 @@ submodule:
 	cd .. && git submodule update --init --recursive
 
 fuel: submodule
-	cd extra/fuel && ./configure $(FUEL_OPTIONS) --cpp=$(CCPLUS) --cc=$(CC)
+	cd extra/fuel && ./configure $(SYMBOLICA_OPTION) $(FLINT_OPTION) --cpp=$(CCPLUS) --cc=$(CC)
 	$(MAKE) -C extra/fuel dep
 	$(MAKE) -C extra/fuel library
 	cp extra/fuel/library/libfuel.a usr/lib/
