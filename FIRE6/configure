@@ -129,18 +129,14 @@ if [ $enable_snappy = 1 ]; then echo "Enabling snappy compressor"; else
     stext=${stext//"-lsnappy "/""};
     ptext=${ptext/"-DWITH_SNAPPY "/""};
     ptext=${ptext//"-lsnappy "/""};
-    text=${text/"cd extra/snappy-1.1.7/ && mkdir -p build && cd build && cmake ../"/""};
-    text=${text/"\$(MAKE) -C ./extra/snappy-1.1.7/build DESTDIR=../../../ install"/""};
-    text=${text/"\$(MAKE) -C ./extra/snappy-1.1.7/build"/""};
+    paths=${paths/"ENABLE_SNAPPY=1"/""}
 fi
 if [ $enable_zstd = 1 ]; then echo "Enabling ZStandard compressor"; else
     stext=${stext/"-DWITH_ZSTD "/""};
     stext=${stext//"-lzstd "/""};
     ptext=${ptext/"-DWITH_ZSTD "/""};
     ptext=${ptext//"-lzstd "/""};
-    text=${text/"\$(MAKE) -C ./extra/zstd-1.4.3 PREFIX=\`pwd\`/usr/ uninstall"/""};
-    text=${text/"\$(MAKE) -C ./extra/zstd-1.4.3 PREFIX=\`pwd\`/usr/ install"/""};
-    text=${text/"\$(MAKE) -C ./extra/zstd-1.4.3"/""};
+    paths=${paths/"ENABLE_ZSTD=1"/""}
 fi
 if [ $enable_tcmalloc = 1 ]; then echo "Enabling tcmalloc"; else
     stext=${stext/"-fno-builtin-malloc -fno-builtin-calloc -fno-builtin-realloc -fno-builtin-free"/""};
