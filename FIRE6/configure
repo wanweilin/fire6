@@ -19,6 +19,8 @@ echo "--small_point: make point size 16 bytes instead of 24"
 echo "--enable_math_diff: compare tables in tests with Mathematica"
 echo "--enable_symbolica: enable symbolica library for calculations without calls to external binary"
 echo "--enable_flint: enable flint library for calculations without calls to external binary"
+echo "--enable_prebuilt_gmp: use prebuilt GMP binaries that work for most current Linux distributions"
+echo "--enable_prebuilt_mpfr: use prebuilt MPFR binaries that work for most current Linux distributions"
 echo "-----------------------------------------------------------------------------------------------------------";
 echo ""
 echo "Now creating Makefile";
@@ -45,6 +47,8 @@ disk_database=0
 small_point=0
 enable_symbolica=0
 enable_flint=0
+prebuilt_gmp=0
+prebuilt_mpfr=0
 for var in "$@"; do
   case "$var" in
   "--enable-zlib") enable_zlib=1 ;;
@@ -71,6 +75,10 @@ for var in "$@"; do
   "--enable_symbolica") enable_symbolica=1 ;;
   "--enable-flint") enable_flint=1 ;;
   "--enable_flint") enable_flint=1 ;;
+  "--enable_prebuilt_gmp") prebuilt_gmp=1 ;;
+  "--enable_prebuilt_gmp") prebuilt_gmp=1 ;;
+  "--enable_prebuilt_mpfr") prebuilt_mpfr=1 ;;
+  "--enable_prebuilt_mpfr") prebuilt_mpfr=1 ;;
   *)    varstart="${var%=*}"
         varend="${var#*=}"
         case "$varstart" in
@@ -155,7 +163,7 @@ if [ $enable_lthreads = 1 ]; then
 fi
 if [ $enable_symbolica = 0 ]; then
   echo "Disabling symbolica lib"
-  paths=${paths/"--enable-symbolica "/""}
+  paths=${paths/"--enable-symbolica"/""}
   stext=${stext/"-lsymbolica "/""};
   stext=${stext/"-lsymbolica "/""};
   ptext=${ptext/"-lsymbolica "/""};
@@ -163,13 +171,20 @@ if [ $enable_symbolica = 0 ]; then
 fi
 if [ $enable_flint = 0 ]; then
   echo "Disabling flint lib"
-  paths=${paths/"--enable-flint "/""}
+  paths=${paths/"--enable-flint"/""}
   stext=${stext/"-lflint "/""};
   stext=${stext/"-lmpfr -lflint "/""};
   ptext=${ptext/"-lflint "/""};
   ptext=${ptext/"-lmpfr -lflint "/""};
 fi
-
+if [ $prebuilt_gmp = 0 ]; then
+  echo "Not using precompiled GMP binaries"
+  paths=${paths/"--prebuilt-gmp"/""}
+fi
+if [ $prebuilt_mpfr = 0 ]; then
+  echo "Not using precompiled MPFR binaries"
+  paths=${paths/"--prebuilt-mpfr"/""}
+fi
 
 paths=${paths/"CPLUSPLUSCOMPILER"/"$cpp"}
 paths=${paths/"CCOMPILER"/"$cc"}

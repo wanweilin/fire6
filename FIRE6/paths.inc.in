@@ -7,3 +7,5 @@ DIFF=diff
 MATH=MATHKERNEL
 SYMBOLICA_OPTION=--enable-symbolica
 FLINT_OPTION=--enable-flint
+PREBUILT_MPFR_OPTION=--prebuilt-mpfr
+PREBUILT_GMP_OPTION=--prebuilt-gmp
