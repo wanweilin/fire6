@@ -165,4 +165,4 @@ cleandep: cleantcmalloc
 .PHONY: install
 install:
 	@echo "Copying binaries to destination directory set by \$prefix. This only works if you have already run make."
-	if [ -n "$${prefix+1}" ]; then cd ..; ./package.sh; mkdir -p $$prefix; tar -xf FIRE6.tar.gz -C $$prefix; cd FIRE6; else echo "error: prefix variable is not defined"; fi
+	if [ -n "$${prefix+1}" ]; then cd ..; ./package.sh; mkdir -p $$prefix; tar -xf FIRE6.tar.gz -C $$prefix; rm -f FIRE6.tar.gz; cd FIRE6; else echo "error: prefix variable is not defined"; fi
