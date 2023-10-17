@@ -161,8 +161,3 @@ cleandep: cleantcmalloc
 	$(MAKE) -C ./extra/lz4-1.9.2 PREFIX=`pwd`/usr/ clean
 	$(MAKE) -C ./extra/zstd-1.4.3 PREFIX=`pwd`/usr/ uninstall
 	$(MAKE) -C ./extra/zstd-1.4.3 PREFIX=`pwd`/usr/ clean
-
-.PHONY: install
-install:
-	@echo "Copying binaries to destination directory set by \$prefix. This only works if you have already run make."
-	if [ -n "$${prefix+1}" ]; then cd ..; ./package.sh; mkdir -p $$prefix; tar -xf FIRE6.tar.gz -C $$prefix; rm -f FIRE6.tar.gz; cd FIRE6; else echo "error: prefix variable is not defined"; fi
