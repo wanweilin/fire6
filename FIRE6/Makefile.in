@@ -3,6 +3,7 @@ include paths.inc
 default:
 	$(MAKE) -C ./poly
 	$(MAKE) -C ./prime
+	$(MAKE) -C ./tools
 
 all:
 	$(MAKE) -C ./poly
@@ -11,6 +12,9 @@ all:
 
 poly:
 	$(MAKE) -C ./poly
+
+tools:
+	$(MAKE) -C ./tools
 
 prime:
 	$(MAKE) -C ./prime

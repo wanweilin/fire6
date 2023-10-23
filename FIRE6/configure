@@ -16,7 +16,6 @@ echo "--enable_tcmalloc: use tcmalloc from google perf tools instead of the libc
 echo "--enable_lthreads: enable multiple threads inside a sector (separated by levels): the #lthreads option in config"
 echo "--disk_database: switch to the disk database mode instead of RAM database"
 echo "--small_point: make point size 16 bytes instead of 24"
-echo "--enable_math_diff: compare tables in tests with Mathematica"
 echo "--enable_symbolica: enable symbolica library for calculations without calls to external binary"
 echo "--enable_flint: enable flint library for calculations without calls to external binary"
 echo "--enable_prebuilt_gmp: use prebuilt GMP binaries that work for most current Linux distributions"
@@ -42,7 +41,6 @@ enable_debug=0
 enable_tcmalloc=0
 enable_lthreads=0
 enable_zstd=0
-enable_math_diff=0
 disk_database=0
 small_point=0
 enable_symbolica=0
@@ -53,10 +51,6 @@ for var in "$@"; do
   case "$var" in
   "--enable-zlib") enable_zlib=1 ;;
   "--enable_zlib") enable_zlib=1 ;;
-  "--enable_math_diff") enable_math_diff=1 ;;
-  "--enable-math_diff") enable_math_diff=1 ;;
-  "--enable_math-diff") enable_math_diff=1 ;;
-  "--enable-math-diff") enable_math_diff=1 ;;
   "--enable-snappy") enable_snappy=1 ;;
   "--enable_snappy") enable_snappy=1 ;;
   "--enable-debug") enable_debug=1 ;;
@@ -98,11 +92,9 @@ done
 paths=$(cat paths.inc.in)
 text=`cat Makefile.in`
 stext=`cat poly/Makefile.in`
+ttext=`cat tools/Makefile.in`
 ptext=`cat prime/Makefile.in`
 mtext=`cat mpi/Makefile.in`
-if [ $enable_math_diff = 1 ]; then echo "Comparing tables with Mathematica";
-    paths=${paths/"diff"/"./math_diff_tables.sh"}
-fi
 if [ $enable_zlib = 1 ]; then echo "Enabling zlib compressor";
     text=${text/"--disable-zlib "/""}; else
     stext=${stext/"-DWITH_ZLIB "/""};
@@ -122,15 +114,20 @@ if [ $enable_debug = 1 ]; then echo "Enabling debug symbols"; else
     stext=${stext/"-g "/""};
     ptext=${ptext/"-g "/""};
     mtext=${mtext/"-g "/""};
+    ttext=${ttext/"-g "/""};
     stext=${stext/"-rdynamic "/""};
     ptext=${ptext/"-rdynamic "/""};
+    ttext=${ttext/"-rdynamic "/""};
     mtext=${mtext/"-rdynamic "/""};
     stext=${stext/"-rdynamic "/""};
+    ttext=${ttext/"-rdynamic "/""};
     ptext=${ptext/"-rdynamic "/""};
     mtext=${mtext/"-rdynamic "/""};
+    ttext=${ttext/"-rdynamic "/""};
     stext=${stext/"-DWITH_DEBUG "/""};
     ptext=${ptext/"-DWITH_DEBUG "/""};
     mtext=${mtext/"-DWITH_DEBUG "/""};
+    ttext=${ttext/"-DWITH_DEBUG "/""};
 fi
 if [ $enable_snappy = 1 ]; then echo "Enabling snappy compressor"; else
     stext=${stext/"-DWITH_SNAPPY "/""};
@@ -168,6 +165,7 @@ if [ $enable_symbolica = 0 ]; then
   stext=${stext/"-lsymbolica "/""};
   ptext=${ptext/"-lsymbolica "/""};
   ptext=${ptext/"-lsymbolica "/""};
+  ttext=${ttext/"-lsymbolica "/""};
 fi
 if [ $enable_flint = 0 ]; then
   echo "Disabling flint lib"
@@ -176,6 +174,8 @@ if [ $enable_flint = 0 ]; then
   stext=${stext/"-lmpfr -lflint "/""};
   ptext=${ptext/"-lflint "/""};
   ptext=${ptext/"-lmpfr -lflint "/""};
+  ttext=${ttext/"-lflint "/""};
+  ttext=${ttext/"-lmpfr -lflint "/""};
 fi
 if [ $prebuilt_gmp = 0 ]; then
   echo "Not using precompiled GMP binaries"
@@ -198,6 +198,7 @@ echo "$text" > Makefile
 echo "$stext" > poly/Makefile
 echo "$ptext" > prime/Makefile
 echo "$mtext" > mpi/Makefile
+echo "$ttext" > tools/Makefile
 
 echo "";
 echo "Done";
