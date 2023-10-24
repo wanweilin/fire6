@@ -3,7 +3,6 @@ stages:          # List of stages for jobs, and their order of execution
 
 test:
   stage: test
-  only: merge_requests
   script:
     - apt-get update
     - apt-get install -y cmake
@@ -18,3 +17,5 @@ test:
     - make -j 8
     - make doc
     - make test
+  only:
+    - merge_requests
