@@ -17,7 +17,6 @@ test:
     - (ls usr/lib/liblz4.a >> /dev/null 2>&1) && mv usr/fuel_usr extra/fuel/usr
     - make fuel -j 8
     - (ls usr/lib/liblz4.a >> /dev/null 2>&1) || make dep -j 8
-    - make dep -j 8
     - make -j 8
     - make doc
     - make test
