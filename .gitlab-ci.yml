@@ -23,6 +23,7 @@ test:
     - mv extra/fuel/usr usr/fuel_usr
   cache:
     key: use
+    unprotect: true
     paths:
       - FIRE6/usr
   only:
