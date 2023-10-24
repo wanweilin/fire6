@@ -190,7 +190,7 @@ inline unsigned int char2digit(const char i) {
 
 
 /**
- * Substitute indices into a coefficient string without fermat calls, but with string operations.
+ * Substitute indices into a coefficient string without fuel calls, but with string operations.
  * @param str string containing a[i] like insertions
  * @param v vector of substitutions
  */
@@ -902,8 +902,8 @@ void finish_sector(const set<point> &needed_lower_temp, unsigned short test_sect
     auto thread_stop_time = chrono::steady_clock::now();
 
     if (!common::silent) {
-        cout << "Fermat/total reduction time in sector " << test_sector << ": "
-            << chrono::duration_cast<chrono::duration<float>>(chrono::microseconds(common::fermat_time)).count() << "/"
+        cout << "fuel/total reduction time in sector " << test_sector << ": "
+            << chrono::duration_cast<chrono::duration<float>>(chrono::microseconds(common::fuel_time)).count() << "/"
             << chrono::duration_cast<chrono::duration<float>>(thread_stop_time - thread_start_time).count() << endl;
         cout << "Memory usage by sector " << test_sector << " (virtual|resident): ";
     }
@@ -2293,6 +2293,11 @@ void run_child(int *pipe_from_child, int *pipe_to_child, int test_sector, int th
     strcpy(par[count], common::config_file.c_str());
     ++count;
 
+    snprintf(par[count], sizeof(par[count]), "--calc");
+    ++count;
+    snprintf(par[count], sizeof(par[count]), "%s", fuel::getLibrary().c_str());
+    ++count;
+
     if (common::variables_set_from_command_line) {
         sprintf(par[count], "-variables");
         ++count;
@@ -3069,11 +3074,11 @@ void add(const vector<pair<point, COEFF> > &terms1, const vector<pair<point, COE
         } else { // both equations. have to multiply and add
             string s;
             s += itr1->second.s;
-            s += "+";
+            s += "+(";
             s += coeff.s;
             s += "*(";
             s += itr2->second.s;
-            s += ")";
+            s += "))";
             COEFF c;
             c.s = s;
             rterms.emplace_back(make_pair(itr2->first, c));

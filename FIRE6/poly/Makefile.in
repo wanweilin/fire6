@@ -2,18 +2,18 @@ include ../paths.inc
 vpath %.cpp ../sources
 vpath %.h ../sources
 
-CFLAGS = -O3 -g -Wall -Wno-strict-aliasing -std=c++11 -I../usr/include -DSMALL_POINT -DDISK_DB -DWITH_DEBUG -DWITH_SNAPPY -DWITH_ZSTD -DWITH_ZLIB -DFSBALLOCATOR_USE_THREAD_SAFE_LOCKING_PTHREAD -fno-builtin-malloc -fno-builtin-calloc -fno-builtin-realloc -fno-builtin-free
+CFLAGS = -O3 -g -Wall -Wno-strict-aliasing -std=c++17 -isystem../usr/include -DSMALL_POINT -DDISK_DB -DWITH_DEBUG -DWITH_SNAPPY -DWITH_ZSTD -DWITH_ZLIB -DFSBALLOCATOR_USE_THREAD_SAFE_LOCKING_PTHREAD -fno-builtin-malloc -fno-builtin-calloc -fno-builtin-realloc -fno-builtin-free
 
 UNAME_S := $(shell uname -s)
 ifeq ($(UNAME_S),Darwin)
-LFLAGS = -rdynamic -L../usr/lib/ -L../usr/lib64/ -ltcmalloc_minimal -lkyotocabinet -lzstd -lsnappy ../usr/lib/liblz4.a -lstdc++ -lpthread -lm -lz -lc
+LFLAGS = -rdynamic -L../usr/lib/ -L../usr/lib64/ -ltcmalloc_minimal -lkyotocabinet -lzstd -lsnappy -lfuel -lsymbolica -lflint ../usr/lib/liblz4.a -lstdc++ -lpthread -lm -lz -lc
 else
-LFLAGS = -rdynamic -L../usr/lib/ -L../usr/lib64/ -Wl,-Bstatic -ltcmalloc_minimal -lkyotocabinet -lzstd -lsnappy -l:liblz4.a -Wl,-Bdynamic -lstdc++ -lrt -lpthread -lm -lz -lc
+LFLAGS = -rdynamic -L../usr/lib/ -L../usr/lib64/ -L../extra/fuel/usr/lib/ -Wl,-Bstatic -ltcmalloc_minimal -lkyotocabinet -lzstd -lsnappy -lfuel -lsymbolica -l:liblz4.a -Wl,-Bdynamic -lmpfr -lflint -lstdc++ -lrt -lpthread -lm -lz -lc -ldl '-Wl,-rpath,$$ORIGIN/../usr/lib/' '-Wl,-rpath,$$ORIGIN/../usr/lib64/' '-Wl,-rpath,$$ORIGIN/../extra/fuel/usr/lib/'
 endif
 
 
 
-OBJ = point.o equation.o functions.o gateToFermat.o common.o parser.o
+OBJ = point.o equation.o functions.o common.o parser.o
 
 default: FIRE6 FLAME6 Ftool6
 
@@ -34,23 +34,18 @@ clean:
 	rm -f ./*.o test
 
 point.o: point.cpp
-gateToFermat.o: gateToFermat.cpp
 equation.o: equation.cpp
 functions.o: functions.cpp
 main.o: main.cpp
 point.o: point.h
-gateToFermat.o: gateToFermat.h
 equation.o: equation.h
 equation.o: point.h
-equation.o: gateToFermat.h
 functions.o: functions.h
 functions.o: equation.h
 functions.o: point.h
-functions.o: gateToFermat.h
 main.o: functions.h
 main.o: equation.h
 main.o: point.h
-main.o: gateToFermat.h
 point.o: common.h
 common.o: common.h
 equation.o: common.h
@@ -62,10 +57,8 @@ parser.o: equation.h
 thread.o: functions.h
 thread.o: equation.h
 thread.o: point.h
-thread.o: gateToFermat.h
 ftool.o: functions.h
 ftool.o: equation.h
 ftool.o: point.h
-ftool.o: gateToFermat.h
 main.o: handler.h
 thread.o: handler.h

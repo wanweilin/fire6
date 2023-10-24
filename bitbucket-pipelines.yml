@@ -17,9 +17,11 @@ pipelines:
             - apt-get install -y zlib1g-dev
             - apt-get install -y doxygen
             - apt-get install -y g++
+            - apt-get install -y git
             - cd FIRE6
             - ./configure --enable-zlib --enable-zstd --enable-snappy --enable-lthreads --enable-tcmalloc --enable-debug
-            - (ls usr/lib/liblz4.a >> /dev/null 2>&1) || make dep -j 8
+#            - (ls usr/lib/liblz4.a >> /dev/null 2>&1) || make dep -j 8
+            - make dep -j 8
             - make -j 8
             - make doc
             - make test

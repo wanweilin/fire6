@@ -95,7 +95,7 @@ int common::abs_min_level = 100;
     kyotocabinet::CacheDB *common::points[MAX_SECTORS + 1];
 #endif
 
-atomic<long long> common::fermat_time{};
+atomic<long long> common::fuel_time{};
 atomic<long long> common::thread_time{};
 
 int common::msiz = 26;
