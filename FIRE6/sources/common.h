@@ -303,8 +303,10 @@ void Orbit(const vector<t_index> &v, vector<vector<t_index> > &orbit, vector<vec
 
 /**
  * Create an ordering for the sector. Called in the initialization stage.
+ * @param mat where to place the ordering, should be preallocated
+ * @param sector the sector to make ordering for
  */
-void make_ordering(t_index *, const vector<t_index> &);
+void make_ordering(t_index *mat, const vector<t_index> &sector);
 
 /**
  * List all sectors to be considered during solution.
