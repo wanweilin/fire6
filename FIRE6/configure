@@ -166,6 +166,7 @@ if [ $enable_symbolica = 0 ]; then
   ptext=${ptext/"-lsymbolica "/""};
   ptext=${ptext/"-lsymbolica "/""};
   ttext=${ttext/"-lsymbolica "/""};
+  ttext=${ttext/"-lsymbolica "/""};
 fi
 if [ $enable_flint = 0 ]; then
   echo "Disabling flint lib"
