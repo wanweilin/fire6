@@ -12,10 +12,18 @@ test:
     - apt-get install -y git
     - cd FIRE6
     - ./configure --enable-zlib --enable-zstd --enable-snappy --enable-lthreads --enable-tcmalloc --enable-debug
-#            - (ls usr/lib/liblz4.a >> /dev/null 2>&1) || make dep -j 8
+    - (ls usr/lib/liblz4.a >> /dev/null 2>&1) && rm -rf extra/fuel/usr/
+    - (ls usr/lib/liblz4.a >> /dev/null 2>&1) && mv usr/fuel_usr extra/fuel/usr
+    - make fuel -j 8
+    - (ls usr/lib/liblz4.a >> /dev/null 2>&1) || make dep -j 8
     - make dep -j 8
     - make -j 8
     - make doc
     - make test
+    - mv extra/fuel/usr usr/fuel_usr
+  cache:
+    key: use
+    paths:
+      - FIRE6/usr
   only:
     - merge_requests
