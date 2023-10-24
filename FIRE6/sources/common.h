@@ -836,7 +836,6 @@ class COEFF {
     /**
      * Constructor from a number, now supports 1 or -1
      * @param number a number
-     * @return mew coefficient
      */
     COEFF(int64_t number) {
 #ifdef PRIME
