@@ -12,6 +12,7 @@ test:
     - apt-get install -y git
     - cd FIRE6
     - ./configure --enable-zlib --enable-zstd --enable-snappy --enable-lthreads --enable-tcmalloc --enable-debug
+    - make submodule
     - (ls usr/lib/liblz4.a >> /dev/null 2>&1) && rm -rf extra/fuel/usr/
     - (ls usr/lib/liblz4.a >> /dev/null 2>&1) && mv usr/fuel_usr extra/fuel/usr
     - make fuel -j 8
