@@ -47,7 +47,6 @@ public:
     /**
      * Constructor from another point.
      * @param p another point
-     * @return new point
      */
     point(const point &p);
 
@@ -71,9 +70,10 @@ public:
 
     /** @fn operator=(const point &) const
      * @brief Set one point equal to enother
+     * @param p initial point
      * @return The new point
      */
-    point &operator=(const point &);
+    point &operator=(const point &p);
 
     /**
      * Constructor from vector of indices in case sector is not changed.
@@ -212,8 +212,6 @@ public:
     /**
      * @fn operator<(const point &, const point &) const
      * Compare points first by h1 field (including virtuality), then by the ww vector.
-     * @param p1 first point.
-     * @param p2 second point.
      * It's a tricky compare:
      * vectors are interpreted by ints, so direction is backwards to agree with memory orderings.
      * h1 that used to be in compare stands in memory after buf[22], so plays the role of top 2 bytes.
@@ -310,9 +308,10 @@ public:
 
     /** @fn operator=(const point_fast &) const
      * @brief Make two points equal
+     * @param p initial point
      * @return The new point
      */
-    point_fast &operator=(const point_fast &);
+    point_fast &operator=(const point_fast &p);
 
     /** @fn operator==(const point_fast &, const point_fast &) const
      * @brief Compare two points

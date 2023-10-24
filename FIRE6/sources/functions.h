@@ -254,8 +254,9 @@ unsigned int sort_ibps(const point &p, const set<pair<unsigned int, unsigned int
  * Print “new master integral message”, add the integral to preferred,
  * create a rule mapping it to sector 1.
  * As a result the master integral will be masked during the forward stage.
+ * @param p the point being set a master
  */
-void make_master(const point &);
+void make_master(const point &p);
 
 /**
  * Take a linear combination of two ibps

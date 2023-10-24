@@ -146,10 +146,11 @@ bool pair_point_COEFF_smaller(const pair<point, COEFF> &lhs, const pair<point, C
 
 /**
  * Checks whether a point is empty in the database (no entry or 0-length monom).
+ * @param p the point being checked
  * @param fixed_database_sector sector where we are looking, 0 if we need point's default.
  * @return true if point is empty in the database, false otherwise.
  */
-bool p_is_empty(const point &, unsigned short fixed_database_sector = 0);
+bool p_is_empty(const point &p, unsigned short fixed_database_sector = 0);
 
 /**
 * Get monoms and coefficients from a point (Feynman integral).

@@ -17,3 +17,5 @@ test:
     - make -j 8
     - make doc
     - make test
+  only:
+    - merge_requests
