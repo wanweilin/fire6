@@ -47,7 +47,6 @@ public:
     /**
      * Constructor from another point.
      * @param p another point
-     * @return new point
      */
     point(const point &p);
 
