@@ -41,8 +41,8 @@ time bin/FIRE6 -c examples/bananaUnequal --calc fermat
 
 
 echo RUN FLINT FOURLOOP
-time bin/FIRE6 -c examples/family7cut1_public --calc flint
+time bin/FIRE6 -c examples/softQuadrupleBox --calc flint
 echo RUN SYMBOLICA FOURLOOP
-time bin/FIRE6 -c examples/family7cut1_public --calc symbolica
+time bin/FIRE6 -c examples/softQuadrupleBox --calc symbolica
 echo RUN FERMAT FOURLOOP
-time bin/FIRE6 -c examples/family7cut1_public --calc fermat
+time bin/FIRE6 -c examples/softQuadrupleBox --calc fermat
