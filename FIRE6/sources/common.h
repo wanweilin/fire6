@@ -303,8 +303,10 @@ void Orbit(const vector<t_index> &v, vector<vector<t_index> > &orbit, vector<vec
 
 /**
  * Create an ordering for the sector. Called in the initialization stage.
+ * @param mat where to place the ordering, should be preallocated
+ * @param sector the sector to make ordering for
  */
-void make_ordering(t_index *, const vector<t_index> &);
+void make_ordering(t_index *mat, const vector<t_index> &sector);
 
 /**
  * List all sectors to be considered during solution.
@@ -500,7 +502,7 @@ public:
     */
     static bool receive_from_child;
     /**
-     * Flag that tells binary that it should send answers to parent. In other words, that it's a child working in no-separate fermat mode.
+     * Flag that tells binary that it should send answers to parent. In other words, that it's a child working in no-separate fuel mode.
      */
     static bool send_to_parent;
     /**@}*/
@@ -559,7 +561,7 @@ public:
     /**
      * Time spend for expression simplification
      */
-    static atomic<long long> fermat_time;
+    static atomic<long long> fuel_time;
     /**
      * Total time spent in thread.
      */
@@ -652,12 +654,12 @@ public:
     static unsigned int sthreads_number;
 
     /**
-     * Number of fermat processes.
+     * Number of fuel processes.
      */
     static unsigned int fthreads_number;
 
     /**
-     * Number of fermat separate queues. Equals to 1 by default, which means all sectors use same fermat queue.
+     * Number of fuel separate queues. Equals to 1 by default, which means all sectors use same fuel queue.
      */
     static unsigned int f_queues;
     /**@}*/
@@ -834,7 +836,6 @@ class COEFF {
     /**
      * Constructor from a number, now supports 1 or -1
      * @param number a number
-     * @return mew coefficient
      */
     COEFF(int64_t number) {
 #ifdef PRIME

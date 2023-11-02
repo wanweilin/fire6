@@ -17,16 +17,16 @@
  * @param pipe_from_child pipe that child will write to
  * @param pipe_to_child pipe that child will read from
  * @param test_sector sector that child will work in
- * @param thread_ready thread number for the child (fermat usage and diagnostics)
+ * @param thread_ready thread number for the child (fuel usage and diagnostics)
  */
 void run_child(int *pipe_from_child, int *pipe_to_child, int test_sector, int thread_ready);
 
 /**
- * Master thread watching the child and using fermat for it.
+ * Master thread watching the child and using fuel for it.
  * @param pipe_from_child pipe that child will write to
  * @param pipe_to_child pipe that child will read from
  * @param test_sector sector that child will work in
- * @param thread_ready thread number for the child (fermat usage and diagnostics)
+ * @param thread_ready thread number for the child (fuel usage and diagnostics)
  * @param pid child process id
  */
 void watch_child(int *pipe_from_child, int *pipe_to_child, int test_sector, int thread_ready, pid_t pid);
@@ -91,7 +91,7 @@ set<point, indirect_more>::reverse_iterator expressed_by(set<point, indirect_mor
  * Works in a sector. With forward mode masks lower points with split.
  * @param to_test set of integrals coming as a map for optimization reasons, values should be empty
  * @param sector sector we work in
- * @param thread_number thread number to print and use fermat properly
+ * @param thread_number thread number to print and use fuel properly
  * @return indication whether this relation does not completely reduce to lower sectors and should be thrown away
  */
 bool express_and_pass_back(map<point, vector<pair<point, COEFF> >, indirect_more, ALLOCATOR1 > &to_test,
@@ -189,7 +189,7 @@ void add(const vector<pair<point, COEFF> > &terms1, const vector<pair<point, COE
  * @param ibp the ibp to be applied
  * @param v point to apply in
  * @param ssector_fast sector where ibp is applied
- * @param thread_number number of thread for fermat usage
+ * @param thread_number number of thread for fuel usage
  * @return resulting equation, nullptr if trivial
  */
 equation* apply(const vector<pair<vector<COEFF>, point_fast > >& ibp, point_fast v, const SECTOR ssector_fast, unsigned int thread_number);
@@ -208,7 +208,7 @@ point_fast lowest_in_sector_orbit_fast(const point_fast &p, SECTOR s, const vect
  * This function is used for the forward reduction, that can be different
  * In case LiteRed rules (covering all the sector) or LiteRed external symmetries are found, they are used
  * Otherwise it used the Laporta algorithm for reduction.
- * @param thread_number thread number to use proper fermat and for diagnostic
+ * @param thread_number thread number to use proper fuel and for diagnostic
  * @param ssector_number number of sector to work in
  */
 void forward_stage(unsigned short thread_number, unsigned short ssector_number);
@@ -217,7 +217,7 @@ void forward_stage(unsigned short thread_number, unsigned short ssector_number);
  * This function is used for the backward substitution.
  * It is pretty strainforward, simply substituting integrals in theis accending order.
  * However with multple variables this can be pretty memory-consuming.
- * @param thread_number thread number to use proper fermat and for diagnostic
+ * @param thread_number thread number to use proper fuel and for diagnostic
  * @param ssector_number number of sector to work in
  */
 void perform_substitution(unsigned short thread_number, unsigned short ssector_number);
@@ -254,8 +254,9 @@ unsigned int sort_ibps(const point &p, const set<pair<unsigned int, unsigned int
  * Print “new master integral message”, add the integral to preferred,
  * create a rule mapping it to sector 1.
  * As a result the master integral will be masked during the forward stage.
+ * @param p the point being set a master
  */
-void make_master(const point &);
+void make_master(const point &p);
 
 /**
  * Take a linear combination of two ibps
@@ -289,7 +290,7 @@ void improve_ibps(vector<ibp_type>& ibps,SECTOR sector_fast);
  * Mostly independent from other level workers, but they share the database and the virtual number.
  * @param Corner the corner point of the sector
  * @param ibps the relations, alredy sorted and improved; COEFFs are split by indices
- * @param thread_number thread number to separate fermat requests
+ * @param thread_number thread number to separate fuel requests
  */
 void reduce_in_level(point Corner, vector<ibp_type> ibps, unsigned int thread_number);
 

@@ -3,6 +3,7 @@ include paths.inc
 default:
 	$(MAKE) -C ./poly
 	$(MAKE) -C ./prime
+	$(MAKE) -C ./tools
 
 all:
 	$(MAKE) -C ./poly
@@ -11,6 +12,9 @@ all:
 
 poly:
 	$(MAKE) -C ./poly
+
+tools:
+	$(MAKE) -C ./tools
 
 prime:
 	$(MAKE) -C ./prime
@@ -113,20 +117,42 @@ else
 cleantcmalloc:
 endif
 
-depend: tcmalloc
+.PHONY: submodule fuel snappy lz4 zstd
+submodule:
+	cd .. && git submodule update --init --recursive
+
+fuel: submodule
+	cd extra/fuel && ./configure $(SYMBOLICA_OPTION) $(FLINT_OPTION) $(PREBUILT_MPFR_OPTION) $(PREBUILT_GMP_OPTION) --cpp=$(CCPLUS) --cc=$(CC)
+	$(MAKE) -C extra/fuel dep
+	$(MAKE) -C extra/fuel library
+	cp extra/fuel/library/libfuel.a usr/lib/
+
+ifdef ENABLE_SNAPPY
+snappy:
 	export CXX=$(CCPLUS) && export CC=$(CC) && cd extra/snappy-1.1.7/ && mkdir -p build && cd build && cmake ../
 	$(MAKE) -C ./extra/snappy-1.1.7/build
 	$(MAKE) -C ./extra/snappy-1.1.7/build DESTDIR=../../../ install
-	export CXX=$(CCPLUS) && export CC=$(CC) && cd extra/kyotocabinet-1.2.77/ && ./configure --prefix=`pwd`/../../usr/ --disable-zlib
-	$(ASIE) $(MAKE) -C ./extra/kyotocabinet-1.2.77
-	$(MAKE) -C ./extra/kyotocabinet-1.2.77 install
-	export CXX=$(CCPLUS) && export CC=$(CC) && $(MAKE) -C ./extra/lz4-1.9.2
-	$(MAKE) -C ./extra/lz4-1.9.2 PREFIX=`pwd`/usr/ uninstall
-	$(MAKE) -C ./extra/lz4-1.9.2 PREFIX=`pwd`/usr/ install
-	cp extra/FSBAllocator.hh usr/include/
+else
+snappy:
+endif
+
+ifdef ENABLE_ZSTD
+zstd:
 	export CXX=$(CCPLUS) && export CC=$(CC) && $(MAKE) -C ./extra/zstd-1.4.3
 	$(MAKE) -C ./extra/zstd-1.4.3 PREFIX=`pwd`/usr/ uninstall
 	$(MAKE) -C ./extra/zstd-1.4.3 PREFIX=`pwd`/usr/ install
+else
+zstd:
+endif
+
+depend: fuel tcmalloc snappy lz4 zstd
+	export CXX=$(CCPLUS) && export CC=$(CC) && cd extra/kyotocabinet-1.2.77/ && ./configure --prefix=`pwd`/../../usr/ --disable-zlib
+	$(ASIE) $(MAKE) -C ./extra/kyotocabinet-1.2.77
+	$(MAKE) -C ./extra/kyotocabinet-1.2.77 install
+	cp extra/FSBAllocator.hh usr/include/
+	export CXX=$(CCPLUS) && export CC=$(CC) && $(MAKE) -C ./extra/lz4-1.9.2
+	$(MAKE) -C ./extra/lz4-1.9.2 PREFIX=`pwd`/usr/ uninstall
+	$(MAKE) -C ./extra/lz4-1.9.2 PREFIX=`pwd`/usr/ install
 
 cleandep: cleantcmalloc
 	rm -rf usr/include/*

@@ -306,7 +306,7 @@ point point_reference(const vector<t_index> &v) {
 }
 
 /* time to normalize an equation - to use the GCD everywhere and throw away zero members
-* calls to fermat come from here
+* calls to fuel come from here
 */
 
 #ifndef PRIME
@@ -362,7 +362,7 @@ void normalize(vector<pair<point, COEFF> > &terms, unsigned short thread_number)
         }
         auto stop_time = chrono::steady_clock::now();
 
-        common::fermat_time += chrono::duration_cast<chrono::microseconds>(stop_time - start_time).count();
+        common::fuel_time += chrono::duration_cast<chrono::microseconds>(stop_time - start_time).count();
 
     } else {
         list<pair<int, pair<point, string> > > to_submit;
@@ -455,7 +455,7 @@ void normalize_eq(equation *eq, unsigned short thread_number) {
         }
         eq->length = new_length;
         auto stop_time = chrono::steady_clock::now();
-        common::fermat_time += chrono::duration_cast<chrono::microseconds>(stop_time - start_time).count();
+        common::fuel_time += chrono::duration_cast<chrono::microseconds>(stop_time - start_time).count();
 
     } else {
         list<pair<int, pair<point, string> > > to_submit;
@@ -503,7 +503,7 @@ void normalize_eq(equation *eq, unsigned short thread_number) {
 #endif
 
 
-// submit to fermat evaluation queue and wait for the result
+// submit to fuel evaluation queue and wait for the result
 void calc_wrapper(string &s, unsigned short thread_number) {
     if (s=="") return;
     if (common::send_to_parent) {
@@ -566,14 +566,14 @@ void f_worker(unsigned short fnum, unsigned short qnum) {
 
         auto start_time = chrono::steady_clock::now();
         f_submit.second.erase(std::remove(f_submit.second.begin(), f_submit.second.end(), ' '), f_submit.second.end());
-        f_submit.second = calc(f_submit.second, fnum);
+        fuel::simplify(f_submit.second, fnum);
 
         if ((f_submit.second[0] == '0') && (f_submit.second[1] == '/')) {
             f_submit.second = "0";
         }
 
         auto stop_time = chrono::steady_clock::now();
-        common::fermat_time += chrono::duration_cast<chrono::microseconds>(stop_time - start_time).count();
+        common::fuel_time += chrono::duration_cast<chrono::microseconds>(stop_time - start_time).count();
 
         {
             lock_guard<mutex> receive_guard(equation::f_receive_mutex[t_number]);

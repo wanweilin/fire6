@@ -122,7 +122,7 @@ Cleanup[] := (
 );
 
 CodeInfo[]:=Module[{temp}, (*just some usefull output*)
-    Print["FIRE, version 6.4.4"];
+    Print["FIRE, version 6.4.dev"];
 ]
 
 CodeInfo[] (*and we run it when loading the code*)
@@ -2569,7 +2569,7 @@ UF[ks_,ds_,cs_,opt___Rule] := Module[{degree,coeff,i,t2,t1,t0,zz,v,vs,cz},
         If[t2 === 0, Return[{0,0,{}}]];
         degree = Together[t0 - ((t1^2)/(4*t2))]
     ];
-    degree = Together[- coeff * degree] //. cz;
+    degree = Together[ExpandAll[-coeff * degree] //. cz];
     coeff = Together[coeff] //. cz;
     {coeff,Expand[degree],vs}
 ]
