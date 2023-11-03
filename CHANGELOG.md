@@ -8,6 +8,11 @@ This changelog uses following notations for sections:
 - Removed – for removed features.
 - Maintenance – for tidying code and internal minor changes.
 - Fixed – for any bug fixes.
+## [FIRE6.5] - 2023-11-03
+### Features
+- We add the fuel interface and possibility to use different simplifiers such as flint and symbolica.
+
+
 ## [FIRE6.4.4] - 2023-03-03
 Some bug fixes and...
 ### Features

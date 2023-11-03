@@ -60,11 +60,11 @@ bin/FIRE6 -c examples/doubleboxrp_high --calc fermat
 
 
 echo RUN FLINT FOURLOOP
-bin/FIRE6 -c examples/family7cut1_public --calc flint
+time bin/FIRE6 -c examples/softQuadrupleBox --calc flint
 echo RUN SYMBOLICA FOURLOOP
-bin/FIRE6 -c examples/family7cut1_public --calc symbolica
+time bin/FIRE6 -c examples/softQuadrupleBox --calc symbolica
 echo RUN FERMAT FOURLOOP
-bin/FIRE6 -c examples/family7cut1_public --calc fermat
+time bin/FIRE6 -c examples/softQuadrupleBox --calc fermat
 
 
 echo RUN FLINT BANANA
