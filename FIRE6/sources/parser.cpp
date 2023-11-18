@@ -341,7 +341,7 @@ COEFF generate_free_coeff_from_string(string cc, const unsigned short ssector) {
 
     COEFF c;
 #ifdef PRIME
-    fuel::simplify(cc, 0, true);
+    fuel::simplify(cc, 0);
     c.n = mod(cc);
 #else
     c.s = cc;
