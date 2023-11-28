@@ -529,6 +529,7 @@ void copy_database(unsigned short number, bool from_storage) {
     dst.close();
     string old_name = (from_storage ? common::path : common::cpath) + name + suffix;
     string new_name = (from_storage ? common::path : common::cpath) + name;
+    remove(new_name.c_str());
     rename(old_name.c_str(), new_name.c_str());
     file_not_needed(common::path + name);
     file_not_needed(common::cpath + name);
