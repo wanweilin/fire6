@@ -8,7 +8,7 @@ UNAME_S := $(shell uname -s)
 ifeq ($(UNAME_S),Darwin)
 LFLAGS = -rdynamic -L../usr/lib64/ -L../extra/fuel/usr/lib/ -L../usr/lib/ -lfuel -lsymbolica -lflint -L/usr/local/lib
 else
-LFLAGS = -rdynamic -L../usr/lib64/ -L../extra/fuel/usr/lib/ -L../usr/lib/ -Wl,-Bstatic -lfuel -lsymbolica -static-libstdc++ -Wl,-Bdynamic -lmpfr -lflint -L/usr/local/lib -lpthread -ldl '-Wl,-rpath,$$ORIGIN/../usr/lib/' '-Wl,-rpath,$$ORIGIN/../usr/lib64/' '-Wl,-rpath,$$ORIGIN/../extra/fuel/usr/lib/'
+LFLAGS = -rdynamic -L../usr/lib64/ -L../extra/fuel/usr/lib/ -L../usr/lib/ -Wl,-Bstatic -lfuel -lsymbolica -static-libstdc++ -Wl,-Bdynamic -lgmp -lmpfr -lflint -L/usr/local/lib -lpthread -ldl '-Wl,-rpath,$$ORIGIN/../usr/lib/' '-Wl,-rpath,$$ORIGIN/../usr/lib64/' '-Wl,-rpath,$$ORIGIN/../extra/fuel/usr/lib/'
 endif
 
 OBJ = tools/tables.o

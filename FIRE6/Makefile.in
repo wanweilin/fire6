@@ -165,3 +165,4 @@ cleandep: cleantcmalloc
 	$(MAKE) -C ./extra/lz4-1.9.2 PREFIX=`pwd`/usr/ clean
 	$(MAKE) -C ./extra/zstd-1.4.3 PREFIX=`pwd`/usr/ uninstall
 	$(MAKE) -C ./extra/zstd-1.4.3 PREFIX=`pwd`/usr/ clean
+	$(MAKE) -C ./extra/fuel cleandep
