@@ -2299,51 +2299,51 @@ void run_child(int *pipe_from_child, int *pipe_to_child, int test_sector, int th
     ++count;
 
     if (common::variables_set_from_command_line) {
-        sprintf(par[count], "-variables");
+        sprintf(par[count], "--variables");
         ++count;
         sprintf(par[count], "%s", common::tables_prefix.c_str());
         ++count;
     }
 
     if (common::split_masters) {
-        sprintf(par[count], "-masters");
+        sprintf(par[count], "--masters");
         ++count;
         sprintf(par[count], "%u-%u", common::master_number_min, common::master_number_max);
         ++count;
     }
 
-    sprintf(par[count], "-sector");
+    sprintf(par[count], "--sector");
     ++count;
     sprintf(par[count], "%d", test_sector);
     ++count;
 
-    sprintf(par[count], "-database");
+    sprintf(par[count], "--database");
     ++count;
     sprintf(par[count], "%s", common::path.c_str());
     ++count;
 
     if (common::parallel_mode) {
-        sprintf(par[count], "-parallel");
+        sprintf(par[count], "--parallel");
         ++count;
     }
 
     if (common::silent) {
-        sprintf(par[count], "-silent");
+        sprintf(par[count], "--silent");
         ++count;
     }
 
-    sprintf(par[count], "-thread");
+    sprintf(par[count], "--thread");
     ++count;
     sprintf(par[count], "%d", thread_ready);
     ++count;
 
     if (common::receive_from_child) {
-        sprintf(par[count], "-out");
+        sprintf(par[count], "--out");
         ++count;
         sprintf(par[count], "%d", pipe_from_child[1]);
         ++count;
 
-        sprintf(par[count], "-in");
+        sprintf(par[count], "--in");
         ++count;
         sprintf(par[count], "%d", pipe_to_child[0]);
         ++count;

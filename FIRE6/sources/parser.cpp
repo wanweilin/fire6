@@ -5,6 +5,7 @@
 */
 
 
+#include <getopt.h>
 #include "parser.h"
 
 constexpr size_t LOAD_STR_SIZE = {1024}; ///<size of the string loaded from files
@@ -3088,100 +3089,211 @@ vector<COEFF> split_coeff(const string &s) {
     return cc;
 }
 
+/**
+ * Prints help on program usage
+ * @param longOptions The struct containing options of the program
+ * @param helpCalc If true, shows detailed help on libraries
+ */
+void ShowHelp(const option* longOptions) {
+    printf("Usage: ./bin/(FIRE6|FIRE6p|FLAME6|FLAME6p) [options]\n");
+
+    std::map<std::string, std::string> expl;
+    expl.emplace("help", "Show this help.");
+    expl.emplace("parallel", "Indicates that multiple instances of FIRE can be called and forces change of database paths");
+    expl.emplace("quiet", "Suppress most of output");
+    expl.emplace("calc", "Specify simplification binary");
+    expl.emplace("calc_options", "Comma-separated options to be passed to calc library with fuel::setOption");
+    expl.emplace("config", "Obligatory option, provide path to the config file");
+    expl.emplace("in", "Pipe number for writing data from the master process");
+    expl.emplace("out", "Pipe number for writing data to the master process");
+    expl.emplace("sector", "Obligatory option for the FLAME process, indicates the sector to work in. Negative numbers are used for substitutions");
+    expl.emplace("thread", "Thread number to print for the FLAME process");
+    expl.emplace("database", "Provides path to the database folder, overrides config value");
+    expl.emplace("variables", "Underscore_separated_values, gives values to variables, in prime mode laste number is used as the number of the hardcoded big primes");
+    expl.emplace("masters", "(number-number) specifies a range of master integrals that are to be non-zero");
+
+    for (auto current_option = longOptions; current_option->name != nullptr; ++current_option) {
+        auto expl_itr = expl.find(current_option->name);
+        std::string value;
+        if (expl_itr != expl.end()) {
+            value = expl_itr->second;
+        } else {
+            value = "NO EXPLANATION YET!";
+        }
+        printf("\t");
+        size_t spaces = 0;
+        if (current_option->val > 32) {
+            printf("-%c", static_cast<char>(current_option->val));
+            spaces += 2;
+            if (current_option->has_arg == required_argument) {
+                printf(" <value>");
+                spaces += 8;
+            }
+            printf(", ");
+            spaces += 2;
+        }
+        printf("--%s", current_option->name);
+        spaces += 2;
+        spaces += strlen(current_option->name);
+        if (current_option->has_arg == required_argument) {
+            printf(" <value>");
+            spaces += 8;
+        }
+        while (spaces < 27) {
+            printf(" ");
+            ++spaces;
+        }
+        printf("\t");
+        std::string info{value};
+        info = ReplaceAll(info, "\n","\n\t");
+        while (spaces) {
+            info = ReplaceAll(info, "\n","\n ");
+            --spaces;
+        }
+        info = ReplaceAll(info, "\n","\n\t");
+        std::cout << info << std::endl;
+    }
+}
+
 pair<int,int> parseArgcArgv(int argc, char *argv[], bool main) {
     int thread_number = -1;
     int sector = 0;
-    for (int i = 1; i < argc; ++i) {
-        if ((i + 1 != argc) && (!strcmp(argv[i],"-c"))) {
-            common::config_file = string(argv[i + 1]);
-        }
-        if ((i + 1 != argc) && (!strcmp(argv[i],"-out"))) {
-            int fd;
-            s2i(argv[i+1], fd);
-            common::child_stream_from_child = fdopen(fd, "w");
-            common::send_to_parent = true;
-        }
-        if ((i + 1 != argc) && (!strcmp(argv[i],"-in"))) {
-            int fd;
-            s2i(argv[i+1], fd);
-            common::child_stream_to_child = fdopen(fd, "r");
-            common::send_to_parent = true;
-        }
-        if ((i + 1 != argc) && (!strcmp(argv[i],"-database"))) {
-            common::path = string(argv[i+1]);
-        }
-        if ((i + 1 != argc) && ((!strcmp(argv[i],"-calc") || (!strcmp(argv[i],"--calc"))))) {
-            fuel::setLibrary(argv[i+1]);
-        }
-        if ((i + 1 != argc) && (!strcmp(argv[i],"-masters"))) {
-            int pos = s2u(argv[i+1], common::master_number_min);
-            if (argv[i+1][pos]) {
-                s2u(argv[i+1]+pos+1, common::master_number_max);
-            } else {
-                common::master_number_max = common::master_number_min;
+
+    option longOptions[] =
+        {
+                {"config",    required_argument, nullptr, 'c'},
+                {"in",        required_argument, nullptr, 'i'},
+                {"out",       required_argument, nullptr, 'o'},
+                {"database",  required_argument, nullptr, 'd'},
+                {"calc",      required_argument, nullptr, 'l'},
+                {"calc_options",      required_argument, nullptr, 3},
+                {"masters",   required_argument, nullptr, 'm'},
+                {"thread",    required_argument, nullptr, 't'},
+                {"sector",    required_argument, nullptr, 's'},
+                {"parallel",  no_argument,       nullptr, 'p'},
+                {"quiet",     no_argument,       nullptr, 'q'},
+                {"help",      no_argument,       nullptr, 'h'},
+                {"variables", required_argument, nullptr, 'v'},
+                {nullptr,     0,                 nullptr,  0 }
+        };
+    int c = 0;
+    int fd;
+    int pos;
+    bool help_flag = false;
+
+    const char *argvpos;
+
+    std::stringstream shortOptions;
+    for (auto current_option = longOptions; current_option->name != nullptr; ++current_option) {
+        if (current_option->val > 32) {
+            shortOptions << static_cast<char>(current_option->val);
+            if (current_option->has_arg == required_argument) {
+                shortOptions << ':';
+            } else if (current_option->has_arg == optional_argument) {
+                shortOptions << "::";
             }
         }
-        if ((i + 1 != argc) && (!strcmp(argv[i],"-master"))) {
-            s2u(argv[i+1], common::master_number_min);
-            common::master_number_max = common::master_number_min;
-        }
-        if ((i + 1 != argc) && (!strcmp(argv[i],"-thread"))) {
-            s2i(argv[i+1], thread_number);
-        }
-        if ((i + 1 != argc) && (!strcmp(argv[i],"-sector"))) {
-            s2i(argv[i+1], sector);
-        }
-        if (!strcmp(argv[i],"-parallel")) {
-            common::parallel_mode = true;
-        }
-        if (!strcmp(argv[i],"-silent")) {
-            common::silent = true;
-        }
-        if ((i + 1 != argc) && (!strcmp(argv[i],"-variables"))) {
-            const char *argvpos = argv[i + 1];
-            common::tables_prefix = string(argvpos);
-            common::variables_set_from_command_line = true;
-            const char *curpos = argvpos;
-            while (true) {
-                if (*curpos == '-') {
-                    cout<< "Leading or double -"<<endl;
+    }
+
+    while ((c = getopt_long(argc, argv, shortOptions.str().c_str(), longOptions, nullptr)) != -1) {
+        switch (c) {
+            case 0:
+                break;
+            case 'h':
+                help_flag = true;
+                break;
+            case 'c':
+                common::config_file = optarg;
+                break;
+            case 'i':
+                s2i(optarg, fd);
+                common::child_stream_to_child = fdopen(fd, "r");
+                common::send_to_parent = true;
+                break;
+            case 'o':
+                s2i(optarg,fd);
+                common::child_stream_from_child = fdopen(fd, "w");
+                common::send_to_parent = true;
+                break;
+            case 'd':
+                common::path = optarg;
+                break;
+            case 'l': {
+                fuel::setLibrary(optarg);
+                break;
+            }
+            case 'm':
+                pos = s2u(optarg, common::master_number_min);
+                if (optarg[pos]) {
+                    s2u(optarg+pos+1, common::master_number_max);
+                } else {
+                    common::master_number_max = common::master_number_min;
+                }
+                break;
+            case 't':
+                s2i(optarg, thread_number);
+                break;
+            case 's':
+                s2i(optarg, sector);
+                break;
+            case 'p':
+                common::parallel_mode = true;
+                break;
+            case 'q':
+                common::silent = true;
+                break;
+            case 'v':
+                argvpos = optarg;
+                common::tables_prefix = string(argvpos);
+                common::variables_set_from_command_line = true;
+                const char *curpos = argvpos;
+                while (true) {
+                    if (*curpos == '-') {
+                        cout<< "Leading or double -"<<endl;
+                        abort();
+                    }
+                    const char *pos = curpos;
+
+                    // going to accept any number of variables
+                    while ((*pos != '\0') && (*pos != ' ')) {  // searching for a separator
+                        if (*pos == '-') break;
+                        ++pos;
+                    }
+                    if (*pos == '-') {
+                        // there will be more after
+                        unsigned short value;
+                        sscanf(curpos, "%hu", &value);
+                        common::var_values_from_arv.push_back(value);
+                        curpos = ++pos;
+                    }
+                    else
+                    break;
+                }
+                if (*curpos == '\0') {
+                    cout<< "-variables option should not end with a trailing -"<<endl;
                     abort();
                 }
-                const char *pos = curpos;
-
-                // going to accept any number of variables
-                while ((*pos != '\0') && (*pos != ' ')) {  // searching for a separator
-                    if (*pos == '-') break;
-                    ++pos;
-                }
-                if (*pos == '-') {
-                    // there will be more after
+                #ifdef PRIME
+                    sscanf(curpos, "%hu", &common::prime_number);
+                    if (main) printf("Using prime number %d\n", common::prime_number);
+                    common::prime = primes[common::prime_number];
+                #else
                     unsigned short value;
                     sscanf(curpos, "%hu", &value);
                     common::var_values_from_arv.push_back(value);
-                    curpos = ++pos;
-                }
-                else
+                #endif
                 break;
-            }
-            if (*curpos == '\0') {
-                cout<< "-variables option should not end with a trailing -"<<endl;
-                abort();
-            }
-            #ifdef PRIME
-                sscanf(curpos, "%hu", &common::prime_number);
-                if (main) printf("Using prime number %d\n", common::prime_number);
-                common::prime = primes[common::prime_number];
-            #else
-                unsigned short value;
-                sscanf(curpos, "%hu", &value);
-                common::var_values_from_arv.push_back(value);
-            #endif
         }
     }
+
+    if (help_flag || common::config_file == "") {
+        ShowHelp(longOptions);
+    }
+
+
     if (common::config_file == "") {
         cout << "Config file not specified"<<endl;
-        abort();
+        thread_number = -2;
     }
 
     return make_pair(thread_number,sector);
