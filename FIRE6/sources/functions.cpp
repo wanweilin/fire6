@@ -2305,6 +2305,13 @@ void run_child(int *pipe_from_child, int *pipe_to_child, int test_sector, int th
         ++count;
     }
 
+    if (common::fuelOptionsString != "") {
+        snprintf(par[count], sizeof(par[count]), "--calc_options");
+        ++count;
+        snprintf(par[count], sizeof(par[count]), "%s", common::fuelOptionsString.c_str());
+        ++count;
+    }
+
     if (common::split_masters) {
         sprintf(par[count], "--masters");
         ++count;

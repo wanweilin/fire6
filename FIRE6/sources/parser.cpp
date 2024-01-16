@@ -2365,6 +2365,9 @@ int parse_config(const string &filename, set<point, indirect_more> &points, stri
                     fclose(config_file);
                     return 1;
                 }
+                for (const auto& option : common::fuelOptions) {
+                    fuel::setOption(option);
+                }
 #ifdef PRIME
                 fuel::switchToConventional();
 #endif
@@ -2378,6 +2381,9 @@ int parse_config(const string &filename, set<point, indirect_more> &points, stri
                     cerr << "Error starting evaluator, exiting" << endl;
                     fclose(config_file);
                     return 1;
+                }
+                for (const auto& option : common::fuelOptions) {
+                    fuel::setOption(option);
                 }
 #ifdef PRIME
                 fuel::switchToConventional();
@@ -2613,6 +2619,9 @@ int parse_config(const string &filename, set<point, indirect_more> &points, stri
                             fclose(config_file);
                             return 1;
                         }
+                        for (const auto& option : common::fuelOptions) {
+                            fuel::setOption(option);
+                        }
                         fuel::switchToConventional();
                     }
 #endif
@@ -2647,6 +2656,9 @@ int parse_config(const string &filename, set<point, indirect_more> &points, stri
                             cerr << "Error starting evaluator, exiting" << endl;
                             fclose(config_file);
                             return 1;
+                        }
+                        for (const auto& option : common::fuelOptions) {
+                            fuel::setOption(option);
                         }
                         fuel::switchToConventional();
                     }
@@ -3222,6 +3234,22 @@ pair<int,int> parseArgcArgv(int argc, char *argv[], bool main) {
                 fuel::setLibrary(optarg);
                 break;
             }
+            case 3: {
+                    common::fuelOptionsString = string(optarg);
+                    std::string temp = common::fuelOptionsString;
+                    common::fuelOptions.clear();
+                    while (true) {
+                        auto pos = temp.find(",");
+                        if (pos != string::npos) {
+                            common::fuelOptions.push_back(temp.substr(0, pos));
+                            temp = temp.substr(pos+1);
+                        } else {
+                            common::fuelOptions.push_back(temp);
+                            break;
+                        }
+                    }
+                }
+                break;
             case 'm':
                 pos = s2u(optarg, common::master_number_min);
                 if (optarg[pos]) {

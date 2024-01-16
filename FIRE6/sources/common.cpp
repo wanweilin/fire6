@@ -18,6 +18,8 @@ kyotocabinet::HashDB common::wrapper_database;
 
 thread common::socket_listen;
 
+vector<string> common::fuelOptions;
+string common::fuelOptionsString;
 unsigned short common::dimension;
 unique_ptr<unsigned short[]> common::sector_numbers_fast;
 unique_ptr<unique_ptr<t_index[]>[]> common::orderings_fast;
