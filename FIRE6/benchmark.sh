@@ -73,3 +73,11 @@ echo RUN SYMBOLICA BANANA
 bin/FIRE6 -c examples/bananaUnequal --calc symbolica
 echo RUN FERMAT BANANA
 bin/FIRE6 -c examples/bananaUnequal --calc fermat
+
+
+echo RUN FLINT NONPLANAR DOUBLE BOX
+bin/FIRE6 -c examples/nbox2w --calc flint
+echo RUN SYMBOLICA NONPLANAR DOUBLE BOX
+bin/FIRE6 -c examples/nbox2w --calc symbolica
+echo RUN FERMAT NONPLANAR DOUBLE BOX
+bin/FIRE6 -c examples/nbox2w --calc fermat
