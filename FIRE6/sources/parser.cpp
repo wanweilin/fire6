@@ -3104,7 +3104,6 @@ vector<COEFF> split_coeff(const string &s) {
 /**
  * Prints help on program usage
  * @param longOptions The struct containing options of the program
- * @param helpCalc If true, shows detailed help on libraries
  */
 void ShowHelp(const option* longOptions) {
     printf("Usage: ./bin/(FIRE6|FIRE6p|FLAME6|FLAME6p) [options]\n");
