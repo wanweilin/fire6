@@ -368,6 +368,11 @@ public:
      */
     static bool disable_presolve;
 
+    /** Options to be passes to fuel */
+    static std::vector<std::string> fuelOptions;
+
+    /** Options to be passes to fuel in initial form */
+    static std::string fuelOptionsString;
     /**
      * Self-describing. To pass them to FLAME.
      */
