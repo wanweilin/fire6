@@ -4,6 +4,8 @@ stages:          # List of stages for jobs, and their order of execution
 test:
   stage: test
   script:
+    - mkdir ~/.symbolica
+    - echo $SYMB_LIC > ~/.symbolica/main_license
     - apt-get update
     - apt-get install -y cmake
     - apt-get install -y zlib1g-dev
@@ -21,7 +23,9 @@ test:
     - make doc
     - make test
     - make -f tests.makefile all calc=flint
+    - make -f tests.makefile all calc=symbolica
     - mv extra/fuel/usr usr/fuel_usr
+    - ls -l ~/.symbolica
   cache:
     key: use
     unprotect: true
