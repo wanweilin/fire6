@@ -176,6 +176,6 @@ sep_fermat: clean_temp
 
 modular: clean_temp
 	@echo "*** Testing modular calculations"
-	${EXECp} -variables 100-100-1 -c ${TESTSDIR}/modular > /dev/null
+	${EXECp} --variables 100-100-1 -c ${TESTSDIR}/modular > /dev/null
 	${DIFF} ${TESTSDIR}/etalon/modular.tables ${TESTSDIR}/outputs/modular-100-100-1.tables
 	@echo ""

@@ -8,6 +8,7 @@ FIRE stands for Feynman Integral REduction
 * [FIRE4](http://arxiv.org/abs/1302.5885)
 * [FIRE5](http://arxiv.org/abs/1408.2372)
 * [FIRE6](http://arxiv.org/abs/1901.07808)
+* [FIRE6.5](http://arxiv.org/abs/2311.02370)
 
 ### Installation ###
 
@@ -39,7 +40,7 @@ In case of changes in ./configure options it is recommended to have a clean rebu
 ### Usage ###
 
 * make test
-* Follow the instructions in the articles
+* Follow the instructions in the article [FIRE6](http://arxiv.org/abs/1901.07808) and additional instructions on using different simplifier backends in [FIRE6.5](http://arxiv.org/abs/2311.02370).
 * There are some examples in the examples folder
 
 For details of installation under OSX see [the following issue](https://gitlab.com/feynmanintegrals/fire/-/issues/10) thanks to Sudeepan Datta
