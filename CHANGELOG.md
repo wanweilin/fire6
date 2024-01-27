@@ -8,10 +8,24 @@ This changelog uses following notations for sections:
 - Removed – for removed features.
 - Maintenance – for tidying code and internal minor changes.
 - Fixed – for any bug fixes.
+## [FIRE6.5.1] - 2024-01-31
+
+### Fixed
+- Usage in Mathematica 13.3
+- Some bug fixes in fuel including possible crashes and freezes
+- Fixed regression on LiteRed + modular
+- Cleaner saving storage files to prevent corrupted data
+
+### Improved
+- Performance updates of flint and symbolica and fuel
+- Speed of FindRules thanks to Josh Davies
+
+### Features
+- An option --calc-options to pass options to fuel, one can try factorize_denominators with symbolica
+
 ## [FIRE6.5] - 2023-11-03
 ### Features
 - We add the fuel interface and possibility to use different simplifiers such as flint and symbolica.
-
 
 ## [FIRE6.4.4] - 2023-03-03
 Some bug fixes and...

@@ -42,6 +42,9 @@ In case of changes in ./configure options it is recommended to have a clean rebu
 * make test
 * Follow the instructions in the article [FIRE6](http://arxiv.org/abs/1901.07808) and additional instructions on using different simplifier backends in [FIRE6.5](http://arxiv.org/abs/2311.02370).
 * There are some examples in the examples folder
+* You can run bin/FIRE6 without options to see possible options. Note the syntax was changed between 6.5 and 6.5.1 - we updated the syntax to the classical linux style with "short options" (like -c) and their "long option" analogues (like --config)
+* a new option (--calc-options) can be used to pass options to FUEL
+* see CHANGELOG.md for changes between versions
 
 For details of installation under OSX see [the following issue](https://gitlab.com/feynmanintegrals/fire/-/issues/10) thanks to Sudeepan Datta
 
