@@ -12,6 +12,9 @@ test:
     - apt-get install -y doxygen
     - apt-get install -y g++
     - apt-get install -y git
+    - export RUSTUP_INIT_SKIP_PATH_CHECK=yes
+    - curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y
+    - source "$HOME/.cargo/env"
     - cd FIRE6
     - ./configure --enable-zlib --enable-zstd --enable-snappy --enable-tcmalloc --enable-debug --enable-flint --enable-symbolica
     - make submodule
