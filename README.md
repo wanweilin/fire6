@@ -46,7 +46,11 @@ In case of changes in ./configure options it is recommended to have a clean rebu
 * a new option (--calc-options) can be used to pass options to FUEL
 * see CHANGELOG.md for changes between versions
 
-For details of installation under OSX see [the following issue](https://gitlab.com/feynmanintegrals/fire/-/issues/10) thanks to Sudeepan Datta
+For details of installation under OSX we recommend to use brew-installed llvm.
+* brew install automake
+* brew install llvm
+
+Also see [the following issue](https://gitlab.com/feynmanintegrals/fire/-/issues/10) thanks to Sudeepan Datta
 
 ### Documentation ###
 
