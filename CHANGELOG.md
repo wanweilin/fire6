@@ -15,6 +15,7 @@ This changelog uses following notations for sections:
 - Some bug fixes in fuel including possible crashes and freezes
 - Fixed regression on LiteRed + modular
 - Cleaner saving storage files to prevent corrupted data
+- Fixed installation of Mac OS X
 
 ### Improved
 - Performance updates of flint and symbolica and fuel
