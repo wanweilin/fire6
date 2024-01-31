@@ -662,10 +662,10 @@ int main(int argc, char *argv[]) {
 
 // Prepare to execute child process
             char *run_args[16];
-            char par1[16] = "-variables";
-            char par3[8] = "-c";
-            char par4[16] = "-parallel";
-            char par5[8] = "-silent";
+            char par1[16] = "--variables";
+            char par3[8] = "--c";
+            char par4[16] = "--parallel";
+            char par5[16] = "--silent";
             if (NET_SIZE == 2) par5[0] = '\0';
             run_args[0] = EXEC_PATH;
             run_args[1] = par1;

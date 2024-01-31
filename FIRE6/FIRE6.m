@@ -28,7 +28,8 @@ If[Options[FIRE] === {},
         "UsingIBP" -> True,
         "PrintIrreducibleIntegrals" -> True,
         "DVar" -> d,
-        "ResultVar" -> G
+        "ResultVar" -> G,
+        "ProgressReport" -> False
     }
 ];
 
@@ -122,7 +123,7 @@ Cleanup[] := (
 );
 
 CodeInfo[]:=Module[{temp}, (*just some usefull output*)
-    Print["FIRE, version 6.5"];
+    Print["FIRE, version 6.5.1"];
 ]
 
 CodeInfo[] (*and we run it when loading the code*)
@@ -2569,7 +2570,7 @@ UF[ks_,ds_,cs_,opt___Rule] := Module[{degree,coeff,i,t2,t1,t0,zz,v,vs,cz},
         If[t2 === 0, Return[{0,0,{}}]];
         degree = Together[t0 - ((t1^2)/(4*t2))]
     ];
-    degree = Together[ExpandAll[-coeff * degree] //. cz];
+    degree = ExpandAll[Together[- coeff * degree] //. cz] //. cz;
     coeff = Together[coeff] //. cz;
     {coeff,Expand[degree],vs}
 ]
@@ -2625,7 +2626,9 @@ PolynomialOrderings[pn_, vs_List:{}, n_Integer:-1] := Module[
 
 MyInversePermutation[x_] := Table[Position[x, i][[1]][[1]], {i, Length[x]}]
 
-FindEquivalents[listt_, options:OptionsPattern[Global`FIRE]] := Module[{corners, functions, up, fp, vs, upc, fpc, op, H, temp, pn,vector,result,rep},
+FindEquivalents[listt_, options:OptionsPattern[Global`FIRE]] := Module[
+    {corners, functions, up, fp, vs, upc, fpc, op, H, temp, pn, vector, result, rep, dummy, parts, startTime, mapFunction}
+    ,
     If[Head[Problems]===Symbol,
         If[Head[Propagators]===Symbol,Print["Please define propagators"];Return[{}]];
         If[Head[Replacements]===Symbol,Replacements={}]
@@ -2641,33 +2644,65 @@ FindEquivalents[listt_, options:OptionsPattern[Global`FIRE]] := Module[{corners,
     ,
         corners = listt
     ];
-    functions = Map[(
-        {
-            (temp = ##;
-            temp = {temp[[1]], If[## == 0, 0, 1] & /@ (temp[[2]])};
-            pn = temp[[1]];
-            vector=temp[[2]];
-            If[Head[Problems]===Symbol,
-                {up, fp, vs} = UF[Internal, Propagators * vector, Replacements];
-            ,
-                {up, fp, vs} = UF[Internal[pn], Propagators[pn] * vector, Replacements[pn]];
-            ];
-            vs=Array[x,Max@@(First/@vs)];
-            rep=(x[ind_]:>If[##[[2]][[ind]]===1,x[ind],AAA[##[[2]][[ind]]]*x[ind]]);
-            If[Or[vs==={},up*fp===0],
-                Print["Zero integral: ",temp];
-                H[0,0,0]
-            ,
-                op = PolynomialOrderings[Expand[(up*fp)/.rep], vs, 1];
-                {upc, fpc} = {up, fp} /. Table[vs[[op[[1, i]]]]->vs[[i]], {i, Length[vs]}];
-                temp = op[[1]];
-                H[Expand[upc],Expand[fpc],Table[##[[2]][[temp[[i]]]], {i, Length[vs]}]]
-            ]
-            )
-            , ##
-        })&
-        ,corners
+    If[OptionValue["ProgressReport"] === True,
+        startTime = AbsoluteTime[];
+        parts = 10;
+    ,
+        parts = 1;
     ];
+    (* Split corners list into "parts" sub-lists, so we can report on progress if ProgressReport is True *)
+    (* Otherwise we have set parts to 1, and work on this single part. *)
+    corners = DeleteCases[ ArrayReshape[dummy@@@corners,{parts,Ceiling[Length[corners]/parts]},Null], Null, 2]/.dummy->List;
+    If[Or[OptionValue["Parallel"] === True, IntegerQ[OptionValue["Parallel"]]],
+        If[OptionValue["Parallel"] === True,
+            LaunchKernels[];
+        ,
+            LaunchKernels[OptionValue["Parallel"]];
+        ];
+        DistributeDefinitions["FIRE`"];
+        DistributeDefinitions[Problems];
+        DistributeDefinitions[Propagators];
+        DistributeDefinitions[External];
+        DistributeDefinitions[Internal];
+        DistributeDefinitions[Replacements];
+        mapFunction=ParallelMap;
+    ,
+        mapFunction=Map;
+    ];
+    (* Compute the "parts" sub-lists one after another, printing progress if required. Flatten result *)
+    functions = Table[
+        If[OptionValue["ProgressReport"] === True,
+            Print["FindEquivalents: start part ", part, "/", parts, " (", Round[AbsoluteTime[]-startTime],"s)"];
+        ];
+        mapFunction[(
+            {
+                (temp = ##;
+                temp = {temp[[1]], If[## == 0, 0, 1] & /@ (temp[[2]])};
+                pn = temp[[1]];
+                vector=temp[[2]];
+                If[Head[Problems]===Symbol,
+                    {up, fp, vs} = UF[Internal, Propagators * vector, Replacements];
+                ,
+                    {up, fp, vs} = UF[Internal[pn], Propagators[pn] * vector, Replacements[pn]];
+                ];
+                vs=Array[x,Max@@(First/@vs)];
+                rep=(x[ind_]:>If[##[[2]][[ind]]===1,x[ind],AAA[##[[2]][[ind]]]*x[ind]]);
+                If[Or[vs==={},up*fp===0],
+                    Print["Zero integral: ",temp];
+                    H[0,0,0]
+                ,
+                    op = PolynomialOrderings[Expand[(up*fp)/.rep], vs, 1];
+                    {upc, fpc} = {up, fp} /. Table[vs[[op[[1, i]]]]->vs[[i]], {i, Length[vs]}];
+                    temp = op[[1]];
+                    H[Expand[upc],Expand[fpc],Table[##[[2]][[temp[[i]]]], {i, Length[vs]}]]
+                ]
+                )
+                , ##
+            })&
+            ,corners[[part]]
+        ]
+    ,{part,1,Length[corners]}] // Flatten[#,1]& ;
+
     result=  Reap[Sow[##[[2]], ##[[1]]] & /@ functions, _, If[({##}[[1]])===H[0,0,0],Append[({##}[[2]]),OptionValue["ResultVar"][Infinity]],({##}[[2]])] &][[2]];
     Print["Input: ",Length[listt],", output: ",Length[DeleteCases[result,{__,OptionValue["ResultVar"][Infinity]}]]];
     result

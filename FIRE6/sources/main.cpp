@@ -80,7 +80,7 @@ int main(int argc, char *argv[]) {
 #ifdef WITH_DEBUG
     attach_handler();
 #endif
-    cout << "FIRE 6.5" << endl;
+    cout << "FIRE 6.5.1" << endl;
     if ((argc == 2) && !strcmp(argv[1], "-test")) {
         printf("Ok\n");
         return 0;
@@ -110,7 +110,10 @@ int main(int argc, char *argv[]) {
     static_assert(sizeof(point) == 16, "Strange size of point class");
     #endif
 
-    parseArgcArgv(argc, argv, true);
+    auto ret = parseArgcArgv(argc, argv, true);
+    if (ret.first == -2) {
+        return 1;
+    }
 
     if (!common::silent) {
         cout << "Path: " << common::FIRE_folder << endl;

@@ -311,7 +311,7 @@ LiteRedPrint["Irreducible numerator(s) appended: ",Sequence@@Riffle[ns,","],".\n
 l=DeleteCases[{Sort[{##}],Replace[sp[##],sp->List,{1},Heads->True]}&@@@Replace[Subsets[ems,{1,2}],{x_}:> {x,x},{1}],{l_,l_}];
 Definitions[nm]^=Flatten[{If[AtomQ[MetricTensor[]],Hold[MetricTensor[]===#,SetDim[#]]&[MetricTensor[]],Unevaluated[Sequence[]]],
 Hold[VecQ[#],Declare[#,Vector]]&/@Join[lms,ems],
-Hold[TypeOf[#]===#2,Declare[#,#2]]&@@@({#,TypeOf[#]}&/@Select[Variables[l],AtomQ]),
+Hold[ExpressionType[#]===#2,Declare[#,#2]]&@@@({#,ExpressionType[#]}&/@Select[Variables[l],AtomQ]),
 Replace[l,{{x_,y_},z_}:>Hold[sp[x,y]===z,sp[x,y]=z],{1}]}];
 (*/Definitions 21.11.13*)
 (*If[dim != Length[sps] || Det[Coefficient[ddens, #] & /@ sps] == 0,Message[NewBasis::notb];Abort[]];*)

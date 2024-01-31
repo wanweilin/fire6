@@ -18,6 +18,8 @@ kyotocabinet::HashDB common::wrapper_database;
 
 thread common::socket_listen;
 
+vector<string> common::fuelOptions;
+string common::fuelOptionsString;
 unsigned short common::dimension;
 unique_ptr<unsigned short[]> common::sector_numbers_fast;
 unique_ptr<unique_ptr<t_index[]>[]> common::orderings_fast;
@@ -515,6 +517,7 @@ void read_from_stream(char **buf, int *buf_size, FILE *stream_from_child) {
 
 void copy_database(unsigned short number, bool from_storage) {
     string name = int2string(number);
+    string suffix = ".copying";
     #ifdef DISK_DB
         name += ".kch";
     #else
@@ -522,10 +525,14 @@ void copy_database(unsigned short number, bool from_storage) {
     #endif
     if (!common::silent) cout << "Copying file " << name << " " << (from_storage ? "from" : "to") << " storage" << endl;
     ifstream src((from_storage ? common::cpath : common::path) + name, ios::binary);
-    ofstream dst((from_storage ? common::path : common::cpath) + name, ios::binary);
+    ofstream dst((from_storage ? common::path : common::cpath) + name + suffix, ios::binary);
     dst << src.rdbuf();
     src.close();
     dst.close();
+    string old_name = (from_storage ? common::path : common::cpath) + name + suffix;
+    string new_name = (from_storage ? common::path : common::cpath) + name;
+    remove(new_name.c_str());
+    rename(old_name.c_str(), new_name.c_str());
     file_not_needed(common::path + name);
     file_not_needed(common::cpath + name);
 }
