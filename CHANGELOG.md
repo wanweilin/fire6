@@ -8,7 +8,7 @@ This changelog uses following notations for sections:
 - Removed – for removed features.
 - Maintenance – for tidying code and internal minor changes.
 - Fixed – for any bug fixes.
-## [FIRE6.5.1] - 2024-01-31
+## [FIRE6.5.1] - 2024-02-01
 
 ### Fixed
 - Usage in Mathematica 13.3
