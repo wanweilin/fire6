@@ -50,8 +50,47 @@ constexpr size_t MAX_THREADS = {64};
 ///<Maximal number of threads, 64 is just a number
 constexpr size_t MAX_SOCKET_THREADS = {64};
 ///<Maximal number of socket threads (child communication), 64 is just a number
-constexpr unsigned short MAX_SECTORS  = {128*256};
-///<Number of sectors should fit into 2^15
+
+typedef uint16_t sector_count_t;
+///< Typedef for variables that involve the number of sectors.
+///< point::ww and database functions have compile-time constants defined
+///< based on the size of the type
+constexpr sector_count_t MAX_SECTORS  = {1<<15};
+///< Number of sectors should fit into 2^15.
+///< It is possible to increase the allowed MAX_SECTORS by changing
+///< the associated sector_count_t to uint32_t.  However, because
+///< there are a number of statically-allocated data structures
+///< sized by MAX_SECTORS, there are potential linker/assembler problems
+///< when using values larger than ~2^21.  Any possible need to use
+///< values greater than 2^31 will also require some type promotions
+///< in the signatures of functions::run/watch_child (which take negative
+///< sector numbers during back substitution), and for a few variables
+///< in functions::Evaluate
+
+
+/**
+ * @param ii a uint32_t
+ * @return the number of decimal digits in the number
+ * Compile-time computation of the number of decimal digits of a uint32.
+ * Used for a compile-time computation of the needed length for sector
+ * name strings
+ */
+constexpr size_t power_of_ten(const uint32_t ii) {
+  size_t digits = 0;
+  uint32_t curr = ii;
+  while(curr>=10){
+    curr /=10;
+    digits++;
+  }
+  return digits+1;
+
+}  
+
+/**
+ * Compile-time computed length for the sector name strings
+ */
+constexpr size_t SECTOR_NAME_LEN = power_of_ten(MAX_SECTORS);
+
 
 /**
  * 128-but signed int with a standard name
@@ -69,8 +108,32 @@ typedef unsigned __int128 uint128_t;
  */
 typedef uint32_t SECTOR;
 
-
 using namespace std;
+
+//      sector    condition+result        coefficients  free term   eq                 coeff     indices:   coefficients and free term
+/**
+ * Mapping type used to represent the globally loaded lbases
+ */
+typedef map<sector_count_t,
+            vector<
+                    pair<
+                            vector<
+                                    pair<
+                                            vector<t_index>,
+                                            pair<short, bool>
+                                    >
+                            >,
+                            vector<
+                                    pair<
+                                            string,
+                                            vector<
+                                                    pair< vector<t_index>, short>
+                                            >
+                                    >
+                            >
+                    >
+            >
+	    > common_lbases_t;
 
 /**
  * Type of compressor used in database.
@@ -88,7 +151,8 @@ enum class t_compressor {
 /**
  * Sectors that use the given sector in tables.
  */
-static set<unsigned short> needed_for[MAX_SECTORS + 1];
+static set<sector_count_t> needed_for[MAX_SECTORS + 1];
+
 
 
 #ifdef WITH_SNAPPY
@@ -348,7 +412,7 @@ public:
     /**
      * Array of sector numbers, takes SECTOR as index.
      */
-    static unique_ptr<unsigned short[]> sector_numbers_fast;
+    static unique_ptr<sector_count_t[]> sector_numbers_fast;
     /**
      * Array of pointers to ordering matrices, NULL initially.
      */
@@ -401,7 +465,7 @@ public:
     /**
      * The number of a non-sector - the highest one that is used for all global symmetry mappings.
      */
-    static int virtual_sector;
+    static SECTOR virtual_sector;
 
     /** @name Limits for levels and sectors.
     *  Maximal and minimal levels and sectors encountered.
@@ -419,7 +483,7 @@ public:
     /**
      * Maximal sector number. Minimal sector number is always 2 in our enumeration
      */
-    static int abs_max_sector;
+    static sector_count_t abs_max_sector;
     /**@}*/
     /**
      * Indication that only a part of masters will be used during reduction and substitutions.
@@ -611,26 +675,7 @@ public:
     /**
      * Lee bases.
      */
-    static map<unsigned short,
-            vector<
-                    pair<
-                            vector<
-                                    pair<
-                                            vector<t_index>,
-                                            pair<short, bool>
-                                    >
-                            >,
-                            vector<
-                                    pair<
-                                            string,
-                                            vector<
-                                                    pair< vector<t_index>, short>
-                                            >
-                                    >
-                            >
-                    >
-            >
-    > lbases;
+    static common_lbases_t lbases;
 
     /**
      * The diagram number in use.
@@ -709,31 +754,31 @@ public:
  * @param number sector number
  * @return true if exists on disk
  */
-bool database_exists(int number);
+bool database_exists(sector_count_t number);
 
 /**
  * Remove the database by its number.
  * @param number sector number
  */
-void clear_database(int number);
+void clear_database(sector_count_t number);
 
 /**
  * Open a database (either on disk, or in RAM).
   * @param number sector number
  */
-void open_database(int number);
+void open_database(sector_count_t number);
 
 /**
  * Reopen database by number.
  * @param number sector number
  */
-void reopen_database(int number);
+void reopen_database(sector_count_t number);
 
 /**
  * Close database by number.
  * @param number sector number
  */
-void close_database(int number);
+void close_database(sector_count_t number);
 
 /**
  * Copy database by number to or from storage.
@@ -741,7 +786,7 @@ void close_database(int number);
  * sector number
  * @param from_storage copy direction
  */
-void copy_database(unsigned short number, bool from_storage);
+void copy_database(sector_count_t number, bool from_storage);
 
 /**
  * @brief Call database wrapper on specific numbers and write from database to file or backwards.
@@ -756,14 +801,14 @@ void copy_database(unsigned short number, bool from_storage);
  * @param remove_file whether to remove the file from the storage after getting, important only in case of back=false
  * @return successfullness of the operation
  */
-bool database_to_file_or_back(int number, bool back, bool remove_file=true);
+bool database_to_file_or_back(sector_count_t number, bool back, bool remove_file=true);
 
 /**
  * Check whether a sector is in the list of sectors without Lee external symmetries (lower).
  * @param test_sector sector number
  * @return check result
  */
-bool in_lsectors(unsigned short test_sector);
+bool in_lsectors(sector_count_t test_sector);
 
 /**
  * Read from stream when communicating via pipe

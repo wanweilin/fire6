@@ -130,7 +130,7 @@ int main(int argc, char *argv[]) {
     public:
         set<point> needed;
         set<point> masters;
-        unsigned short sector{};
+        sector_count_t sector{};
         unsigned short sector_level{};
     } visitor;
 
