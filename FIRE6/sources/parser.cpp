@@ -3071,6 +3071,14 @@ vector<COEFF> split_coeff(const string &s) {
         string coeff;
         while (*pos != ',') {
             coeff += *pos;
+            if (*pos == '[') {
+                ++pos;
+                while (*pos != ']') {
+                    coeff += *pos;
+                    ++pos;
+                }
+                coeff += *pos;
+            }
             ++pos;
         }
         ++pos; //,
