@@ -426,8 +426,6 @@ bool add_lbases(const char *c, const sector_count_t ssector) {
         return false;
     }
 
-    cout<<"Parsing lbases file at "<<string(c)<<" for use in sector "<<ssector<<endl;
-
     while (fgets(load_string, sizeof(load_string), file)) {
         str += load_string;
     }
@@ -1098,8 +1096,7 @@ bool add_lbases(const char *c, const sector_count_t ssector) {
             while (*it == ' ') it++;
         }
         it++;
-        if (internal_count // && !common::ftool && !common::silent
-	    ) {
+        if (internal_count && !common::ftool && !common::silent) {
             cout << "Found " << internal_count << " internal symmetries for sector " << ssector << endl;
         }
     }
@@ -1296,7 +1293,6 @@ void set_masters_to_zero(const char *c, bool zero_sector =false) {
                     database_to_file_or_back(p.s_number(), false);
                 }
                 open_database(p.s_number());
-                //cout<<p.h1()<<endl;
                 p_set(p, terms, 127);
                 close_database(p.s_number());
                 if (common::wrap_databases) {
@@ -1863,7 +1859,7 @@ bool add_problem(const unsigned int problem_number, const char *cc, const sector
 
                 ++current_sector;
                 if (current_sector == MAX_SECTORS - 2) {
-                  cerr << "Too many non-zero sectors:"<<current_sector<<"!";
+                  cerr << "Too many non-zero sectors!";
                     fclose(file);
                     return false;
                 }
@@ -2923,7 +2919,7 @@ int parse_config(const string &filename, set<point, indirect_more> &points, stri
                             sector_count_t s_number = p.s_number();
                             if (level > common::abs_max_level) { common::abs_max_level = level; }
                             if (s_number > common::abs_max_sector) {
-                              cout << "Integral in a sector that does not exist("<<s_number<<"|"<<common::abs_max_sector<<")!"<<endl;
+                              cout << "Integral in a sector that does not exist!"<<endl;
                                 abort();
                             }
                         }

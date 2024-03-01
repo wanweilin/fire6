@@ -2621,10 +2621,6 @@ void Evaluate() {
 
                 if (!common::sector_numbers_fast[sector_fast(ssector)]) continue;
 
-		// cout<<"Sector data:"<<endl<<"\t test_sector="<<test_sector;
-		// cout<<"\t current_level="<<current_level;
-		// cout<<"\t last_level="<<last_level;
-		// cout<<"\t database_exists"<<database_exists(test_sector)<<endl;
                 if ((inlsectorsbool == in_lsectors(test_sector)) && (current_level == last_level) &&
                     database_exists(test_sector)) {
                     sector_set_this_level.insert(test_sector);

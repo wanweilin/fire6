@@ -105,7 +105,6 @@ int main(int argc, char *argv[]) {
     }
 
     static_assert(sizeof(point) == POINT_SIZE, "Strange size of point class");
-    cout<<"Using point size :"<<sizeof(point)<<"."<<endl;
 
     auto ret = parseArgcArgv(argc, argv, true);
     if (ret.first == -2) {
@@ -155,7 +154,6 @@ int main(int argc, char *argv[]) {
 
         return 0;
     }
-    cout<<"Maximum number of sectors we are processing: "<<common::abs_max_sector<<endl;
 
     map<sector_count_t, set<point> > needed;
     for (const auto &pnt : points) {
