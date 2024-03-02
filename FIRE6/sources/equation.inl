@@ -6,8 +6,8 @@
 
 
 template<class I>
-void p_set(const point &p, unsigned int n, I termsB, I termsE, unsigned char level, unsigned short fixed_database_sector) {
-    unsigned short dsector = (fixed_database_sector == 0) ? p.s_number() : fixed_database_sector;
+void p_set(const point &p, unsigned int n, I termsB, I termsE, unsigned char level, sector_count_t fixed_database_sector) {
+    sector_count_t dsector = (fixed_database_sector == 0) ? p.s_number() : fixed_database_sector;
     unsigned int string_size = 0;
 #ifdef PRIME
     string_size = n * sizeof(unsigned long long); // we will just put our number into the buffer

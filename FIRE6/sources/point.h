@@ -1,5 +1,5 @@
 /** @file point.h
- *  @author Alexander Smirnov
+ *  @author Alexander Smirnov, Alex Edison
  *
  *  This file is a part of the FIRE package
  *  It contains the basic point class corresponding to a Feynman integral
@@ -22,6 +22,55 @@ class point_fast;
 
 /** Used for storing ibps without substituted indices */
 typedef vector<pair<vector<COEFF>, point_fast > > ibp_type;
+
+
+//        sector       variants    permutation    product     sum         coefficient   indices       powers
+/** Used for storing ibases */
+typedef map<sector_count_t,
+            vector< // because there can be multiple
+                    pair<vector<t_index>,
+                            vector<
+                                    pair<
+                                            vector<
+                                                    pair<COEFF, point_fast>
+                                            >,
+                                            t_index>
+                            >
+                    >
+            >
+	    > ibases_t;
+
+
+//        sector           permutation    product     sum         coefficient   indices       powers
+/** Used for storing dbases */
+typedef map<sector_count_t,
+            pair<vector<t_index>,
+                    vector<
+                            pair<
+                                    vector<
+                                            pair<COEFF, point_fast>
+                                    >,
+                                    t_index>
+                    >
+            >
+	    > dbases_t;
+
+#ifndef SMALL_POINT
+static const size_t POINT_ALIGN = 8;  //Default size is 24, so align by 8
+static const size_t POINT_SIZE = (sizeof(sector_count_t) + MAX_IND + 7) & -POINT_ALIGN;  //Bit magic for rounding to the nearest multiple of POINT_ALIGN
+#else
+static const size_t POINT_SIZE = 16;
+static const size_t POINT_ALIGN = 16;//Small-point size is 16, let's alighn by 16 too
+#endif
+
+
+
+static const size_t POINT_SECTOR_OFFSET_FROM_BACK = sizeof(sector_count_t);
+
+//As per the comments in point, the byte at MAX_IND-1 is 0 for virtual,
+//and the previous 4 bytes (virt_t is a uint32) are where the virtual number is stored
+static const size_t VIRT_ZERO_OFFSET = MAX_IND-1;
+static const size_t VIRT_OFFSET = VIRT_ZERO_OFFSET-sizeof(virt_t);
 
 /**
  * @brief Ordered point class.
@@ -93,30 +142,26 @@ public:
     *
     *  If point is virtual, then the ww[MAX_IND - 1] is equal to zero and 4 bytes before that are used to store
     *  virtual number point.
-    *  Last two bytes are the so called h1.
+    *  Last SECTOR_OFFSET_IN_POINT bytes are the so called h1.
      */
-    #ifndef SMALL_POINT
-    char ww[24];
-    #else
-    char ww[16];
-    #endif
+  char ww[POINT_SIZE];
 
     /**
-    * 15 top bits are for the sector number.
+    * 31 top bits are for the sector number.
     * 1 bit for the "shift" value at the moment of point initializations, hence some points are lower (virtual among them).
     * Virtual points are not real integrals, but some masking expressions of tails in lower sectors.
-     * @return two last bytes as an unsigned short.
+     * @return last bytes as a sector_count_t.
      */
 
-    unsigned short h1() const {
-        return *reinterpret_cast<const unsigned short*>(ww + sizeof(point) - 2);
+    sector_count_t h1() const {
+      return *reinterpret_cast<const sector_count_t*>(ww + std::size(ww) - POINT_SECTOR_OFFSET_FROM_BACK);
     };
 
     /**
      * @return pointer to the last bytes, referred to as h1 (see h1() description)
      */
-    unsigned short* h1p() {
-        return reinterpret_cast<unsigned short*>(ww + sizeof(point) - 2);
+    sector_count_t* h1p() {
+        return reinterpret_cast<sector_count_t*>(ww + std::size(ww)  - POINT_SECTOR_OFFSET_FROM_BACK);
     };
 
     /**
@@ -129,13 +174,13 @@ public:
     * Retrieve the sector number from h1.
     * @return sector number of the point.
      */
-    unsigned short s_number() const { return (h1() >> 1); }
+    sector_count_t s_number() const { return (h1() >> 1); }
 
     /**
     * Check if the point is virtual.
     * @return true if point is virtual, false otherwise.
      */
-    bool virt() const { return (ww[sizeof(point) - 3] == 0); }
+  bool virt() const { return (ww[VIRT_ZERO_OFFSET] == 0); }
 
     /**
     * Get the level of point - number of non-negative indices
@@ -171,14 +216,8 @@ public:
      * @return True if they are equal
      */
     friend bool operator==(const point &p1, const point &p2) {
-        #ifndef SMALL_POINT
-            if (reinterpret_cast<const uint64_t *>(p1.ww)[2] ^ reinterpret_cast<const uint64_t *>(p2.ww)[2]) return false;
-            if (reinterpret_cast<const uint64_t *>(p1.ww)[1] ^ reinterpret_cast<const uint64_t *>(p2.ww)[1]) return false;
-            if (reinterpret_cast<const uint64_t *>(p1.ww)[0] ^ reinterpret_cast<const uint64_t *>(p2.ww)[0]) return false;
-            return true;
-        #else
-            return !(reinterpret_cast<const uint128_t *>(p1.ww)[0] ^ reinterpret_cast<const uint128_t *>(p2.ww)[0]);
-        #endif
+      //All we care about is exact equality between the buffers, so just check for that
+      return memcmp(p1.ww,p2.ww,std::size(p1.ww))==0;
     }
 
     /** @fn operator!=(const point &, const point &) const
@@ -220,16 +259,21 @@ public:
      * @param p2 second point
      * @return true if p1 < p2, false otherwise
      */
-    friend bool operator<(const point &p1, const point &p2) {
-        #ifndef SMALL_POINT
-        if (reinterpret_cast<const uint64_t *>(p1.ww)[2] ^ reinterpret_cast<const uint64_t *>(p2.ww)[2]) {
-            return reinterpret_cast<const uint64_t *>(p1.ww)[2] < reinterpret_cast<const uint64_t *>(p2.ww)[2];
+    friend bool operator<(const point &p1, const point &p2) {     
+#ifndef SMALL_POINT
+      //This should maybe become a static const, but I believe almost all other use cases
+      //have been switched over to using memcmp, memset, or similar byte-level manips
+      size_t ww_as_int64_size = std::size(p1.ww)/sizeof(uint64_t);
+      //Other sections of the process rely on this specific order of comparisons, so
+      //can't just do memcmp
+      for(size_t i = 1;i<ww_as_int64_size;++i){
+	if (reinterpret_cast<const uint64_t *>(p1.ww)[ww_as_int64_size-i] ^ reinterpret_cast<const uint64_t *>(p2.ww)[ww_as_int64_size-i]) {
+            return reinterpret_cast<const uint64_t *>(p1.ww)[ww_as_int64_size-i] < reinterpret_cast<const uint64_t *>(p2.ww)[ww_as_int64_size-i];
         }
-        if (reinterpret_cast<const uint64_t *>(p1.ww)[1] ^ reinterpret_cast<const uint64_t *>(p2.ww)[1]) {
-            return reinterpret_cast<const uint64_t *>(p1.ww)[1] < reinterpret_cast<const uint64_t *>(p2.ww)[1];
-        }
-        return reinterpret_cast<const uint64_t *>(p1.ww)[0] < reinterpret_cast<const uint64_t *>(p2.ww)[0];
-        #else
+	
+      }
+      return reinterpret_cast<const uint64_t *>(p1.ww)[0] < reinterpret_cast<const uint64_t *>(p2.ww)[0];
+#else
             return reinterpret_cast<const uint128_t *>(p1.ww)[0] < reinterpret_cast<const uint128_t *>(p2.ww)[0];
         #endif
     }
@@ -238,43 +282,17 @@ public:
     friend ostream &operator<<(ostream &out, const point &p);
 
     /** Globally known Lee internal symmetries for points. */
-    static map<unsigned short,
-            vector< // because there can be multiple
-                    pair<vector<t_index>,
-                            vector<
-                                    pair<
-                                            vector<
-                                                    pair<COEFF, point_fast>
-                                            >,
-                                            t_index>
-                            >
-                    >
-            >
-    > ibases;
+    static ibases_t ibases;
 
     /** Globally known Lee external symmetries for points. */
-    static map<unsigned short,
-            pair<vector<t_index>,
-                    vector<
-                            pair<
-                                    vector<
-                                            pair<COEFF, point_fast>
-                                    >,
-                                    t_index>
-                    >
-            >
-    > dbases;
+    static dbases_t dbases;
 
     /**
      * Integration by part relations (without substituting indices). Each ibp is a vector of pairs (split coefficient and point shift).
      */
     static vector<ibp_type> ibps;
 }
-#ifndef SMALL_POINT
-__attribute__((aligned (8))); // size is 24, so align by 8
-#else
-__attribute__((aligned (16))); // size is 16, let's alighn by 16 too
-#endif
+__attribute__((aligned (POINT_ALIGN))); 
 
 /** @brief Primitive point class.
  *
