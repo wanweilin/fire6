@@ -16,7 +16,7 @@
  * Fork and run the FLAME child on sector.
  * @param pipe_from_child pipe that child will write to
  * @param pipe_to_child pipe that child will read from
- * @param test_sector sector that child will work in
+ * @param test_sector sector that child will work in -- negative sector numbers are used during backsub
  * @param thread_ready thread number for the child (fuel usage and diagnostics)
  */
 void run_child(int *pipe_from_child, int *pipe_to_child, int test_sector, int thread_ready);
@@ -25,7 +25,7 @@ void run_child(int *pipe_from_child, int *pipe_to_child, int test_sector, int th
  * Master thread watching the child and using fuel for it.
  * @param pipe_from_child pipe that child will write to
  * @param pipe_to_child pipe that child will read from
- * @param test_sector sector that child will work in
+ * @param test_sector sector that child will work in  -- negative sector numbers are used during backsub
  * @param thread_ready thread number for the child (fuel usage and diagnostics)
  * @param pid child process id
  */
@@ -43,7 +43,7 @@ string GBsize(int64_t size);
  * @param number sector number
  * @return size on disk in bytes
  */
-int64_t realsize(int number);
+int64_t realsize(sector_count_t number);
 
 /**
  * UNIX way to read memory usage to the global vsize and rss variables.
@@ -75,7 +75,7 @@ string mem_symbol(int power_level);
  * @param thread_number number of the working thread
  */
 void apply_table(const vector<pair<point, COEFF> > &terms, bool forward_mode, bool fixed_last,
-                 unsigned short fixed_database_sector, unsigned short sector_level, unsigned int thread_number);
+                 sector_count_t fixed_database_sector, unsigned short sector_level, unsigned int thread_number);
 
 /**
  * The whole list of integrals "recursively" obtained by table forward pass from a given integral or a set
@@ -83,7 +83,7 @@ void apply_table(const vector<pair<point, COEFF> > &terms, bool forward_mode, bo
  * @param sector_number sector to work in
  * @return a return iterator from where to start substitutions from
  */
-set<point, indirect_more>::reverse_iterator expressed_by(set<point, indirect_more> &to_test, unsigned short sector_number);
+set<point, indirect_more>::reverse_iterator expressed_by(set<point, indirect_more> &to_test, sector_count_t sector_number);
 
 /**
  * Obtain the list of integrals a set of integrals is expressed by,
@@ -95,7 +95,7 @@ set<point, indirect_more>::reverse_iterator expressed_by(set<point, indirect_mor
  * @return indication whether this relation does not completely reduce to lower sectors and should be thrown away
  */
 bool express_and_pass_back(map<point, vector<pair<point, COEFF> >, indirect_more, ALLOCATOR1 > &to_test,
-                           unsigned short sector, unsigned int thread_number);
+                           sector_count_t sector, unsigned int thread_number);
 
 /**
  * Backward reduction stage after the whole reduction.
@@ -105,7 +105,7 @@ bool express_and_pass_back(map<point, vector<pair<point, COEFF> >, indirect_more
  * @param fixed_database_sector sector we are substituting in
  */
 void pass_back(const set<point, indirect_more> &cur_set, set<point, indirect_more>::const_reverse_iterator ritr,
-          unsigned short fixed_database_sector);
+          sector_count_t fixed_database_sector);
 
 #if defined(PRIME) || defined(DOXYGEN_DOCUMENTATION)
 /**
@@ -121,7 +121,7 @@ void pass_back(const set<point, indirect_more> &cur_set, set<point, indirect_mor
  * @return iterator indicating the first element of the list to be left
  */
 list<pair<point, COEFF>, ALLOCATOR2 >::iterator
-split(list<pair<point, COEFF>, ALLOCATOR2 > &terms, unsigned short sector_number);
+split(list<pair<point, COEFF>, ALLOCATOR2 > &terms, sector_count_t sector_number);
 #endif
 #if !defined(PRIME) || defined(DOXYGEN_DOCUMENTATION)
 /**
@@ -135,7 +135,7 @@ split(list<pair<point, COEFF>, ALLOCATOR2 > &terms, unsigned short sector_number
  * @param terms the set of terms to be split
  * @param sector_number sector to work in
  */
-void split(vector<pair<point, COEFF> > &terms, unsigned short sector_number);
+void split(vector<pair<point, COEFF> > &terms, sector_count_t sector_number);
 #endif
 
 #if defined(PRIME) || defined(DOXYGEN_DOCUMENTATION)
@@ -211,7 +211,7 @@ point_fast lowest_in_sector_orbit_fast(const point_fast &p, SECTOR s, const vect
  * @param thread_number thread number to use proper fuel and for diagnostic
  * @param ssector_number number of sector to work in
  */
-void forward_stage(unsigned short thread_number, unsigned short ssector_number);
+void forward_stage(unsigned short thread_number, sector_count_t ssector_number);
 
 /**
  * This function is used for the backward substitution.
@@ -220,7 +220,7 @@ void forward_stage(unsigned short thread_number, unsigned short ssector_number);
  * @param thread_number thread number to use proper fuel and for diagnostic
  * @param ssector_number number of sector to work in
  */
-void perform_substitution(unsigned short thread_number, unsigned short ssector_number);
+void perform_substitution(unsigned short thread_number, sector_count_t ssector_number);
 
 /**
  * Main evaluation routine used in the main FIRE process.
@@ -317,14 +317,14 @@ vector<pair<unsigned int, unsigned int> > under_levels(const unsigned int p0, co
  * @param needed_lower map of lower sectors to needed in those sectora points
  * @param p point to add to this map
  */
-void add_needed(map<unsigned short, set<point> > &needed_lower, const point &p);
+void add_needed(map<sector_count_t, set<point> > &needed_lower, const point &p);
 
 /**
  * Remove unneeded integrals after the sector is over.
  * @param sn sector number
  * @param ivpl either a nullptr, or a point to a set of integrals that should be kept
  */
-void clear_sector(unsigned short sn, set<point, indirect_more> *ivpl);
+void clear_sector(sector_count_t sn, set<point, indirect_more> *ivpl);
 
 /**
  * Functor for comparing monoms (pair of point and coeff) by point.

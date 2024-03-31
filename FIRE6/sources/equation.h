@@ -150,7 +150,7 @@ bool pair_point_COEFF_smaller(const pair<point, COEFF> &lhs, const pair<point, C
  * @param fixed_database_sector sector where we are looking, 0 if we need point's default.
  * @return true if point is empty in the database, false otherwise.
  */
-bool p_is_empty(const point &p, unsigned short fixed_database_sector = 0);
+bool p_is_empty(const point &p, sector_count_t fixed_database_sector = 0);
 
 /**
 * Get monoms and coefficients from a point (Feynman integral).
@@ -162,7 +162,7 @@ bool p_is_empty(const point &p, unsigned short fixed_database_sector = 0);
 * @param res buffer being analyzed (obtained from database)
 */
 template<class I>
-void p_get_internal(const point &p, I& terms, unsigned short dsector, unsigned short len, char* res);
+void p_get_internal(const point &p, I& terms, sector_count_t dsector, unsigned short len, char* res);
 
 /**
  * Wrapper for template p_get_internal(), for vectors.
@@ -171,7 +171,7 @@ void p_get_internal(const point &p, I& terms, unsigned short dsector, unsigned s
  * @param terms container of monoms which we fill from database
  * @param fixed_database_sector sector where we are looking, 0 if we need point's default.
  */
-void p_get(const point &p, vector<pair<point, COEFF> > &terms, unsigned short fixed_database_sector = 0);
+void p_get(const point &p, vector<pair<point, COEFF> > &terms, sector_count_t fixed_database_sector = 0);
 
 /**
  * Wrapper for template p_get_internal(), for lists.
@@ -180,7 +180,7 @@ void p_get(const point &p, vector<pair<point, COEFF> > &terms, unsigned short fi
  * @param terms container of monoms which we fill from database
  * @param fixed_database_sector sector where we are looking, 0 if we need point's default.
 */
-void p_get(const point &p, list<pair<point, COEFF>, ALLOCATOR2> &terms, unsigned short fixed_database_sector = 0);
+void p_get(const point &p, list<pair<point, COEFF>, ALLOCATOR2> &terms, sector_count_t fixed_database_sector = 0);
 
 
 /**
@@ -191,7 +191,7 @@ void p_get(const point &p, list<pair<point, COEFF>, ALLOCATOR2> &terms, unsigned
  * @param fixed_database_sector sector where we are looking, 0 if we need point's default.
  */
 void p_set(const point &p, const vector<pair<point, COEFF> > &terms, unsigned char level,
-           unsigned short fixed_database_sector = 0);
+           sector_count_t fixed_database_sector = 0);
 
 /**
  * Wrapper for template p_set(), for lists.
@@ -201,7 +201,7 @@ void p_set(const point &p, const vector<pair<point, COEFF> > &terms, unsigned ch
  * @param fixed_database_sector sector where we are looking, 0 if we need point's default.
  */
 void p_set(const point &p, const list<pair<point, COEFF>, ALLOCATOR2 > &terms, unsigned char level,
-           unsigned short fixed_database_sector = 0);
+           sector_count_t fixed_database_sector = 0);
 
 /**
  * Set monoms and coefficients for a point (Feynman integral).
@@ -216,7 +216,7 @@ void p_set(const point &p, const list<pair<point, COEFF>, ALLOCATOR2 > &terms, u
  */
 template<class I>
 void p_set(const point &p, unsigned int n, I termsB, I termsE,
-           unsigned char level, unsigned short fixed_database_sector);
+           unsigned char level, sector_count_t fixed_database_sector);
 
 #include "equation.inl"
 
@@ -227,7 +227,7 @@ void p_set(const point &p, unsigned int n, I termsB, I termsE,
  * @param fixed_database_sector sector where we are looking, 0 if we need point's default.
  * @return vector of points, essentially monoms with coefficients equal to 1.
  */
-vector<point> p_get_monoms(const point &p, unsigned short fixed_database_sector = 0);
+vector<point> p_get_monoms(const point &p, sector_count_t fixed_database_sector = 0);
 
 /**
  * Submit equation to fuel evaluation queue and wait for the result.

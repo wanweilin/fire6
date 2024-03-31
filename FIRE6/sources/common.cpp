@@ -21,7 +21,7 @@ thread common::socket_listen;
 vector<string> common::fuelOptions;
 string common::fuelOptionsString;
 unsigned short common::dimension;
-unique_ptr<unsigned short[]> common::sector_numbers_fast;
+unique_ptr<sector_count_t[]> common::sector_numbers_fast;
 unique_ptr<unique_ptr<t_index[]>[]> common::orderings_fast;
 
 string common::dep_file{};
@@ -58,7 +58,7 @@ unsigned int common::master_number_max = 0;
 
 bool common::variables_set_from_command_line = false;
 
-int common::virtual_sector = 0;
+SECTOR common::virtual_sector = 0;
 
 bool common::parallel_mode = false;
 
@@ -86,7 +86,7 @@ bool common::clean_databases = false;
 
 bool common::remote_worker = false;
 
-int common::abs_max_sector = 3;
+sector_count_t common::abs_max_sector = 3;
 
 int common::abs_max_level = 0;
 
@@ -116,7 +116,7 @@ vector<vector<vector<t_index> > > common::symmetries;
 vector<vector<t_index> > common::ssectors;
 set<SECTOR> common::lsectors;
 
-map<unsigned short, vector<pair<vector<pair<vector<t_index>, pair<short, bool> > >, vector<pair<string, vector<pair<vector<t_index>, short> > > > > > > common::lbases;
+common_lbases_t common::lbases;
 //      sector    condition+result        coefficients  free term   eq                 coeff     indices:   coefficients and free term
 
 // database wrapper things
@@ -325,7 +325,7 @@ vector<vector<t_index> > all_sectors(unsigned int d, int positive, int positive_
 };
 
 
-void clear_database(int number) {
+void clear_database(sector_count_t number) {
     if (number != 0) {
         remove((common::path + int2string(number) + ".kch").c_str());
     } else {
@@ -333,10 +333,11 @@ void clear_database(int number) {
     }
 }
 
-bool database_exists(int number) {
+bool database_exists(sector_count_t number) {
     if (common::wrap_databases) {
         lock_guard<mutex> guard(common::wrapper_mutex);
         string key = int2string(number);
+	cout<<"Checking existence of database:"<<number<<"|"<<key<<"->"<<common::wrapper_database.check(key)<<endl;
         return (common::wrapper_database.check(key) != -1);
     }
     string name = common::path + int2string(number);
@@ -349,7 +350,7 @@ bool database_exists(int number) {
     return result;
 }
 
-void open_database(int number) {
+void open_database(sector_count_t number) {
     common::buckets_full[number] = (1ll << common::buckets[number]);
 
     #ifdef DISK_DB
@@ -427,7 +428,7 @@ void file_not_needed(string path) {
 }
 
 
-void reopen_database(int number) {
+void reopen_database(sector_count_t number) {
     if (!common::silent) {
         cout << "Reopening database " << number << " with bucket=" << common::buckets[number] << endl;
     }
@@ -446,7 +447,7 @@ void reopen_database(int number) {
     file_not_needed(path);
 }
 
-void close_database(int number) {
+void close_database(sector_count_t number) {
     #ifndef DISK_DB
         common::points[number]->dump_snapshot(common::path + int2string(number) + ".tmp");
         file_not_needed(common::path + int2string(number) + ".tmp");
@@ -459,7 +460,7 @@ void close_database(int number) {
 }
 
 
-bool in_lsectors(unsigned short test_sector) {
+bool in_lsectors(sector_count_t test_sector) {
     if (common::lsectors.empty()) return true;
     return (common::lsectors.find(sector_fast(common::ssectors[test_sector]))!= common::lsectors.end());
 }
@@ -474,13 +475,16 @@ int positive_index(vector<t_index> v) {
     return res;
 }
 
+//static constexpr sector_count_t MAX_TEN = pow(10,SECTOR_NAME_LEN-1);
 string int2string(int i) {
-    stringstream ss(stringstream::out);
-    if (i < 1000) ss << 0;
-    if (i < 100) ss << 0;
-    if (i < 10) ss << 0;
-    ss << i;
-    return ss.str();
+  stringstream ss(stringstream::out);
+  int curr_ten = pow(10,SECTOR_NAME_LEN-1);
+  while (curr_ten>1){
+    if (i < curr_ten) ss << 0;
+    curr_ten /= 10;
+  }
+  ss << i;
+  return ss.str();
 }
 
 
@@ -515,7 +519,7 @@ void read_from_stream(char **buf, int *buf_size, FILE *stream_from_child) {
 }
 
 
-void copy_database(unsigned short number, bool from_storage) {
+void copy_database(sector_count_t number, bool from_storage) {
     string name = int2string(number);
     string suffix = ".copying";
     #ifdef DISK_DB
@@ -537,7 +541,7 @@ void copy_database(unsigned short number, bool from_storage) {
     file_not_needed(common::cpath + name);
 }
 
-bool database_to_file_or_back(int number, bool back, bool remove_file) {
+bool database_to_file_or_back(sector_count_t number, bool back, bool remove_file) {
     lock_guard<mutex> guard(common::wrapper_mutex);
     if (!number) {
         if (!back) {
@@ -579,14 +583,16 @@ bool database_to_file_or_back(int number, bool back, bool remove_file) {
                 string write_to;
         } get_visitor;
         char buf[16];
-        sprintf(buf, "%04d", number);
+        //sprintf(buf, "%04d", number);
+	//Rely on int2string to put the proper padding on everything
+	sprintf(buf,"%s", int2string(number).c_str());
         get_visitor.remove_file = remove_file;
 #ifdef DISK_DB
         get_visitor.write_to = common::path + int2string(number) + ".kch";
 #else
         get_visitor.write_to = common::path + int2string(number) + ".tmp";
 #endif
-        return common::wrapper_database.accept(buf, 4, &get_visitor, remove_file);
+        return common::wrapper_database.accept(buf, SECTOR_NAME_LEN, &get_visitor, remove_file);
     } else {
 #ifdef DISK_DB
         string read_from = common::path + int2string(number) + ".kch";
@@ -610,7 +616,7 @@ bool database_to_file_or_back(int number, bool back, bool remove_file) {
             abort();
         }
         string key = int2string(number);
-        common::wrapper_database.set(key.c_str(), 4, static_cast<const char*>(addr), stat_buf.st_size);
+        common::wrapper_database.set(key.c_str(), SECTOR_NAME_LEN, static_cast<const char*>(addr), stat_buf.st_size);
         munmap(addr, stat_buf.st_size);
         close(fd);
         remove(read_from.c_str());

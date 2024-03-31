@@ -8,6 +8,12 @@ This changelog uses following notations for sections:
 - Removed – for removed features.
 - Maintenance – for tidying code and internal minor changes.
 - Fixed – for any bug fixes.
+## [FIRE6.5.2] - 2024-04-01
+A few bug fixes and examples
+
+### Features
+- Refactored the point structure (and many related functions) to allow for much  smoother changing of MAX_SECTORS and/or MAX_IND (by Alex Edison)
+
 ## [FIRE6.5.1] - 2024-02-01
 
 ### Fixed

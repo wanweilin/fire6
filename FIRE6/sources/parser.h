@@ -23,7 +23,7 @@
  * @param force_no_send_to_parent
  * @return 0 if no errors, -1 if tables should not be created, error code otherwise.
  */
-int parse_config(const string& filename, set<point, indirect_more> &points, string &output, int sector,
+int parse_config(const string& filename, set<point, indirect_more> &points, string &output, const sector_count_t sector,
                  bool force_no_send_to_parent = false);
 
 /**

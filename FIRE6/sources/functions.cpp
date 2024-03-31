@@ -151,7 +151,7 @@ string GBsize(int64_t size) {
 }
 
 
-int64_t realsize(int number) {
+int64_t realsize(sector_count_t number) {
     std::map<std::string, std::string> status;
     if (common::points[number]->status(&status)) {
         int64_t realsize = kyotocabinet::atoi(status["realsize"].c_str());
@@ -273,7 +273,7 @@ bool MONOM_smaller(const MONOM *lhs, const MONOM *rhs) {
 equation* apply(const vector<pair<vector<COEFF>, point_fast > >& ibp, point_fast v, const SECTOR ssector_fast, unsigned int thread_number) {
     auto result = new equation(ibp.size());
     unsigned int length = 0;
-    unsigned short sn = common::sector_numbers_fast[ssector_fast];
+    sector_count_t sn = common::sector_numbers_fast[ssector_fast];
     point p_orig(v,ssector_fast);
 
     bool there_are_symmetries = (common::symmetries.size() > 1);
@@ -845,8 +845,8 @@ void timeval_subtract(timeval *result, timeval *x, timeval *y) {
 }
 
 
-void add_needed(map<unsigned short, set<point> > &needed_lower, const point &p) {
-    unsigned short new_sector = p.s_number();
+void add_needed(map<sector_count_t, set<point> > &needed_lower, const point &p) {
+    sector_count_t new_sector = p.s_number();
     auto itr = needed_lower.find(new_sector);
     if (itr == needed_lower.end()) {
         set<point> s;
@@ -868,7 +868,7 @@ chrono::time_point<chrono::steady_clock> thread_start_time;
  * @param needed_lower_temp set in integrals at are needed in lower sectors and should be written to corresponding databases
  * @param test_sector sector we work in
  */
-void finish_sector(const set<point> &needed_lower_temp, unsigned short test_sector) {
+void finish_sector(const set<point> &needed_lower_temp, sector_count_t test_sector) {
     if (!needed_lower_temp.empty()) {
         void *points = malloc(sizeof(point) * needed_lower_temp.size());
         if (!points) {
@@ -1028,7 +1028,7 @@ void improve_ibps(vector<ibp_type>& ibps,SECTOR sector_fast) {
 * such as searching for an sbasis or lbases
 * if nothing uses Laporta
 */
-void forward_stage(unsigned short thread_number, unsigned short ssector_number) {
+void forward_stage(unsigned short thread_number, sector_count_t ssector_number) {
     if (!common::silent) {
         cout << "STARTING THREAD " << thread_number << " for {" << common::global_pn << ",";
     }
@@ -1046,7 +1046,7 @@ void forward_stage(unsigned short thread_number, unsigned short ssector_number) 
     }
 
     set<point> set_needed_lower;
-    set<unsigned short> set_needed_lower_sector;
+    set<sector_count_t> set_needed_lower_sector;
 
     vector<t_index> ssector = common::ssectors[ssector_number];
     unsigned short sector_level = static_cast<unsigned short>(std::count_if(ssector.begin(), ssector.end(),
@@ -1081,7 +1081,7 @@ void forward_stage(unsigned short thread_number, unsigned short ssector_number) 
 
     public:
         set<point> needed;
-        unsigned short sector{};
+        sector_count_t sector{};
         unsigned short sector_level{};
     } visitor;
 
@@ -1693,7 +1693,7 @@ bool equations_less(const equation *lhs, const equation *rhs) {
 
 
 void reduce_in_level(point Corner, vector<ibp_type> ibps, unsigned int thread_number) {
-    unsigned short ssector_number = Corner.s_number();
+    sector_count_t ssector_number = Corner.s_number();
 
     vector<t_index> v = Corner.get_vector();
     point_fast p_fast(Corner);
@@ -2049,7 +2049,7 @@ void reduce_in_level(point Corner, vector<ibp_type> ibps, unsigned int thread_nu
 }
 
 
-void clear_sector(unsigned short sn, set<point, indirect_more> *ivpl) {
+void clear_sector(sector_count_t sn, set<point, indirect_more> *ivpl) {
     // if we do not clear, there are too many extra entries in the database for relations we started solving
     // and they hurt at the substitution stage... unless we rewrite it with finding a list of needed for higher and then building the tree
     // and since we clear, the rules points are marked as absolutely needed
@@ -2093,7 +2093,7 @@ void clear_sector(unsigned short sn, set<point, indirect_more> *ivpl) {
             }
 
         public:
-            unsigned short sn{};
+            sector_count_t sn{};
             set<point, indirect_more> *ivpl{};
 
         } visitor;
@@ -2109,7 +2109,7 @@ void clear_sector(unsigned short sn, set<point, indirect_more> *ivpl) {
 }
 
 
-void perform_substitution(unsigned short thread_number, unsigned short ssector_number) {
+void perform_substitution(unsigned short thread_number, sector_count_t ssector_number) {
 
     auto start_timeP = chrono::steady_clock::now();
 
@@ -2155,7 +2155,7 @@ void perform_substitution(unsigned short thread_number, unsigned short ssector_n
     public:
         int print_counter{};
         set<point, indirect_more> s;
-        unsigned short ssector_number{};
+        sector_count_t ssector_number{};
         unsigned short level{};
         int print_step{};
         int total{};
@@ -2233,7 +2233,7 @@ void perform_substitution(unsigned short thread_number, unsigned short ssector_n
     public:
         int print_counter{};
         set<point, indirect_more> s;
-        unsigned short ssector_number{};
+        sector_count_t ssector_number{};
         unsigned short level{};
         int print_step{};
         int total{};
@@ -2608,9 +2608,10 @@ void Evaluate() {
             inlsectors--;
 
             // list of sectors of this level
-            set<unsigned short> sector_set_this_level;
-            set<unsigned short>::reverse_iterator sector_set_this_level_itr;
-            for (unsigned short test_sector = 2; test_sector <= common::abs_max_sector; ++test_sector) {
+            set<sector_count_t> sector_set_this_level;
+            set<sector_count_t>::reverse_iterator sector_set_this_level_itr;
+            for (sector_count_t test_sector = 2; test_sector <= common::abs_max_sector; ++test_sector) {
+	      
                 vector<t_index> ssector = common::ssectors[test_sector];
 
                 unsigned short current_level = static_cast<unsigned short>(std::count_if(ssector.begin(), ssector.end(),
@@ -2647,7 +2648,7 @@ void Evaluate() {
             }
 
             // here we will be writing the integral requests into lower sector databases
-            map<unsigned short, set<point> > needed_lower;
+            map<sector_count_t, set<point> > needed_lower;
 
             // let's estimate memory usage during level
             uint64_t vsi[1024];
@@ -2655,7 +2656,7 @@ void Evaluate() {
             size_t count = 0;
 
             for (sector_set_this_level_itr = sector_set_this_level.rbegin(); sector_set_this_level_itr != sector_set_this_level.rend(); ++sector_set_this_level_itr) {
-                unsigned short test_sector = (*sector_set_this_level_itr);
+              sector_count_t test_sector = (*sector_set_this_level_itr);
 
                 // first we need the needed list from each higher level database and add it to the map
                 if (common::wrap_databases) {
@@ -2697,7 +2698,8 @@ void Evaluate() {
             }
 
             for (const auto &sector : needed_lower) {
-                // now we go through all sectors and fill the lower-level databases with required input
+              // now we go through all sectors and fill the lower-level databases with required input
+
                 if (common::wrap_databases) {
                     database_to_file_or_back(sector.first, false);
                 }
@@ -2753,10 +2755,10 @@ void Evaluate() {
                 bool inlsectorsbool = (inlsectors == 0);
 
                 // list of sectors of this level
-                set<unsigned short> sector_set_this_level;
-                set<unsigned short>::iterator sector_set_this_level_itr;
+                set<sector_count_t> sector_set_this_level;
+                set<sector_count_t>::iterator sector_set_this_level_itr;
 
-                for (int i = 2; i != common::abs_max_sector + 1; i++) {
+                for (sector_count_t i = 2; i != common::abs_max_sector + 1; i++) {
                     if (!common::sector_numbers_fast[sector_fast(common::ssectors[i])]) continue;
                     if (database_exists(i) && (positive_index(common::ssectors[i]) == last_level) && (in_lsectors(i) == inlsectorsbool)) {
                         sector_set_this_level.insert(i);
@@ -2773,13 +2775,13 @@ void Evaluate() {
                 auto start_timeP = chrono::steady_clock::now();
 
                 for (sector_set_this_level_itr = sector_set_this_level.begin(); sector_set_this_level_itr != sector_set_this_level.end(); ++sector_set_this_level_itr) {
-                    unsigned short test_sector = *sector_set_this_level_itr;
+                    sector_count_t test_sector = *sector_set_this_level_itr;
                     if (common::wrap_databases) {
                         database_to_file_or_back(test_sector, false);
                     }
                     open_database(test_sector);
                     total_substituted += common::points[test_sector]->count();
-                    map<unsigned short, set<point> > needed_lower;
+                    map<sector_count_t, set<point> > needed_lower;
 
                     // here we read and fill needed_for for the current sector
                     int64_t new_size = common::points[test_sector]->increment(string("lower_size"), 0, INT64_MIN);
@@ -2863,7 +2865,7 @@ void Evaluate() {
                 uint64_t rss[1024];
                 size_t count = 0;
                 for (sector_set_this_level_itr = sector_set_this_level.begin(); sector_set_this_level_itr != sector_set_this_level.end(); ++sector_set_this_level_itr) {
-                    unsigned short test_sector = (*sector_set_this_level_itr);
+                    sector_count_t test_sector = (*sector_set_this_level_itr);
 
                     if (common::wrap_databases) {
                         database_to_file_or_back(test_sector, false, false);
@@ -2932,7 +2934,7 @@ void Evaluate() {
 }
 
 bool express_and_pass_back(map<point, vector<pair<point, COEFF> >, indirect_more, ALLOCATOR1 > &to_test,
-                           const unsigned short sector, const unsigned int thread_number) {
+                           const sector_count_t sector, const unsigned int thread_number) {
     bool has_high = false;
     auto ritr = to_test.rbegin();
     for (auto itr = to_test.begin(); itr != to_test.end();) {
@@ -2977,7 +2979,7 @@ bool express_and_pass_back(map<point, vector<pair<point, COEFF> >, indirect_more
 }
 
 
-set<point, indirect_more>::reverse_iterator expressed_by(set<point, indirect_more> &to_test, unsigned short sector_number) {
+set<point, indirect_more>::reverse_iterator expressed_by(set<point, indirect_more> &to_test, sector_count_t sector_number) {
     for (auto itr = to_test.begin(); itr != to_test.end(); ) {
         point p = *itr;
         if (p.s_number() != sector_number) {
@@ -3102,7 +3104,7 @@ void add(const vector<pair<point, COEFF> > &terms1, const vector<pair<point, COE
 #endif
 
 void apply_table(const vector<pair<point, COEFF> > &terms, bool forward_mode, bool fixed_last,
-                 unsigned short fixed_database_sector, unsigned short sector_level, unsigned int thread_number) {
+                 sector_count_t fixed_database_sector, unsigned short sector_level, unsigned int thread_number) {
 
     bool changed = false;
     auto end = terms.cend();
@@ -3238,7 +3240,7 @@ void apply_table(const vector<pair<point, COEFF> > &terms, bool forward_mode, bo
 }
 
 void pass_back(const set<point, indirect_more> &cur_set, set<point, indirect_more>::const_reverse_iterator ritr,
-               unsigned short fixed_database_sector) {
+               sector_count_t fixed_database_sector) {
     for (auto itr = ritr; itr != cur_set.rend(); ++itr) {
         point p = *itr;
         vector<pair<point, COEFF> > terms;
@@ -3251,9 +3253,9 @@ void pass_back(const set<point, indirect_more> &cur_set, set<point, indirect_mor
 
 
 #ifdef PRIME
-list<pair<point, COEFF>, ALLOCATOR2 >::iterator split(list<pair<point, COEFF>, ALLOCATOR2 > &terms, unsigned short sector_number)
+list<pair<point, COEFF>, ALLOCATOR2 >::iterator split(list<pair<point, COEFF>, ALLOCATOR2 > &terms, sector_count_t sector_number)
 #else
-void split(vector<pair<point, COEFF> > &terms, unsigned short sector_number)
+void split(vector<pair<point, COEFF> > &terms, sector_count_t sector_number)
 #endif
 {
 #ifdef PRIME
