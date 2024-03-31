@@ -8,6 +8,9 @@ This changelog uses following notations for sections:
 - Removed – for removed features.
 - Maintenance – for tidying code and internal minor changes.
 - Fixed – for any bug fixes.
+## [FIRE6.5.2] - 2024-04-01
+A few bug fixes and examples
+
 ## [FIRE6.5.1] - 2024-02-01
 
 ### Fixed
