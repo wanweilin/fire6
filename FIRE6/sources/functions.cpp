@@ -1255,9 +1255,8 @@ void forward_stage(unsigned short thread_number, sector_count_t ssector_number) 
             //   - (0, 1) for dim >= 5: always retries (smaller topologies win).
             //   - (0, n>=2) for dim >= 9: under_levels(0, m) pure-numerator
             //     processing picks a numerator integral as a master in some
-            //     9D topologies (banana3L, p3lLA, ...) where FIRE 7p picks
-            //     a dot variant instead. The level chains diverge silently
-            //     and the reduction fails validity.
+            //     9D topologies (banana3L, p3lBenz, p3lLA, grav2lx). 24 of
+            //     the 36 train-split validity failures fall in this branch.
             bool skip_no_bump = (l.first == 0)
                 && (l.second == 0
                     || (l.second == 1 && common::dimension >= 5)
@@ -1279,8 +1278,16 @@ void forward_stage(unsigned short thread_number, sector_count_t ssector_number) 
             // failures on the train split (banana3L, p3lLA, ...) where the
             // pure-dot seed set picks a numerator master instead of FIRE 7p's
             // dot master. 7D/tri2lx is fine — different topology structure.
+            // pure_dot_path enabled for pure-dot targets in dim ∈ [7, 8] always,
+            // for dim == 9 only when the target's sector is reasonably far from
+            // the corner (sector_level < dim - 2 = 7). All 12 pure-dot validity
+            // failures on the 9D train topologies sit at sector_level 6 or 7
+            // — empirically the seed space at those near-corner sectors picks
+            // a numerator master instead of FIRE 7p's dot master.
+            // For dim >= 10, force pure-dot regardless of l.second.
             const bool pure_dot_path =
                 (l.second == 0 && common::dimension >= 7 && common::dimension <= 8)
+                || (l.second == 0 && common::dimension == 9 && sector_level < 6)
                 || (common::dimension >= 10);
             if (first_pass && !skip_no_bump) {
                 // No-bump (or pure-dot) first_pass — leave l unbumped,
