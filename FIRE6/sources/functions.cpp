@@ -740,6 +740,17 @@ vector<pair<unsigned int, unsigned int> > under_levels(const unsigned int p0, co
     unsigned int p = p0;
     unsigned int m = m0;
     vector<pair<unsigned int, unsigned int> > result;
+    // FIRE7 fix: when p0 == 0, the original FIRE6 loop returns empty
+    // (the inner `while (p > 0)` never runs and the outer just decays
+    // to p=m-1, m=0). Targets with l.first==0 (pure-numerator integrals)
+    // therefore got NO levels and silently fell back to make_master,
+    // producing wrong reductions. Emit the (0, m) levels explicitly.
+    if (p0 == 0) {
+        while (m > 0) {
+            result.push_back(make_pair(p, m));
+            m--;
+        }
+    }
     while ((m > 0) || (p > 0)) {
         while (p > 0) {
             if ((p <= p0) && (m <= m0) && (m > 0)) {
@@ -992,6 +1003,25 @@ void improve_ibps(vector<ibp_type>& ibps,SECTOR sector_fast) {
     sort(ibps.begin(), ibps.end(), ibpcompare);
     point_fast zero_point{};
 
+    // Trim zero-coefficient terms from each IBP (ported from FIRE7 improve_ibps).
+    // add_ibps already prunes zeros from the term being merged, but the pristine
+    // top-of-each-IBP entry can carry an empty-vector coefficient slot when an
+    // index drops out — keeping it around makes matching_index falsely fail.
+    for (unsigned int i = 0; i != ibps.size(); ++i) {
+        if (ibps[i].empty()) continue;
+        int k = static_cast<int>(ibps[i].size()) - 1;
+        while (true) {
+            bool has_nonzero = false;
+            for (int kk = 0; kk != common::dimension + 1; ++kk) {
+                if (!ibps[i][k].first[kk].empty()) { has_nonzero = true; break; }
+            }
+            if (!has_nonzero) {
+                ibps[i].erase(ibps[i].begin() + k);
+            }
+            if (k > 0) { --k; } else { break; }
+        }
+    }
+
     for (unsigned int i = 0; i!=ibps.size(); ++i) {
         //forward pass
         for (unsigned int j = i + 1; j!=ibps.size(); ++j) {
@@ -1020,6 +1050,31 @@ void improve_ibps(vector<ibp_type>& ibps,SECTOR sector_fast) {
             }
         }
     }
+
+    // Pass 2 (ported from FIRE7): for each IBP pair (i, j) with j > i,
+    // eliminate any non-leading term of ibps[i] that matches the leading
+    // term of ibps[j] (up to a single differing index coefficient). IBPs
+    // come out sparser and more independent, so the Laporta loop sees
+    // fewer leftover identities to record.
+    for (unsigned int i = 0; i != ibps.size(); ++i) {
+        for (unsigned int j = i + 1; j != ibps.size(); ++j) {
+            if (ibps[i].empty() || ibps[j].empty()) continue;
+            for (unsigned int k = 1; k < ibps[i].size(); ++k) {
+                if (ibps[i][k].second == ibps[j][0].second) {
+                    int index = matching_index(ibps[i][k].first, ibps[j][0].first);
+                    if (index >= 0) {
+                        COEFF mul_i = ibps[j][0].first[index];
+                        COEFF mul_j = ibps[i][k].first[index];
+                        ibp_type res;
+                        add_ibps(mul_i, mul_j, ibps[i], ibps[j], sector_fast, res);
+                        ibps[i] = res;
+                        if (ibps[i].empty()) break;
+                    }
+                }
+            }
+        }
+    }
+
 }
 
 
@@ -1097,6 +1152,7 @@ void forward_stage(unsigned short thread_number, sector_count_t ssector_number) 
     point Corner = point_reference(corner(ssector));
     unsigned int n = ssector.size();
     bool first_pass = true;
+    unsigned int retry_count = 0;
 
     while (!needed->empty()) {
         set<point, indirect_more> ivpl;
@@ -1161,8 +1217,21 @@ void forward_stage(unsigned short thread_number, sector_count_t ssector_number) 
             }
             real_input_levels.insert(l);
             l = level(v);
-            // using needed_level right here
+            // Staged bump (chosen empirically across the 9 test topologies):
+            //   pass 0 (first_pass=true):  (l.first,     max(l.second, 1))
+            //   pass 1 (first retry):      (l.first + 1, max(l.second, 1))    [= vanilla FIRE6 first_pass]
+            //   pass 2+ (later retries):   (l.first + 1, l.second + 1)         [= vanilla FIRE6 retry]
+            //
+            // Vanilla FIRE6 jumps straight to "pass 1" semantics, wasting an
+            // extra seed level on every target that would have resolved at its
+            // native level. The under_levels(0, m) fix above is the safety net:
+            // without it, pure-numerator targets (l.first==0) silently fell
+            // through `make_master` and produced wrong reductions.
             if (first_pass) {
+                if (l.second == 0) {
+                    l.second = 1;
+                }
+            } else if (retry_count == 1) {
                 l.first = l.first + 1;
                 if (l.second == 0) {
                     l.second = 1;
@@ -1667,6 +1736,7 @@ void forward_stage(unsigned short thread_number, sector_count_t ssector_number) 
         }
         level_stop = false;
         first_pass = false;
+        ++retry_count;
     }
     finish_sector(set_needed_lower, ssector_number);
 }
