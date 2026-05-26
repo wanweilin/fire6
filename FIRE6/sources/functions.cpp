@@ -1248,9 +1248,20 @@ void forward_stage(unsigned short thread_number, sector_count_t ssector_number) 
             // other target on the no-bump fast path. The carve-out for
             // small-dim topologies (dim <= 4) preserves the 4D/box1lc wins
             // at level (0, 1).
+            // skip_no_bump catches target levels where the no-bump first_pass
+            // path either always retries (wasting work) or picks a different
+            // master basis than FIRE 7p:
+            //   - (0, 0) for dim >= 5: always retries.
+            //   - (0, 1) for dim >= 5: always retries (smaller topologies win).
+            //   - (0, n>=2) for dim >= 9: under_levels(0, m) pure-numerator
+            //     processing picks a numerator integral as a master in some
+            //     9D topologies (banana3L, p3lLA, ...) where FIRE 7p picks
+            //     a dot variant instead. The level chains diverge silently
+            //     and the reduction fails validity.
             bool skip_no_bump = (l.first == 0)
                 && (l.second == 0
-                    || (l.second == 1 && common::dimension >= 5));
+                    || (l.second == 1 && common::dimension >= 5)
+                    || (l.second >= 2 && common::dimension >= 9));
             // Staged bump:
             //   pass 0 (first_pass=true, !skip, pure-dot path):  (l.first, 0)
             //   pass 0 (first_pass=true, !skip, otherwise):       (l.first, max(l.second, 1))
@@ -1259,12 +1270,17 @@ void forward_stage(unsigned short thread_number, sector_count_t ssector_number) 
             //   pass 2+ (later retries):                          (l.first + 1, l.second + 1)        [= vanilla retry]
             //
             // pure_dot_path enabled when:
-            //   - l.second == 0 (pure-dot target) AND dim >= 7, OR
+            //   - l.second == 0 (pure-dot target) AND dim ∈ [7, 8], OR
             //   - dim >= 10 (force pure-dot for all targets — works only
             //     on the biggest topologies where the seed space is large
             //     enough to carry the reduction without numerator info).
+            //
+            // 9D is excluded: pure-dot pass 0 in 9D causes 12 validity
+            // failures on the train split (banana3L, p3lLA, ...) where the
+            // pure-dot seed set picks a numerator master instead of FIRE 7p's
+            // dot master. 7D/tri2lx is fine — different topology structure.
             const bool pure_dot_path =
-                (l.second == 0 && common::dimension >= 7)
+                (l.second == 0 && common::dimension >= 7 && common::dimension <= 8)
                 || (common::dimension >= 10);
             if (first_pass && !skip_no_bump) {
                 if (pure_dot_path) {
