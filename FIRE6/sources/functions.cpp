@@ -1283,17 +1283,34 @@ void forward_stage(unsigned short thread_number, sector_count_t ssector_number) 
                 (l.second == 0 && common::dimension >= 7 && common::dimension <= 8)
                 || (common::dimension >= 10);
             if (first_pass && !skip_no_bump) {
+                // No-bump (or pure-dot) first_pass — leave l unbumped,
+                // optionally flipping l.second to either 0 (pure-dot) or
+                // 1 (mixed, the FIRE6 default of "at least one numerator").
                 if (pure_dot_path) {
                     l.second = 0;
                 } else if (l.second == 0) {
                     l.second = 1;
                 }
-            } else if (first_pass || retry_count == 1) {
+            } else if (skip_no_bump && first_pass) {
+                // skip_no_bump first_pass = vanilla FIRE6 first_pass.
+                l.first = l.first + 1;
+                if (l.second == 0) {
+                    l.second = 1;
+                }
+            } else if (!skip_no_bump && retry_count == 1) {
+                // Staged retry 1 for the no-bump path = vanilla first_pass.
                 l.first = l.first + 1;
                 if (l.second == 0) {
                     l.second = 1;
                 }
             } else {
+                // Retry past the staged first vanilla first_pass = vanilla retry.
+                // For skip_no_bump targets this fires on retry_count >= 1 so the
+                // l.second bump kicks in immediately (vanilla FIRE6 behaviour).
+                // Without this, the staged "retry_count == 1" branch above would
+                // produce the same input level as first_pass (l.first+1, max(l.second,1))
+                // and the retry loop would emit "No levels" and exit, leaving a
+                // partial reduction with the wrong master basis on some 9D targets.
                 l.first = l.first + 1;
                 l.second = l.second + 1;
             }
