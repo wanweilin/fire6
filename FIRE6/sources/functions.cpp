@@ -795,8 +795,13 @@ void make_master(const point &p) {
 
 void mark_master_integrals(const point &Corner, const unsigned int pos, const unsigned int neg) {
     SECTOR s = point_fast(Corner).sector_fast();
-    if ((pos > 0) && (neg > 0)) {
-        set<point_fast> p_refs_fast = level_points_fast(point_fast(Corner), pos - 1, neg - 1);
+    // Match FIRE7: drop the `pos > 0` requirement and clamp pos-1 to 0.
+    // Vanilla FIRE6 skipped master marking entirely when pos == 0, leaving
+    // some integrals (e.g. the corner itself, when called at level (0,1))
+    // unmarked. Adding them as masters reduces what the Laporta loop has
+    // to re-derive at higher levels.
+    if (neg > 0) {
+        set<point_fast> p_refs_fast = level_points_fast(point_fast(Corner), (pos > 0) ? (pos - 1) : 0, neg - 1);
         // now taking lower orbit values
         if (common::symmetries.size() > 1) {  //there are symmetries
             vector<vector<vector<t_index> > > &sym = common::symmetries;
