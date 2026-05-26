@@ -1217,21 +1217,35 @@ void forward_stage(unsigned short thread_number, sector_count_t ssector_number) 
             }
             real_input_levels.insert(l);
             l = level(v);
-            // Staged bump (chosen empirically across the 9 test topologies):
-            //   pass 0 (first_pass=true):  (l.first,     max(l.second, 1))
-            //   pass 1 (first retry):      (l.first + 1, max(l.second, 1))    [= vanilla FIRE6 first_pass]
-            //   pass 2+ (later retries):   (l.first + 1, l.second + 1)         [= vanilla FIRE6 retry]
+            // Target-aware staged bump (chosen empirically across the 9 test
+            // topologies): the wins from the no-bump first_pass live in
+            // medium-to-high l_first or l_second target levels — the kind of
+            // integral that resolves at its native level without retrying.
+            // Targets at level (0, 0) (corner-only shift) or (0, 1) (a single
+            // numerator on the corner) consistently regress under no-bump
+            // because their tight seed set produces extra relations that
+            // vanilla would have skipped.
             //
-            // Vanilla FIRE6 jumps straight to "pass 1" semantics, wasting an
-            // extra seed level on every target that would have resolved at its
-            // native level. The under_levels(0, m) fix above is the safety net:
-            // without it, pure-numerator targets (l.first==0) silently fell
-            // through `make_master` and produced wrong reductions.
-            if (first_pass) {
+            // skip_no_bump catches the structural losers, leaving every
+            // other target on the no-bump fast path. The carve-out for
+            // small-dim topologies (dim <= 4) preserves the 4D/box1lc wins
+            // at level (0, 1).
+            bool skip_no_bump = (l.first == 0)
+                && (l.second == 0
+                    || (l.second == 1 && common::dimension >= 5));
+            // Staged bump:
+            //   pass 0 (first_pass=true, !skip): (l.first,     max(l.second, 1))
+            //   pass 0 (first_pass=true, skip) : (l.first + 1, max(l.second, 1))   [= vanilla first_pass]
+            //   pass 1 (first retry):            (l.first + 1, max(l.second, 1))   [= vanilla first_pass]
+            //   pass 2+ (later retries):         (l.first + 1, l.second + 1)        [= vanilla retry]
+            //
+            // The under_levels(0, m) fix above is the safety net for any
+            // l.first==0 target that does reach the no-bump branch.
+            if (first_pass && !skip_no_bump) {
                 if (l.second == 0) {
                     l.second = 1;
                 }
-            } else if (retry_count == 1) {
+            } else if (first_pass || retry_count == 1) {
                 l.first = l.first + 1;
                 if (l.second == 0) {
                     l.second = 1;
