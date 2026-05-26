@@ -1252,24 +1252,26 @@ void forward_stage(unsigned short thread_number, sector_count_t ssector_number) 
                 && (l.second == 0
                     || (l.second == 1 && common::dimension >= 5));
             // Staged bump:
-            //   pass 0 (first_pass=true, !skip): (l.first, l.second) — pure-dot
-            //     chain when l.second==0 AND topology is large enough; otherwise
-            //     bump l.second to 1 to keep the mixed-level path.
-            //   pass 0 (first_pass=true, skip) : (l.first + 1, max(l.second, 1))   [= vanilla first_pass]
-            //   pass 1 (first retry):            (l.first + 1, max(l.second, 1))   [= vanilla first_pass]
-            //   pass 2+ (later retries):         (l.first + 1, l.second + 1)        [= vanilla retry]
+            //   pass 0 (first_pass=true, !skip, pure-dot path):  (l.first, 0)
+            //   pass 0 (first_pass=true, !skip, otherwise):       (l.first, max(l.second, 1))
+            //   pass 0 (first_pass=true, skip):                   (l.first + 1, max(l.second, 1))   [= vanilla first_pass]
+            //   pass 1 (first retry):                             (l.first + 1, max(l.second, 1))   [= vanilla first_pass]
+            //   pass 2+ (later retries):                          (l.first + 1, l.second + 1)        [= vanilla retry]
             //
-            // The pure-dot pass 0 — enabled by the under_levels(p, 0) fix
-            // above — is a huge win on 7D/tri2lx and every 9D/10D/15D
-            // topology (step_ratio drops from 0.97-1.00 to 0.52-0.73). On
-            // 4D/5D/6D it slightly inflates the equation count (1.01-1.17),
-            // probably because the smaller seed space at pure-dot levels
-            // can't carry the same reduction info. Gate it on dimension >= 7.
+            // pure_dot_path enabled when:
+            //   - l.second == 0 (pure-dot target) AND dim >= 7, OR
+            //   - dim >= 10 (force pure-dot for all targets — works only
+            //     on the biggest topologies where the seed space is large
+            //     enough to carry the reduction without numerator info).
+            const bool pure_dot_path =
+                (l.second == 0 && common::dimension >= 7)
+                || (common::dimension >= 10);
             if (first_pass && !skip_no_bump) {
-                if (l.second == 0 && common::dimension < 7) {
+                if (pure_dot_path) {
+                    l.second = 0;
+                } else if (l.second == 0) {
                     l.second = 1;
                 }
-                // else leave l as-is; under_levels handles the (p, 0) chain.
             } else if (first_pass || retry_count == 1) {
                 l.first = l.first + 1;
                 if (l.second == 0) {
