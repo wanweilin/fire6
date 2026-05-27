@@ -101,6 +101,7 @@ atomic<long long> common::fuel_time{};
 atomic<long long> common::thread_time{};
 atomic<long long> common::coeff_ops{};
 atomic<long long> common::presolve_ops{};
+atomic<long long> common::div_ops{};
 
 int common::msiz = 26;
 
@@ -628,6 +629,7 @@ bool database_to_file_or_back(sector_count_t number, bool back, bool remove_file
 
 
 int128_t mul_inv(int128_t a, int128_t b) {
+    common::div_ops.fetch_add(1, std::memory_order_relaxed);
     int128_t b0 = b, t, q;
     int128_t x0 = 0, x1 = 1;
     if (b == 1) {

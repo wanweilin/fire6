@@ -648,6 +648,12 @@ public:
      * coeff_ops which only sees the main Laporta loop's add_to.
      */
     static atomic<long long> presolve_ops;
+    /**
+     * Modular inversions (mul_inv) — one per pivot coefficient computation in
+     * the substitution loop. The trailing multiply of a division is not
+     * counted (symmetric with FIRE 7's nmod_div).
+     */
+    static atomic<long long> div_ops;
     /**@}*/
 
     /**

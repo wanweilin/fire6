@@ -893,6 +893,8 @@ void finish_sector(const set<point> &needed_lower_temp, sector_count_t test_sect
         common::coeff_ops.load(std::memory_order_relaxed), INT64_MAX);
     common::points[test_sector]->increment(string("presolve_ops"),
         common::presolve_ops.load(std::memory_order_relaxed), INT64_MAX);
+    common::points[test_sector]->increment(string("div_ops"),
+        common::div_ops.load(std::memory_order_relaxed), INT64_MAX);
 
     // INT64_MAX means override anyway
     common::points[test_sector]->increment(string("lower_size"), needed_lower_temp.size(), INT64_MAX);
@@ -932,21 +934,23 @@ void add_ibps(const COEFF& first_mul, const COEFF& second_mul, const ibp_type& f
     unsigned int i=0;
     unsigned int j=0;
     while (i+j != first.size()+second.size()) {
-        common::presolve_ops.fetch_add(1, std::memory_order_relaxed);
         if ((j == second.size()) || (((i != first.size())) && vector_smaller_in_sector(second[j].second,first[i].second,sector_fast))) {
-            // second does not exist or i is bigger
+            // second does not exist or i is bigger: (dim+1) multiplications
+            common::presolve_ops.fetch_add(common::dimension + 1, std::memory_order_relaxed);
             vector<COEFF> mult = first[i].first;
             for (COEFF &c : mult) c = first_mul*c;
             result.emplace_back(mult,first[i].second);
             ++i;
         } else if ((i == first.size()) || (((j != second.size())) && vector_smaller_in_sector(first[i].second,second[j].second,sector_fast))) {
-            // first does not exist or j is bigger
+            // first does not exist or j is bigger: (dim+1) multiplications
+            common::presolve_ops.fetch_add(common::dimension + 1, std::memory_order_relaxed);
             vector<COEFF> mult = second[j].first;
             for (COEFF &c : mult) c = COEFF()-second_mul*c;
             result.emplace_back(mult,second[j].second);
             ++j;
         } else {
-            // they are equal
+            // they are equal: 2*(dim+1) multiplications
+            common::presolve_ops.fetch_add(2 * (common::dimension + 1), std::memory_order_relaxed);
             vector<COEFF> added;
             added.reserve(common::dimension + 1);
             bool has_nonzero = false;
@@ -2599,6 +2603,7 @@ void Evaluate() {
     unsigned long long eqs_used{};
     unsigned long long coeff_ops_total{};
     unsigned long long presolve_ops_total{};
+    unsigned long long div_ops_total{};
 
     for (unsigned int i = 0; i != common::threads_number; ++i) {
         worker[i] = thread(worker_thread, i);
@@ -2694,6 +2699,7 @@ void Evaluate() {
                 eqs_used += common::points[test_sector]->increment(string("eqs_max"), 0, INT64_MIN);
                 coeff_ops_total += common::points[test_sector]->increment(string("coeff_ops"), 0, INT64_MIN);
                 presolve_ops_total += common::points[test_sector]->increment(string("presolve_ops"), 0, INT64_MIN);
+                div_ops_total += common::points[test_sector]->increment(string("div_ops"), 0, INT64_MIN);
                 vsi[count] = 0;
                 rss[count] = 0;
                 vsi[count] += common::points[test_sector]->increment(string("mem_vsi"), 0, INT64_MIN);
@@ -2921,7 +2927,8 @@ void Evaluate() {
     cout << "Eqs (total/used): " << eqs_total << " | " << eqs_used << endl;
     cout << "Coeff ops: " << coeff_ops_total << endl;
     cout << "Presolve ops: " << presolve_ops_total << endl;
-    cout << "Total ops: " << (coeff_ops_total + presolve_ops_total) << endl;
+    cout << "Div ops: " << div_ops_total << endl;
+    cout << "Total ops: " << (coeff_ops_total + presolve_ops_total + div_ops_total) << endl;
     cout << "Maximal memory by the main process (virtual|resident): ";
     print_memory(max_vsi_main, 0, -1);
     cout << " | ";
