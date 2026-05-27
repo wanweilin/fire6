@@ -99,6 +99,8 @@ int common::abs_min_level = 100;
 
 atomic<long long> common::fuel_time{};
 atomic<long long> common::thread_time{};
+atomic<long long> common::coeff_ops{};
+atomic<long long> common::presolve_ops{};
 
 int common::msiz = 26;
 

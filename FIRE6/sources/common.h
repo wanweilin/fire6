@@ -635,6 +635,19 @@ public:
      * Total time spent in thread.
      */
     static atomic<long long> thread_time;
+    /**
+     * Number of modular coefficient arithmetic operations performed inside
+     * add_to() during the reduction (PRIME mode only). Each unit corresponds
+     * to one monomial-level mul+mod (multiply-only branch) or mul+add+mod
+     * (multiply-add branch) — i.e. the actual arithmetic work the reduction
+     * does on coefficients after seeds are chosen.
+     */
+    static atomic<long long> coeff_ops;
+    /**
+     * Coefficient operations performed in add_ibps (presolve), distinct from
+     * coeff_ops which only sees the main Laporta loop's add_to.
+     */
+    static atomic<long long> presolve_ops;
     /**@}*/
 
     /**

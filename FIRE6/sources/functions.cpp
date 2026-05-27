@@ -889,6 +889,10 @@ void finish_sector(const set<point> &needed_lower_temp, sector_count_t test_sect
 
     common::points[test_sector]->increment(string("eqs_max"), used_number_sector_total, INT64_MAX);
     common::points[test_sector]->increment(string("eqs_tot"), eqs_number_sector_total, INT64_MAX);
+    common::points[test_sector]->increment(string("coeff_ops"),
+        common::coeff_ops.load(std::memory_order_relaxed), INT64_MAX);
+    common::points[test_sector]->increment(string("presolve_ops"),
+        common::presolve_ops.load(std::memory_order_relaxed), INT64_MAX);
 
     // INT64_MAX means override anyway
     common::points[test_sector]->increment(string("lower_size"), needed_lower_temp.size(), INT64_MAX);
@@ -928,6 +932,7 @@ void add_ibps(const COEFF& first_mul, const COEFF& second_mul, const ibp_type& f
     unsigned int i=0;
     unsigned int j=0;
     while (i+j != first.size()+second.size()) {
+        common::presolve_ops.fetch_add(1, std::memory_order_relaxed);
         if ((j == second.size()) || (((i != first.size())) && vector_smaller_in_sector(second[j].second,first[i].second,sector_fast))) {
             // second does not exist or i is bigger
             vector<COEFF> mult = first[i].first;
@@ -2592,6 +2597,8 @@ void estimate_memory_usage(uint64_t* vsi, uint64_t* rss,const unsigned int count
 void Evaluate() {
     unsigned long long eqs_total{};
     unsigned long long eqs_used{};
+    unsigned long long coeff_ops_total{};
+    unsigned long long presolve_ops_total{};
 
     for (unsigned int i = 0; i != common::threads_number; ++i) {
         worker[i] = thread(worker_thread, i);
@@ -2685,6 +2692,8 @@ void Evaluate() {
 
                 eqs_total += common::points[test_sector]->increment(string("eqs_tot"), 0, INT64_MIN);
                 eqs_used += common::points[test_sector]->increment(string("eqs_max"), 0, INT64_MIN);
+                coeff_ops_total += common::points[test_sector]->increment(string("coeff_ops"), 0, INT64_MIN);
+                presolve_ops_total += common::points[test_sector]->increment(string("presolve_ops"), 0, INT64_MIN);
                 vsi[count] = 0;
                 rss[count] = 0;
                 vsi[count] += common::points[test_sector]->increment(string("mem_vsi"), 0, INT64_MIN);
@@ -2910,6 +2919,9 @@ void Evaluate() {
     cout << "Substitution time: " << chrono::duration_cast<chrono::duration<float>>(stop_time - subst_time).count() << endl;
     cout << "Thread time: " << chrono::duration_cast<chrono::duration<float>>(chrono::microseconds(common::thread_time)).count() << endl;
     cout << "Eqs (total/used): " << eqs_total << " | " << eqs_used << endl;
+    cout << "Coeff ops: " << coeff_ops_total << endl;
+    cout << "Presolve ops: " << presolve_ops_total << endl;
+    cout << "Total ops: " << (coeff_ops_total + presolve_ops_total) << endl;
     cout << "Maximal memory by the main process (virtual|resident): ";
     print_memory(max_vsi_main, 0, -1);
     cout << " | ";
@@ -3027,6 +3039,7 @@ void add_to(list<pair<point, COEFF>, ALLOCATOR2 > &terms1, I termsB, I termsE, c
             uint128_t nB = itr2->second.n;
             nB *= uint128_t(coeff.n);
             nB %= common::prime;
+            common::coeff_ops.fetch_add(1, std::memory_order_relaxed);
             if (nB) {
                 COEFF c;
                 c.n = nB;
@@ -3041,6 +3054,7 @@ void add_to(list<pair<point, COEFF>, ALLOCATOR2 > &terms1, I termsB, I termsE, c
             num2 *= uint128_t(coeff.n);
             num1 += num2;
             num1 %= common::prime;
+            common::coeff_ops.fetch_add(1, std::memory_order_relaxed);
             if (num1) {
                 itr1->second.n = num1;
                 ++itr1;
