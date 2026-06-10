@@ -13,6 +13,23 @@
 
 // for function implementations see functions.cpp
 /**
+ * The FLAME entry logic (FLAME's main minus the -test check / attach_handler).
+ * Run by the FLAME binary's thin main wrapper AND by zygote workers in FIRE.
+ * @param argc number of arguments, FLAME-style
+ * @param argv array of arguments, FLAME-style
+ * @return 0 on success
+ */
+int flame_main(int argc, char *argv[]);
+
+/**
+ * fire6-scaling: fork the single-threaded zygote helper that later forks
+ * per-sector workers without execv / repeated static initialization. Must be
+ * called at program start, BEFORE any parsing, threads, or extra open fds.
+ * No-ops (legacy fork+execv path everywhere) on FIRE_NO_ZYGOTE or failure.
+ */
+void zygote_spawn();
+
+/**
  * Fork and run the FLAME child on sector.
  * @param pipe_from_child pipe that child will write to
  * @param pipe_to_child pipe that child will read from

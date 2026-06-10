@@ -585,6 +585,30 @@ public:
     static bool remote_worker;
 
     /**
+     * fire6-scaling: true while the zygote runs its warm parse_config.
+     * Makes add_problem load the (sector-independent) IBP templates and
+     * add_lbases load ALL sectors' internal symmetry bases, so that workers
+     * forked from the warm image can skip parse_config entirely.
+     */
+    static bool zygote_warming;
+
+    /**
+     * fire6-scaling: set in the zygote after a successful warm parse;
+     * inherited by workers, telling flame_main to use worker_fixup() instead
+     * of a full parse_config.
+     */
+    static bool zygote_warm_loaded;
+
+    /**
+     * fire6-scaling: resolved #lbases file path recorded during the warm
+     * parse. Workers must load THEIR OWN sector's lbases/dbases/ibases
+     * themselves (the per-sector restriction is semantic: rules of other
+     * sectors must stay invisible), so worker_fixup re-runs add_lbases with
+     * this path and the worker's sector.
+     */
+    static string lbases_path_for_workers;
+
+    /**
      * True if FIRE was run in parallel mode.
      * That is a call from the MPI binary or simply by providing the -parallel option.
      * The result is separation of database paths and semapthore names.

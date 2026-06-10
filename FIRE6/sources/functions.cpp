@@ -8,6 +8,7 @@
 #include "common.h"
 #include "parser.h"
 #include <algorithm>
+#include <cstdlib>
 #include <sys/stat.h>
 #include <sys/wait.h>
 #include <sys/socket.h>
@@ -862,6 +863,31 @@ void add_needed(map<sector_count_t, set<point> > &needed_lower, const point &p) 
  */
 chrono::time_point<chrono::steady_clock> thread_start_time;
 
+/**
+ * fire6-scaling profiling counters (per-sector forward-reduction phase
+ * breakdown, printed by finish_sector when env FIRE_PROFILE is set).
+ * sort  = sort_ibps (IBP selection/ordering)
+ * apply = generating equations from IBP templates (independent per equation)
+ * elim  = the sequential Gaussian elimination / substitution loop
+ */
+atomic<uint64_t> prof_sort_ns{0};
+atomic<uint64_t> prof_apply_ns{0};
+atomic<uint64_t> prof_elim_ns{0};
+// elim sub-phases (PRIME): forward eliminate (p_get+add_to chain), table
+// write (split), and the in-group backward-substitution window.
+atomic<uint64_t> prof_fwd_ns{0};
+atomic<uint64_t> prof_split_ns{0};
+atomic<uint64_t> prof_bksub_ns{0};
+// parent-side Evaluate() forward-loop decomposition: time spent blocked on
+// the per-level barrier vs the parent's own serial level-boundary work
+// (reading "lower" tables + prefilling lower-sector databases).
+atomic<uint64_t> prof_barrier_ns{0};
+atomic<uint64_t> prof_levelser_ns{0};
+// inside the forward-eliminate chain: table reads (p_get) vs list merges
+// (add_to) -- decides between a p_get prefetch thread and merge optimization.
+atomic<uint64_t> prof_pget_ns{0};
+atomic<uint64_t> prof_addto_ns{0};
+
 
 /**
  * Finish calculations in sector, save results in database and print statistics.
@@ -869,6 +895,11 @@ chrono::time_point<chrono::steady_clock> thread_start_time;
  * @param test_sector sector we work in
  */
 void finish_sector(const set<point> &needed_lower_temp, sector_count_t test_sector) {
+    // fire6-scaling: persist the in-memory sector table BEFORE the stats
+    // and the close, so the DB snapshot the parent/substitution reads is
+    // byte-equivalent to the classic path.
+    mem_table_flush_and_disable();
+
     if (!needed_lower_temp.empty()) {
         void *points = malloc(sizeof(point) * needed_lower_temp.size());
         if (!points) {
@@ -900,6 +931,37 @@ void finish_sector(const set<point> &needed_lower_temp, sector_count_t test_sect
     close_database(test_sector);
 
     auto thread_stop_time = chrono::steady_clock::now();
+
+    if (getenv("FIRE_PROFILE")) {
+        cout << "[prof] sector " << test_sector
+             << ": sort=" << prof_sort_ns.load() / 1e9
+             << " apply=" << prof_apply_ns.load() / 1e9
+             << " elim=" << prof_elim_ns.load() / 1e9
+             << " fwd=" << prof_fwd_ns.load() / 1e9
+             << " split=" << prof_split_ns.load() / 1e9
+             << " bksub=" << prof_bksub_ns.load() / 1e9
+             << " pget=" << prof_pget_ns.load() / 1e9
+             << " addto=" << prof_addto_ns.load() / 1e9;
+        // dependency edges for DAG-scheduler feasibility: which LOWER sectors
+        // this sector requests points from (set by the reduction just done)
+        set<sector_count_t> feeds;
+        for (const auto &p : needed_lower_temp) feeds.insert(p.s_number());
+        cout << " feeds=";
+        bool first = true;
+        for (const auto s : feeds) {
+            cout << (first ? "" : ",") << s;
+            first = false;
+        }
+        cout << endl;
+        prof_sort_ns = 0;
+        prof_apply_ns = 0;
+        prof_elim_ns = 0;
+        prof_fwd_ns = 0;
+        prof_split_ns = 0;
+        prof_bksub_ns = 0;
+        prof_pget_ns = 0;
+        prof_addto_ns = 0;
+    }
 
     if (!common::silent) {
         cout << "fuel/total reduction time in sector " << test_sector << ": "
@@ -1092,6 +1154,10 @@ void forward_stage(unsigned short thread_number, sector_count_t ssector_number) 
         cout << "Iterate error on Laporta start: " << ssector_number << endl;
         abort();
     }
+
+    // fire6-scaling: from here until finish_sector all point-key traffic
+    // on this sector goes through the in-memory table (preloaded now).
+    mem_table_enable(ssector_number);
 
     set<point> *needed = &visitor.needed;
     point Corner = point_reference(corner(ssector));
@@ -1499,10 +1565,14 @@ void forward_stage(unsigned short thread_number, sector_count_t ssector_number) 
             }
 
             // time to check if database reopen is needed
-            int64_t entries = common::points[ssector_number]->count();
-            if (2 * entries > common::buckets_full[ssector_number]) {
-                common::buckets[ssector_number]++;
-                reopen_database(ssector_number);
+            // (irrelevant while the in-memory sector table is active: the DB
+            // entry count does not grow until the flush in finish_sector)
+            if (!mem_table_on(ssector_number)) {
+                int64_t entries = common::points[ssector_number]->count();
+                if (2 * entries > common::buckets_full[ssector_number]) {
+                    common::buckets[ssector_number]++;
+                    reopen_database(ssector_number);
+                }
             }
 
             if (!common::silent) {
@@ -1819,7 +1889,9 @@ void reduce_in_level(point Corner, vector<ibp_type> ibps, unsigned int thread_nu
                 IBPdegree.emplace_back(p);
             }
 
+            auto prof_t0 = chrono::steady_clock::now();
             eqs_number = sort_ibps(Corner, current_levels, ibps_vector, IBPdegree, IBPdegreeFull);
+            prof_sort_ns += chrono::duration_cast<chrono::nanoseconds>(chrono::steady_clock::now() - prof_t0).count();
         }
 
         unsigned int used_number = 0;
@@ -1864,6 +1936,7 @@ void reduce_in_level(point Corner, vector<ibp_type> ibps, unsigned int thread_nu
                     cout<<"Cannot malloc in reduce_in_level"<<endl;
                     abort();
                 }
+                auto prof_t1 = chrono::steady_clock::now();
                 for (k = 0; k != dist; ++k) {
                     unsigned short i = (ibps_itr + k)->second.second;
                     const point_fast &p = (ibps_itr + k)->second.first;
@@ -1877,8 +1950,10 @@ void reduce_in_level(point Corner, vector<ibp_type> ibps, unsigned int thread_nu
                     }
                 }
                 sort(eqs, eqs + write, equations_less); // sorting those with same highest member
+                prof_apply_ns += chrono::duration_cast<chrono::nanoseconds>(chrono::steady_clock::now() - prof_t1).count();
             }
 
+            auto prof_t2 = chrono::steady_clock::now();
             for (k = 0; k != write; ++k) {  //cycle of same starting point
 
 #ifdef PRIME
@@ -1891,6 +1966,7 @@ void reduce_in_level(point Corner, vector<ibp_type> ibps, unsigned int thread_nu
                 list<list<pair<point, COEFF>, ALLOCATOR2> > to_substitute;
                 //list<vector<pair<point, COEFF> > > to_substitute;
 
+                auto prof_t3 = chrono::steady_clock::now();
                 for (auto itr = result.rbegin(); itr != result.rend(); ++itr) {
                     const point &p = itr->first;
                     if ((p.s_number() < ssector_number) ||
@@ -1899,7 +1975,10 @@ void reduce_in_level(point Corner, vector<ibp_type> ibps, unsigned int thread_nu
                         break; // no need to touch lower
                     } else {
                         list<pair<point, COEFF>, ALLOCATOR2> terms2l;
+                        auto prof_t3a = chrono::steady_clock::now();
                         p_get(p, terms2l, ssector_number);
+                        auto prof_t3b = chrono::steady_clock::now();
+                        prof_pget_ns += chrono::duration_cast<chrono::nanoseconds>(prof_t3b - prof_t3a).count();
                         if (terms2l.empty()) {
                             continue;
                         } else {
@@ -1912,12 +1991,16 @@ void reduce_in_level(point Corner, vector<ibp_type> ibps, unsigned int thread_nu
                             COEFF c;
                             c.n = num;
                             add_to(result, terms2l, c, true); // last term still stays here
+                            prof_addto_ns += chrono::duration_cast<chrono::nanoseconds>(chrono::steady_clock::now() - prof_t3b).count();
                             result.erase(next(itr--).base());
                             to_substitute.emplace_front(terms2l);
                             if (result.empty()) break;
                         }
                     }
                 }
+
+                auto prof_t4 = chrono::steady_clock::now();
+                prof_fwd_ns += chrono::duration_cast<chrono::nanoseconds>(prof_t4 - prof_t3).count();
 
                 // let's write the table for the current equation if needed
                 if (!result.empty()) {
@@ -1938,6 +2021,9 @@ void reduce_in_level(point Corner, vector<ibp_type> ibps, unsigned int thread_nu
                     }
                 }
                 delete eqs[k];
+
+                auto prof_t5 = chrono::steady_clock::now();
+                prof_split_ns += chrono::duration_cast<chrono::nanoseconds>(prof_t5 - prof_t4).count();
 
                 // preparing for backward substitution on those we encountered
                 vector<list<pair<point, COEFF>, ALLOCATOR2>::iterator> to_substitute_iterators; // not to search from start each time
@@ -1981,6 +2067,7 @@ void reduce_in_level(point Corner, vector<ibp_type> ibps, unsigned int thread_nu
                     }
                 }
 
+                prof_bksub_ns += chrono::duration_cast<chrono::nanoseconds>(chrono::steady_clock::now() - prof_t5).count();
 
 #else
                 map<point, vector<pair<point, COEFF> >, indirect_more, ALLOCATOR1> to_test;
@@ -2016,6 +2103,7 @@ void reduce_in_level(point Corner, vector<ibp_type> ibps, unsigned int thread_nu
                 delete eqs[k];
 #endif
             }
+            prof_elim_ns += chrono::duration_cast<chrono::nanoseconds>(chrono::steady_clock::now() - prof_t2).count();
             if (!hint_exists) {
                 free(eqs);
                 ibps_itr = itr2;
@@ -2053,6 +2141,21 @@ void clear_sector(sector_count_t sn, set<point, indirect_more> *ivpl) {
     // if we do not clear, there are too many extra entries in the database for relations we started solving
     // and they hurt at the substitution stage... unless we rewrite it with finding a list of needed for higher and then building the tree
     // and since we clear, the rules points are marked as absolutely needed
+
+    // fire6-scaling: while the in-memory sector table is active the
+    // entries live in the map, so the clearing acts there (doomed keys are
+    // removed from the DB at flush time).
+    if (mem_table_on(sn)) {
+        if (!common::silent) {
+            cout << "Database " << sn << " (in-memory) has " << mem_table.size() << " entries" << endl;
+        }
+        if (common::keep_all) return;
+        if (ivpl != nullptr) {
+            mem_table_clear(ivpl);
+        }
+        return;
+    }
+
     int64_t records2;
     records2 = common::points[sn]->count();
     double records2log;
@@ -2273,100 +2376,449 @@ void perform_substitution(unsigned short thread_number, sector_count_t ssector_n
 }
 
 
+/**
+ * Build the argv a FLAME child gets for a sector task (without the --in/--out
+ * pipe options of the receive_from_child mode). Single source of truth for
+ * both the legacy execv path (run_child) and the zygote path.
+ * @param standalone when true, pass --thread -1: FLAME's documented manual
+ * mode ("Forcing no send to parent"). The child then evaluates parse-stage
+ * coefficients (calc_wrapper) with its OWN local f-threads/calc backend
+ * instead of shipping them through the --in/--out pipe to the parent. Used by
+ * zygote workers, which run without the pipe; as a bonus it offloads the
+ * parse-stage evaluation from the parent's serial f-queue to the workers.
+ */
+static vector<string> build_flame_args(int test_sector, int thread_ready, bool standalone) {
+    vector<string> args;
+#ifdef PRIME
+    args.emplace_back(common::FIRE_folder + "FLAME6p");
+#else
+    args.emplace_back(common::FIRE_folder + "FLAME6");
+#endif
+    args.emplace_back("-c");
+    args.emplace_back(common::config_file);
+    args.emplace_back("--calc");
+    args.emplace_back(fuel::getLibrary());
+    if (common::variables_set_from_command_line) {
+        args.emplace_back("--variables");
+        args.emplace_back(common::tables_prefix);
+    }
+    if (common::fuelOptionsString != "") {
+        args.emplace_back("--calc_options");
+        args.emplace_back(common::fuelOptionsString);
+    }
+    if (common::split_masters) {
+        args.emplace_back("--masters");
+        args.emplace_back(to_string(common::master_number_min) + "-" + to_string(common::master_number_max));
+    }
+    args.emplace_back("--sector");
+    args.emplace_back(to_string(test_sector));
+    args.emplace_back("--database");
+    args.emplace_back(common::path);
+    if (common::parallel_mode) {
+        args.emplace_back("--parallel");
+    }
+    if (common::silent) {
+        args.emplace_back("--silent");
+    }
+    args.emplace_back("--thread");
+    args.emplace_back(to_string(standalone ? -1 : thread_ready));
+    return args;
+}
+
+static void worker_fixup(int sector, bool force_no_send_to_parent);  // defined in the zygote block below
+
+/**
+ * The FLAME entry logic (everything FLAME's main does after the -test check
+ * and attach_handler). Lives here so that BOTH the FLAME binary (thread.cpp's
+ * main is a thin wrapper) and zygote workers inside FIRE can run it.
+ * @param argc number of arguments, FLAME-style
+ * @param argv array of arguments, FLAME-style
+ * @return 0 on success
+ */
+int flame_main(int argc, char *argv[]) {
+
+    auto start_time = chrono::steady_clock::now();
+
+    common::remote_worker = true;
+    int sector;
+    int thread_number;
+    string output;
+    set<point, indirect_more> points;
+
+    char current[PATH_MAX];
+    if (!getcwd(current, PATH_MAX)) {
+        cerr << "Can't get current dir name" << endl;
+        return 1;
+    }
+    string scurrent = string(current);
+    string srun = string(argv[0]);
+
+    // this is important, there's the length of program name here!
+#ifdef PRIME
+    srun = srun.substr(0, srun.length() - 7);
+#else
+    srun = srun.substr(0, srun.length() - 6);
+#endif
+
+    if (srun[0] == '/') {  // running with full path
+        common::FIRE_folder = srun;
+    } else { //relative path, using current dir
+        common::FIRE_folder = scurrent + "/" + srun;
+    }
+
+    pair<int,int> temp = parseArgcArgv(argc, argv, false);
+    thread_number = temp.first;
+    sector = temp.second;
+
+    bool with_fire = true;
+    if (thread_number == -1) {
+        cout << "Forcing no send to parent" << endl;
+        with_fire = false;
+        thread_number = 0;
+    }
+
+    if (common::zygote_warm_loaded) {
+        // forked from a WARM zygote: the config/sbases/lbases state is
+        // already in the image, only the per-worker bits need setting
+        worker_fixup(sector, !with_fire);
+    } else if (parse_config(common::config_file + ".config", points, output, sector, !with_fire)) {
+        return -1;
+    }
+
+    // fire6-scaling profiling: fixed per-child setup cost (argv+config+
+    // sbases/lbases parse + calc-backend init) before any sector work starts.
+    if (getenv("FIRE_PROFILE")) {
+        cout << "[prof] FLAME(" << sector << ") parse="
+             << chrono::duration_cast<chrono::duration<float>>(chrono::steady_clock::now() - start_time).count() << endl;
+    }
+
+    if (sector > 0) { // forward or just the one pass in case of reverse mode!
+        forward_stage(thread_number, sector);
+    } else if (sector < 0) {// backward
+        perform_substitution(thread_number, -sector);
+    } else {
+        cout << "Sector not specified" << endl;
+        abort();
+    }
+
+    if (common::send_to_parent) {
+        // zygote workers run without the --in/--out pipe fds (the PRIME-mode
+        // parent<->child fuel pipe is vestigial), so the streams can be null.
+        if (common::child_stream_from_child) fclose(common::child_stream_from_child);
+        if (common::child_stream_to_child) fclose(common::child_stream_to_child);
+    }
+
+    if ((!common::send_to_parent) || (common::receive_from_child)) {
+        equation::f_stop = true;
+
+        for (unsigned int i = 0; i != common::f_queues; ++i) {
+            // fire6-scaling fix: fence against the lost-wakeup window
+            // (notify must not land between f_worker's locked predicate check
+            // and its blocking; see the identical fix in main.cpp).
+            { lock_guard<mutex> fence(equation::f_submit_mutex[i]); }
+            equation::f_submit_cond[i].notify_all();
+        }
+        for (unsigned int i = 0; i != common::fthreads_number; ++i) {
+            equation::f_threads[i].join();
+        }
+    }
+    if (!sector) cout<<"Done"<<endl;
+
+
+    auto stop_time = chrono::steady_clock::now();
+    if (!common::silent) {
+        cout << "FLAME time ("<<sector<<"): " << chrono::duration_cast<chrono::duration<float>>(stop_time - start_time).count() << endl;
+    }
+
+    fuel::close();
+
+    return 0;
+}
+
+// ===== fire6-scaling: zygote fork-server ================================
+// Each per-sector FLAME fork+execv costs ~10 ms: ~8 ms of C++ static
+// initialization spread across ALL translation units plus ld.so work (measured
+// via `FLAME6p -test` vs an empty main linked identically). A reduction runs
+// 2 FLAME children per sector (forward + substitution) -- ~0.4 s of pure
+// process tax at 1 core on a 20-sector integral, sitting on the critical path
+// at every core count. The multi-threaded parent cannot safely
+// fork-without-exec, so right after program start (single-threaded, before
+// any parsing/threads/extra fds) FIRE forks a clean "zygote" helper. Each
+// sector task is sent to it over a SEQPACKET socketpair together with a
+// "done"-pipe write-end (SCM_RIGHTS); the zygote forks a worker that runs
+// flame_main() directly -- no execv, no static init, no ld.so -- inheriting
+// the warm post-init image. The zygote explicitly reaps workers and the
+// parent reaps the zygote at exit, so GNU time's children-max-RSS accounting
+// (e.g. /usr/bin/time -v) stays truthful. Fallbacks to the legacy fork+execv
+// path: env FIRE_NO_ZYGOTE=1, socketpair/fork failure, receive_from_child.
+
+static int zygote_sock = -1;     //!< parent's end of the socketpair, -1 = no zygote
+static pid_t zygote_pid = -1;    //!< zygote process id (direct child of FIRE)
+static mutex zygote_send_mutex;  //!< serializes task submission framing
+
+/**
+ * fire6-scaling "warm zygote": before entering the fork loop the zygote
+ * runs parse_config once with common::zygote_warming set, which loads the
+ * sector-INDEPENDENT IBP templates (add_problem, ~62% of a worker's parse)
+ * and EVERY sector's lbases into the image. Workers forked afterwards skip
+ * parse_config entirely (see worker_fixup / flame_main) -- measured ~4.7 ms
+ * saved per sector task, and the substitution phase was 85% parse.
+ * On any failure zygote_warm_loaded stays false and workers transparently
+ * fall back to the classic full parse.
+ */
+static void zygote_warm() {
+    if (getenv("FIRE_NO_WARM_ZYGOTE")) return;
+    set<point, indirect_more> points;
+    string output;
+    common::zygote_warming = true;
+    // sector=0: parse_config starts its own f-threads + the in-process calc
+    // backend for the parse-stage coefficient evaluation (calc_wrapper)
+    int res = parse_config(common::config_file + ".config", points, output, 0, false);
+    common::zygote_warming = false;
+    if (res != 0) {
+        cout << "Zygote warm parse failed, workers will parse individually" << endl;
+        return;
+    }
+    // stop the zygote's own f-threads: back to single-threaded fork safety
+    if (common::receive_from_child) {
+        equation::f_stop = true;
+        for (unsigned int i = 0; i != common::f_queues; ++i) {
+            { lock_guard<mutex> fence(equation::f_submit_mutex[i]); }  // lost-wakeup fence
+            equation::f_submit_cond[i].notify_all();
+        }
+        for (unsigned int i = 0; i != common::fthreads_number; ++i) {
+            equation::f_threads[i].join();
+        }
+    }
+    equation::f_stop = false;  // workers will start their own f-threads
+    common::zygote_warm_loaded = true;
+}
+
+bool add_lbases(const char *c, const sector_count_t ssector);  // parser.cpp
+
+/**
+ * Per-worker state setup replacing parse_config when forked from a WARM
+ * zygote image: replicates exactly the sector!=0 side effects of
+ * parse_config (parser.cpp) on top of the inherited warm state.
+ * @param force_no_send_to_parent the FLAME standalone mode (--thread -1)
+ */
+static void worker_fixup(int sector, bool force_no_send_to_parent) {
+    // parse_config head (sector != 0 branch)
+    common::receive_from_child = false;
+    common::send_to_parent = true;
+    if (force_no_send_to_parent) common::send_to_parent = false;
+    // #threads handler, child side: fewer local evaluator workers
+    common::fthreads_number /= common::threads_number;
+    if (common::fthreads_number == 0) common::fthreads_number = 1;
+    common::threads_number = 1;
+    // standalone child: local f-threads consume calc_wrapper jobs (the
+    // in-process FLINT instances were initialized by the warm parse and
+    // survive the fork)
+    if (!common::send_to_parent) {
+        for (unsigned int i = 0; i != common::fthreads_number; ++i) {
+            equation::f_threads[i] = thread(f_worker, i, i % common::f_queues);
+        }
+    }
+    // the per-sector rule bases must be loaded by the worker ITSELF (other
+    // sectors' rules have to stay invisible -- preloading them all in the
+    // zygote changed reduction paths); needs the f-threads above for the
+    // parse-stage coefficient evaluation
+    if (!common::lbases_path_for_workers.empty()) {
+        if (!add_lbases(common::lbases_path_for_workers.c_str(), sector)) {
+            cout << "worker_fixup: add_lbases failed" << endl;
+            abort();
+        }
+    }
+}
+
+/**
+ * Zygote main loop: receive one task message (packed argv + done-fd), fork a
+ * worker running flame_main, reap finished workers. Exits on socket EOF.
+ */
+static void zygote_loop(int sock) {
+    char buf[8192];
+    while (true) {
+        while (waitpid(-1, nullptr, WNOHANG) > 0) {}   // opportunistic reap
+        struct iovec iov;
+        iov.iov_base = buf;
+        iov.iov_len = sizeof(buf) - 1;
+        char cbuf[CMSG_SPACE(sizeof(int))];
+        struct msghdr msg;
+        memset(&msg, 0, sizeof(msg));
+        msg.msg_iov = &iov;
+        msg.msg_iovlen = 1;
+        msg.msg_control = cbuf;
+        msg.msg_controllen = sizeof(cbuf);
+        ssize_t n = recvmsg(sock, &msg, 0);
+        if (n < 0 && errno == EINTR) continue;
+        if (n <= 0) break;                             // parent closed -> shutdown
+        int done_fd = -1;
+        for (struct cmsghdr *c = CMSG_FIRSTHDR(&msg); c != nullptr; c = CMSG_NXTHDR(&msg, c)) {
+            if (c->cmsg_level == SOL_SOCKET && c->cmsg_type == SCM_RIGHTS) {
+                memcpy(&done_fd, CMSG_DATA(c), sizeof(int));
+            }
+        }
+        if (done_fd < 0) continue;                     // malformed message
+        buf[n] = '\0';
+        vector<char *> args;
+        for (char *p = buf; p < buf + n; p += strlen(p) + 1) {
+            args.push_back(p);
+        }
+        args.push_back(nullptr);
+        pid_t pid = fork();
+        if (pid == 0) {
+            close(sock);
+            int rc = flame_main(static_cast<int>(args.size()) - 1, args.data());
+            fflush(nullptr);
+            char status = static_cast<char>(rc);
+            ssize_t w = write(done_fd, &status, 1);
+            (void) w;
+            _exit(rc);
+        }
+        // on fork failure this close makes the requester see EOF and abort
+        close(done_fd);
+    }
+    // final blocking reap so worker rusage propagates into our children-rusage
+    while (true) {
+        pid_t p = waitpid(-1, nullptr, 0);
+        if (p < 0 && errno == EINTR) continue;
+        if (p <= 0) break;
+    }
+    _exit(0);
+}
+
+/**
+ * Reap the zygote at FIRE exit (registered via atexit) so the whole worker
+ * rusage chain is folded into FIRE's children-rusage BEFORE GNU time reads it.
+ */
+static void zygote_shutdown() {
+    if (zygote_sock >= 0) {
+        close(zygote_sock);
+        zygote_sock = -1;
+    }
+    if (zygote_pid > 0) {
+        while (waitpid(zygote_pid, nullptr, 0) < 0 && errno == EINTR) {}
+        zygote_pid = -1;
+    }
+}
+
+void zygote_spawn() {
+    if (getenv("FIRE_NO_ZYGOTE")) return;
+    int sv[2];
+    if (socketpair(AF_UNIX, SOCK_SEQPACKET, 0, sv) != 0) return;
+    fflush(nullptr);  // don't duplicate buffered stdio into the zygote
+    pid_t pid = fork();
+    if (pid < 0) {
+        close(sv[0]);
+        close(sv[1]);
+        return;
+    }
+    if (pid == 0) {
+        close(sv[0]);
+        zygote_warm();       // preload parse state for all future workers
+        zygote_loop(sv[1]);  // never returns
+    }
+    close(sv[1]);
+    zygote_sock = sv[0];
+    zygote_pid = pid;
+    atexit(zygote_shutdown);
+}
+
+/**
+ * Run one sector task through the zygote. Returns false if the zygote path is
+ * unavailable (caller falls back to legacy fork+execv).
+ */
+static bool zygote_run_sector(int test_sector, int thread_ready) {
+#ifdef PRIME
+    // PRIME mode: parse_config(sector=0) unconditionally sets
+    // receive_from_child, but the parent<->child fuel pipe is VESTIGIAL there
+    // (children evaluate modular coefficients fully in-process; watch_child
+    // only ever sees EOF -- verified by profiling). So the zygote path, whose
+    // workers run without the pipe, is safe and must not be gated on it.
+    if (zygote_sock < 0) return false;
+#else
+    if (zygote_sock < 0 || common::receive_from_child) return false;
+#endif
+    vector<string> args = build_flame_args(test_sector, thread_ready, true);
+    string packed;
+    for (const auto &a : args) {
+        packed += a;
+        packed += '\0';
+    }
+    if (packed.size() >= 8192) return false;  // won't fit the zygote buffer
+    int done_pipe[2];
+    if (pipe(done_pipe) != 0) return false;
+    struct iovec iov;
+    iov.iov_base = const_cast<char *>(packed.data());
+    iov.iov_len = packed.size();
+    char cbuf[CMSG_SPACE(sizeof(int))];
+    memset(cbuf, 0, sizeof(cbuf));
+    struct msghdr msg;
+    memset(&msg, 0, sizeof(msg));
+    msg.msg_iov = &iov;
+    msg.msg_iovlen = 1;
+    msg.msg_control = cbuf;
+    msg.msg_controllen = sizeof(cbuf);
+    struct cmsghdr *c = CMSG_FIRSTHDR(&msg);
+    c->cmsg_level = SOL_SOCKET;
+    c->cmsg_type = SCM_RIGHTS;
+    c->cmsg_len = CMSG_LEN(sizeof(int));
+    memcpy(CMSG_DATA(c), &done_pipe[1], sizeof(int));
+    ssize_t sent;
+    {
+        lock_guard<mutex> guard(zygote_send_mutex);
+        sent = sendmsg(zygote_sock, &msg, 0);
+    }
+    close(done_pipe[1]);
+    if (sent < 0) {
+        close(done_pipe[0]);
+        return false;  // zygote gone -> legacy path
+    }
+    char status = -1;
+    ssize_t r;
+    auto prof_task_t0 = chrono::steady_clock::now();
+    do {
+        r = read(done_pipe[0], &status, 1);  // blocks until the worker exits
+    } while (r < 0 && errno == EINTR);
+    close(done_pipe[0]);
+    if (r != 1 || status != 0) {
+        cout << "Zygote worker for sector " << test_sector << " exited abnormally" << endl;
+        abort();
+    }
+    if (getenv("FIRE_PROFILE")) {
+        // end-to-end task latency from the parent's perspective; compare with
+        // the worker's own "FLAME time" line to expose fork/IPC/exit overhead
+        cout << "[prof] task(" << test_sector << ") wait="
+             << chrono::duration_cast<chrono::duration<float>>(chrono::steady_clock::now() - prof_task_t0).count() << endl;
+    }
+    if (common::wrap_databases) {
+        database_to_file_or_back(abs(test_sector), true);  // parity with watch_child
+    }
+    return true;
+}
+
 void run_child(int *pipe_from_child, int *pipe_to_child, int test_sector, int thread_ready) {
     close(pipe_from_child[0]);
     close(pipe_to_child[1]);
 
 
-    char par[32][256] = {{}};
-    unsigned short count = 0;
-
-    #ifdef PRIME
-        strcpy(par[count], (common::FIRE_folder + "FLAME6p").c_str());
-    #else
-        strcpy(par[count], (common::FIRE_folder + "FLAME6").c_str());
-    #endif
-
-    ++count;
-    sprintf(par[count], "-c");
-    ++count;
-    strcpy(par[count], common::config_file.c_str());
-    ++count;
-
-    snprintf(par[count], sizeof(par[count]), "--calc");
-    ++count;
-    snprintf(par[count], sizeof(par[count]), "%s", fuel::getLibrary().c_str());
-    ++count;
-
-    if (common::variables_set_from_command_line) {
-        sprintf(par[count], "--variables");
-        ++count;
-        sprintf(par[count], "%s", common::tables_prefix.c_str());
-        ++count;
-    }
-
-    if (common::fuelOptionsString != "") {
-        snprintf(par[count], sizeof(par[count]), "--calc_options");
-        ++count;
-        snprintf(par[count], sizeof(par[count]), "%s", common::fuelOptionsString.c_str());
-        ++count;
-    }
-
-    if (common::split_masters) {
-        sprintf(par[count], "--masters");
-        ++count;
-        sprintf(par[count], "%u-%u", common::master_number_min, common::master_number_max);
-        ++count;
-    }
-
-    sprintf(par[count], "--sector");
-    ++count;
-    sprintf(par[count], "%d", test_sector);
-    ++count;
-
-    sprintf(par[count], "--database");
-    ++count;
-    sprintf(par[count], "%s", common::path.c_str());
-    ++count;
-
-    if (common::parallel_mode) {
-        sprintf(par[count], "--parallel");
-        ++count;
-    }
-
-    if (common::silent) {
-        sprintf(par[count], "--silent");
-        ++count;
-    }
-
-    sprintf(par[count], "--thread");
-    ++count;
-    sprintf(par[count], "%d", thread_ready);
-    ++count;
+    vector<string> args = build_flame_args(test_sector, thread_ready, false);
 
     if (common::receive_from_child) {
-        sprintf(par[count], "--out");
-        ++count;
-        sprintf(par[count], "%d", pipe_from_child[1]);
-        ++count;
-
-        sprintf(par[count], "--in");
-        ++count;
-        sprintf(par[count], "%d", pipe_to_child[0]);
-        ++count;
+        args.emplace_back("--out");
+        args.emplace_back(to_string(pipe_from_child[1]));
+        args.emplace_back("--in");
+        args.emplace_back(to_string(pipe_to_child[0]));
     }
 
-    //par[count][0] = '\0';
-    //++count;
-
-    char *nargv[32];
-    for (int i=0; i!= count; ++i) {
-        nargv[i] = reinterpret_cast<char*>(par) + (256*i);
+    char *nargv[40];
+    size_t count = args.size();
+    for (size_t i = 0; i != count; ++i) {
+        nargv[i] = const_cast<char *>(args[i].c_str());
     }
-
     nargv[count] = nullptr;
 
-    int rc = execv(par[0], nargv);
+    int rc = execv(nargv[0], nargv);
 
     printf("CHILD LAUNCH ERROR: rc = %d, errno = %d\n", rc, errno);
     perror("execve");
@@ -2494,28 +2946,32 @@ void worker_thread(unsigned short thread_ready) {
 
         auto start_timeA = chrono::steady_clock::now();
 
-        int pipe_from_child[2];
-        int pipe_to_child[2];
-        if (pipe(pipe_from_child) < 0) {
-            perror("pipe");
-            cout << "pipe" << endl;
-            abort();
-        }
-        if (pipe(pipe_to_child) < 0) {
-            perror("pipe");
-            cout << "pipe" << endl;
-            abort();
-        }
+        if (!zygote_run_sector(test_sector, thread_ready)) {
+            // legacy path: fork+execv a fresh FLAME (used with FIRE_NO_ZYGOTE,
+            // receive_from_child, or if the zygote is unavailable)
+            int pipe_from_child[2];
+            int pipe_to_child[2];
+            if (pipe(pipe_from_child) < 0) {
+                perror("pipe");
+                cout << "pipe" << endl;
+                abort();
+            }
+            if (pipe(pipe_to_child) < 0) {
+                perror("pipe");
+                cout << "pipe" << endl;
+                abort();
+            }
 
-        pid_t pid = fork();
-        if (pid == -1) {
-            cout << "Error on fork" << endl;
-            abort();
-        } else if (pid > 0) {
-            watch_child(pipe_from_child, pipe_to_child, test_sector, thread_ready, pid);
-        } else {
-            run_child(pipe_from_child, pipe_to_child, test_sector, thread_ready);
-            // we do not get out here
+            pid_t pid = fork();
+            if (pid == -1) {
+                cout << "Error on fork" << endl;
+                abort();
+            } else if (pid > 0) {
+                watch_child(pipe_from_child, pipe_to_child, test_sector, thread_ready, pid);
+            } else {
+                run_child(pipe_from_child, pipe_to_child, test_sector, thread_ready);
+                // we do not get out here
+            }
         }
 
         if (common::remote_worker) {
@@ -2642,10 +3098,13 @@ void Evaluate() {
 
             worker_cond.notify_all(); // we told the workers they can start
 
+            auto prof_lvl_t0 = chrono::steady_clock::now();
             {
                 unique_lock<mutex> guard(worker_mutex);
                 worker_done_cond.wait(guard,[](){return distributed_sectors==0;}); // we need to wait until all are ready
             }
+            auto prof_lvl_t1 = chrono::steady_clock::now();
+            prof_barrier_ns += chrono::duration_cast<chrono::nanoseconds>(prof_lvl_t1 - prof_lvl_t0).count();
 
             // here we will be writing the integral requests into lower sector databases
             map<sector_count_t, set<point> > needed_lower;
@@ -2719,6 +3178,8 @@ void Evaluate() {
                 }
             }
             estimate_memory_usage(vsi,rss,count,common::threads_number);
+
+            prof_levelser_ns += chrono::duration_cast<chrono::nanoseconds>(chrono::steady_clock::now() - prof_lvl_t1).count();
 
             if (!common::silent) {
                 cout << "FINISHED LEVEL " << last_level << "." << inlsectors + 1 << endl;
@@ -2906,6 +3367,10 @@ void Evaluate() {
     auto stop_time = chrono::steady_clock::now();
 
     cout << "STATISTICS" << endl;
+    if (getenv("FIRE_PROFILE")) {
+        cout << "[prof] parent forward: barrier=" << prof_barrier_ns.load() / 1e9
+             << " level-serial=" << prof_levelser_ns.load() / 1e9 << endl;
+    }
     cout << "Total time: " << chrono::duration_cast<chrono::duration<float>>(stop_time - start_time).count() << endl;
     cout << "Substitution time: " << chrono::duration_cast<chrono::duration<float>>(stop_time - subst_time).count() << endl;
     cout << "Thread time: " << chrono::duration_cast<chrono::duration<float>>(chrono::microseconds(common::thread_time)).count() << endl;

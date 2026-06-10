@@ -1661,7 +1661,7 @@ bool add_problem(const unsigned int problem_number, const char *cc, const sector
             }
             substr = ("SBasis0L");
             if (str.substr(0,substr.size()) == substr) {
-                if (sector > 0) {
+                if (sector > 0 || common::zygote_warming) {
                     found = str.find('=');
                     str = str.substr(found + 2);
                     s2i(str.c_str(), n);
@@ -1688,7 +1688,7 @@ bool add_problem(const unsigned int problem_number, const char *cc, const sector
             }
             substr = ("SBasis0C");
             if (str.substr(0,substr.size()) == substr) {
-                if (sector > 0) {
+                if (sector > 0 || common::zygote_warming) {
                     found = str.find(',');
                     str = str.substr(found + 2);
                     s2i(str.c_str(), m);
@@ -2097,7 +2097,20 @@ int parse_config(const string &filename, set<point, indirect_more> &points, stri
             str = str.substr(pos);
             s2u(str.c_str(), common::threads_number);
             if (common::sthreads_number == 0) common::sthreads_number = common::threads_number;
+#ifdef PRIME
+            // fire6-scaling fix: in PRIME mode the algebraic backend
+            // (fermat/fer64) is started but UNUSED — modular coefficient
+            // arithmetic is done inline in COEFF (fuel_time == 0 everywhere).
+            // Defaulting fthreads to threads_number forks N idle fer64 processes
+            // per FIRE invocation (O(N) serial startup), which dominates the
+            // single-integral solve time and causes the >8-core regression.
+            // One evaluator worker suffices and yields byte-identical reductions
+            // (validity 1.0, step_ratio unchanged). An explicit #fthreads is
+            // still honored — this only changes the *default*.
+            if (common::fthreads_number == 0) common::fthreads_number = 1;
+#else
             if (common::fthreads_number == 0) common::fthreads_number = common::threads_number;
+#endif
             if (sector == 0 && !common::silent) cout << "Threads: " << common::threads_number << endl;
         } else if (str.substr(0, 9) == "#sthreads") {
             size_t pos = 9;
@@ -2353,6 +2366,13 @@ int parse_config(const string &filename, set<point, indirect_more> &points, stri
 
             if (sector != 0) {
                 common::fthreads_number /= common::threads_number; // child has less workers
+                // fire6-scaling fix: with the PRIME-default fthreads=1 the
+                // division yields 0 for threads>1. Harmless for piped children
+                // (send_to_parent => local f-workers never launched), but a
+                // STANDALONE child (--thread -1, e.g. zygote workers) needs at
+                // least one local evaluator thread or calc_wrapper deadlocks
+                // waiting on an f_result nobody will ever produce.
+                if (common::fthreads_number == 0) common::fthreads_number = 1;
                 common::threads_number = 1; // only one thread inside
                 // however if sending parent, we are not even launching those workers
             }
@@ -2579,9 +2599,14 @@ int parse_config(const string &filename, set<point, indirect_more> &points, stri
                 int move = s2u(r, pn);
                 while (*(r + move) == ' ') move++;
 
+                auto prof_pp0 = chrono::steady_clock::now();
                 if (!add_problem(pn, (string(r + move)).c_str(), sector)) {
                     fclose(config_file);
                     return 1;
+                }
+                if (getenv("FIRE_PROFILE")) {
+                    cout << "[prof] parse add_problem(" << sector << ")="
+                         << chrono::duration_cast<chrono::duration<float>>(chrono::steady_clock::now() - prof_pp0).count() << endl;
                 }
 
                 for (sector_count_t i = 1; i != common::abs_max_sector + 1; i++) {
@@ -2663,8 +2688,19 @@ int parse_config(const string &filename, set<point, indirect_more> &points, stri
                         fuel::switchToConventional();
                     }
 #endif
+                    if (common::zygote_warming) {
+                        // record the resolved path; each worker loads its OWN
+                        // sector's bases in worker_fixup (per-sector rule
+                        // visibility is semantic, must not preload them all)
+                        common::lbases_path_for_workers = r;
+                    }
+                    auto prof_lb0 = chrono::steady_clock::now();
                     if (!add_lbases(r, sector)) {
                         return 1;
+                    }
+                    if (getenv("FIRE_PROFILE")) {
+                        cout << "[prof] parse add_lbases(" << sector << ")="
+                             << chrono::duration_cast<chrono::duration<float>>(chrono::steady_clock::now() - prof_lb0).count() << endl;
                     }
 #ifdef PRIME
                     if ((sector != 0) && (common::send_to_parent)) {
@@ -2673,7 +2709,7 @@ int parse_config(const string &filename, set<point, indirect_more> &points, stri
 #endif
                 }
             } else if (str.substr(0, 7) == "#output") {
-                if ((sector == 0) && (!common::remote_worker)) {
+                if ((sector == 0) && (!common::remote_worker) && (!common::zygote_warming)) {
                     size_t pos = 7;
                     while (str[pos] == ' ') pos++;
                     bool norepeat = false;

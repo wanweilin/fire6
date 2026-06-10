@@ -5,8 +5,14 @@
  */
 
 
+/**
+ * The original database writer (kyoto accept with merge semantics). The
+ * public p_set below routes own-sector writes into the in-memory sector
+ * table while it is active; mem_table_flush_and_disable() uses THIS function
+ * to persist the table, so the stored bytes are identical either way.
+ */
 template<class I>
-void p_set(const point &p, unsigned int n, I termsB, I termsE, unsigned char level, sector_count_t fixed_database_sector) {
+void p_set_db(const point &p, unsigned int n, I termsB, I termsE, unsigned char level, sector_count_t fixed_database_sector) {
     sector_count_t dsector = (fixed_database_sector == 0) ? p.s_number() : fixed_database_sector;
     unsigned int string_size = 0;
 #ifdef PRIME
@@ -111,4 +117,35 @@ void p_set(const point &p, unsigned int n, I termsB, I termsE, unsigned char lev
     visitor.buf_size = buf_size;
     common::points[dsector]->accept(p.ww, sizeof(point), &visitor, true);
     free(buf);
+}
+
+template<class I>
+void p_set(const point &p, unsigned int n, I termsB, I termsE, unsigned char level, sector_count_t fixed_database_sector) {
+    sector_count_t dsector = (fixed_database_sector == 0) ? p.s_number() : fixed_database_sector;
+    if (mem_table_on(dsector)) {
+        // replicate the DB visitor's merge semantics on the map entry
+        auto itr = mem_table.find(p);
+        if (itr == mem_table.end()) {
+            mem_table_entry &e = mem_table[p];
+            e.level = level;
+            e.terms.assign(termsB, termsE);
+        } else {
+            mem_table_entry &e = itr->second;
+            if ((!e.terms.empty()) && (n == 0)) {
+                // a rule exists and the point is merely being marked needed:
+                // keep the table, only the needed-level could rise -- but the
+                // DB visitor NOPs entirely here, so match that exactly
+                return;
+            }
+            if ((e.level == 127) && (n) && (level != 127)) {
+                cout << "SOMEHOW " << p << " IS NO LONGER A MASTER!!!" << endl;
+                e.level = 126;
+            }
+            if (e.level > level) level = e.level;
+            e.level = level;
+            e.terms.assign(termsB, termsE);
+        }
+        return;
+    }
+    p_set_db(p, n, termsB, termsE, level, fixed_database_sector);
 }

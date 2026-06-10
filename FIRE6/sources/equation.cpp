@@ -17,15 +17,110 @@ mutex equation::f_receive_mutex[MAX_THREADS];
 condition_variable equation::f_submit_cond[MAX_THREADS];
 condition_variable equation::f_receive_cond[MAX_THREADS];
 list<pair<int, pair<point, string> > > equation::f_jobs[MAX_THREADS];
-bool equation::f_stop = false;
+std::atomic<bool> equation::f_stop{false};
 list<pair<point, string> > equation::f_result[MAX_THREADS];
 thread equation::f_threads[MAX_THREADS];
 
 
 // get monoms from a point (Feynman integral). database access used
+// ===== fire6-scaling: in-memory sector table (see equation.h) ===========
+
+sector_count_t mem_table_sector = 0;
+std::unordered_map<point, mem_table_entry, mem_point_hash, mem_point_eq> mem_table;
+std::vector<point> mem_table_doomed;
+
+void mem_table_enable(sector_count_t sector) {
+    // VERIFIED NEUTRAL (2026-06-10): byte-identical tables, but no speedup --
+    // CacheDB is already an in-memory hash; p_get's cost is dominated by the
+    // terms-list construction, which the map path pays too, and the
+    // preload+flush round-trip eats the rest. Kept opt-in for research.
+    if (!getenv("FIRE_MEMTABLE")) return;
+    mem_table.clear();
+    mem_table_doomed.clear();
+
+    // preload every point-key entry of the sector DB (the parent's "needed"
+    // placeholders plus anything a previous pass left) so that reads never
+    // have to fall back to the DB while the table is active
+    class PreloadVisitor : public kyotocabinet::DB::Visitor {
+        const char *visit_full(const char *kbuf, size_t ksiz, const char *vbuf, size_t vsiz, size_t *sp) override {
+            if (ksiz != sizeof(point)) return NOP;  // string keys stay in the DB
+            const point &p = *reinterpret_cast<const point *>(kbuf);
+            mem_table_entry &e = mem_table[p];
+            unsigned short len = reinterpret_cast<const unsigned short *>(vbuf)[0];
+            e.level = vbuf[2];
+            e.terms.clear();
+            e.terms.reserve(len);
+            const point *pts = reinterpret_cast<const point *>(vbuf + 3);
+            const char *cpos = vbuf + 3 + len * sizeof(point);
+            for (unsigned int j = 0; j != len; ++j) {
+                COEFF c;
+#ifdef PRIME
+                c.n = *reinterpret_cast<const unsigned long long *>(cpos);
+                cpos += sizeof(unsigned long long);
+#else
+                const char *end = cpos;
+                while (*end != '|') ++end;
+                c.s = string(cpos, end - cpos);
+                cpos = end + 1;
+#endif
+                e.terms.emplace_back(pts[j], c);
+            }
+            return NOP;
+        }
+        const char *visit_empty(const char *kbuf, size_t ksiz, size_t *sp) override { return NOP; }
+    } visitor;
+
+    if (!common::points[sector]->iterate(&visitor, false)) {
+        cout << "iterate error on mem_table_enable: " << sector << endl;
+        abort();
+    }
+    mem_table_sector = sector;
+}
+
+void mem_table_clear(const set<point, indirect_more> *ivpl) {
+    for (auto itr = mem_table.begin(); itr != mem_table.end();) {
+        if ((ivpl->find(itr->first) == ivpl->end()) &&
+            (!common::only_masters || itr->second.level != 127)) {
+            mem_table_doomed.push_back(itr->first);
+            itr = mem_table.erase(itr);
+        } else {
+            ++itr;
+        }
+    }
+}
+
+void mem_table_flush_and_disable() {
+    if (mem_table_sector == 0) return;
+    sector_count_t sector = mem_table_sector;
+    mem_table_sector = 0;  // deactivate FIRST so p_set_db is reached below
+    for (const auto &kv : mem_table) {
+        p_set_db(kv.first, static_cast<unsigned int>(kv.second.terms.size()),
+                 kv.second.terms.begin(), kv.second.terms.end(),
+                 kv.second.level, sector);
+    }
+    for (const auto &p : mem_table_doomed) {
+        common::points[sector]->remove(p.ww, sizeof(point));
+    }
+    mem_table.clear();
+    mem_table_doomed.clear();
+}
+
 vector<point> p_get_monoms(const point &p, sector_count_t fixed_database_sector) {
     vector<point> result;
     sector_count_t dsector = (fixed_database_sector == 0) ? p.s_number() : fixed_database_sector;
+
+    if (mem_table_on(dsector)) {
+        auto itr = mem_table.find(p);
+        if (itr == mem_table.end()) return result;
+        const auto &terms = itr->second.terms;
+        result.reserve(terms.size());
+        for (const auto &t : terms) result.emplace_back(t.first);
+        if (!terms.empty() && !(p == result.back())) {
+            cout << "get_monoms error (mem)" << endl << p << endl;
+            abort();
+        }
+        return result;
+    }
 
     size_t size;
     char *res = common::points[dsector]->get(p.ww, sizeof(point), &size);
@@ -58,6 +153,10 @@ vector<point> p_get_monoms(const point &p, sector_count_t fixed_database_sector)
 
 bool p_is_empty(const point &p, sector_count_t fixed_database_sector) {
     unsigned short dsector = (fixed_database_sector == 0) ? p.s_number() : fixed_database_sector;
+    if (mem_table_on(dsector)) {
+        auto itr = mem_table.find(p);
+        return itr == mem_table.end() || itr->second.terms.empty();
+    }
     size_t size;
     char *res = common::points[dsector]->get(p.ww, sizeof(point), &size);
     if (res == nullptr) {
@@ -74,6 +173,15 @@ bool p_is_empty(const point &p, sector_count_t fixed_database_sector) {
 
 void p_get(const point &p, vector<pair<point, COEFF> > &terms, sector_count_t fixed_database_sector) {
     sector_count_t dsector = (fixed_database_sector == 0) ? p.s_number() : fixed_database_sector;
+    if (mem_table_on(dsector)) {
+        auto itr = mem_table.find(p);
+        if (itr == mem_table.end()) {
+            terms.clear();
+        } else {
+            terms.assign(itr->second.terms.begin(), itr->second.terms.end());
+        }
+        return;
+    }
     size_t size;
     char *res = common::points[dsector]->get(p.ww, sizeof(point), &size);
     if (res == nullptr) {
@@ -99,6 +207,14 @@ void p_get(const point &p, vector<pair<point, COEFF> > &terms, sector_count_t fi
 
 void p_get(const point &p, list<pair<point, COEFF>, ALLOCATOR2> &terms, sector_count_t fixed_database_sector) {
     sector_count_t dsector = (fixed_database_sector == 0) ? p.s_number() : fixed_database_sector;
+    if (mem_table_on(dsector)) {
+        auto itr = mem_table.find(p);
+        terms.clear();
+        if (itr != mem_table.end()) {
+            for (const auto &t : itr->second.terms) terms.emplace_back(t);
+        }
+        return;
+    }
     size_t size;
     char *res = common::points[dsector]->get(p.ww, sizeof(point), &size);
     if (res == nullptr) {

@@ -85,6 +85,7 @@ int main(int argc, char *argv[]) {
         printf("Ok\n");
         return 0;
     }
+
     char current[PATH_MAX];
     if (!getcwd(current, PATH_MAX)) {
         cout << "Can't get current dir name" << endl;
@@ -111,6 +112,14 @@ int main(int argc, char *argv[]) {
         return 1;
     }
 
+    // fire6-scaling: fork the single-threaded zygote helper NOW -- after
+    // argv parsing (it needs config_file for its warm parse) but before any
+    // threads/extra fds. Per-sector workers are later forked from its WARM
+    // image and run flame_main() directly: no execv, no repeated static
+    // initialization, and no per-worker config/sbases parse. See the zygote
+    // block in functions.cpp.
+    zygote_spawn();
+
     if (!common::silent) {
         cout << "Path: " << common::FIRE_folder << endl;
         char sys_command[128];
@@ -134,6 +143,13 @@ int main(int argc, char *argv[]) {
             equation::f_stop = true;
 
             for (unsigned int i = 0; i != common::f_queues; ++i) {
+                // fire6-scaling fix: empty critical section as a fence.
+                // Without it the notify can land while f_worker is BETWEEN its
+                // (locked) predicate check and blocking -- a lost wakeup that
+                // leaves join() below stuck forever. Holding the mutex once
+                // guarantees the waiter is either already blocked (gets the
+                // notify) or hasn't checked the predicate yet (sees f_stop).
+                { lock_guard<mutex> fence(equation::f_submit_mutex[i]); }
                 equation::f_submit_cond[i].notify_all();
             }
             for (unsigned int i = 0; i != common::fthreads_number; ++i) {
@@ -187,6 +203,9 @@ int main(int argc, char *argv[]) {
         equation::f_stop = true;
 
         for (unsigned int i = 0; i != common::f_queues; ++i) {
+            // fire6-scaling fix: fence against the lost-wakeup window
+            // (see the identical fix in the early-exit path above).
+            { lock_guard<mutex> fence(equation::f_submit_mutex[i]); }
             equation::f_submit_cond[i].notify_all();
         }
         for (unsigned int i = 0; i != common::fthreads_number; ++i) {

@@ -85,6 +85,9 @@ bool common::send_to_parent = false;
 bool common::clean_databases = false;
 
 bool common::remote_worker = false;
+bool common::zygote_warming = false;
+bool common::zygote_warm_loaded = false;
+string common::lbases_path_for_workers = "";
 
 sector_count_t common::abs_max_sector = 3;
 

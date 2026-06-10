@@ -16,6 +16,8 @@
 #include <mutex>
 #include <condition_variable>
 #include <chrono>
+#include <atomic>
+#include <unordered_map>
 
 #include "FSBAllocator.hh"
 
@@ -78,8 +80,13 @@ public:
 
     /**
      * Flag that indicates whether fuel jobs should stop.
+     * fire6-scaling fix: must be atomic. It is WRITTEN without holding
+     * f_submit_mutex (main.cpp / flame_main teardown) while f_worker reads it
+     * inside the condvar predicate -- a data race that could (rarely, on
+     * trivial targets where join follows thread creation immediately) leave
+     * f_worker sleeping forever and the parent stuck in join().
      */
-    static bool f_stop;
+    static std::atomic<bool> f_stop;
 
     /**
      * List of calculated results from fuel workers.
@@ -217,6 +224,64 @@ void p_set(const point &p, const list<pair<point, COEFF>, ALLOCATOR2 > &terms, u
 template<class I>
 void p_set(const point &p, unsigned int n, I termsB, I termsE,
            unsigned char level, sector_count_t fixed_database_sector);
+
+// ===== fire6-scaling: in-memory sector table ============================
+// Inside a forward worker the per-pivot p_get/p_set traffic on the OWN sector
+// went through kyoto CacheDB (hash+lock+malloc copy) plus our (de)serializer
+// -- measured ~0.21 s of the 1-core kernel time on the heaviest 9D integral.
+// While a sector is "active" all point-key entries live in a native
+// unordered_map instead (zero-copy reads, no serialization); the map is
+// preloaded from the DB at activation and flushed back through the original
+// DB writer at finish_sector, so the on-disk/snapshot lifecycle, the parent's
+// level-boundary reads and the substitution stage see EXACTLY the same bytes.
+// String-key entries ($USED_*, lower, eqs_*, mem_*) keep going straight to
+// the DB and are untouched. p_set's merge semantics (rule-vs-needed NOP,
+// master demotion warning, needed-level max) are replicated for map hits.
+
+struct indirect_more;  // defined below
+
+/** One in-memory sector-table entry: needed-level byte + decoded terms. */
+struct mem_table_entry {
+    unsigned char level;
+    std::vector<std::pair<point, COEFF>> terms;
+};
+
+/** Hash/equality for point keys (raw ww bytes). */
+struct mem_point_hash {
+    size_t operator()(const point &p) const {
+        size_t h = 1469598103934665603ull;                  // FNV-1a
+        for (size_t i = 0; i != sizeof(p.ww); ++i) {
+            h ^= static_cast<unsigned char>(p.ww[i]);
+            h *= 1099511628211ull;
+        }
+        return h;
+    }
+};
+struct mem_point_eq {
+    bool operator()(const point &a, const point &b) const {
+        return memcmp(a.ww, b.ww, sizeof(a.ww)) == 0;
+    }
+};
+
+extern sector_count_t mem_table_sector;  //!< active sector, 0 = bypass (plain DB)
+extern std::unordered_map<point, mem_table_entry, mem_point_hash, mem_point_eq> mem_table;
+extern std::vector<point> mem_table_doomed;  //!< keys erased by clear_sector, removed from DB at flush
+
+/** Is the in-memory table active for this database sector? */
+inline bool mem_table_on(sector_count_t dsector) {
+    return mem_table_sector != 0 && dsector == mem_table_sector;
+}
+
+/** Preload all point-key entries of the sector DB and activate the table. */
+void mem_table_enable(sector_count_t sector);
+
+/** clear_sector equivalent on the map: erase entries not in ivpl
+ *  (keeping masters when only_masters), remembering them for DB removal. */
+void mem_table_clear(const set<point, indirect_more> *ivpl);
+
+/** Write the whole table back through the original DB writer (merge
+ *  semantics preserved), remove doomed keys, deactivate. */
+void mem_table_flush_and_disable();
 
 #include "equation.inl"
 
