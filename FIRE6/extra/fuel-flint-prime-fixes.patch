@@ -1,0 +1,54 @@
+diff -ruN a/library/flint.cpp b/library/flint.cpp
+--- a/library/flint.cpp	2026-06-10 12:42:13.930930025 +0000
++++ b/library/flint.cpp	2026-06-10 12:42:33.658772965 +0000
+@@ -25,7 +25,14 @@
+ 
+     void flint::evaluateInternal(const char *expr, bool modular)
+     {
+-        if (modular) {
++        // Fix: in PRIME mode (a prime modulus was set at
++        // init) ALL arithmetic must be modular, regardless of the caller's
++        // `modular` flag. FIRE's prime-mode fuel::simplify calls pass
++        // modular=false, but prime-mode coefficients live in GF(p); the fermat
++        // backend ignores the flag and always works mod p, and flint must too.
++        // Without this, flint evaluates over Q (the fmpz parser) and the
++        // elimination picks different pivots -> wrong master integrals. primeBuf=="0" iff non-prime.
++        if (modular || (this->primeBuf[0] != '0')) {
+             evaluateInternalModular(expr);
+             return;
+         }
+diff -ruN a/library/generic_parser.h b/library/generic_parser.h
+--- a/library/generic_parser.h	2026-06-10 12:42:13.934929993 +0000
++++ b/library/generic_parser.h	2026-06-10 12:42:33.658772965 +0000
+@@ -426,6 +426,31 @@
+                     continue;
+                 }
+ 
++                // Fix: FIRE writes products / powers by
++                // JUXTAPOSITION, e.g. "(7115)(1)" = (7115)*(1) and a power
++                // "(x)(x)(x)" = x^3 (repeated factors). The generic parser had
++                // no implicit-multiplication rule, so a '(' immediately after an
++                // operand (digit, variable, ')', ']', '}') silently DROPPED the
++                // base (e.g. "-2(1)" evaluated to -1 instead of -2), corrupting
++                // the reduction (wrong pivots -> wrong masters).
++                // Insert an explicit '*' in that case. (Exponent '(' after '^'
++                // is handled above and never reaches here.)
++                if (input_string[pos] == '(')
++                {
++                    size_t prev_pos = pos;
++                    while (prev_pos > 0 && std::isspace(input_string[prev_pos - 1]))
++                        --prev_pos;
++                    if (prev_pos > 0)
++                    {
++                        char prev = input_string[prev_pos - 1];
++                        if (std::isdigit(static_cast<unsigned char>(prev)) ||
++                            std::isalpha(static_cast<unsigned char>(prev)) ||
++                            prev == ')' || prev == ']' || prev == '}')
++                        {
++                            e.insert_operator(operator_type::mult);
++                        }
++                    }
++                }
+                 // Now assume the input is valid and the current character is an operator
+                 char c = input_string[pos];
+                 push_operator(c);
