@@ -28,6 +28,7 @@ int flame_main(int argc, char *argv[]);
  * No-ops (legacy fork+execv path everywhere) on FIRE_NO_ZYGOTE or failure.
  */
 void zygote_spawn();
+void zygote_shutdown();   // fire6-scaling: idempotent; also registered via atexit
 
 /**
  * Fork and run the FLAME child on sector.

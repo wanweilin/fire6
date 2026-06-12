@@ -883,6 +883,24 @@ atomic<uint64_t> prof_bksub_ns{0};
 // (reading "lower" tables + prefilling lower-sector databases).
 atomic<uint64_t> prof_barrier_ns{0};
 atomic<uint64_t> prof_levelser_ns{0};
+// fire6-scaling: backward-wave fusion sub-phase timers (printed under FIRE_PROFILE).
+atomic<uint64_t> prof_bwd_barrier_ns{0};
+atomic<uint64_t> prof_bwd_prefill_ns{0};
+atomic<uint64_t> prof_bwd_memstat_ns{0};
+// fire6-scaling: backward wave fusion (FIRE_BWD_FUSED=1). Replaces the
+// per-(level,half-wave) full barrier with per-dependency waits: a sector's
+// point transfer only waits for the specific lower sectors whose backward
+// task is IN FLIGHT (state 2). Planned-but-not-dispatched lowers (state 1)
+// are same-/future-wave: the unfused algorithm reads their forward-final
+// tables too, so skipping the wait is byte-identical by construction.
+// States: 0 = no backward task, 1 = planned, 2 = dispatched, 3 = done.
+// (std::atomic's default ctor is trivial in C++17 -- zero static-init cost;
+// we just killed a 230k-ctor array, let's not grow another one.)
+static std::atomic<unsigned char> fire6_bwd_state[MAX_SECTORS + 1];
+static const bool fire6_bwd_fused_env = [] {
+    const char *e = getenv("FIRE_BWD_FUSED");
+    return e && atoi(e) != 0;
+}();
 // inside the forward-eliminate chain: table reads (p_get) vs list merges
 // (add_to) -- decides between a p_get prefetch thread and merge optimization.
 atomic<uint64_t> prof_pget_ns{0};
@@ -2592,6 +2610,12 @@ static void zygote_warm() {
     }
     equation::f_stop = false;  // workers will start their own f-threads
     common::zygote_warm_loaded = true;
+    if (getenv("FIRE_PROFILE")) {
+        struct timespec ts;
+        clock_gettime(CLOCK_REALTIME, &ts);
+        printf("[prof] zygote warm ready abs=%.6f\n", ts.tv_sec + ts.tv_nsec * 1e-9);
+        fflush(stdout);
+    }
 }
 
 bool add_lbases(const char *c, const sector_count_t ssector);  // parser.cpp
@@ -2691,7 +2715,7 @@ static void zygote_loop(int sock) {
  * Reap the zygote at FIRE exit (registered via atexit) so the whole worker
  * rusage chain is folded into FIRE's children-rusage BEFORE GNU time reads it.
  */
-static void zygote_shutdown() {
+void zygote_shutdown() {   // fire6-scaling: exposed for main.cpp FIRE_FAST_EXIT
     if (zygote_sock >= 0) {
         close(zygote_sock);
         zygote_sock = -1;
@@ -2987,8 +3011,11 @@ void worker_thread(unsigned short thread_ready) {
         {
             lock_guard<mutex> guard(worker_mutex);
             distributed_sectors--; // worker thread is done
+            if (test_sector < 0)   // fused backward: publish per-sector completion
+                fire6_bwd_state[-test_sector].store(3, std::memory_order_release);
         }
-        worker_done_cond.notify_one(); // job is done
+        worker_done_cond.notify_all(); // job is done (all: the fused-backward
+                                       // parent may be waiting on one SPECIFIC sector)
     }
 }
 
@@ -3209,6 +3236,23 @@ void Evaluate() {
     if (not common::only_masters) {
         unsigned long long total_substituted{};
 
+        // fire6-scaling: backward wave fusion (see fire6_bwd_state above).
+        // Restricted to the plain-database local path; wrapped/cpath/remote
+        // modes keep the battle-tested per-wave barrier.
+        const bool bwd_fused = fire6_bwd_fused_env && !common::wrap_databases
+                               && common::cpath == "" && !common::remote_worker;
+        std::vector<std::vector<sector_count_t>> bwd_wave_sets; // per-wave lists for deferred memstat
+        if (bwd_fused) {
+            // pre-scan: mark every sector that will receive a backward task
+            // (same predicate as the per-wave collection below, minus the
+            // level/half-wave split) so waiters can tell "planned" from "none".
+            for (sector_count_t i = 2; i != common::abs_max_sector + 1; i++) {
+                if (!common::sector_numbers_fast[sector_fast(common::ssectors[i])]) continue;
+                if (database_exists(i) && (positive_index(common::ssectors[i]) >= last_level))
+                    fire6_bwd_state[i].store(1, std::memory_order_relaxed);
+            }
+        }
+
         if (!common::cpath_on_substitutions) child_stop = true; // no storage on substitutions means no child communication
         while (last_level <= common::abs_max_level) {
             int inlsectors = 0;
@@ -3235,6 +3279,77 @@ void Evaluate() {
 
                 auto start_timeP = chrono::steady_clock::now();
 
+                if (bwd_fused) {
+                    bwd_wave_sets.emplace_back(sector_set_this_level.begin(), sector_set_this_level.end());
+                    for (sector_count_t test_sector : bwd_wave_sets.back()) {
+                        open_database(test_sector);
+                        total_substituted += common::points[test_sector]->count();
+                        map<sector_count_t, set<point> > needed_lower;
+                        int64_t new_size = common::points[test_sector]->increment(string("lower_size"), 0, INT64_MIN);
+                        if (new_size > 0) {
+                            char *points = static_cast<char *>(malloc(sizeof(point) * new_size));
+                            if (!points) {
+                                cout << "Cannot malloc in Evaluate" << endl;
+                                abort();
+                            }
+                            if (!common::points[test_sector]->get("lower", 5, points, new_size * sizeof(point))) {
+                                cout << "Can't read in Evaluate" << endl;
+                                abort();
+                            }
+                            for (int i = 0; i != new_size; ++i) {
+                                add_needed(needed_lower, reinterpret_cast<point*>(points)[i]);
+                            }
+                            free(points);
+                        }
+                        for (const auto &sector : needed_lower) {
+                            // wait ONLY if that lower's backward task is in flight;
+                            // planned (1) == same/future wave == read forward-final
+                            // state exactly like the unfused path does.
+                            if (fire6_bwd_state[sector.first].load(std::memory_order_acquire) == 2) {
+                                auto fire6_bwd_bar_t0 = chrono::steady_clock::now();
+                                unique_lock<mutex> guard(worker_mutex);
+                                const sector_count_t fire6_ls = sector.first;
+                                worker_done_cond.wait(guard, [fire6_ls]() {
+                                    return fire6_bwd_state[fire6_ls].load(std::memory_order_acquire) != 2;
+                                });
+                                prof_bwd_barrier_ns += chrono::duration_cast<chrono::nanoseconds>(chrono::steady_clock::now() - fire6_bwd_bar_t0).count();
+                            }
+                            open_database(sector.first);
+                            total_size += realsize(test_sector);
+                            for (const auto &p : sector.second) {
+                                size_t size;
+                                char *res = common::points[sector.first]->get(p.ww, sizeof(point), &size);
+                                if (res == nullptr) {
+                                    cout << "Error on point transfer: " << p.s_number() << p
+                                         << string(common::points[sector.first]->error().message()) << endl;
+                                    abort();
+                                }
+                                if (!common::points[test_sector]->set(p.ww, sizeof(point), res, size)) {
+                                    cout << "Can't write on point transfer" << endl;
+                                    abort();
+                                }
+                                delete[] res;
+                            }
+                            close_database(sector.first);
+                        }
+                        close_database(test_sector);
+                        // dispatch immediately: workers chew this sector while the
+                        // parent prefills the next one (and the next wave).
+                        {
+                            lock_guard<mutex> guard(worker_mutex);
+                            worker_tasks.push_back(-test_sector);
+                            ++distributed_sectors;
+                            fire6_bwd_state[test_sector].store(2, std::memory_order_release);
+                        }
+                        worker_cond.notify_one();
+                    }
+                    prof_bwd_prefill_ns += chrono::duration_cast<chrono::nanoseconds>(chrono::steady_clock::now() - start_timeP).count();
+                    if (inlsectorsbool) {
+                        if (!common::silent) cout << "STARTING HIGHER SECTORS OF SAME LEVEL" << endl;
+                    }
+                    continue; // no per-wave barrier, no per-wave memstat (deferred)
+                }
+
                 for (sector_set_this_level_itr = sector_set_this_level.begin(); sector_set_this_level_itr != sector_set_this_level.end(); ++sector_set_this_level_itr) {
                     sector_count_t test_sector = *sector_set_this_level_itr;
                     if (common::wrap_databases) {
@@ -3244,7 +3359,7 @@ void Evaluate() {
                     total_substituted += common::points[test_sector]->count();
                     map<sector_count_t, set<point> > needed_lower;
 
-                    // here we read and fill needed_for for the current sector
+                    // here we read the lower points and fill needed_lower for the current sector
                     int64_t new_size = common::points[test_sector]->increment(string("lower_size"), 0, INT64_MIN);
                     if (new_size > 0) {
                         char *points = static_cast<char *>(malloc(sizeof(point) * new_size));
@@ -3257,7 +3372,6 @@ void Evaluate() {
                             abort();
                         }
                         for (int i = 0; i != new_size; ++i) {
-                            needed_for[test_sector].insert(reinterpret_cast<point*>(points)[i].s_number());
                             add_needed(needed_lower, reinterpret_cast<point*>(points)[i]);
                         }
                         free(points);
@@ -3357,6 +3471,35 @@ void Evaluate() {
                 cout << "FINISHED LEVEL " << last_level << endl;
             }
             last_level++;
+        }
+
+        if (bwd_fused) {
+            // one global drain instead of a barrier per wave
+            {
+                auto fire6_bwd_bar_t0 = chrono::steady_clock::now();
+                unique_lock<mutex> guard(worker_mutex);
+                worker_done_cond.wait(guard, []() { return distributed_sectors == 0; });
+                prof_bwd_barrier_ns += chrono::duration_cast<chrono::nanoseconds>(chrono::steady_clock::now() - fire6_bwd_bar_t0).count();
+            }
+            // deferred memory accounting, same per-wave grouping as the
+            // unfused path feeds to estimate_memory_usage()
+            auto fire6_bwd_mem_t0 = chrono::steady_clock::now();
+            for (const auto &wave : bwd_wave_sets) {
+                uint64_t vsi[1024];
+                uint64_t rss[1024];
+                size_t count = 0;
+                for (sector_count_t s : wave) {
+                    open_database(s);
+                    vsi[count] = 0;
+                    rss[count] = 0;
+                    vsi[count] += common::points[s]->increment(string("mem_vsi"), 0, INT64_MIN);
+                    rss[count] += common::points[s]->increment(string("mem_rss"), 0, INT64_MIN);
+                    ++count;
+                    close_database(s);
+                }
+                estimate_memory_usage(vsi, rss, count, common::sthreads_number);
+            }
+            prof_bwd_memstat_ns += chrono::duration_cast<chrono::nanoseconds>(chrono::steady_clock::now() - fire6_bwd_mem_t0).count();
         }
 
         if (!common::silent) {

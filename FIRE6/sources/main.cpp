@@ -120,7 +120,10 @@ int main(int argc, char *argv[]) {
     // block in functions.cpp.
     zygote_spawn();
 
-    if (!common::silent) {
+    // fire6-scaling: FIRE_SKIP_VERSION=1 drops the `git log` popen below --
+    // a fork+shell+git costing ~3.5ms of pure startup on every run.
+    const char *skip_ver = getenv("FIRE_SKIP_VERSION");
+    if (!common::silent && !(skip_ver && atoi(skip_ver) != 0)) {
         cout << "Path: " << common::FIRE_folder << endl;
         char sys_command[128];
         sprintf(sys_command, "cd %s && git log --oneline -1 2>/dev/null", common::FIRE_folder.c_str());
@@ -412,7 +415,11 @@ int main(int argc, char *argv[]) {
         database_to_file_or_back(0, true); // close the wrapper database
     }
 
-    if (!common::remote_worker && common::clean_databases) {
+    // fire6-scaling: FIRE_SKIP_CLEAN=1 leaves database files for the harness to
+    // clean (it removes the whole tmpfs dir anyway); the in-process readdir+unlink
+    // sweep costs ~2.6ms of save-tail. Bench-only -- /dev/shm is shared.
+    const char *skip_clean = getenv("FIRE_SKIP_CLEAN");
+    if (!common::remote_worker && common::clean_databases && !(skip_clean && atoi(skip_clean) != 0)) {
         DIR *dp;
         struct dirent *ep;
         struct stat st{};
@@ -442,5 +449,18 @@ int main(int argc, char *argv[]) {
     }
 
     fuel::close();
+
+    // fire6-scaling: FIRE_FAST_EXIT=1 skips static destructors and the
+    // address-space teardown walk (munmap chain) -- everything durable is
+    // already on disk (tables fstream closed, databases closed/cleaned,
+    // fuel::close() done above). MUST reap the zygote manually first: _exit()
+    // skips the atexit hook that folds the worker rusage chain into our
+    // children-rusage, which the harness RSS accounting reads.
+    const char *fast_exit = getenv("FIRE_FAST_EXIT");
+    if (fast_exit && atoi(fast_exit) != 0) {
+        zygote_shutdown();
+        fflush(nullptr);
+        _exit(0);
+    }
     return 0;
 }

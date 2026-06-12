@@ -148,10 +148,13 @@ enum class t_compressor {
     C_ZSTD = 6
 };
 
-/**
- * Sectors that use the given sector in tables.
- */
-static set<sector_count_t> needed_for[MAX_SECTORS + 1];
+// fire6-scaling: removed `static set<sector_count_t> needed_for[MAX_SECTORS+1]`.
+// It was WRITE-ONLY (a single insert in functions.cpp, no reader anywhere) and,
+// being a `static` array in a header, every including translation unit built and
+// destroyed its own MAX_SECTORS+1 empty std::set copies -- tens of thousands of
+// empty rb-tree headers per process at startup AND exit, a large share of the
+// fixed exec->main + main->exit cost on small reductions. Dropping it (and its
+// lone insert in functions.cpp) removes that overhead with zero behaviour change.
 
 
 
