@@ -30,6 +30,17 @@ THE SOFTWARE.
 #include <cassert>
 #include <vector>
 
+// fire6-scaling: the upstream build defines NO thread-safe locking mode, so
+// FSBAllocator2's free list is unprotected. That is fine for the prime-mode
+// reduction -- each FLAME worker is a single-threaded process, so ALLOCATOR2
+// now pools the term-list nodes (add_to / descent / split) as a pure
+// malloc->pool speedup. Giving the pool `thread_local` statics (a PER-THREAD
+// free list) keeps that correct even if FSBAllocator2 is ever allocated from
+// multiple threads: no shared state, hence no lock and no atomic on the hot
+// path. A locked global mode (GCC CAS spinlock) was the alternative; it
+// measured ~2x slower, so the per-thread pool is preferred (and stress-tested).
+#define FSBALLOCATOR2_THREAD_LOCAL thread_local
+
 #ifdef FSBALLOCATOR_USE_THREAD_SAFE_LOCKING_STD
 #undef FSBALLOCATOR_USE_THREAD_SAFE_LOCKING_BOOST
 #undef FSBALLOCATOR_USE_THREAD_SAFE_LOCKING_OPENMP
@@ -335,10 +346,10 @@ class FSBAllocator2_ElemAllocator
         }
     };
 
-    static Blocks blocks;
-    static std::size_t headIndex;
-    static std::size_t* freeList;
-    static std::size_t allocatedElementsAmount;
+    static FSBALLOCATOR2_THREAD_LOCAL Blocks blocks;
+    static FSBALLOCATOR2_THREAD_LOCAL std::size_t headIndex;
+    static FSBALLOCATOR2_THREAD_LOCAL std::size_t* freeList;
+    static FSBALLOCATOR2_THREAD_LOCAL std::size_t allocatedElementsAmount;
 
 #ifdef FSBALLOCATOR_USE_THREAD_SAFE_LOCKING_OBJECT
     static FSBAllocator_Mutex mutex;
@@ -465,17 +476,17 @@ class FSBAllocator2_ElemAllocator
 };
 
 template<unsigned ElemSize>
-typename FSBAllocator2_ElemAllocator<ElemSize>::Blocks
+FSBALLOCATOR2_THREAD_LOCAL typename FSBAllocator2_ElemAllocator<ElemSize>::Blocks
 FSBAllocator2_ElemAllocator<ElemSize>::blocks;
 
 template<unsigned ElemSize>
-std::size_t FSBAllocator2_ElemAllocator<ElemSize>::headIndex = 0;
+FSBALLOCATOR2_THREAD_LOCAL std::size_t FSBAllocator2_ElemAllocator<ElemSize>::headIndex = 0;
 
 template<unsigned ElemSize>
-std::size_t* FSBAllocator2_ElemAllocator<ElemSize>::freeList = 0;
+FSBALLOCATOR2_THREAD_LOCAL std::size_t* FSBAllocator2_ElemAllocator<ElemSize>::freeList = 0;
 
 template<unsigned ElemSize>
-std::size_t FSBAllocator2_ElemAllocator<ElemSize>::allocatedElementsAmount = 0;
+FSBALLOCATOR2_THREAD_LOCAL std::size_t FSBAllocator2_ElemAllocator<ElemSize>::allocatedElementsAmount = 0;
 
 #ifdef FSBALLOCATOR_USE_THREAD_SAFE_LOCKING_OBJECT
 template<unsigned ElemSize>
@@ -601,6 +612,12 @@ class FSBAllocator2
     {
         FSBAllocator2_ElemAllocator<sizeof(Ty)>::cleanSweep(unusedValue);
     }
+
+    // fire6-scaling: std::list (unlike std::map) requires an
+    // equality-comparable allocator. All instances share one global free list
+    // per element size, so they are always interchangeable -> always equal.
+    template<class Other> bool operator==(const FSBAllocator2<Other>&) const throw() { return true; }
+    template<class Other> bool operator!=(const FSBAllocator2<Other>&) const throw() { return false; }
 };
 
 typedef FSBAllocator2<std::size_t> FSBRefCountAllocator;

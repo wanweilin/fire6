@@ -23,8 +23,10 @@
 
 #define ALLOCATOR1 FSBAllocator2<pair<const point, vector<pair<point,COEFF> > > >
 ///<faster allocation for maps
-#define ALLOCATOR2 allocator<pair<point,COEFF> >
-///<currently a placeholder for the default allocator
+#define ALLOCATOR2 FSBAllocator2<pair<point,COEFF> >
+///<fire6-scaling: pooled (fixed-size-block) allocation for the term lists -- the
+///< add_to / descent / split hot path. Was the default std::allocator (a malloc
+///< per node); the analogous map type ALLOCATOR1 already used FSBAllocator2.
 
 /**
  * @brief Elementary term of a equation.

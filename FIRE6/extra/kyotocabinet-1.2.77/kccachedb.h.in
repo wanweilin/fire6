@@ -57,7 +57,10 @@ class CacheDB : public BasicDB {
   /** An alias of list of transaction logs. */
   typedef std::list<TranLog> TranLogList;
   /** The number of slot tables. */
-  static const int32_t SLOTNUM = 16;
+  /* fire6-scaling: 16 -> 64. CacheDB partitions records across SLOTNUM slot
+     tables; with the per-sector prime-mode databases this cuts intra-slot
+     contention and rehash cost on the descent-path get()s. Output-neutral. */
+  static const int32_t SLOTNUM = 64;
   /** The default bucket number. */
   static const size_t DEFBNUM = 1048583LL;
   /** The mininum number of buckets to use mmap. */

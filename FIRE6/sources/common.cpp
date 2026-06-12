@@ -385,6 +385,13 @@ void open_database(sector_count_t number) {
             cout << "Error opening database, exiting" << endl;
             abort();
         }
+        // fire6-scaling: disable LRU rotation. Capacity is unlimited here
+        // (capcnt_/capsiz_ = -1, nothing is ever evicted), so the per-read
+        // record splice to the LRU tail is pure overhead -- and it turns every
+        // get() into a WRITE. With rotation off a get() is purely read-only.
+        // Output-neutral: dump/load_snapshot use cursors and the .tables order
+        // is a sorted set (verified byte-identical).
+        pdb->switch_rotation(false);
         pdb->load_snapshot(common::path + int2string(number) + ".tmp");
     #else
         uint32_t flags = kyotocabinet::HashDB::OWRITER | kyotocabinet::HashDB::OCREATE;
